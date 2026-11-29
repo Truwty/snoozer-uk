@@ -820,7 +820,7 @@ export class YapperCommunityBot {
     const current = entries.filter(item => ["planned", "in_progress", "in-progress", "approved", "blocked"].includes(String(item.status ?? "").toLowerCase())).slice(0, 10);
     const statusLabel = status => ({ planned: "Planned", approved: "Approved", in_progress: "In progress", "in-progress": "In progress", blocked: "Blocked" })[String(status ?? "").toLowerCase()] ?? "Planned";
     const text = current.length
-      ? current.map((item, index) => (index + 1) + ". **" + clean(item.title ?? item.name, 85) + "** — " + statusLabel(item.status) + "\n" + clean(item.summary ?? item.description, 105)).join("\n\n")
+      ? current.map((item, index) => (index + 1) + ". **" + clean(item.title ?? item.name, 65) + "** — " + statusLabel(item.status) + "\n" + clean(item.summary ?? item.description, 85)).join("\n\n")
       : "There are no active roadmap goals at the moment.";
     const marker = "SNOOZER_YAPPER_ROADMAP:v1";
     await this.upsertTrackedMessage("roadmap", "roadmap_message_id", marker, "🗺️ **Snoozer roadmap**\n" + text + "\n\nThe roadmap is refreshed automatically as Snoozer priorities change.\n||" + marker + "||");
