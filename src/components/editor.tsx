@@ -659,7 +659,12 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
           onChange={(appearance)=>set("appearance",appearance)}
           onApplyTheme={(theme,appearance)=>edit((current)=>({
             ...current,
-            content:{...current.content,theme,appearance},
+            content:{...current.content,theme,appearance:{
+              ...appearance,
+              ...(current.content.appearance.backgroundImage ? {backgroundImage:current.content.appearance.backgroundImage} : {}),
+              ...(current.content.appearance.backgroundVideo ? {backgroundVideo:current.content.appearance.backgroundVideo} : {}),
+              ...(current.content.appearance.customCursorImage ? {customCursorImage:current.content.appearance.customCursorImage} : {}),
+            }},
           }))}
         />
 
