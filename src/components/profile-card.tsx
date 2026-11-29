@@ -611,7 +611,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
             data-link-shape={getDesignerLink(url)?.shape ?? "soft"}
             data-link-hover={getDesignerLink(url)?.hover ?? "none"}
             data-custom-design={getDesignerLink(url) ? "true" : undefined}
-            style={designerLinkStyle(url)} data-arrive={arrival("links")}
+            style={designerLinkStyle(url)}
             data-analytics-profile={preview ? undefined : profile.username}
             data-analytics-position={preview ? undefined : index + 1}>{label} <span aria-hidden="true">↗</span></a>
         </li>)}
