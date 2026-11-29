@@ -7,7 +7,8 @@ import { siteUrl } from "@/lib/env";
 import { safeNextPath } from "@/lib/account-security";
 import { validAccountSlot } from "@/lib/account-sessions";
 import {
-  createYapperPkce,\n  createYapperState,
+  createYapperPkce,
+  createYapperState,
   parseYapperIdentity,
   yapperAuthorizationUrl,
   type YapperIdentity,
