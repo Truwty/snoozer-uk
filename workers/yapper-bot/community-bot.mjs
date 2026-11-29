@@ -45,6 +45,10 @@ const extractYapperMessages = value => {
   return candidates.find(Array.isArray) ?? [];
 };
 const parseId = value => String(value ?? "").match(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i)?.[0] ?? null;
+const PERMANENT_PANEL_CHANNEL_KEYS = [
+  "getting_started", "member_hub", "rules", "faq", "service_status", "ticket_panel",
+  "bot_control", "events", "giveaways", "suggestions", "bug_reports", "polls_votes",
+];
 
 function unwrapYapperMember(value) {
   let current = value;
@@ -117,6 +121,21 @@ export class YapperCommunityBot {
     this.eventCursor = String(state?.event_cursor ?? "0");
     this.stateConfig = savedConfig;
     await this.store.setState(this.serverId, this.botUserId, this.eventCursor, savedConfig);
+    const registeredPanels = PERMANENT_PANEL_CHANNEL_KEYS.filter(key => UUID.test(this.channel(key) ?? "")).length;
+    if (registeredPanels > 0) {
+      try {
+        const panels = await this.publishPermanentPanels();
+        const ready = panels.posted + panels.updated;
+        this.logger.info("[yapper-bot] startup panel refresh completed (" + ready + "/" + panels.total + " ready; " + panels.posted + " published; " + panels.updated + " updated).");
+        if (panels.errors.length) {
+          this.logger.warn("[yapper-bot] startup panel refresh errors:", panels.errors);
+          await this.post("bot_logs", "⚠️ Startup panel refresh completed with " + panels.errors.length + " error(s): " + panels.errors.join(" · ").slice(0, 900));
+        }
+      } catch (error) {
+        this.logger.error("[yapper-bot] startup panel refresh failed:", error?.message ?? error);
+        await this.post("bot_logs", "⚠️ Startup panel refresh failed: " + clean(error?.message ?? error, 700));
+      }
+    }
     await this.publishReleaseIfChanged();
     this.logger.info("[yapper-bot] online as " + clean(me.username ?? me.display_name, 80) + ".");
     await this.reportHealth("online", "Yapper bot connected and event polling is ready.");

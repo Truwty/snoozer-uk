@@ -115,6 +115,52 @@ test("Yapper roadmap refresh finds its existing message inside a result.messages
   assert.equal(sent.length, 0);
 });
 
+test("Yapper startup refreshes all existing permanent panels in place", async () => {
+  const panelKeys = [
+    "getting_started", "member_hub", "rules", "faq", "service_status", "ticket_panel",
+    "bot_control", "events", "giveaways", "suggestions", "bug_reports", "polls_votes",
+  ];
+  const resources = Object.fromEntries(panelKeys.map((key, index) => [key, uuid(100 + index)]));
+  resources.bot_logs = uuid(120);
+  resources.health_monitor = uuid(121);
+  resources.roadmap = uuid(122);
+  const existing = new Map(panelKeys.map((key, index) => {
+    const marker = "SNOOZER_YAPPER_PANEL:" + key + ":v1";
+    return [resources[key], [{
+      id: uuid(200 + index),
+      author_id: botId,
+      embeds: [{ footer: { text: "Snoozer · Existing panel · " + marker } }],
+    }]];
+  }));
+  const { bot, api, store, sent, edited } = makeBot({
+    resources,
+    fetcher: async () => ({ ok: true, async json() { return { items: [{ title: "Upcoming improvement", status: "planned" }] }; } }),
+  });
+  api.getMe = async () => ({ id: botId, username: "Snoozer" });
+  api.getServer = async () => ({ server: { id: serverId } });
+  api.getRoles = async () => roles;
+  api.setCommands = async commands => { api.commands = commands; };
+  api.request = async path => {
+    const match = path.match(/^\/channels\/([0-9a-f-]{36})\/messages\?limit=100$/i);
+    return match ? (existing.get(match[1]) ?? []) : [];
+  };
+  store.getState = async () => ({ event_cursor: "0", config: {} });
+  store.getResources = async () => ({ map: resources });
+  store.setState = async () => true;
+
+  await bot.start();
+
+  assert.equal(edited.length, 12, "every existing panel should be edited rather than duplicated");
+  assert.deepEqual(
+    new Set(edited.map(item => item.channelId)),
+    new Set(panelKeys.map(key => resources[key])),
+  );
+  assert.equal(sent.some(item => panelKeys.map(key => resources[key]).includes(item.channelId)), false);
+  const helpPanel = edited.find(item => item.channelId === resources.getting_started);
+  assert.ok(helpPanel);
+  assert.ok(api.commands.some(command => command.name === "snoozer-panels"));
+});
+
 test("Yapper FAQ and onboarding panels use the canonical Help Centre URL", async () => {
   const { bot, sent } = makeBot({
     resources: { getting_started: uuid(20), faq: uuid(21) },
