@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { YapperCommunityBot } from "../workers/yapper-bot/community-bot.mjs";
+
+const uuid = n => "71000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const serverId = uuid(1);
+const botId = uuid(2);
+
+function makeBot(overrides = {}) {
+  const sent = [];
+  const edited = [];
+  const saved = [];
+  const api = {
+    async send(channelId, content, options) { sent.push({ channelId, content, options }); return Object.prototype.hasOwnProperty.call(overrides, "sendResult") ? overrides.sendResult : { message: { id: uuid(90) } }; },
+    async editMessage(channelId, messageId, body) { edited.push({ channelId, messageId, body }); return { id: messageId }; },
+    async request() { return []; },
+    async addRole(...args) { saved.push(["addRole", ...args]); },
+    ...overrides.api,
+  };
+  const store = {
+    async setState(...args) { saved.push(["setState", ...args]); },
+    ...overrides.store,
+  };
+  const bot = new YapperCommunityBot({ serverId, ...overrides.config }, {
+    api, store, fetcher: overrides.fetcher, logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.botUserId = botId;
+  bot.resources = overrides.resources ?? {};
+  bot.roleIds = overrides.roleIds ?? {};
+  bot.stateConfig = overrides.stateConfig ?? {};
+  return { bot, api, store, sent, edited, saved };
+}
+
+test("a successful panel POST is counted as published when Yapper omits the message ID", async () => {
+  const { bot } = makeBot({ sendResult: null });
+  bot.api.request = async () => [];
+  const result = await bot.upsertPanel(uuid(10), "getting_started", { title: "Getting started" }, []);
+  assert.equal(result, "posted");
+});
+
+test("panel publisher accepts a nested Yapper message ID response", async () => {
+  const { bot } = makeBot();
+  const result = await bot.upsertPanel(uuid(10), "faq", { title: "FAQ" }, []);
+  assert.equal(result, "posted");
+});
+
+test("automatic release changelog contains no GitHub repository or commit URL", async () => {
+  const { bot, sent } = makeBot({
+    config: { releaseCommit: "abcdef0123456789", repoSlug: "Truwty/snoozer-uk" },
+    stateConfig: { last_release_commit: "1111111111111111" },
+    resources: { changelog: uuid(11) },
+    fetcher: async () => ({ ok: true, async json() { return { commit: { message: "Improve Yapper operations\n\nFix channel reporting." } }; } }),
+  });
+  await bot.publishReleaseIfChanged();
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].content, /Improve Yapper operations/);
+  assert.doesNotMatch(sent[0].content, /github\.com|Commit:/i);
+});
+
+test("roadmap is published once then edited in place on refresh", async () => {
+  const { bot, sent, edited, saved } = makeBot({
+    resources: { roadmap: uuid(12) },
+    fetcher: async () => ({ ok: true, async json() { return { features: [{ title: "Better onboarding", status: "in_progress" }] }; } }),
+  });
+  await bot.publishRoadmap();
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].content, /Better onboarding/);
+  assert.doesNotMatch(sent[0].content, /github\.com\/Truwty/);
+  assert.equal(bot.stateConfig.roadmap_message_id, uuid(90));
+  await bot.publishRoadmap();
+  assert.equal(sent.length, 1);
+  assert.equal(edited.length, 1);
+  assert.equal(edited[0].messageId, uuid(90));
+  assert.ok(saved.some(item => item[0] === "setState"));
+});
+
+test("Yapper health reports are sent to both bot-logs and health-monitor", async () => {
+  const { bot, sent } = makeBot({ resources: { bot_logs: uuid(13), health_monitor: uuid(14) } });
+  await bot.reportHealth("online", "Polling is ready.");
+  assert.deepEqual(sent.map(item => item.channelId), [uuid(13), uuid(14)]);
+  assert.ok(sent.every(item => item.content.includes("Polling is ready.")));
+});
+
+test("member join assigns the default role and sends a welcome message", async () => {
+  const { bot, sent, saved } = makeBot({
+    resources: { welcome: uuid(15), bot_logs: uuid(13) },
+    roleIds: { member: uuid(16) },
+  });
+  await bot.handleEvent({ id: uuid(18), type: "member_join", data: { server_id: serverId, user_id: uuid(17), username: "New member" } });
+  assert.ok(saved.some(item => item[0] === "addRole" && item[3] === uuid(16)));
+  assert.ok(sent.some(item => item.channelId === uuid(15) && item.content.includes("Welcome **New member**")));
+  assert.ok(sent.some(item => item.channelId === uuid(13) && item.content.includes("Welcomed New member")));
+});

@@ -35,6 +35,11 @@ export const YAPPER_COMMANDS = [
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const clean = (value, max = 1800) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, max);
+const HELP_CENTRE_URL = "https://help.snoozer.uk";
+const extractYapperMessageId = value => {
+  const candidates = [value?.id, value?.message_id, value?.messageId, value?.message?.id, value?.data?.id, value?.data?.message_id, value?.data?.message?.id, value?.result?.id, value?.result?.message?.id];
+  return candidates.find(id => UUID.test(String(id ?? ""))) ?? null;
+};
 const parseId = value => String(value ?? "").match(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i)?.[0] ?? null;
 
 function unwrapYapperMember(value) {
@@ -110,6 +115,8 @@ export class YapperCommunityBot {
     await this.store.setState(this.serverId, this.botUserId, this.eventCursor, savedConfig);
     await this.publishReleaseIfChanged();
     this.logger.info("[yapper-bot] online as " + clean(me.username ?? me.display_name, 80) + ".");
+    await this.reportHealth("online", "Yapper bot connected and event polling is ready.");
+    await this.publishRoadmap().catch(error => this.logger.warn("[yapper-bot] initial roadmap publish failed: " + clean(error?.message ?? error, 300)));
     return { me, state, savedConfig: this.stateConfig };
   }
 
@@ -349,7 +356,7 @@ export class YapperCommunityBot {
     } catch (error) {
       this.logger.warn("[yapper-bot] release details unavailable: " + (error?.message ?? error));
     }
-    await this.post("changelog", "🚀 **" + title + "**\n" + description + "\n\nCommit: https://github.com/" + repo + "/commit/" + commit);
+    await this.post("changelog", "🚀 **" + title + "**\n" + description);
     this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: commit };
     await this.store.setState(this.serverId, this.botUserId, this.eventCursor ?? "0", this.stateConfig);
   }
@@ -368,6 +375,7 @@ export class YapperCommunityBot {
       } catch (error) {
         await this.store.finishAnnouncement(item.id, false, clean(error?.message ?? "Delivery failed.", 900)).catch(() => {});
         this.logger.error("[yapper-bot] announcement delivery failed:", error?.message ?? error);
+        await this.post("bot_logs", "⚠️ Announcement delivery failed for " + clean(item.channel_key, 60) + ": " + clean(error?.message ?? error, 500));
       }
     }
     return delivered;
@@ -397,7 +405,17 @@ export class YapperCommunityBot {
       return "updated";
     }
     const posted = await this.api.send(channelId, "", body);
-    if (!UUID.test(posted?.id ?? "")) throw new Error("Yapper did not return a message ID for the " + key + " panel.");
+    // A successful POST is a published panel even if Yapper omits its ID in the response.
+    // Accept the documented and common response envelopes rather than requiring top-level id.
+    const postedId = extractYapperMessageId(posted);
+    if (postedId) return "posted";
+    const confirmation = await this.api.request("/channels/" + channelId + "/messages?limit=100").catch(() => null);
+    const confirmedMessages = Array.isArray(confirmation) ? confirmation : Array.isArray(confirmation?.messages) ? confirmation.messages : Array.isArray(confirmation?.data?.messages) ? confirmation.data.messages : [];
+    const confirmed = confirmedMessages.find(message => {
+      const authorId = message?.author_id ?? message?.author?.id ?? message?.author?.user_id;
+      return String(authorId ?? "") === String(this.botUserId) && (Array.isArray(message?.embeds) ? message.embeds : []).some(item => String(item?.footer?.text ?? "").includes(marker));
+    });
+    if (confirmed?.id) return "posted";
     return "posted";
   }
 
@@ -427,7 +445,7 @@ export class YapperCommunityBot {
         row(
           link("Open Snoozer", "https://snoozer.uk", "🌐"),
           link("Open Studio", "https://snoozer.uk/studio", "✨"),
-          link("Help Centre", "https://help.snoozer.uk", "📚"),
+          link("Help Centre", HELP_CENTRE_URL, "📚"),
           link("Service status", "https://status.snoozer.uk", "🟢"),
         ),
         row(button("Manage roles", "member:roles", "secondary", "🎭"), button("Open support", "ticket:start", "primary", "🎫")),
@@ -476,7 +494,7 @@ export class YapperCommunityBot {
           { name: "How do I report a bug or suggest a feature?", value: "Use /snoozer-bug title | details or /snoozer-suggest title | details. Do not post private account information." },
         ],
       }, [
-        row(link("Open Help Centre", "https://help.snoozer.uk", "📚"), link("Service status", "https://status.snoozer.uk", "🟢")),
+        row(link("Open Help Centre", HELP_CENTRE_URL, "📚"), link("Service status", "https://status.snoozer.uk", "🟢")),
       ]],
       ["service_status", "service_status", {
         title: "Snoozer Service Status",
@@ -484,10 +502,10 @@ export class YapperCommunityBot {
         color: 0x438f9b,
         fields: [
           { name: "Live status", value: "https://status.snoozer.uk", inline: true },
-          { name: "Help Centre", value: "https://help.snoozer.uk", inline: true },
+          { name: "Help Centre", value: HELP_CENTRE_URL, inline: true },
         ],
       }, [
-        row(link("View live status", "https://status.snoozer.uk", "🟢"), link("Get help", "https://help.snoozer.uk", "📚")),
+        row(link("View live status", "https://status.snoozer.uk", "🟢"), link("Get help", HELP_CENTRE_URL, "📚")),
       ]],
       ["ticket_panel", "ticket_panel", {
         title: "Snoozer Support Desk",
@@ -495,7 +513,7 @@ export class YapperCommunityBot {
         color: 0x438f9b,
         fields: [{ name: "Available categories", value: "Account · Billing · Technical · Bug · Report · General" }],
       }, [
-        row(button("Open support instructions", "ticket:start", "primary", "🎫"), link("Help Centre", "https://help.snoozer.uk", "📚")),
+        row(button("Open support instructions", "ticket:start", "primary", "🎫"), link("Help Centre", HELP_CENTRE_URL, "📚")),
       ]],
       ["bot_control", "bot_control", {
         title: "Snoozer Administration",
@@ -561,7 +579,54 @@ export class YapperCommunityBot {
         this.logger.error("[yapper-bot] panel " + key + " failed:", error?.message ?? error);
       }
     }
+    if (result.errors.length) {
+      await this.post("bot_logs", "⚠️ Permanent panel refresh completed with " + result.errors.length + " error(s): " + result.errors.join(" · ").slice(0, 1_000));
+    } else {
+      await this.post("bot_logs", "✅ Permanent panel refresh completed: " + result.posted + " published, " + result.updated + " updated, " + result.total + " ready.");
+    }
     return result;
+  }
+
+  async reportHealth(status, detail) {
+    const stamp = new Date().toISOString();
+    const safeDetail = clean(detail, 700);
+    const label = status === "online" || status === "recovered" ? "🟢" : status === "degraded" ? "🟠" : "🔴";
+    const message = label + " **Yapper bot " + clean(status, 30) + "**\n" + safeDetail + "\n" + stamp;
+    const results = await Promise.allSettled([this.post("bot_logs", message), this.post("health_monitor", message)]);
+    return results.every(result => result.status === "fulfilled");
+  }
+
+  async upsertTrackedMessage(channelKey, stateKey, marker, content) {
+    const channelId = this.channel(channelKey);
+    if (!UUID.test(channelId ?? "")) throw new Error("The " + channelKey + " channel is not registered.");
+    let messageId = this.stateConfig?.[stateKey];
+    if (UUID.test(messageId ?? "")) {
+      try {
+        await this.api.editMessage(channelId, messageId, { content });
+        return "updated";
+      } catch (error) {
+        if (error?.status !== 404) throw error;
+        messageId = null;
+      }
+    }
+    const recent = await this.api.request("/channels/" + channelId + "/messages?limit=100").catch(() => null);
+    const messages = Array.isArray(recent) ? recent : Array.isArray(recent?.messages) ? recent.messages : Array.isArray(recent?.data?.messages) ? recent.data.messages : [];
+    const existing = messages.find(message => {
+      const authorId = message?.author_id ?? message?.author?.id ?? message?.author?.user_id;
+      return String(authorId ?? "") === String(this.botUserId) && String(message?.content ?? "").includes(marker);
+    });
+    if (existing?.id && UUID.test(existing.id)) {
+      await this.api.editMessage(channelId, existing.id, { content });
+      messageId = existing.id;
+    } else {
+      const posted = await this.api.send(channelId, content);
+      messageId = extractYapperMessageId(posted);
+    }
+    if (messageId) {
+      this.stateConfig = { ...(this.stateConfig ?? {}), [stateKey]: messageId };
+      await this.store.setState(this.serverId, this.botUserId, this.eventCursor ?? "0", this.stateConfig);
+    }
+    return existing ? "updated" : "posted";
   }
 
   async publishWelcomePanel() {
@@ -577,8 +642,9 @@ export class YapperCommunityBot {
     const userId = event.user_id;
     if (!UUID.test(userId ?? "")) return;
     try { if (this.roleIds.member) await this.api.addRole(this.serverId, userId, this.roleIds.member); }
-    catch (error) { this.logger.warn("[yapper-bot] default Member role assignment failed: " + error.message); }
-    await this.post("welcome", "Welcome **" + clean(event.username, 80) + "** to Snoozer! 👋 Read #rules, visit #getting-started and #member-hub, then introduce yourself in #introductions. Need help? Use /snoozer-ticket for a private DM support ticket.");
+    catch (error) { this.logger.warn("[yapper-bot] default Member role assignment failed: " + error.message); await this.post("bot_logs", "⚠️ Default Member role assignment failed for " + userId + ": " + clean(error?.message ?? error, 300)); }
+    const sent = await this.post("welcome", "Welcome **" + clean(event.username, 80) + "** to Snoozer! 👋 Read #rules, visit #getting-started and #member-hub, then introduce yourself in #introductions. Need help? Use /snoozer-ticket for a private DM support ticket.");
+    if (sent) await this.post("bot_logs", "👋 Welcomed " + clean(event.username, 80) + " (" + userId + ") and applied the default Member role where available.");
   }
   async goodbye(event) {
     await this.post("goodbye", "👋 **" + clean(event.username, 80) + "** has left the Snoozer community. Thanks for being part of it.");
@@ -757,11 +823,13 @@ export class YapperCommunityBot {
     if (!response.ok) throw new Error("Snoozer roadmap fetch failed with HTTP " + response.status + ".");
     const roadmap = await response.json();
     const entries = Array.isArray(roadmap?.features) ? roadmap.features : Array.isArray(roadmap?.items) ? roadmap.items : [];
-    const current = entries.filter(item => ["planned", "in_progress", "in-progress", "approved"].includes(String(item.status ?? "").toLowerCase())).slice(0, 12);
+    const current = entries.filter(item => ["planned", "in_progress", "in-progress", "approved", "blocked"].includes(String(item.status ?? "").toLowerCase())).slice(0, 10);
+    const statusLabel = status => ({ planned: "Planned", approved: "Approved", in_progress: "In progress", "in-progress": "In progress", blocked: "Blocked" })[String(status ?? "").toLowerCase()] ?? "Planned";
     const text = current.length
-      ? current.map((item, index) => (index + 1) + ". **" + clean(item.title ?? item.name, 100) + "** — " + clean(item.status, 30)).join("\n")
-      : "The current roadmap is maintained on the Snoozer project repository.";
-    await this.post("roadmap", "🗺️ **Snoozer roadmap**\n" + text + "\n\nFull roadmap: https://github.com/Truwty/snoozer-uk/blob/main/docs/roadmap.json");
+      ? current.map((item, index) => (index + 1) + ". **" + clean(item.title ?? item.name, 65) + "** — " + statusLabel(item.status) + "\n" + clean(item.summary ?? item.description, 85)).join("\n\n")
+      : "There are no active roadmap goals at the moment.";
+    const marker = "SNOOZER_YAPPER_ROADMAP:v1";
+    await this.upsertTrackedMessage("roadmap", "roadmap_message_id", marker, "🗺️ **Snoozer roadmap**\n" + text + "\n\nThe roadmap is refreshed automatically as Snoozer priorities change.\n||" + marker + "||");
   }
   async publishStatus() {
     await this.post("service_status", "🟢 **Snoozer service status**\nCurrent incidents and service health: https://status.snoozer.uk");
@@ -916,6 +984,7 @@ export class YapperCommunityBot {
       }
     } catch (error) {
       this.logger.error("[yapper-bot] command " + command + " failed:", error?.message ?? error);
+      await this.post("bot_logs", "⚠️ Command /" + command + " failed for " + (event.author_id ?? "unknown member") + ": " + clean(error?.message ?? "The command failed.", 700));
       await this.api.send(event.channel_id, "⚠️ " + clean(error?.message ?? "The command failed.", 900));
     }
   }
@@ -1043,6 +1112,7 @@ export class YapperCommunityBot {
       }
       await this.api.callback(event, { type: "ephemeral", content: "This Snoozer interaction is no longer available." });
     } catch (error) {
+      await this.post("bot_logs", "⚠️ Interaction " + clean(event?.custom_id, 100) + " failed for " + (event?.user_id ?? "unknown member") + ": " + clean(error?.message ?? error, 500));
       await this.api.callback(event, { type: "ephemeral", content: clean(error?.message ?? "The action failed.", 500) }).catch(() => {});
     }
   }

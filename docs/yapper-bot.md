@@ -105,6 +105,10 @@ The setup publishes 12 idempotent embed panels matching the Discord community pa
 
 Yapper does not expose Discord-style modals or select menus in its documented bot API, so actions that used those forms in Discord use short button responses and the Yapper slash-command syntax instead. Notification-role buttons toggle the corresponding Yapper roles directly.
 
+The publisher treats a successful Yapper message POST as a successful send even if the API omits the message ID from its response. It accepts nested message-ID response shapes where available, preventing the false “0/12” result after messages have actually been posted. Release changelog entries contain the release title and summary only; they do not expose GitHub repository or commit links.
+
+The roadmap is published automatically when the Yapper worker starts and refreshed on its 15-minute health heartbeat. It is edited in place using a persisted message ID rather than posting a duplicate on every refresh. Worker startup, health heartbeats, polling failures/recovery and member welcome events are routed to the private **bot-logs** and **health-monitor** channels.
+
 ## Server layout
 
 The bot creates the categories in this order and then creates their channels within each category.

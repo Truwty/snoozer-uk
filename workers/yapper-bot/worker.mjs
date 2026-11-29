@@ -37,6 +37,7 @@ export async function runYapperWorker(options = {}) {
   const { state } = await bot.start();
   let cursor = String(state?.event_cursor ?? "0");
   let failures = 0;
+  let lastHealthReportAt = Date.now();
   const signal = options.signal;
   logger.info("[yapper-bot] event polling started for server " + serverId + ".");
 
@@ -60,12 +61,27 @@ export async function runYapperWorker(options = {}) {
         await store.setState(serverId, bot.botUserId, cursor, bot.stateConfig ?? state?.config ?? {});
       }
       await bot.flushAnnouncements?.();
+      if (failures > 0) {
+        await bot.reportHealth?.("recovered", "Yapper event polling and event handling recovered after a temporary failure.");
+        lastHealthReportAt = Date.now();
+      } else if (Date.now() - lastHealthReportAt >= 15 * 60 * 1_000) {
+        await bot.reportHealth?.("online", "Yapper event polling is healthy; the worker heartbeat completed.");
+        if (typeof bot.publishRoadmap === "function") {
+          try { await bot.publishRoadmap(); }
+          catch (error) { logger.warn("[yapper-bot] scheduled roadmap refresh failed: " + (error?.message ?? error)); }
+        }
+        lastHealthReportAt = Date.now();
+      }
       failures = 0;
     } catch (error) {
       if (signal?.aborted || error?.name === "AbortError") break;
       failures += 1;
       const backoff = Math.min(2_000 * (2 ** Math.min(failures - 1, 5)), 60_000);
       logger.error("[yapper-bot] polling/handling failed; retrying in " + backoff + "ms:", error?.message ?? error);
+      if (failures === 1) {
+        await bot.reportHealth?.("degraded", "Yapper polling or event handling failed: " + String(error?.message ?? error).slice(0, 500) + ". Retrying in " + backoff + "ms.");
+        lastHealthReportAt = Date.now();
+      }
       await delay(backoff, signal);
     }
   }
