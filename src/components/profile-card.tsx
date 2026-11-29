@@ -736,7 +736,6 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     {!preview && backgroundVideoSrc && <div className="profile-page-background" aria-hidden="true" style={appearanceStyle}>
       <video className="profile-background-video profile-background-video--viewport" src={backgroundVideoSrc}
         muted autoPlay loop playsInline preload="auto" tabIndex={-1} />
-      <div className="profile-background-overlay" />
     </div>}
     {entryExperience ? <details ref={entryDetailsRef} className="profile-entry-shell" onToggle={handleEntryToggle}>
       <summary className="profile-entry-overlay" role="button"
