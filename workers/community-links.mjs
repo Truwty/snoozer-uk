@@ -1,0 +1,1 @@
+// Public links shared by the Discord and Yapper community bots.\nexport const HELP_CENTRE_URL = "https://snoozer.uk/help";\n
