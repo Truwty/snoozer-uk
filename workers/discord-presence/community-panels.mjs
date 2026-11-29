@@ -120,12 +120,18 @@ export class DiscordCommunityPanels{
       const contentHash=discordEmbedHash(embed);
       const config=await this.store.getConfig(this.guildId);
       const previous=config?.roadmap_message??{};
-      if(previous.channel_id===channelId&&previous.content_hash===contentHash&&SF.test(previous.message_id??"")){
-        return {updated:false,messageId:previous.message_id};
-      }
       const body={embeds:[embed],allowed_mentions:{parse:[]}};
       let messageId=previous.channel_id===channelId&&SF.test(previous.message_id??"")?previous.message_id:null;
       let message=null;
+      if(messageId&&previous.content_hash===contentHash){
+        try{
+          await this.api.request("/channels/"+channelId+"/messages/"+messageId);
+          return {updated:false,messageId};
+        }catch(error){
+          if(!/(?:404|unknown message)/i.test(String(error?.message??error)))throw error;
+          messageId=null;
+        }
+      }
       if(messageId){
         try{
           message=await this.api.request("/channels/"+channelId+"/messages/"+messageId,{method:"PATCH",body});
