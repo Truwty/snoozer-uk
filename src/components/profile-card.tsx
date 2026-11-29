@@ -716,6 +716,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     data-effect-speed={effects.speed}>
     {backgroundImage && <div className="profile-background-image-layer" aria-hidden="true" />}
     {preview && backgroundVideoSrc && <video className="profile-background-video profile-background-video--card" src={backgroundVideoSrc} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />}
+    {preview && backgroundVideoSrc && <div className="profile-background-overlay" aria-hidden="true" />}
     <ProfileEffectsLayer effects={effects} />
     {effects.enabled && !entryExperience && <label className="profile-effects-toggle">
       <input type="checkbox" aria-label="Disable profile effects" />
