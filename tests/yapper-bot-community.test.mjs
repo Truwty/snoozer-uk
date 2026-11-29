@@ -1,0 +1,117 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { YapperCommunityBot } from "../workers/yapper-bot/community-bot.mjs";
+import { YAPPER_ROLE_LAYOUT, YAPPER_BOT_ROLE_NAME, YAPPER_SERVER_LAYOUT } from "../workers/yapper-bot/layout.mjs";
+
+const uuid = n => "20000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const serverId = uuid(900);
+const roles = YAPPER_ROLE_LAYOUT.map((role, index) => ({ id: uuid(index + 1), name: role.name }));
+roles.push({ id: uuid(99), name: YAPPER_BOT_ROLE_NAME });
+
+test("first setup creates eight categories, 42 channels and registers 19 role mappings", async () => {
+  const categories = [];
+  const channels = [];
+  const api = {
+    async getRoles() { return roles; },
+    async getChannels() { return { categories: [...categories], channels: [...channels] }; },
+    async getMember(_server, user) { return { id: user, roles: [uuid(99)] }; },
+    async createCategory(_server, name) { const item = { id: uuid(100 + categories.length), name }; categories.push(item); return item; },
+    async createChannel(_server, name, kind, categoryId) { const item = { id: uuid(200 + channels.length), name, type: kind, category_id: categoryId }; channels.push(item); return item; },
+    async editChannel(channelId, body) { const item = channels.find(channel => channel.id === channelId); Object.assign(item, body); return item; },
+    async send(channelId, content, options) { return { id: uuid(999), channelId, content, options }; },
+  };
+  let savedResources = [];
+  const store = {
+    async getResources() { return { map: {} }; },
+    async saveBackup() { return uuid(888); },
+    async pruneBackups() { return 0; },
+    async registerResources(_server, items) { savedResources = items; return true; },
+  };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.botUserId = uuid(77);
+  const result = await bot.setup(uuid(78));
+  assert.equal(result.categoryCount, 8);
+  assert.equal(result.channelCount, 42);
+  assert.equal(result.roleCount, 18);
+  assert.equal(categories.length, 8);
+  assert.equal(channels.length, 42);
+  assert.equal(savedResources.filter(item => item.resource_type === "role").length, 19);
+  assert.equal(savedResources.filter(item => item.resource_type === "category").length, 9);
+  assert.equal(savedResources.filter(item => item.resource_type === "text" || item.resource_type === "voice").length, 42);
+  assert.equal(channels.find(item => item.name.includes("staff-chat")).private, true);
+  assert.equal(channels.find(item => item.name.includes("general")).private, false);
+  assert.ok(YAPPER_SERVER_LAYOUT.every(category => categories.some(item => item.name === category.name)));
+});
+
+test("setup refuses to create channels before required manual roles and bot assignment exist", async () => {
+  const api = {
+    async getRoles() { return []; },
+    async getChannels() { return { categories: [], channels: [] }; },
+    async getMember() { return { roles: [] }; },
+  };
+  const store = { async saveBackup() { return uuid(888); }, async pruneBackups() {}, async getResources() { return { map: {} }; } };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.botUserId = uuid(77);
+  await assert.rejects(bot.setup(uuid(78)), /Create these roles in Yapper first/);
+});
+
+
+test("worker startup maps manual roles before the first setup command is used", async () => {
+  const api = {
+    async getMe() { return { id: uuid(77), username: "Snoozer Bot" }; },
+    async getServer() { return { id: serverId }; },
+    async getRoles() { return roles; },
+    async setCommands(commands) { this.commands = commands; },
+  };
+  const store = {
+    async getState() { return { event_cursor: "start-0", config: {} }; },
+    async getResources() { return { map: {} }; },
+    async setState() { return true; },
+  };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  await bot.start();
+  assert.equal(bot.roleIds.admin, uuid(1));
+  assert.equal(bot.roleIds.bot, uuid(99));
+  assert.ok(api.commands.some(command => command.name === "snoozer-setup"));
+});
+
+test("maintenance announcements are delivered to their mapped channel and acknowledged", async () => {
+  const sent = [];
+  const finished = [];
+  const api = { async send(channel, message) { sent.push({ channel, message }); } };
+  const store = {
+    async claimAnnouncements() { return [{ id: uuid(70), channel_key: "maintenance_log", title: "Maintenance complete", body: "Snoozer is available." }]; },
+    async finishAnnouncement(id, success) { finished.push([id, success]); },
+  };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.resources = { maintenance_log: uuid(71) };
+  assert.equal(await bot.flushAnnouncements(), 1);
+  assert.equal(sent[0].channel, uuid(71));
+  assert.match(sent[0].message, /Maintenance complete/);
+  assert.deepEqual(finished, [[uuid(70), true]]);
+});
+
+
+test("event hosts can publish dated events to the event channel and Supabase", async () => {
+  const sent = [];
+  const stored = [];
+  const api = { async send(channel, content) { sent.push({ channel, content }); return { id: uuid(701) }; } };
+  const store = { async createSubmission(input) { stored.push(input); return { id: uuid(702) }; } };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.roleIds = { event_host: uuid(50) };
+  bot.resources = { events: uuid(51) };
+  bot.hasRole = async (_user, rolesWanted) => rolesWanted.includes("event_host");
+  const event = { author_id: uuid(52), channel_id: uuid(53) };
+  await bot.createEvent(event, "Creator Q&A | 2026-12-05T18:00:00Z | A live community question and answer session for Snoozer creators.");
+  assert.equal(stored[0].kind, "event");
+  assert.equal(stored[0].metadata.scheduled_at, "2026-12-05T18:00:00.000Z");
+  assert.equal(sent[0].channel, uuid(51));
+  assert.match(sent[0].content, /Creator Q&A/);
+  assert.equal(sent[1].channel, uuid(53));
+  assert.match(sent[1].content, /published and recorded/);
+});
+
+test("the open-a-ticket channel remains writable for member commands", () => {
+  const panel = YAPPER_SERVER_LAYOUT.find(category => category.key === "support").channels.find(channel => channel.key === "ticket_panel");
+  assert.equal(panel.mode, "chat");
+});

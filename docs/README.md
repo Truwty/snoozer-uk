@@ -29,6 +29,7 @@ This directory contains the maintained product, engineering and operations guide
 | [Avatar cleanup](avatar-cleanup.md) | Private media cleanup operations |
 | [Owner notification email](owner-notification-email.md) | Internal notification delivery |
 | [Owner signup hook](owner-signup-hook.md) | Supabase Auth signup hook |
+| [Yapper community bot](yapper-bot.md) | Yapper bot API, server layout, commands, Supabase state and manual setup |
 | [Owner administration acceptance](owner-administration-acceptance.md) | Owner panel acceptance evidence |
 | [Owner bans and appeals](owner-auth-bans-and-appeals.md) | Restriction and appeal flows |
 | [Owner privacy fulfilment](owner20-privacy-fulfilment.md) | Privacy-request operations |

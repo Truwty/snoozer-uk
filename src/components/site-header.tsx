@@ -63,6 +63,14 @@ export async function SiteHeader({ locale: suppliedLocale }: { locale?: AccountL
           </svg>
           <span>Join Discord</span>
         </a>
+        <a
+          className="yapper-server-button"
+          href="https://yapin.gg/invite/SNZR"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Join Yapper</span>
+        </a>
       </nav>
       <AccountMenu accounts={visibleAccounts} activeSlot={activeSlot} current={current}/>
     </div>
