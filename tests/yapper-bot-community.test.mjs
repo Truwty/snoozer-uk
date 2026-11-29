@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { YapperCommunityBot } from "../workers/yapper-bot/community-bot.mjs";
+import { YapperCommunityBot, extractYapperMemberRoleIds } from "../workers/yapper-bot/community-bot.mjs";
 import { YAPPER_ROLE_LAYOUT, YAPPER_BOT_ROLE_NAME, YAPPER_SERVER_LAYOUT } from "../workers/yapper-bot/layout.mjs";
 
 const uuid = n => "20000000-0000-4000-8000-" + String(n).padStart(12, "0");
@@ -8,13 +8,21 @@ const serverId = uuid(900);
 const roles = YAPPER_ROLE_LAYOUT.map((role, index) => ({ id: uuid(index + 1), name: role.name }));
 roles.push({ id: uuid(99), name: YAPPER_BOT_ROLE_NAME });
 
+test("member role extraction accepts Yapper response envelopes and role objects", () => {
+  const expected = uuid(99);
+  assert.deepEqual([...extractYapperMemberRoleIds({ id: uuid(77), roles: [expected] })], [expected]);
+  assert.deepEqual([...extractYapperMemberRoleIds({ member: { id: uuid(77), roles: [expected] } })], [expected]);
+  assert.deepEqual([...extractYapperMemberRoleIds({ data: { member: { id: uuid(77), roles: [{ id: expected.toUpperCase() }] } } })], [expected]);
+  assert.deepEqual([...extractYapperMemberRoleIds({ data: { id: uuid(77), role_ids: [expected] } })], [expected]);
+  assert.deepEqual([...extractYapperMemberRoleIds({ data: { id: uuid(77), roles: null } })], []);
+});
 test("first setup creates eight categories, 42 channels and registers 19 role mappings", async () => {
   const categories = [];
   const channels = [];
   const api = {
     async getRoles() { return roles; },
     async getChannels() { return { categories: [...categories], channels: [...channels] }; },
-    async getMember(_server, user) { return { id: user, roles: [uuid(99)] }; },
+    async getMember(_server, user) { return { data: { member: { id: user, roles: [{ id: uuid(99) }] } } }; },
     async createCategory(_server, name) { const item = { id: uuid(100 + categories.length), name }; categories.push(item); return item; },
     async createChannel(_server, name, kind, categoryId) { const item = { id: uuid(200 + channels.length), name, type: kind, category_id: categoryId }; channels.push(item); return item; },
     async editChannel(channelId, body) { const item = channels.find(channel => channel.id === channelId); Object.assign(item, body); return item; },
