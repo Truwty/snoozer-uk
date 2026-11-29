@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { ProfileContent } from "@/lib/profile";
 import { exportAppearance, importAppearance } from "@/lib/appearance-transfer";
 import type { EffectTier } from "@/lib/profile-effects";
@@ -53,6 +53,7 @@ export function AdvancedProfileDesigner({
   const [themeLimit, setThemeLimit] = useState(1);
   const [notice, setNotice] = useState("");
   const [appearanceCode, setAppearanceCode] = useState("");
+  const [editingThemeId, setEditingThemeId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -124,6 +125,7 @@ export function AdvancedProfileDesigner({
     const items = await listMyProfileThemes();
     setSavedThemes(items);
     setThemeName("");
+    setEditingThemeId(null);
     setNotice(id ? "Saved theme updated." : "Theme saved to your account.");
   }
 
@@ -354,8 +356,9 @@ export function AdvancedProfileDesigner({
           <input maxLength={32} value={themeName} placeholder="e.g. Nocturne" onChange={(event) => setThemeName(event.target.value)}/>
         </label>
         <div className="profile-designer-theme-save">
-          <button type="button" className="button primary" disabled={busy || !themeName.trim() || savedThemes.length >= themeLimit}
-            onClick={() => void saveTheme()}>{busy ? "Saving…" : "Save current theme"}</button>
+          <button type="button" className="button primary" disabled={busy || !themeName.trim() || (!editingThemeId && savedThemes.length >= themeLimit)}
+            onClick={() => void saveTheme(editingThemeId ?? undefined)}>{busy ? "Saving…" : editingThemeId ? "Update saved theme" : "Save current theme"}</button>
+          {editingThemeId && <button type="button" className="button small" disabled={busy} onClick={() => {setEditingThemeId(null);setThemeName("");}}>Cancel edit</button>}
           <small>{savedThemes.length} / {themeLimit} theme slots used</small>
         </div>
       </div>
@@ -364,7 +367,7 @@ export function AdvancedProfileDesigner({
           <div><strong>{item.name}</strong><small>{item.theme} · saved theme</small></div>
           <div className="actions">
             <button type="button" className="button small" disabled={busy} onClick={() => onApplyTheme(item.theme, item.appearance)}>Apply</button>
-            <button type="button" className="button small" disabled={busy} onClick={() => { setThemeName(item.name); onApplyTheme(item.theme, item.appearance); setNotice("Edit the current draft, then choose Update saved theme."); }}>Edit</button>
+            <button type="button" className="button small" disabled={busy} onClick={() => { setEditingThemeId(item.id); setThemeName(item.name); onApplyTheme(item.theme, item.appearance); setNotice("Change the appearance above, then choose Update saved theme."); }}>Edit</button>
             <button type="button" className="button small" disabled={busy || savedThemes.length >= themeLimit} onClick={() => void duplicateTheme(item)}>Duplicate</button>
             <button type="button" className="button small" disabled={busy} onClick={() => void exportTheme(item)}>Export</button>
             <button type="button" className="button small danger" disabled={busy} onClick={() => void deleteTheme(item.id)}>Delete</button>
