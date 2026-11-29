@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { randomBytes } from "node:crypto";
-import { siteUrl } from "@/lib/env";
+import { siteUrl } from "@/lib/env";\nimport { safeNextPath } from "@/lib/account-security";
 import { authAdminClient, sessionClientForSlot } from "@/lib/supabase";
 import { clearPending, pendingSlot, saveAccount, storedAccounts, chooseAccount } from "@/lib/account-session-server";
 import {
@@ -189,7 +189,7 @@ export async function GET(request: Request) {
     const assurance = await activeClient.auth.mfa.getAuthenticatorAssuranceLevel();
     const needsMfa = assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2";
     if (!needsMfa) await activeClient.rpc("refresh_my_profile_badges");
-    const next = needsMfa ? "/auth/mfa?next=" + encodeURIComponent(transaction.next) : transaction.next;
+    const safeNext = safeNextPath(transaction.next);\n    const next = needsMfa ? "/auth/mfa?next=" + encodeURIComponent(safeNext) : safeNext;
     return destination(next);
   } catch (error) {
     if (error instanceof YapperOAuthError) {
