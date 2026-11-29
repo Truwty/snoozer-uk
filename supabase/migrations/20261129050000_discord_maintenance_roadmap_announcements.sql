@@ -35,7 +35,7 @@ begin
     values (
       guild,
       'announcement',
-      'maintenance:' || guild || ':' || txid_current()::text,
+      'maintenance:' || guild || ':' || txid_current()::text || ':' || new.value::text,
       jsonb_build_object(
         'channel_key', 'maintenance_log',
         'title', notice_title,
