@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { profileDesignerFeaturesAllowed, profileDesignerThemeLimit } from "../src/lib/profile-designer";
+import { canonicalProfileLinkDesignKey, profileDesignerFeaturesAllowed, profileDesignerThemeLimit } from "../src/lib/profile-designer";
 import type { ProfileContent } from "../src/lib/profile";
 
 const base = {
@@ -7,6 +7,12 @@ const base = {
 } as ProfileContent["appearance"];
 
 describe("profile designer entitlement rules", () => {
+  it("canonicalises link design keys to match the saved link URL", () => {
+    expect(canonicalProfileLinkDesignKey("https://example.com")).toBe("https://example.com/");
+    expect(canonicalProfileLinkDesignKey("https://example.com/path")).toBe("https://example.com/path");
+    expect(canonicalProfileLinkDesignKey(" /media/audio/track.mp3 ")).toBe("/media/audio/track.mp3");
+  });
+
   it("keeps the basic profile appearance free", () => {
     expect(profileDesignerFeaturesAllowed(base, "free")).toBe(true);
     expect(profileDesignerFeaturesAllowed({ ...base, avatarFrame: { style: "minimal" } }, "free")).toBe(true);
