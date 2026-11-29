@@ -2635,7 +2635,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const appearance = (value: Record<string, unknown> = {}) => JSON.stringify({
       density: "balanced", corners: "soft", ...value,
     });
-    await act("authenticated", alice);
+    await db.exec("reset role");
     expect(await result("select snoozer.valid_profile_appearance_v2($1::jsonb) as value", [
       appearance({ avatarFrame: { style: "minimal" } }),
     ])).toBe(true);
@@ -2643,6 +2643,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       appearance({ avatarFrame: { style: "not-a-frame" } }),
     ])).toBe(false);
 
+    await act("authenticated", alice);
     const themeId = await result("select public.save_my_profile_theme(null::uuid,$1,'midnight',$2::jsonb) as value", [
       "Private Theme", appearance({ avatarFrame: { style: "minimal", color: "#ffffff" } }),
     ]) as string;
