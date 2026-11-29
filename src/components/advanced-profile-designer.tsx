@@ -301,7 +301,7 @@ export function AdvancedProfileDesigner({
             <input type="range" min="0" max="5" value={selectedDesign?.borderWidth ?? 1} onChange={(event) => setSelectedLink({ borderWidth: Number(event.target.value) })}/>
           </label>
           <label>Hover effect
-            <select value={selectedDesign?.hover ?? "lift"} onChange={(event) => setSelectedLink({ hover: event.target.value as "none" | "lift" | "glow" | "scale" | "shine" })}>
+            <select value={selectedDesign?.hover ?? "none"} onChange={(event) => setSelectedLink({ hover: event.target.value as "none" | "lift" | "glow" | "scale" | "shine" })}>
               <option value="none">None</option><option value="lift">Lift · PLUS</option>
               <option value="shine">Shine · PLUS</option><option value="scale">Scale · PLUS</option>
               <option value="glow" disabled={!allows("pro", tier)}>Glow · PRO</option>
