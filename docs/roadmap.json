@@ -1,63 +1,81 @@
 {
-  "schema_version": 1,
-  "title": "Snoozer product roadmap",
-  "description": "Tracked product and engineering milestones. Progress counts completed milestones only; items in review or blocked are not counted as complete.",
+  "schema_version": 2,
+  "title": "Snoozer — What's Next",
+  "description": "Future-facing website features and Discord community goals. Progress counts only these upcoming goals; shipped historical features are deliberately excluded. No release dates are promised.",
   "items": [
     {
-      "id": "core-platform",
-      "title": "Core platform and creator profiles",
-      "status": "complete",
-      "summary": "Live foundations for accounts, published profiles, Studio, uploads, analytics, discovery, moderation, privacy and Snoozer Premium."
+      "id": "expanded-profile-designs",
+      "category": "website",
+      "title": "Expanded profile design library",
+      "status": "planned",
+      "summary": "Add more distinctive avatar frames, animation styles, visual effects and ready-made theme combinations to give creators more ways to personalise their pages."
     },
     {
-      "id": "advanced-profile-designer",
-      "title": "Advanced Profile Designer",
-      "status": "complete",
-      "summary": "Avatar frames, advanced background controls, custom link designs, entrance animations and saved themes are merged and released.",
-      "github": {
-        "type": "pull_request",
-        "number": 150
-      }
+      "id": "discovery-upgrades",
+      "category": "website",
+      "title": "Smarter creator discovery",
+      "status": "planned",
+      "summary": "Improve creator search and filtering, make collections easier to explore, and give people better ways to find profiles that match their interests."
     },
     {
-      "id": "discord-automation",
-      "title": "Automated Discord releases, maintenance and roadmap",
-      "status": "in_review",
-      "summary": "Publish changelogs from successful deployments, announce maintenance-mode transitions, and keep one roadmap message synced with real project milestones.",
-      "github": {
-        "type": "pull_request",
-        "number": 151
-      }
+      "id": "analytics-insights",
+      "category": "website",
+      "title": "Deeper creator analytics",
+      "status": "planned",
+      "summary": "Build clearer performance trends, more useful link-level insights and better ways for creators to understand how their profiles are performing."
     },
     {
-      "id": "security-release",
-      "title": "Security and public-release hardening",
-      "status": "in_review",
-      "summary": "Complete repository hygiene, full Git-history secret scanning and the remaining release-readiness checks.",
-      "github": {
-        "type": "pull_request",
-        "number": 102
-      }
+      "id": "interactive-widgets",
+      "category": "website",
+      "title": "More interactive profile widgets",
+      "status": "planned",
+      "summary": "Expand the profile widget library with more configurable components and layout options that creators can add without writing code."
     },
     {
-      "id": "discord-legal",
-      "title": "Discord data policy and legal clarity",
-      "status": "in_review",
-      "summary": "Clarify Discord API Data use and keep optional free Presence separate from Snoozer subscription entitlements.",
-      "github": {
-        "type": "pull_request",
-        "number": 92
-      }
-    },
-    {
-      "id": "live-now-playing",
-      "title": "Live Spotify Now Playing",
+      "id": "live-listening-status",
+      "category": "website",
+      "title": "Opt-in live listening status",
       "status": "blocked",
-      "summary": "Requires a legitimate provider access route, approval and a compliant integration plan before implementation.",
+      "summary": "Explore a privacy-first Now Playing integration only after a provider grants the required API and commercial permissions. No scraping or unsupported Spotify API workaround.",
       "github": {
         "type": "issue",
         "number": 76
       }
+    },
+    {
+      "id": "member-onboarding",
+      "category": "discord",
+      "title": "Better member onboarding",
+      "status": "planned",
+      "summary": "Make the first visit clearer with useful server guidance, self-service routes, role information and a smoother path to the right community channels."
+    },
+    {
+      "id": "community-events",
+      "category": "discord",
+      "title": "Community events and activities",
+      "status": "planned",
+      "summary": "Introduce a more organised events programme with announcements, reminders and simple ways for members to take part."
+    },
+    {
+      "id": "suggestion-voting",
+      "category": "discord",
+      "title": "Community suggestions and voting",
+      "status": "planned",
+      "summary": "Give suggestions a clearer lifecycle with member voting, visible staff decisions and updates when an idea is accepted, being worked on or declined."
+    },
+    {
+      "id": "support-improvements",
+      "category": "discord",
+      "title": "Improved support tickets",
+      "status": "planned",
+      "summary": "Make support easier to follow with clearer ticket states, better requester updates, staff queue visibility and a smoother close-and-feedback flow."
+    },
+    {
+      "id": "moderation-tools",
+      "category": "discord",
+      "title": "Stronger moderation and safety tools",
+      "status": "planned",
+      "summary": "Continue improving staff workflows, moderation case visibility, incident response and safeguards against raids or disruptive automation."
     }
   ]
 }
