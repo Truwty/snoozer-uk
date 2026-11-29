@@ -104,7 +104,7 @@ async function resolveYapperUser(admin: ReturnType<typeof authAdminClient>, iden
   return account.data.user;
 }
 
-export async function GET(request: Request) {
+export const runtime = "nodejs";\nexport const dynamic = "force-dynamic";\n\nexport async function GET(request: Request) {
   const url = new URL(request.url);
   const jar = await cookies();
   const transaction = readYapperTransaction(jar);
