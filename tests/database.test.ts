@@ -2650,6 +2650,15 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
       appearance({ avatarFrame: { style: "minimal" } }),
     ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance({ backgroundAdjustments: {} }),
+    ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance({ linkDesign: [{ url: "https://example.com", style: "solid" }] }),
+    ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance({ entranceAnimations: { enabled: true, elements: { avatar: "fade" } } }),
+    ])).toBe(true);
 
     await act("authenticated", alice);
     const themeId = await result("select public.save_my_profile_theme(null::uuid,$1,'midnight',$2::jsonb) as value", [
