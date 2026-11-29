@@ -17,6 +17,16 @@ const linkStyleTiers: Record<string, EffectTier> = {
   solid: "free", outline: "plus", minimal: "plus", glass: "pro", gradient: "pro", neon: "studio",
 };
 
+/** Match presentation settings to the exact URL form stored by normalizeProfileLinks. */
+export function canonicalProfileLinkDesignKey(value: string) {
+  const trimmed = value.trim();
+  try {
+    return new URL(trimmed).href;
+  } catch {
+    return trimmed;
+  }
+}
+
 export function profileDesignerThemeLimit(tier: EffectTier) {
   return ({ free: 1, plus: 5, pro: 20, studio: 50 } as const)[tier];
 }
