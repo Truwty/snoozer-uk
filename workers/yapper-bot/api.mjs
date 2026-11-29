@@ -1,5 +1,7 @@
 const BASE_URL = "https://www.yapper.website/api/bot/v1";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const RETRYABLE_SERVER_STATUSES = new Set([500, 502, 503, 504]);
+const SAFE_RETRY_METHODS = new Set(["GET", "HEAD", "PUT", "PATCH", "DELETE"]);
 const defaultSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function retryAfterMilliseconds(response, payload) {
@@ -36,7 +38,9 @@ export class YapperApiClient {
     this.rateLimitBaseMs = Math.max(250, Number(dependencies.rateLimitBaseMs) || 2_000);
     this.rateLimitMaxMs = Math.max(this.rateLimitBaseMs, Number(dependencies.rateLimitMaxMs) || 30_000);
     this.channelCreateIntervalMs = Math.max(0, Number(dependencies.channelCreateIntervalMs ?? 6_000));
+    this.channelDeleteIntervalMs = Math.max(0, Number(dependencies.channelDeleteIntervalMs ?? 750));
     this.hasCreatedChannel = false;
+    this.hasDeletedChannel = false;
     if (!this.token) throw new Error("YAPPER_BOT_TOKEN is required.");
   }
 
@@ -62,8 +66,8 @@ export class YapperApiClient {
           signal: options.signal ?? AbortSignal.timeout(options.timeoutMs ?? this.timeoutMs),
         });
       } catch (error) {
-        if (attempt < retries && method === "GET" && error?.name !== "AbortError") {
-          await new Promise(resolve => setTimeout(resolve, Math.min(1_000 * (2 ** attempt), 8_000)));
+        if (attempt < retries && SAFE_RETRY_METHODS.has(method) && error?.name !== "AbortError") {
+          await this.sleep(Math.min(1_000 * (2 ** attempt), 8_000));
           continue;
         }
         throw error;
@@ -74,11 +78,13 @@ export class YapperApiClient {
         try { payload = JSON.parse(raw); } catch { payload = { error: raw.slice(0, 500) }; }
       }
       if (response.ok) return payload;
-      if (response.status === 429 && attempt < retries) {
+      const retryableRateLimit = response.status === 429;
+      const retryableServerError = options.retryServerErrors === true
+        && RETRYABLE_SERVER_STATUSES.has(response.status);
+      if ((retryableRateLimit || retryableServerError) && attempt < retries) {
         const providerWait = retryAfterMilliseconds(response, payload);
         const backoff = Math.min(this.rateLimitBaseMs * (2 ** attempt), this.rateLimitMaxMs);
-        const wait = providerWait ?? backoff;
-        await this.sleep(wait);
+        await this.sleep(providerWait ?? backoff);
         continue;
       }
       const message = String(payload?.error ?? payload?.message ?? response.statusText ?? "Yapper API request failed")
@@ -112,7 +118,16 @@ export class YapperApiClient {
     return response?.category ?? response;
   }
   async deleteCategory(serverId, categoryId) {
-    return this.request("/servers/" + serverId + "/categories/" + categoryId, { method: "DELETE" });
+    assertUuid(serverId, "Yapper server ID");
+    assertUuid(categoryId, "Yapper category ID");
+    try {
+      return await this.request("/servers/" + serverId + "/categories/" + categoryId, {
+        method: "DELETE", retries: 5, retryServerErrors: true,
+      });
+    } catch (error) {
+      if (error?.status === 404) return { deleted: false, alreadyMissing: true };
+      throw error;
+    }
   }
   async createChannel(serverId, name, kind, categoryId) {
     // Yapper throttles bursts of channel creation. Keep requests serial and spaced,
@@ -128,16 +143,36 @@ export class YapperApiClient {
     return response?.channel ?? response;
   }
   async editChannel(channelId, config) {
-    return this.request("/channels/" + channelId, { method: "PATCH", body: config });
+    assertUuid(channelId, "Yapper channel ID");
+    return this.request("/channels/" + channelId, {
+      method: "PATCH", body: config, retries: 5, retryServerErrors: true,
+    });
   }
-  async deleteChannel(channelId) { return this.request("/channels/" + channelId, { method: "DELETE" }); }
+  async deleteChannel(channelId) {
+    assertUuid(channelId, "Yapper channel ID");
+    if (this.hasDeletedChannel && this.channelDeleteIntervalMs > 0) {
+      await this.sleep(this.channelDeleteIntervalMs);
+    }
+    this.hasDeletedChannel = true;
+    try {
+      return await this.request("/channels/" + channelId, {
+        method: "DELETE", retries: 5, retryServerErrors: true,
+      });
+    } catch (error) {
+      // A previous DELETE may have succeeded even when its gateway response was lost.
+      if (error?.status === 404) return { deleted: false, alreadyMissing: true };
+      throw error;
+    }
+  }
   async send(channelId, content, options = {}) {
     if (String(content ?? "").length > 2_000) throw new Error("Yapper messages are limited to 2,000 characters.");
     const body = { ...(content !== undefined && content !== null ? { content: String(content) } : {}), ...options };
     return this.request("/channels/" + channelId + "/messages", { method: "POST", body, retries: 0 });
   }
   async editMessage(channelId, messageId, body) {
-    return this.request("/channels/" + channelId + "/messages/" + messageId, { method: "PATCH", body, retries: 0 });
+    return this.request("/channels/" + channelId + "/messages/" + messageId, {
+      method: "PATCH", body, retries: 4, retryServerErrors: true,
+    });
   }
   async openDm(userId) {
     assertUuid(userId);

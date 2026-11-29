@@ -206,3 +206,185 @@ test("configured Yapper owner does not grant admin access to other members", asy
   await assert.rejects(bot.requireAdmin({ author_id: otherMember }), /Only Snoozer Admins/);
   await assert.rejects(bot.requireStaff({ author_id: otherMember }), /restricted to Snoozer staff/);
 });
+
+test("hasRole handles wrapped Yapper member responses and role objects", async () => {
+  const userId = uuid(600);
+  const bot = new YapperCommunityBot({ serverId }, {
+    api: {
+      async getMember() {
+        return { data: { member: { id: userId, roles: [{ id: uuid(1).toUpperCase() }] } } };
+      },
+    },
+    store: {},
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.roleIds = { admin: uuid(1) };
+  assert.equal(await bot.hasRole(userId, ["admin"]), true);
+});
+
+test("setup backs up first, deletes every other channel and preserves its invoking channel", async () => {
+  const keep = { id: uuid(600), name: "setup-command-room", type: "text", category_id: null };
+  const oldChannels = [
+    keep,
+    { id: uuid(601), name: "old-general", type: "text", category_id: null },
+    { id: uuid(602), name: "old-voice", type: "voice", category_id: null },
+  ];
+  const channels = [...oldChannels];
+  const categories = [];
+  const deleted = [];
+  let backupSnapshot = null;
+  let registered = [];
+  const api = {
+    async getRoles() { return roles; },
+    async getChannels() { return { categories: [...categories], channels: [...channels] }; },
+    async getMember(_server, user) { return { roles: [uuid(99)] }; },
+    async deleteChannel(id) {
+      deleted.push(id);
+      const index = channels.findIndex(item => item.id === id);
+      if (index >= 0) channels.splice(index, 1);
+      return { deleted: true };
+    },
+    async createCategory(_server, name) {
+      const item = { id: uuid(100 + categories.length), name };
+      categories.push(item);
+      return item;
+    },
+    async createChannel(_server, name, kind, categoryId) {
+      const item = { id: uuid(200 + channels.length), name, type: kind, category_id: categoryId };
+      channels.push(item);
+      return item;
+    },
+    async editChannel(id, config) {
+      const item = channels.find(channel => channel.id === id);
+      Object.assign(item, config);
+      return item;
+    },
+    async send() { return { id: uuid(999) }; },
+  };
+  const store = {
+    async getResources() { return { map: {} }; },
+    async saveBackup(_server, _actor, snapshot) {
+      backupSnapshot = snapshot;
+      return uuid(888);
+    },
+    async pruneBackups() { return 0; },
+    async registerResources(_server, items) { registered = items; return true; },
+  };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.botUserId = uuid(77);
+
+  const result = await bot.setup(uuid(78), { preserveChannelId: keep.id });
+
+  assert.deepEqual(deleted, [uuid(601), uuid(602)]);
+  assert.deepEqual(backupSnapshot.channels.map(item => item.id), oldChannels.map(item => item.id));
+  assert.ok(channels.some(item => item.id === keep.id));
+  assert.equal(channels.length, 43);
+  assert.equal(categories.length, 8);
+  assert.equal(result.deletedChannelCount, 2);
+  assert.equal(result.channelCount, 42);
+  assert.equal(registered.filter(item => item.resource_type === "text" || item.resource_type === "voice").length, 42);
+});
+
+test("setup refuses to delete anything when the invoking channel is absent from Yapper inventory", async () => {
+  let deleteCalls = 0;
+  const api = {
+    async getRoles() { return roles; },
+    async getChannels() { return { categories: [], channels: [{ id: uuid(601), name: "some-other-channel" }] }; },
+    async getMember() { return { roles: [uuid(99)] }; },
+    async deleteChannel() { deleteCalls += 1; },
+  };
+  const store = {
+    async getResources() { return { map: {} }; },
+    async saveBackup() { return uuid(888); },
+    async pruneBackups() {},
+  };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.botUserId = uuid(77);
+
+  await assert.rejects(
+    bot.setup(uuid(78), { preserveChannelId: uuid(600) }),
+    /channel.*not found.*No channels were deleted/i,
+  );
+  assert.equal(deleteCalls, 0);
+});
+
+test("snoozer-setup passes the command channel as the only channel to preserve", async () => {
+  const ownerId = "449268b6-0d22-4e26-81ff-fd54e2b02418";
+  const commandChannelId = uuid(650);
+  let setupOptions = null;
+  let response = "";
+  const bot = new YapperCommunityBot({ serverId, ownerId }, {
+    api: { async send(_channel, content) { response = content; } },
+    store: {},
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.setup = async (_actorId, options) => {
+    setupOptions = options;
+    return {
+      backupId: uuid(888), categoryCount: 8, channelCount: 42,
+      roleCount: 18, deletedChannelCount: 12,
+    };
+  };
+
+  await bot.onMessage({
+    server_id: serverId,
+    channel_id: commandChannelId,
+    author_id: ownerId,
+    content: "/snoozer-setup",
+  });
+
+  assert.deepEqual(setupOptions, { preserveChannelId: commandChannelId });
+  assert.match(response, /Other channels deleted: 12/);
+  assert.ok(response.includes(commandChannelId));
+});
+
+test("snoozer-rebuild remains non-destructive", async () => {
+  const ownerId = "449268b6-0d22-4e26-81ff-fd54e2b02418";
+  const commandChannelId = uuid(651);
+  let setupOptions = "not-called";
+  const bot = new YapperCommunityBot({ serverId, ownerId }, {
+    api: { async send() {} },
+    store: {},
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.setup = async (_actorId, options) => {
+    setupOptions = options;
+    return { backupId: uuid(888), categoryCount: 8, channelCount: 42, roleCount: 18, deletedChannelCount: 0 };
+  };
+  await bot.onMessage({
+    server_id: serverId,
+    channel_id: commandChannelId,
+    author_id: ownerId,
+    content: "/snoozer-rebuild",
+  });
+  assert.equal(setupOptions, undefined);
+});
+
+
+test("setup validates every channel ID before deleting any channels", async () => {
+  let deleteCalls = 0;
+  const api = {
+    async getRoles() { return roles; },
+    async getChannels() {
+      return { categories: [], channels: [
+        { id: uuid(600), name: "setup-command-room" },
+        { id: "not-a-uuid", name: "broken-channel-record" },
+      ] };
+    },
+    async getMember() { return { roles: [uuid(99)] }; },
+    async deleteChannel() { deleteCalls += 1; },
+  };
+  const store = {
+    async getResources() { return { map: {} }; },
+    async saveBackup() { return uuid(888); },
+    async pruneBackups() {},
+  };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.botUserId = uuid(77);
+
+  await assert.rejects(
+    bot.setup(uuid(78), { preserveChannelId: uuid(600) }),
+    /without a valid ID\. No channels were deleted/,
+  );
+  assert.equal(deleteCalls, 0);
+});

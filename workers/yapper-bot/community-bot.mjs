@@ -4,7 +4,7 @@ import {
 } from "./layout.mjs";
 
 export const YAPPER_COMMANDS = [
-  ["snoozer-setup", "Create or repair the Snoozer Yapper server layout."],
+  ["snoozer-setup", "Back up the server, delete every channel except this command channel, then rebuild Snoozer."],
   ["snoozer-backup", "Save a backup of the current Yapper server layout."],
   ["snoozer-rebuild", "Reconcile Snoozer channels while preserving unrelated channels."],
   ["snoozer-restore", "Restore the last saved Snoozer server configuration."],
@@ -127,8 +127,8 @@ export class YapperCommunityBot {
   }
   async hasRole(userId, keys) {
     const member = await this.member(userId);
-    const ids = new Set(member?.roles ?? []);
-    return keys.some(key => this.roleIds[key] && ids.has(this.roleIds[key]));
+    const ids = extractYapperMemberRoleIds(member);
+    return keys.some(key => this.roleIds[key] && ids.has(String(this.roleIds[key]).toLowerCase()));
   }
   isOwner(userId) {
     return UUID.test(userId ?? "") && Boolean(this.ownerId) && String(userId).toLowerCase() === this.ownerId;
@@ -176,11 +176,17 @@ export class YapperCommunityBot {
     return { id, categories: snapshot.categories.length, channels: snapshot.channels.length, roles: snapshot.roles.length };
   }
 
-  async setup(actorId) {
+  async setup(actorId, options = {}) {
+    const preserveChannelId = String(options.preserveChannelId ?? "").trim().toLowerCase();
+    if (preserveChannelId && !UUID.test(preserveChannelId)) {
+      throw new Error("Run /snoozer-setup inside a server channel so that channel can be preserved.");
+    }
+    // Capture the complete pre-reset structure before any channel is removed.
     const backup = await this.createBackup(actorId);
-    const [roles, inventory, botMember] = await Promise.all([
+    const [roles, initialInventory, botMember] = await Promise.all([
       this.api.getRoles(this.serverId), this.api.getChannels(this.serverId), this.api.getMember(this.serverId, this.botUserId),
     ]);
+    let inventory = initialInventory;
     const mapped = mapYapperRoles(roles);
     if (mapped.missing.length) {
       throw new Error("Create these roles in Yapper first, then rerun /snoozer-setup:\n" + mapped.missing.map(name => "• " + name).join("\n"));
@@ -193,6 +199,39 @@ export class YapperCommunityBot {
       this.logger.warn("[yapper-bot] setup role preflight did not match Snoozer Bot (member_fields=" + fields + ", role_count=" + botRoles.size + ").");
       throw new Error("Yapper member lookup did not return the Snoozer Bot role on the bot account. The member response contained " + botRoles.size + " role IDs; this is separate from the role permission settings.");
     }
+    let deletedChannelCount = 0;
+    if (preserveChannelId) {
+      if (!Array.isArray(inventory?.channels)) {
+        throw new Error("Yapper did not return a usable channel inventory. No channels were deleted.");
+      }
+      const listedChannels = inventory.channels;
+      const invalidChannel = listedChannels.find(item => !UUID.test(item?.id ?? ""));
+      if (invalidChannel) {
+        throw new Error("Yapper returned a channel without a valid ID. No channels were deleted.");
+      }
+      const channelIds = listedChannels.map(item => String(item.id).toLowerCase());
+      if (new Set(channelIds).size !== channelIds.length) {
+        throw new Error("Yapper returned duplicate channel IDs. No channels were deleted.");
+      }
+      const preservedChannel = listedChannels.find(item => String(item.id).trim().toLowerCase() === preserveChannelId);
+      if (!preservedChannel) {
+        throw new Error("The channel used to run /snoozer-setup was not found in the server channel list. No channels were deleted.");
+      }
+
+      const channelsToDelete = listedChannels.filter(item => String(item.id).trim().toLowerCase() !== preserveChannelId);
+      for (const channel of channelsToDelete) {
+        await this.api.deleteChannel(channel.id);
+        deletedChannelCount += 1;
+      }
+
+      inventory = await this.api.getChannels(this.serverId);
+      const stillPresent = (inventory.channels ?? []).some(item => String(item?.id ?? "").trim().toLowerCase() === preserveChannelId);
+      if (!stillPresent) {
+        throw new Error("Yapper no longer lists the command channel after the reset. Stopped before rebuilding the layout.");
+      }
+      this.logger.info("[yapper-bot] setup reset removed " + deletedChannelCount + " other channels and preserved the command channel.");
+    }
+
     const oldResources = (await this.store.getResources(this.serverId)).map;
     const created = [];
     const categories = new Map((inventory.categories ?? []).map(item => [String(item.name).toLowerCase(), item]));
@@ -242,7 +281,7 @@ export class YapperCommunityBot {
     const result = {
       backupId: backup.id, categoryCount: YAPPER_SERVER_LAYOUT.length,
       channelCount: YAPPER_SERVER_LAYOUT.reduce((sum, item) => sum + item.channels.length, 0),
-      roleCount: YAPPER_ROLE_LAYOUT.length, created,
+      roleCount: YAPPER_ROLE_LAYOUT.length, created, deletedChannelCount,
     };
     await this.publishWelcomePanel();
     if (this.config.releaseCommit) {
@@ -600,11 +639,23 @@ export class YapperCommunityBot {
     try {
       switch (command) {
         case "snoozer-help": await this.api.send(event.channel_id, HELP); break;
-        case "snoozer-setup":
+        case "snoozer-setup": {
+          const actor = await this.requireAdmin(event);
+          const result = await this.setup(actor, { preserveChannelId: event.channel_id });
+          await this.api.send(event.channel_id,
+            "✅ Snoozer server reset and setup completed.\nPreserved command channel: " + event.channel_id
+            + "\nOther channels deleted: " + result.deletedChannelCount
+            + "\nCategories: " + result.categoryCount + "\nSnoozer channels: " + result.channelCount
+            + "\nMapped roles: " + result.roleCount + "\nBackup: " + result.backupId
+            + "\nExisting categories and roles were left in place.");
+          break;
+        }
         case "snoozer-rebuild": {
           const actor = await this.requireAdmin(event);
           const result = await this.setup(actor);
-          await this.api.send(event.channel_id, "✅ Snoozer layout reconciled.\nCategories: " + result.categoryCount + "\nChannels: " + result.channelCount + "\nMapped roles: " + result.roleCount + "\nBackup: " + result.backupId + "\nUnrelated server channels were preserved.");
+          await this.api.send(event.channel_id,
+            "✅ Snoozer layout reconciled without deleting unrelated channels.\nCategories: " + result.categoryCount
+            + "\nChannels: " + result.channelCount + "\nMapped roles: " + result.roleCount + "\nBackup: " + result.backupId);
           break;
         }
         case "snoozer-backup": {

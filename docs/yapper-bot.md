@@ -87,12 +87,14 @@ The Render service restarts/redeploys after its environment is saved. The Yapper
 
 As a member with the **Snoozer Admin** role, run:
 
-- `/snoozer-setup` — save a Supabase backup, create the eight categories and 42 channels, apply role-based visibility and read-only rules, save the resource map and publish the welcome panel.
-- `/snoozer-rebuild` — safely re-run the same reconciliation. Existing matching Snoozer channels are repaired; channels outside the Snoozer layout are not deleted.
+- `/snoozer-setup` — save a Supabase backup of the current structure, delete every server channel except the channel where the command was run, then create/reconcile the eight Snoozer categories and 42 channels, apply role-based visibility and read-only rules, save the resource map and publish the welcome panel.
+- `/snoozer-rebuild` — non-destructively re-run the reconciliation. Existing matching Snoozer channels are repaired; channels outside the Snoozer layout are preserved.
 - `/snoozer-backup` — manually snapshot the current role/category/channel structure.
 - `/snoozer-restore` — reapply the code-managed Snoozer layout after an accidental edit. It does not restore deleted messages, role definitions or undocumented per-user permission overwrites; Yapper does not expose those as bot API operations.
 
-Run the setup only after the roles and bot permissions have been created. The command is deliberately non-destructive: it does not wipe unrelated channels.
+Run setup only after the roles and bot permissions have been created. **Important: `/snoozer-setup` is destructive.** It first backs up the channel/category/role inventory to Supabase, checks that the command's own channel is present in Yapper's server channel list, then deletes every other server channel (text and voice) before rebuilding. The command channel is retained so the bot can report the result. Existing categories and roles are not deleted. If the command channel cannot be verified in the server inventory, setup stops before deleting anything.
+
+The backup is a structure inventory only. It does not preserve messages, attachments or channel history, so deleted-channel content cannot be recovered. Use `/snoozer-rebuild` instead when you want a non-destructive repair that leaves unrelated channels in place.
 
 ## Server layout
 
@@ -120,8 +122,8 @@ Yapper registers these commands when the worker starts.
 | Command | What it does |
 | --- | --- |
 | `/snoozer-help` | Command help |
-| `/snoozer-setup` | Initial layout setup (Admin) |
-| `/snoozer-rebuild` | Repair/reconcile layout (Admin) |
+| `/snoozer-setup` | Back up, delete all channels except the command channel, then build the layout (Admin) |
+| `/snoozer-rebuild` | Non-destructive repair/reconcile (Admin) |
 | `/snoozer-backup` | Save a server structure backup (Admin) |
 | `/snoozer-restore` | Reapply the managed layout (Admin) |
 | `/snoozer-ticket category | subject | details` | Open private DM support (details up to 1,500 characters) |
