@@ -80,7 +80,8 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
     {status.identity==="presencefailed"&&<p role="alert">Discord presence could not be disconnected, so the Discord identity was left linked.</p>}
     {status.identity&& !["unlinked","last","presencefailed"].includes(status.identity)&&<p role="alert">The sign-in identity could not be unlinked. It may already be disconnected or require account-provider configuration.</p>}
     {status.marketing==="saved"&&<p role="status">Your email marketing preference has been saved.</p>}
-    {status.marketing&&status.marketing!=="saved"&&<p role="alert">Your email marketing preference could not be updated.</p>}
+    {status.marketing==="unavailable"&&<p role="status">Email updates are unavailable because Yapper does not provide a contact email address.</p>}
+    {status.marketing&&status.marketing!=="saved"&&status.marketing!=="unavailable"&&<p role="alert">Your email marketing preference could not be updated.</p>}
     {status.language==="saved"&&<p role="status">Your language preference has been saved.</p>}
     {status.language&&status.language!=="saved"&&<p role="alert">Your language preference could not be updated.</p>}
 
