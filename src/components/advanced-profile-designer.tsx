@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { ProfileContent } from "@/lib/profile";
+import { exportAppearance, importAppearance } from "@/lib/appearance-transfer";
 import type { EffectTier } from "@/lib/profile-effects";
 import {
   deleteMyProfileTheme, getMyProfileThemeLimit, listMyProfileThemes, saveMyProfileTheme,
@@ -51,6 +52,7 @@ export function AdvancedProfileDesigner({
   const [savedThemes, setSavedThemes] = useState<SavedProfileTheme[]>([]);
   const [themeLimit, setThemeLimit] = useState(1);
   const [notice, setNotice] = useState("");
+  const [appearanceCode, setAppearanceCode] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -110,10 +112,10 @@ export function AdvancedProfileDesigner({
     setNotice("The selected link design was applied to every profile link.");
   }
 
-  async function saveTheme() {
+  async function saveTheme(id?: string) {
     setBusy(true);
     setNotice("");
-    const result = await saveMyProfileTheme({ name: themeName, theme, appearance });
+    const result = await saveMyProfileTheme({ id, name: themeName, theme, appearance });
     setBusy(false);
     if (!result.success) {
       setNotice(result.message);
@@ -122,7 +124,37 @@ export function AdvancedProfileDesigner({
     const items = await listMyProfileThemes();
     setSavedThemes(items);
     setThemeName("");
-    setNotice("Theme saved to your account.");
+    setNotice(id ? "Saved theme updated." : "Theme saved to your account.");
+  }
+
+  async function duplicateTheme(item: SavedProfileTheme) {
+    setBusy(true);
+    setNotice("");
+    const result = await saveMyProfileTheme({
+      name: (item.name + " Copy").slice(0,32), theme: item.theme, appearance: item.appearance,
+    });
+    setBusy(false);
+    if (!result.success) { setNotice(result.message); return; }
+    setSavedThemes(await listMyProfileThemes());
+    setNotice("Theme duplicated.");
+  }
+
+  async function exportTheme(item: SavedProfileTheme) {
+    const code = exportAppearance({ theme: item.theme, appearance: item.appearance });
+    setAppearanceCode(code);
+    try {
+      await navigator.clipboard.writeText(code);
+      setNotice("Appearance code copied. It excludes uploaded image and cursor assets.");
+    } catch {
+      setNotice("Appearance code is ready below. Select and copy it manually.");
+    }
+  }
+
+  function importTheme() {
+    const imported = importAppearance(appearanceCode);
+    if (!imported) { setNotice("That appearance code is invalid or unsupported."); return; }
+    onApplyTheme(imported.theme, imported.appearance);
+    setNotice("Appearance code applied to the current draft. Save or publish it when ready.");
   }
 
   async function deleteTheme(id: string) {
@@ -174,7 +206,7 @@ export function AdvancedProfileDesigner({
           <input type="color" value={frame.secondaryColor ?? "#48d8c8"} onChange={(event) => setFrame({ secondaryColor: event.target.value })}/>
         </label>
         <label>Glow intensity: {frame.glow ?? 35}%
-          <input type="range" min="0" max={allows("pro", tier) ? 100 : 35} step="1" value={frame.glow ?? 35} onChange={(event) => setFrame({ glow: Number(event.target.value) })}/>
+          <input type="range" min="0" max={allows("pro", tier) ? 100 : 35} step="1" value={Math.min(frame.glow ?? 35, allows("pro", tier) ? 100 : 35)} onChange={(event) => setFrame({ glow: Number(event.target.value) })}/>
         </label>
         <label>Frame motion
           <select value={frame.motion ?? "none"} onChange={(event) => setFrame({ motion: event.target.value as NonNullable<Appearance["avatarFrame"]>["motion"] })}>
@@ -332,10 +364,20 @@ export function AdvancedProfileDesigner({
           <div><strong>{item.name}</strong><small>{item.theme} · saved theme</small></div>
           <div className="actions">
             <button type="button" className="button small" disabled={busy} onClick={() => onApplyTheme(item.theme, item.appearance)}>Apply</button>
+            <button type="button" className="button small" disabled={busy} onClick={() => { setThemeName(item.name); onApplyTheme(item.theme, item.appearance); setNotice("Edit the current draft, then choose Update saved theme."); }}>Edit</button>
+            <button type="button" className="button small" disabled={busy || savedThemes.length >= themeLimit} onClick={() => void duplicateTheme(item)}>Duplicate</button>
+            <button type="button" className="button small" disabled={busy} onClick={() => void exportTheme(item)}>Export</button>
             <button type="button" className="button small danger" disabled={busy} onClick={() => void deleteTheme(item.id)}>Delete</button>
           </div>
         </article>)}
       </div> : <p className="muted">No saved themes yet.</p>}
+      <label>Appearance code
+        <textarea rows={3} maxLength={2048} value={appearanceCode} spellCheck={false}
+          onChange={(event) => setAppearanceCode(event.target.value)} placeholder="Paste a Snoozer appearance code to import it." />
+      </label>
+      <div className="actions">
+        <button type="button" className="button small" disabled={!appearanceCode.trim()} onClick={importTheme}>Import appearance code</button>
+      </div>
       <p className="muted">Free: 1 · Plus: 5 · Pro: 20 · Studio: 50</p>
       {notice && <p role="status" aria-live="polite" className="message">{notice}</p>}
     </fieldset>
