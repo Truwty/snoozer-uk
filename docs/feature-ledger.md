@@ -28,7 +28,11 @@ A check in one category does not prove the others.
 | Privacy | Self-service account snapshots, media export, reviewed export/deletion workflows and fulfilment evidence | `src/app/account`, `src/app/api/v1/account`, `supabase/migrations` |
 | Help and legal | First-party Help routes, legal pages, Terms, Privacy and contact paths | `src/app/help`, `src/app/legal`, `src/app/terms`, `src/app/privacy` |
 
-## Recent profile customisation additions\n\nThe Advanced Profile Designer implementation and its validation, entitlement and testing contracts are documented in [profile-designer.md](profile-designer.md). Treat that guide as branch implementation documentation until the corresponding release has passed latest-head CI and production acceptance.\n\n## Deliberately retired or unsupported
+## Recent profile customisation additions
+
+The Advanced Profile Designer implementation and its validation, entitlement and testing contracts are documented in [profile-designer.md](profile-designer.md). Treat that guide as branch implementation documentation until the corresponding release has passed latest-head CI and production acceptance.
+
+## Deliberately retired or unsupported
 
 - Third-party creator marketplace, seller onboarding and Stripe Connect checkout.
 - Creator product storefronts and paid creator memberships.
