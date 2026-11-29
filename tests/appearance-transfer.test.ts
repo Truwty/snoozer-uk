@@ -27,7 +27,7 @@ it("continues accepting version-one appearance codes without restoring foreign c
   });
   expect(importAppearance(code)).toEqual({
     theme: "daybreak",
-    appearance: { density: "airy", corners: "square", layout: "editorial", accent: "mint" },
+    appearance: { density: "airy", corners: "square", layout: "editorial", accent: "mint", entrance: "none" },
   });
 });
 
