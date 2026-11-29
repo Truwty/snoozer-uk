@@ -51,6 +51,64 @@ test("first setup creates eight categories, 42 channels and registers 19 role ma
   assert.ok(YAPPER_SERVER_LAYOUT.every(category => categories.some(item => item.name === category.name)));
 });
 
+test("setup resumes from existing categories and channels after a partial run", async () => {
+  const categories = YAPPER_SERVER_LAYOUT.slice(0, 2).map((item, index) => ({
+    id: uuid(300 + index), name: item.name,
+  }));
+  const existingChannels = [
+    ...YAPPER_SERVER_LAYOUT[0].channels.map(item => ({ definition: item, category: categories[0] })),
+    ...YAPPER_SERVER_LAYOUT[1].channels.slice(0, 4).map(item => ({ definition: item, category: categories[1] })),
+  ];
+  const channels = existingChannels.map(({ definition, category }, index) => ({
+    id: uuid(400 + index), name: definition.name, type: definition.kind, category_id: category.id,
+  }));
+  let categoryCreates = 0;
+  let channelCreates = 0;
+  const api = {
+    async getRoles() { return roles; },
+    async getChannels() { return { categories: [...categories], channels: [...channels] }; },
+    async getMember(_server, user) { return { roles: [uuid(99)] }; },
+    async createCategory(_server, name) {
+      categoryCreates += 1;
+      const item = { id: uuid(100 + categories.length), name };
+      categories.push(item);
+      return item;
+    },
+    async createChannel(_server, name, kind, categoryId) {
+      channelCreates += 1;
+      const item = { id: uuid(200 + channels.length), name, type: kind, category_id: categoryId };
+      channels.push(item);
+      return item;
+    },
+    async editChannel(channelId, body) {
+      const item = channels.find(channel => channel.id === channelId);
+      Object.assign(item, body);
+      return item;
+    },
+    async send() { return { id: uuid(999) }; },
+  };
+  const store = {
+    async getResources() { return { map: {} }; },
+    async saveBackup() { return uuid(888); },
+    async pruneBackups() { return 0; },
+    async registerResources() { return true; },
+  };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.botUserId = uuid(77);
+  const result = await bot.setup(uuid(78));
+
+  assert.equal(result.categoryCount, 8);
+  assert.equal(result.channelCount, 42);
+  assert.equal(categories.length, 8);
+  assert.equal(channels.length, 42);
+  assert.equal(categoryCreates, 6);
+  assert.equal(channelCreates, 32);
+  assert.equal(channels.filter(item => existingChannels.some(existing => existing.definition.name === item.name)).length, 10);
+  assert.equal(result.created.includes("✦・𝗦𝗧𝗔𝗥𝗧 𝗛𝗘𝗥𝗘"), false);
+  assert.equal(result.created.includes("👋・welcome"), false);
+  assert.equal(result.created.includes("🛠️・maintenance-log"), false);
+});
+
 test("setup refuses to create channels before required manual roles and bot assignment exist", async () => {
   const api = {
     async getRoles() { return []; },

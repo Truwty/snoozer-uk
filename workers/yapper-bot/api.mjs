@@ -1,5 +1,21 @@
 const BASE_URL = "https://www.yapper.website/api/bot/v1";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const defaultSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function retryAfterMilliseconds(response, payload) {
+  const header = response.headers?.get?.("retry-after");
+  if (header) {
+    const seconds = Number(header);
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1_000);
+    const date = Date.parse(header);
+    if (Number.isFinite(date)) return Math.max(0, date - Date.now());
+  }
+  const milliseconds = Number(payload?.retry_after_ms ?? payload?.retryAfterMs);
+  if (Number.isFinite(milliseconds) && milliseconds >= 0) return Math.ceil(milliseconds);
+  const seconds = Number(payload?.retry_after ?? payload?.retryAfter ?? payload?.retry_after_seconds);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1_000);
+  return null;
+}
 
 export class YapperApiError extends Error {
   constructor(message, status = 0, payload = null) {
@@ -16,6 +32,11 @@ export class YapperApiClient {
     this.fetcher = dependencies.fetcher ?? globalThis.fetch;
     this.baseUrl = String(dependencies.baseUrl ?? BASE_URL).replace(/\/+$/, "");
     this.timeoutMs = dependencies.timeoutMs ?? 32_000;
+    this.sleep = dependencies.sleep ?? defaultSleep;
+    this.rateLimitBaseMs = Math.max(250, Number(dependencies.rateLimitBaseMs) || 2_000);
+    this.rateLimitMaxMs = Math.max(this.rateLimitBaseMs, Number(dependencies.rateLimitMaxMs) || 30_000);
+    this.channelCreateIntervalMs = Math.max(0, Number(dependencies.channelCreateIntervalMs ?? 6_000));
+    this.hasCreatedChannel = false;
     if (!this.token) throw new Error("YAPPER_BOT_TOKEN is required.");
   }
 
@@ -54,8 +75,10 @@ export class YapperApiClient {
       }
       if (response.ok) return payload;
       if (response.status === 429 && attempt < retries) {
-        const wait = Number(response.headers.get("retry-after"));
-        await new Promise(resolve => setTimeout(resolve, Math.min(Number.isFinite(wait) && wait > 0 ? wait * 1000 : 2_000 * (attempt + 1), 30_000)));
+        const providerWait = retryAfterMilliseconds(response, payload);
+        const backoff = Math.min(this.rateLimitBaseMs * (2 ** attempt), this.rateLimitMaxMs);
+        const wait = providerWait ?? backoff;
+        await this.sleep(wait);
         continue;
       }
       const message = String(payload?.error ?? payload?.message ?? response.statusText ?? "Yapper API request failed")
@@ -84,7 +107,7 @@ export class YapperApiClient {
     return { channels: unwrapList(result, "channels"), categories: Array.isArray(result?.categories) ? result.categories : [] };
   }
   async createCategory(serverId, name) {
-    const response = await this.request("/servers/" + serverId + "/categories", { method: "POST", body: { name } });
+    const response = await this.request("/servers/" + serverId + "/categories", { method: "POST", body: { name }, retries: 6 });
     // Yapper documents the create response as { category: { id, name } }.
     return response?.category ?? response;
   }
@@ -92,7 +115,15 @@ export class YapperApiClient {
     return this.request("/servers/" + serverId + "/categories/" + categoryId, { method: "DELETE" });
   }
   async createChannel(serverId, name, kind, categoryId) {
-    const response = await this.request("/servers/" + serverId + "/channels", { method: "POST", body: { name, kind, category_id: categoryId } });
+    // Yapper throttles bursts of channel creation. Keep requests serial and spaced,
+    // and retry a 429 with Retry-After or bounded exponential backoff.
+    if (this.hasCreatedChannel && this.channelCreateIntervalMs > 0) {
+      await this.sleep(this.channelCreateIntervalMs);
+    }
+    this.hasCreatedChannel = true;
+    const response = await this.request("/servers/" + serverId + "/channels", {
+      method: "POST", body: { name, kind, category_id: categoryId }, retries: 6,
+    });
     // Yapper documents the create response as { channel: { id, ... } }.
     return response?.channel ?? response;
   }
