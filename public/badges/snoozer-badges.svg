@@ -985,4 +985,12 @@
     <path d="m35.7 8.3 1.1 2.1 2.1 1.1-2.1 1.1-1.1 2.1-1.1-2.1-2.1-1.1 2.1-1.1 1.1-2.1Z" fill="#f0c58c" fill-opacity=".94"/>
     <circle cx="12.4" cy="35.4" r="1.15" fill="#f0c58c" fill-opacity=".82"/>
   </symbol>
+<symbol id="badge-image-host-owner" viewBox="0 0 48 48">
+  <defs><linearGradient id="fill-image-host-owner" x1="7" y1="5" x2="41" y2="43" gradientUnits="userSpaceOnUse"><stop stop-color="#7dd7c7" stop-opacity=".34"/><stop offset="1" stop-color="#7dd7c7" stop-opacity=".06"/></linearGradient></defs>
+  <path d="M24 2.8 40.4 9v12.1c0 11.2-6.8 19.2-16.4 24.1C14.4 40.3 7.6 32.3 7.6 21.1V9L24 2.8Z" fill="url(#fill-image-host-owner)" stroke="#7dd7c7" stroke-opacity=".82" stroke-width="1.5"/>
+  <path d="M24 7.1 36.1 11.7v9.1c0 8.7-4.7 15.1-12.1 19.3-7.4-4.2-12.1-10.6-12.1-19.3v-9.1L24 7.1Z" fill="#101611" fill-opacity=".68" stroke="#7dd7c7" stroke-opacity=".26"/>
+  <g fill="none" stroke="#f2f8e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="14" width="28" height="21" rx="3.2"/><circle cx="18.2" cy="21" r="3.1"/><path d="m12.5 32 7.3-7.1 5.4 5.1 4.3-4.2 6.1 6.1M31 8v7M27.5 11.5h7"/></g>
+  <path d="m35.7 8.3 1.1 2.1 2.1 1.1-2.1 1.1-1.1 2.1-1.1-2.1-2.1-1.1 2.1-1.1 1.1-2.1Z" fill="#7dd7c7" fill-opacity=".94"/>
+  <circle cx="12.4" cy="35.4" r="1.15" fill="#7dd7c7" fill-opacity=".82"/>
+</symbol>
 </svg>
