@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   buildDeploymentEmbed,
   buildRoadmapEmbed,
-  discordEmbedHash,
   fetchDeploymentDetails,
   fetchRoadmapDocument,
   resolveRoadmapItems,
@@ -194,7 +193,7 @@ test("deployment announcement is posted once per Render commit", async () => {
   }, {
     api,
     store,
-    fetcher: async url => {
+    fetcher: async () => {
       commitRequests += 1;
       return new Response(JSON.stringify({
         html_url: "https://github.com/Truwty/snoozer-uk/commit/" + commitSha,
