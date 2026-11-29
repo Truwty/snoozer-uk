@@ -1,4 +1,5 @@
-import {sessionClient} from "@/lib/supabase";\nimport {accountContactEmail} from "@/lib/auth-contact";
+import {sessionClient} from "@/lib/supabase";
+import {accountContactEmail} from "@/lib/auth-contact";
 import {z} from "zod";
 
 export const runtime="nodejs";
