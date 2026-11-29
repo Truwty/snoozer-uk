@@ -4,6 +4,7 @@ import { AuthForm } from "@/components/auth-form";
 import { AuthShell } from "@/components/shell";
 import { SocialProviderIcon } from "@/components/social-provider-icon";
 import { register, signInWithDiscord, signInWithYapper } from "../auth/actions";
+import { LaunchOfferBanner } from "@/components/launch-offer-banner";
 
 export const metadata = {
   title: "Create an account",
@@ -21,6 +22,7 @@ export default async function Page({ searchParams }: {
     {params.yapper === "rate-limited" && <p role="alert">Yapper is receiving too many sign-in requests. Please wait a moment and try again.</p>}
     {params.yapper === "failed" && <p role="alert">Yapper sign-in could not be completed. Please try again.</p>}
     {params.yapper === "unavailable" && <p role="alert">Yapper sign-in is not configured yet.</p>}
+    <LaunchOfferBanner compact />
     <AuthForm action={register} label="Create account" email password="new" referral={referral.success ? referral.data : undefined} />
     <div className="auth-login-divider"><span>OR SIGN UP WITH</span></div>
     <div className="auth-provider-actions">

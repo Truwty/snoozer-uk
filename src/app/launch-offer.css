@@ -1,0 +1,69 @@
+/* Limited first-50 Studio launch offer banner. */
+.launch-offer-banner {
+  display: flex;
+  width: min(100%, 58rem);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem 1rem;
+  margin-block: .5rem 1rem;
+  padding: .95rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--edge));
+  border-radius: 1rem;
+  background:
+    radial-gradient(ellipse at 0% 50%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 56%),
+    color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 12px 32px #0003, inset 0 1px 0 #ffffff0b;
+  text-align: center;
+}
+.launch-offer-banner-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: .65rem;
+  color: var(--accent);
+  font-size: 1.05rem;
+}
+.launch-offer-banner-copy {
+  display: grid;
+  min-width: min(100%, 17rem);
+  gap: .2rem;
+}
+.launch-offer-banner-copy strong {
+  color: var(--accent);
+  font-size: .76rem;
+  font-weight: 850;
+  letter-spacing: .1em;
+}
+.launch-offer-banner-copy span {
+  color: var(--text);
+  font-size: .88rem;
+  line-height: 1.45;
+}
+.launch-offer-banner > .button {
+  min-height: 40px;
+  flex: 0 0 auto;
+  font-size: .84rem;
+}
+.launch-offer-banner-compact {
+  width: 100%;
+  margin-block: .1rem .8rem;
+  padding: .72rem .8rem;
+  border-radius: .8rem;
+  gap: .55rem .75rem;
+}
+.launch-offer-banner-compact .launch-offer-banner-icon {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: .5rem;
+  font-size: .9rem;
+}
+.launch-offer-banner-compact .launch-offer-banner-copy strong { font-size: .7rem; }
+.launch-offer-banner-compact .launch-offer-banner-copy span { font-size: .8rem; }
+@media (max-width: 38rem) {
+  .launch-offer-banner { padding: .8rem; }
+  .launch-offer-banner > .button { width: 100%; }
+}

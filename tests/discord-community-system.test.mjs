@@ -1081,6 +1081,49 @@ test("pending job schedule is restored from Supabase after a worker restart", as
   assert.deepEqual(wakes, [{ value: runAt, key: "database-next-job" }]);
 });
 
+
+test("Discord announcement jobs only enable an @everyone ping when explicitly authorised", async () => {
+  const channelId = "1574262035519115850";
+  const requests = [];
+  const finished = [];
+  const panel = Object.create(DiscordCommunityPanels.prototype);
+  panel.guildId = guildId;
+  panel.resources = { announcements: channelId };
+  panel.api = {
+    async request(path, options = {}) { requests.push({ path, options: structuredClone(options) }); return {}; },
+  };
+  panel.store = {
+    async finishJob(id, success, error = null) { finished.push({ id, success, error }); return true; },
+  };
+  panel.logger = { error() {}, warn() {} };
+
+  await panel.runJob({
+    id: "c25d3f44-6c1a-4d9c-8c3d-21a81f6d4c96",
+    job_type: "announcement",
+    payload: {
+      channel_key: "announcements",
+      title: "Studio launch offer",
+      body: "@everyone The first 50 new Snoozer accounts get one month of Studio free.",
+      mention_everyone: true,
+    },
+  });
+  await panel.runJob({
+    id: "c25d3f44-6c1a-4d9c-8c3d-21a81f6d4c97",
+    job_type: "announcement",
+    payload: {
+      channel_key: "announcements",
+      title: "Routine update",
+      body: "A normal announcement without a mass ping.",
+    },
+  });
+
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].path, "/channels/" + channelId + "/messages");
+  assert.deepEqual(requests[0].options.body.allowed_mentions, { parse: ["everyone"] });
+  assert.deepEqual(requests[1].options.body.allowed_mentions, { parse: [] });
+  assert.deepEqual(finished.map(item => item.success), [true, true]);
+});
+
 test("ticket deletion waits for the durable ticket close state and retries while it is still active", async () => {
   const channelId = "1574262035519115840";
   const ticketId = "c25d3f44-6c1a-4d9c-8c3d-21a81f6d4c93";

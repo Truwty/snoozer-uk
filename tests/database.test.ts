@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { accountPlan, can } from "../src/lib/entitlements";
@@ -72,7 +72,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
   beforeEach(async () => {
     await db.exec("reset role; truncate auth.sessions cascade; truncate snoozer.account_marketing_preferences, snoozer.account_mfa_recovery_codes, snoozer.account_mfa_recovery_attempts, snoozer.discovery_collections, snoozer.discovery_request_windows cascade; truncate snoozer.public_widget_cache, snoozer.public_widget_limits, snoozer.stripe_sandbox_won_disputes, snoozer.stripe_sandbox_gift_payment_holds, snoozer.stripe_sandbox_gift_orders, snoozer.stripe_sandbox_gift_offers, snoozer.billing_diagnostics_access, snoozer.staff_roles, snoozer.gift_codes, snoozer.kofi_donation_reviews, snoozer.kofi_donation_receipts, snoozer.stripe_sandbox_ended_subscriptions, snoozer.stripe_sandbox_expired_checkouts, snoozer.stripe_sandbox_invoice_holds, snoozer.stripe_webhook_receipts, snoozer.stripe_sandbox_checkout_attempts, snoozer.stripe_sandbox_prices, snoozer.image_host_purchases, snoozer.image_host_payment_holds, snoozer.entitlement_grants, snoozer.profiles, snoozer.profile_revision_floor, snoozer.avatar_cleanup, snoozer.gallery_takedowns, snoozer.discord_presence_events, snoozer.discord_presence_cache, snoozer.discord_presence_settings, snoozer.discord_presence_links, snoozer.discord_presence_worker_state, auth.identities, storage.objects cascade;");
-    await db.exec("truncate snoozer.referral_attributions, snoozer.referral_codes; update auth.users set created_at=now(),raw_user_meta_data='{}';");
+    await db.exec("truncate snoozer.referral_attributions, snoozer.referral_codes; update auth.users set created_at=now(),raw_user_meta_data='{}'; update snoozer.launch_offer_campaigns set claimed_count=0,closed_at=null;");
     await db.exec("truncate snoozer.public_names; insert into snoozer.public_names select name from snoozer.reserved_names;");
   });
 
@@ -108,6 +108,54 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await expect(result("select public.reserve_creator_sandbox_account($1,'acct_test','GB') as value", [alice])).rejects.toMatchObject({ code: "42501" });
     const live = await result<{checkoutEnabled:boolean;approvedOffers:number}>("select public.premium_live_preflight() as value");
     expect(live).toMatchObject({ checkoutEnabled: false, approvedOffers: 0 });
+  });
+
+
+  it("awards exactly the first 50 new Supabase accounts one Studio month without checkout", async () => {
+    await db.exec("reset role; update snoozer.launch_offer_campaigns set claimed_count=0,closed_at=null;");
+    const firstUser = randomUUID();
+    await db.query("insert into auth.users(id,email_confirmed_at) values ($1,now())", [firstUser]);
+    const firstGrant = (await db.query<{plan:string;source:string;starts_at:string;expires_at:string}>(
+      "select plan,source,starts_at,expires_at from snoozer.entitlement_grants where owner_id=$1",
+      [firstUser],
+    )).rows[0];
+    expect(firstGrant).toMatchObject({ plan: "studio", source: "launch_offer" });
+    expect(Date.parse(firstGrant!.expires_at)).toBeGreaterThan(Date.parse(firstGrant!.starts_at) + 27 * 86_400_000);
+    expect(Date.parse(firstGrant!.expires_at)).toBeLessThan(Date.parse(firstGrant!.starts_at) + 32 * 86_400_000);
+
+    const afterFirst = await result<{total:number;claimed:number;remaining:number;active:boolean}>(
+      "select public.get_launch_offer_status() as value",
+    );
+    expect(afterFirst).toEqual({ total: 50, claimed: 1, remaining: 49, active: true });
+
+    await db.exec("update snoozer.launch_offer_campaigns set claimed_count=49,closed_at=null;");
+    const fiftiethUser = randomUUID();
+    await db.query("insert into auth.users(id,email_confirmed_at) values ($1,now())", [fiftiethUser]);
+    expect(await result<number>(
+      "select count(*)::integer as value from snoozer.entitlement_grants where owner_id=$1 and source='launch_offer'",
+      [fiftiethUser],
+    )).toBe(1);
+    expect(await result<number>(
+      "select claimed_count as value from snoozer.launch_offer_campaigns where campaign_key='first50-studio-month'",
+    )).toBe(50);
+    expect(await result<boolean>(
+      "select closed_at is not null as value from snoozer.launch_offer_campaigns where campaign_key='first50-studio-month'",
+    )).toBe(true);
+
+    const fiftyFirstUser = randomUUID();
+    await db.query("insert into auth.users(id,email_confirmed_at) values ($1,now())", [fiftyFirstUser]);
+    expect(await result<number>(
+      "select count(*)::integer as value from snoozer.entitlement_grants where owner_id=$1 and source='launch_offer'",
+      [fiftyFirstUser],
+    )).toBe(0);
+
+    await act("anon");
+    const publicStatus = await result<{total:number;claimed:number;remaining:number;active:boolean}>(
+      "select public.get_launch_offer_status() as value",
+    );
+    expect(publicStatus).toEqual({ total: 50, claimed: 50, remaining: 0, active: false });
+    await expect(result("select * from snoozer.launch_offer_campaigns")).rejects.toMatchObject({ code: "42501" });
+    await db.exec("reset role");
   });
 
   it("keeps private Snoozer tables and Storage objects inaccessible to browser roles", async () => {

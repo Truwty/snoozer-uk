@@ -10,6 +10,7 @@ import { FooterLanguagePicker } from "@/components/footer-language-picker";
 import { getCurrentAccountLocale } from "@/lib/locale-server";
 import { homeContent } from "@/lib/home-translations";
 import { getHomepageStats } from "@/lib/homepage-stats";
+import { LaunchOfferBanner } from "@/components/launch-offer-banner";
 
 export const metadata = {
   title: "Snoozer — your page, your way",
@@ -30,6 +31,7 @@ export default async function Home() {
       <section className="home-hero" aria-labelledby="home-hero-title">
         <div className="home-hero-copy" data-reveal="up">
           <p className="home-offer-badge"><span aria-hidden="true">✦</span> {copy.hero.badge}</p>
+          <LaunchOfferBanner />
           <h1 id="home-hero-title">{copy.hero.title}</h1>
           <p className="home-hero-lead">{copy.hero.lead}</p>
           <div className="home-hero-actions">

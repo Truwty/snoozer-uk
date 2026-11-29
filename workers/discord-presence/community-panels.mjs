@@ -1394,7 +1394,10 @@ export class DiscordCommunityPanels{
         if(!SF.test(channel??""))throw new Error("The announcement destination is not registered: "+clean(job.payload?.channel_key,80));
         const title=clean(job.payload?.title,180),body=clean(job.payload?.body,3500);
         if(title.length<4||body.length<10)throw new Error("The queued announcement is missing its title or message.");
-        await this.api.request("/channels/"+channel+"/messages",{method:"POST",body:{embeds:[{title,description:body,color:0x35a79b,timestamp:new Date().toISOString()}],allowed_mentions:{parse:[]}}});
+        await this.api.request("/channels/"+channel+"/messages",{method:"POST",body:{
+          embeds:[{title,description:body,color:0x35a79b,timestamp:new Date().toISOString()}],
+          allowed_mentions:{parse:job.payload?.mention_everyone===true?["everyone"]:[]},
+        }});
       }else if(job.job_type==="ticket_delete"&&SF.test(job.payload?.channel_id??"")){
         const channelId=job.payload.channel_id,ticketId=job.payload?.ticket_id;
         const retryCount=Math.max(0,Number(job.payload?.retry_count??0));
