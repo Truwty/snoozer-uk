@@ -5,6 +5,7 @@ import {
   DiscordCommunityBot,
   SERVICE_STATUS_POLL_MS,
 } from "../workers/discord-presence/community-bot.mjs";
+import { HELP_CENTRE_URL } from "../workers/community-links.mjs";
 
 const guildId = "222222222222222222";
 const botUserId = "333333333333333333";
@@ -252,6 +253,8 @@ test("welcome and server boost events post to their configured channels with saf
   assert.match(welcomeEmbed.description, /<#610000000000000019>/, "welcome routes introductions to the right channel");
   assert.match(welcomeEmbed.description, /<#610000000000000020>/, "welcome routes general chat to the right channel");
   assert.equal(welcomePosts()[0].body.components[0].components.length, 4, "welcome includes direct links to key community destinations");
+  assert.ok(welcomePosts()[0].body.components[0].components.some(button => button.label === "Help Centre" && button.url === HELP_CENTRE_URL),
+    "Discord welcome button opens the canonical Snoozer Help Centre");
   assert.deepEqual(welcomePosts()[0].body.allowed_mentions.users, [memberId]);
   assert.equal(bot.handleMemberRemove({ user: { id: memberId } }), true);
   assert.equal(await bot.welcomeMember({ user: { id: memberId, username: "returning-member", bot: false } }), true);
