@@ -227,8 +227,16 @@ test("status changes are announced once in the existing service-status channel",
 test("welcome and server boost events post to their configured channels with safe member mentions", async () => {
   const { bot, state } = botFixture({
     channels: [
-      { id: "610000000000000011", name: "welcome", type: 0 },
+      { id: "610000000000000011", name: "👋・welcome", type: 0 },
       { id: "610000000000000012", name: "server-boosts", type: 0 },
+      { id: "610000000000000014", name: "getting-started", type: 0 },
+      { id: "610000000000000015", name: "member-hub", type: 0 },
+      { id: "610000000000000016", name: "open-a-ticket", type: 0 },
+      { id: "610000000000000017", name: "rules", type: 0 },
+      { id: "610000000000000018", name: "announcements", type: 0 },
+      { id: "610000000000000019", name: "introductions", type: 0 },
+      { id: "610000000000000020", name: "general", type: 0 },
+      { id: "610000000000000021", name: "service-status", type: 0 },
     ],
   });
 
@@ -237,6 +245,13 @@ test("welcome and server boost events post to their configured channels with saf
   const welcomePosts = () => state.calls.filter(call => call.path === "/channels/610000000000000011/messages" && call.method === "POST");
   assert.equal(welcomePosts().length, 1);
   assert.match(welcomePosts()[0].body.content, new RegExp("<@" + memberId + ">"));
+  const welcomeEmbed = welcomePosts()[0].body.embeds[0];
+  assert.match(welcomeEmbed.description, /<#610000000000000014>/, "welcome points directly to the getting-started guide");
+  assert.match(welcomeEmbed.description, /<#610000000000000015>/, "welcome points directly to the Member Hub");
+  assert.match(welcomeEmbed.description, /<#610000000000000016>/, "welcome routes support requests to the ticket panel");
+  assert.match(welcomeEmbed.description, /<#610000000000000019>/, "welcome routes introductions to the right channel");
+  assert.match(welcomeEmbed.description, /<#610000000000000020>/, "welcome routes general chat to the right channel");
+  assert.equal(welcomePosts()[0].body.components[0].components.length, 4, "welcome includes direct links to key community destinations");
   assert.deepEqual(welcomePosts()[0].body.allowed_mentions.users, [memberId]);
   assert.equal(bot.handleMemberRemove({ user: { id: memberId } }), true);
   assert.equal(await bot.welcomeMember({ user: { id: memberId, username: "returning-member", bot: false } }), true);
