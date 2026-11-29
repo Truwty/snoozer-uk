@@ -74,6 +74,83 @@ export function profileDesignerFeaturesAllowed(
   return true;
 }
 
+/** Remove or downgrade only the designer values no longer available on the verified plan. */
+export function resetLockedProfileDesignerOptions(
+  appearance: ProfileContent["appearance"],
+  tier: EffectTier,
+): ProfileContent["appearance"] {
+  const next = { ...appearance };
+  const fallbackFrame: Record<EffectTier, NonNullable<ProfileContent["appearance"]["avatarFrame"]>["style"]> = {
+    free: "minimal", plus: "double", pro: "neon", studio: "holographic",
+  };
+  const fallbackMotion: Record<EffectTier, NonNullable<NonNullable<ProfileContent["appearance"]["avatarFrame"]>["motion"]>> = {
+    free: "none", plus: "pulse", pro: "rotate", studio: "shimmer",
+  };
+  const frame = next.avatarFrame;
+  if (frame) {
+    next.avatarFrame = {
+      ...frame,
+      style: required(frameTiers[frame.style] ?? "studio", tier) ? frame.style : fallbackFrame[tier],
+      motion: required(({ none: "free", pulse: "plus", rotate: "pro", shimmer: "studio" } as const)[frame.motion ?? "none"], tier)
+        ? frame.motion : fallbackMotion[tier],
+      glow: rank[tier] < rank.pro ? Math.min(frame.glow ?? 35, 35) : frame.glow,
+    };
+  }
+
+  const background = next.backgroundAdjustments;
+  if (background) {
+    const safe = { ...background };
+    if (!required("plus", tier)) {
+      safe.brightness = 100;
+      safe.contrast = 100;
+      safe.saturation = 100;
+    }
+    if (!required("pro", tier)) {
+      delete safe.overlayColor;
+      safe.overlayOpacity = 0;
+      safe.blur = 0;
+    }
+    if (!required("studio", tier) && (safe.zoom ?? 100) > 160) safe.zoom = 160;
+    next.backgroundAdjustments = safe;
+  }
+
+  if (next.linkDesign) {
+    const fallbackStyle: Record<EffectTier, NonNullable<ProfileContent["appearance"]["linkDesign"]>[number]["style"]> = {
+      free: "solid", plus: "outline", pro: "gradient", studio: "neon",
+    };
+    next.linkDesign = next.linkDesign.map((link) => ({
+      ...link,
+      style: required(linkStyleTiers[link.style] ?? "studio", tier) ? link.style : fallbackStyle[tier],
+      hover: link.hover === "glow" && !required("pro", tier)
+        ? (required("plus", tier) ? "lift" : "none")
+        : (link.hover === "lift" || link.hover === "scale" || link.hover === "shine") && !required("plus", tier)
+          ? "none" : link.hover,
+      borderWidth: rank[tier] < rank.pro && (link.borderWidth ?? 0) > 2 ? 2 : link.borderWidth,
+    }));
+  }
+
+  const entrance = next.entranceAnimations;
+  if (entrance?.enabled) {
+    const fallbackAnimation: Record<EffectTier, (typeof animationNames)[number]> = {
+      free: "fade", plus: "zoom", pro: "bounce", studio: "glitch",
+    };
+    const elements = entrance.elements ? Object.fromEntries(
+      Object.entries(entrance.elements).map(([key, value]) => [
+        key,
+        required(animationTiers[value ?? "none"] ?? "studio", tier)
+          ? value : fallbackAnimation[tier],
+      ]),
+    ) as NonNullable<typeof entrance.elements> : undefined;
+    next.entranceAnimations = {
+      ...entrance,
+      ...(elements ? { elements } : {}),
+      ...(!required("plus", tier) ? { duration: 700, delay: 0, easing: "ease-out" as const } : {}),
+      ...(!required("pro", tier) ? { stagger: 0 } : {}),
+    };
+  }
+  return next;
+}
+
 export function portableProfileAppearance(appearance: ProfileContent["appearance"]): ProfileContent["appearance"] {
   const next = { ...appearance };
   delete next.backgroundImage;
