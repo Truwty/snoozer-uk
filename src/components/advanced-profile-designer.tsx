@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { ProfileContent } from "@/lib/profile";
 import type { EffectTier } from "@/lib/profile-effects";
 import {
@@ -36,7 +36,7 @@ function allows(required: EffectTier, tier: EffectTier) {
   return rank[required] <= rank[tier];
 }
 
-function PlanHint({ tier, children }: { tier: EffectTier; children: React.ReactNode }) {
+function PlanHint({ tier, children }: { tier: EffectTier; children: ReactNode }) {
   return <span className="profile-designer-lock">{children} · {tier.toUpperCase()}</span>;
 }
 
@@ -145,7 +145,7 @@ export function AdvancedProfileDesigner({
   const previewStyle = useMemo(() => ({
     "--avatar-frame-color": frame.color ?? "#9b8cff",
     "--avatar-frame-secondary": frame.secondaryColor ?? "#48d8c8",
-  } as React.CSSProperties), [frame.color, frame.secondaryColor]);
+  } as CSSProperties), [frame.color, frame.secondaryColor]);
 
   return <section className="profile-designer stack" aria-labelledby="profile-designer-title">
     <header className="profile-designer-heading">
