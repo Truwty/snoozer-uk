@@ -72,7 +72,7 @@ test("Yapper channel creation honours Retry-After and spaces later channel creat
   let attempts = 0;
   const waits = [];
   const api = new YapperApiClient("token", {
-    channelCreateIntervalMs: 2_500,
+    channelCreateIntervalMs: 6_000,
     sleep: async ms => { waits.push(ms); },
     fetcher: async () => {
       attempts += 1;
@@ -84,7 +84,7 @@ test("Yapper channel creation honours Retry-After and spaces later channel creat
   });
   await api.createChannel(UUID, "welcome", "text", UUID);
   await api.createChannel(UUID, "rules", "text", UUID);
-  assert.deepEqual(waits, [400, 2_500]);
+  assert.deepEqual(waits, [400, 6_000]);
 });
 
 test("Yapper channel edits use the documented channel endpoint and payload names", async () => {
