@@ -19,9 +19,9 @@ const roadmap = {
   title: "Snoozer product roadmap",
   description: "Tracked engineering milestones",
   items: [
-    { id: "done", title: "Core profiles", summary: "Released platform foundations.", status: "complete" },
-    { id: "review", title: "Discord automation", summary: "Release, maintenance and roadmap automation.", status: "in_progress", github: { type: "pull_request", number: 120 } },
-    { id: "blocked", title: "Live Now Playing", summary: "Provider approval is still required.", status: "blocked", github: { type: "issue", number: 76 } },
+    { id: "done", category: "website", title: "Profile design expansion", summary: "New profile customisation additions.", status: "complete" },
+    { id: "review", category: "discord", title: "Support experience upgrade", summary: "Improve the future support workflow.", status: "in_progress", github: { type: "pull_request", number: 120 } },
+    { id: "blocked", category: "website", title: "Live listening status", summary: "Provider approval is still required.", status: "blocked", github: { type: "issue", number: 76 } },
   ],
 };
 
@@ -75,6 +75,15 @@ test("roadmap source validates and sanitises tracked goals", async () => {
   );
 });
 
+
+test("future roadmap rejects milestones without a website or Discord category", async () => {
+  const invalid = { ...roadmap, items: [{ ...roadmap.items[0], category: undefined }] };
+  await assert.rejects(
+    fetchRoadmapDocument(async () => new Response(JSON.stringify(invalid), { status: 200 })),
+    /website or Discord category/,
+  );
+});
+
 test("roadmap status follows merged PRs and completed issues, while retaining blocked goals", async () => {
   const resolved = await resolveRoadmapItems(roadmap, async url => {
     if (url.endsWith("/pulls/120")) return new Response(JSON.stringify({ state: "closed", merged: true, merged_at: "2026-11-29T00:00:00Z" }), { status: 200 });
@@ -85,8 +94,11 @@ test("roadmap status follows merged PRs and completed issues, while retaining bl
   assert.equal(resolved.items[2].status, "blocked");
   const embed = buildRoadmapEmbed(resolved, "2026-11-29T00:00:00.000Z");
   assert.match(embed.description, /2\/3 complete · 67%/);
-  assert.match(embed.description, /Live Now Playing/);
+  assert.match(embed.description, /Live listening status/);
+  assert.match(embed.description, /WEBSITE & STUDIO/);
+  assert.match(embed.description, /DISCORD COMMUNITY/);
   assert.match(embed.description, /Blocked/);
+  assert.deepEqual(embed.fields.slice(0, 2).map(field => field.name), ["Website goals", "Discord goals"]);
 });
 
 test("a transient GitHub lookup failure leaves the authored roadmap status intact", async () => {
