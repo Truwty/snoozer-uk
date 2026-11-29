@@ -1,4 +1,5 @@
 import { SNOOZER_CHANNEL_IDS } from "./server-setup.mjs";
+import { HELP_CENTRE_URL } from "../community-links.mjs";
 
 const PERMISSIONS = {
   administrator: 1n << 3n,
@@ -295,7 +296,7 @@ export class DiscordCommunityBot {
       channelButton("getting_started", "getting-started", "Start here"),
       channelButton("member_hub", "member-hub", "Member Hub"),
       channelButton("ticket_panel", "open-a-ticket", "Support"),
-      { type: 2, style: 5, label: "Help Centre", url: "https://help.snoozer.uk" },
+      { type: 2, style: 5, label: "Help Centre", url: HELP_CENTRE_URL },
     ].filter(Boolean);
     await this.api.request("/channels/" + channel.id + "/messages", {
       method: "POST",
@@ -308,7 +309,7 @@ export class DiscordCommunityBot {
             "1. Read " + channelRef("rules", "rules") + " and check " + channelRef("announcements", "announcements") + " for official updates.\n" +
             "2. Open " + channelRef("member_hub", "member-hub") + " to link your Snoozer account, view your profile, check Premium and manage optional notification roles.\n" +
             "3. Say hello in " + channelRef("introductions", "introductions") + " or start chatting in " + channelRef("general", "general") + ".\n\n" +
-            "**Need help?** Open a private ticket in " + channelRef("ticket_panel", "open-a-ticket") + " or visit [the Help Centre](https://help.snoozer.uk). Keep passwords, login codes and payment details out of public channels.\n" +
+            "**Need help?** Open a private ticket in " + channelRef("ticket_panel", "open-a-ticket") + " or visit [the Help Centre](" + HELP_CENTRE_URL + "). Keep passwords, login codes and payment details out of public channels.\n" +
             "**Service updates:** " + channelRef("serviceStatus", "service-status") + " and [the live status page](https://status.snoozer.uk).",
           color: 0x8b72d9,
           footer: { text: "Snoozer · snoozer.uk" },

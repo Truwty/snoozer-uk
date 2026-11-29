@@ -1,3 +1,5 @@
+import { HELP_CENTRE_URL } from "../community-links.mjs";
+
 const API_BASE = "https://discord.com/api/v10";
 
 const PERMISSIONS = {
@@ -258,10 +260,10 @@ function buildServerLayout(guildId, roles, botUserId, channelIds = SNOOZER_CHANN
     {
       name: "SUPPORT & FEEDBACK",
       channels: [
-        { name: "help-and-support", topic: "Community troubleshooting and general questions. For account-specific help, use https://help.snoozer.uk and never post passwords, payment details or private account information here." },
+        { name: "help-and-support", topic: "Community troubleshooting and general questions. For account-specific help, use " + HELP_CENTRE_URL + " and never post passwords, payment details or private account information here." },
         { name: "bug-reports", topic: "Report reproducible Snoozer bugs. Include steps to reproduce and what you expected; never include secrets or personal data." },
         { name: "suggestions", topic: "Share constructive ideas for Snoozer. Explain the problem the suggestion would solve." },
-        { name: "account-support", topic: "For private account, billing or personal-data requests, use the official Help Centre: https://help.snoozer.uk. Do not post personal or payment information in Discord." },
+        { name: "account-support", topic: "For private account, billing or personal-data requests, use the official Help Centre: " + HELP_CENTRE_URL + ". Do not post personal or payment information in Discord." },
       ],
     },
     {
@@ -311,7 +313,7 @@ const STARTER_MESSAGES = [
       "• Share your profile in **#creator-showcase**.\n" +
       "• Open a private support request in **#open-a-ticket**.\n\n" +
       "New members are greeted here automatically.\n\n" +
-      "[Open Snoozer](https://snoozer.uk) · [Help Centre](https://help.snoozer.uk)",
+      "[Open Snoozer](https://snoozer.uk) · [Help Centre](" + HELP_CENTRE_URL + ")",
     color: 0x8b72d9,
   },
   {
@@ -334,7 +336,7 @@ const STARTER_MESSAGES = [
     title: "Quick help",
     description: "Need help with Snoozer?\n\n" +
       "• **Website:** https://snoozer.uk\n" +
-      "• **Help Centre:** https://help.snoozer.uk\n" +
+      "• **Help Centre:** " + HELP_CENTRE_URL + "\n" +
       "• **Service status:** https://status.snoozer.uk\n" +
       "• **Bug report:** use **#bug-reports** and include clear reproduction steps.\n" +
       "• **Feature idea:** post it in **#suggestions**.\n" +

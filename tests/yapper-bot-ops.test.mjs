@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { YapperCommunityBot } from "../workers/yapper-bot/community-bot.mjs";
+import { HELP_CENTRE_URL } from "../workers/community-links.mjs";
 
 const uuid = n => "71000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const serverId = uuid(1);
@@ -72,6 +73,58 @@ test("roadmap is published once then edited in place on refresh", async () => {
   assert.equal(edited.length, 1);
   assert.equal(edited[0].messageId, uuid(90));
   assert.ok(saved.some(item => item[0] === "setState"));
+});
+
+test("Yapper panel refresh finds and edits an existing panel inside a data.messages envelope", async () => {
+  const existingId = uuid(31);
+  const marker = "SNOOZER_YAPPER_PANEL:getting_started:v1";
+  const { bot, edited, sent } = makeBot({
+    api: {
+      async request() {
+        return { data: { messages: [{
+          id: existingId,
+          author_id: botId,
+          embeds: [{ footer: { text: "Snoozer · Getting started · " + marker } }],
+        }] } };
+      },
+    },
+  });
+  const result = await bot.upsertPanel(uuid(32), "getting_started", { title: "Getting started" }, []);
+  assert.equal(result, "updated");
+  assert.equal(edited.length, 1);
+  assert.equal(edited[0].messageId, existingId);
+  assert.equal(sent.length, 0);
+});
+
+test("Yapper roadmap refresh finds its existing message inside a result.messages envelope", async () => {
+  const existingId = uuid(33);
+  const marker = "SNOOZER_YAPPER_ROADMAP:v1";
+  const { bot, edited, sent } = makeBot({
+    resources: { roadmap: uuid(34) },
+    stateConfig: {},
+    fetcher: async () => ({ ok: true, async json() { return { items: [{ title: "Improve creator discovery", summary: "Better search and filters.", status: "planned" }] }; } }),
+    api: {
+      async request() {
+        return { result: { messages: [{ id: existingId, author_id: botId, content: "🗺️ Snoozer roadmap ||" + marker + "||" }] } };
+      },
+    },
+  });
+  await bot.publishRoadmap();
+  assert.equal(edited.length, 1);
+  assert.equal(edited[0].messageId, existingId);
+  assert.equal(sent.length, 0);
+});
+
+test("Yapper FAQ and onboarding panels use the canonical Help Centre URL", async () => {
+  const { bot, sent } = makeBot({
+    resources: { getting_started: uuid(20), faq: uuid(21) },
+  });
+  const result = await bot.publishPermanentPanels();
+  assert.equal(result.errors.length, 0);
+  assert.equal(result.posted, 2);
+  const published = JSON.stringify(sent);
+  assert.ok(published.includes(HELP_CENTRE_URL));
+  assert.equal(published.includes("https://help.snoozer.uk"), false);
 });
 
 test("Yapper health reports are sent to both bot-logs and health-monitor", async () => {

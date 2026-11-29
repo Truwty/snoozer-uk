@@ -8,6 +8,7 @@ import { DiscordServerRebuilder } from "../workers/discord-presence/server-rebui
 import { DiscordCommunityPanels, SNOOZER_REBUILD_COMMAND } from "../workers/discord-presence/community-panels.mjs";
 import { DiscordSecurityGuard } from "../workers/discord-presence/security-guard.mjs";
 import { DiscordApiClient, SETUP_COMPLETE_MARKER } from "../workers/discord-presence/server-setup.mjs";
+import { HELP_CENTRE_URL } from "../workers/community-links.mjs";
 import { buildGuildCommands, DiscordPresenceWorker } from "../workers/discord-presence/worker.mjs";
 
 const guildId = "1574262035519115284";
@@ -196,6 +197,67 @@ test("permanent panel publishing creates rules, FAQ and service status posts wit
   assert.match(posts.find(item => item.path.includes(ids.faq)).body.embeds[0].title, /Frequently Asked Questions/);
   assert.match(posts.find(item => item.path.includes(ids.rules)).body.embeds[0].title, /Community Rules/);
   assert.match(posts.find(item => item.path.includes(ids.service_status)).body.embeds[0].title, /Service Status/);
+});
+
+test("Discord Help Centre links in onboarding, FAQ and support panels use the canonical site path", async () => {
+  const ids = {
+    getting_started: "1574262035519115821",
+    faq: "1574262035519115822",
+    ticket_panel: "1574262035519115823",
+  };
+  const posts = [];
+  const panel = new DiscordCommunityPanels({ guildId, botUserId, applicationId: "1574262035519115288" }, {
+    api: { async request(path, options = {}) {
+      if (path.endsWith("/messages?limit=100")) return [];
+      if (options.method === "POST" && path.startsWith("/channels/")) {
+        posts.push({ path, body: structuredClone(options.body) });
+        return { id: "1574262035519115824" };
+      }
+      throw new Error("unexpected Discord request " + path);
+    } },
+    store: { async getResources() { return { map: ids }; }, async getConfig() { return {}; } },
+  });
+  const result = await panel.publishPermanentPanels();
+  assert.equal(result.errors.length, 0);
+  assert.equal(posts.length, 3);
+  const start = posts.find(item => item.path.includes(ids.getting_started));
+  const faq = posts.find(item => item.path.includes(ids.faq));
+  const support = posts.find(item => item.path.includes(ids.ticket_panel));
+  assert.ok(start && faq && support);
+  const startButtons = start.body.components.flatMap(row => row.components);
+  const supportButtons = support.body.components.flatMap(row => row.components);
+  assert.ok(startButtons.some(button => button.url === HELP_CENTRE_URL));
+  assert.ok(supportButtons.some(button => button.url === HELP_CENTRE_URL));
+  assert.ok(JSON.stringify(faq.body.embeds).includes(HELP_CENTRE_URL));
+});
+
+test("Discord recurring health checks deliver a live report to health-monitor", async () => {
+  const healthChannelId = "1574262035519115831";
+  const posts = [];
+  const finished = [];
+  const store = {
+    async getResources() { return { rows: [] }; },
+    async getConfig() { return { health_check: { next_at: new Date(Date.now() + 60_000).toISOString() } }; },
+    async finishJob(id, success, error) { finished.push({ id, success, error }); return true; },
+  };
+  const panel = new DiscordCommunityPanels({ guildId, botUserId, applicationId: "1574262035519115288" }, {
+    api: { async request(path, options = {}) {
+      if (path === "/users/@me") return { id: botUserId };
+      if (options.method === "POST" && path === "/channels/" + healthChannelId + "/messages") {
+        posts.push(structuredClone(options.body));
+        return { id: "1574262035519115832" };
+      }
+      throw new Error("unexpected Discord request " + path);
+    } },
+    store,
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  panel.resources = { health_monitor: healthChannelId };
+  await panel.runJob({ id: "b2ca8a3d-ae72-4532-9fd1-cb0b1e8f4421", job_type: "health_check", payload: {} });
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].embeds[0].title, "Snoozer Discord bot health check");
+  assert.match(posts[0].embeds[0].description, /Discord REST API reachable/);
+  assert.deepEqual(finished, [{ id: "b2ca8a3d-ae72-4532-9fd1-cb0b1e8f4421", success: true, error: null }]);
 });
 
 test("bug report modal respects Discord's 4,000 character text input limit", async () => {
