@@ -223,6 +223,19 @@ test("roadmap sync recreates a previously stored message if a moderator deletes 
   assert.equal(store.config.roadmap_message.message_id, recreated.messageId);
 });
 
+test("permanent panels reject action rows that exceed Discord component limits", async () => {
+  const panels = new DiscordCommunityPanels({ guildId, botUserId }, {
+    api: { async request() { throw new Error("Discord API must not be called for invalid components"); } },
+    store: makeStore(),
+  });
+  await assert.rejects(
+    panels.upsertPanel(changelogChannelId, "invalid", { title: "Invalid panel" }, [
+      { type: 1, components: Array.from({ length: 6 }, (_, index) => ({ type: 2, custom_id: "test:" + index })) },
+    ]),
+    /between one and five components/,
+  );
+});
+
 test("deployment announcement is posted once per Render commit", async () => {
   const store = makeStore();
   const api = makeApi();
