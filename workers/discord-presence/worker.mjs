@@ -390,7 +390,10 @@ export class DiscordPresenceWorker {
         guildId: this.config.guildId,
         botUserId: this.botUserId,
         applicationId: this.applicationId,
-      }, { api: this.discordApi, store: this.discordStore, logger: this.logger, logEvent: event => this.logServerEvent(event) });
+        repositorySlug: this.config.repositorySlug,
+        deployedCommit: this.config.deployedCommit,
+        roadmapUrl: this.config.roadmapUrl,
+      }, { api: this.discordApi, store: this.discordStore, logger: this.logger, fetcher: this.fetcher, logEvent: event => this.logServerEvent(event) });
       await this.communityPanels.refreshResources();
 
       const resources = this.communityPanels.resources;
@@ -1002,6 +1005,9 @@ export function loadConfig(env = process.env) {
     botEnabled,
     supabaseUrl,
     supabaseServiceRoleKey,
+    repositorySlug: env.RENDER_GIT_REPO_SLUG ?? "",
+    deployedCommit: env.RENDER_GIT_COMMIT ?? "",
+    roadmapUrl: env.SNOOZER_ROADMAP_URL ?? "https://raw.githubusercontent.com/Truwty/snoozer-uk/main/docs/roadmap.json",
   };
 }
 
