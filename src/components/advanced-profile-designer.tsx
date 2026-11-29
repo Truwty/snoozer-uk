@@ -66,18 +66,16 @@ export function AdvancedProfileDesigner({
     return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    if (selectedUrl && links.some((link) => link.url === selectedUrl)) return;
-    setSelectedUrl(links[0]?.url ?? "");
-  }, [links, selectedUrl]);
+  const activeSelectedUrl = selectedUrl && links.some((link) => link.url === selectedUrl)
+    ? selectedUrl : links[0]?.url ?? "";
 
   const frame = appearance.avatarFrame ?? { style: "none" as const };
   const background = appearance.backgroundAdjustments ?? {};
   const entrance = appearance.entranceAnimations ?? { enabled: false };
   const elements = entrance.elements ?? {};
   const linkDesigns = appearance.linkDesign ?? [];
-  const selectedLink = links.find((link) => link.url === selectedUrl);
-  const selectedDesign = linkDesigns.find((design) => design.url === selectedUrl);
+  const selectedLink = links.find((link) => link.url === activeSelectedUrl);
+  const selectedDesign = linkDesigns.find((design) => design.url === activeSelectedUrl);
   const styleValue = selectedDesign?.style ?? "solid";
 
   function setFrame(patch: Partial<NonNullable<Appearance["avatarFrame"]>>) {
@@ -93,19 +91,19 @@ export function AdvancedProfileDesigner({
     setEntrance({ enabled: true, elements: { ...elements, [name]: value } });
   }
   function setSelectedLink(patch: Partial<NonNullable<Appearance["linkDesign"]>[number]>) {
-    if (!selectedUrl) return;
-    const current = selectedDesign ?? { url: selectedUrl, style: "solid" as const, shape: "soft" as const };
-    const next = { ...current, ...patch, url: selectedUrl };
+    if (!activeSelectedUrl) return;
+    const current = selectedDesign ?? { url: activeSelectedUrl, style: "solid" as const, shape: "soft" as const };
+    const next = { ...current, ...patch, url: activeSelectedUrl };
     onChange({
       ...appearance,
-      linkDesign: [...linkDesigns.filter((item) => item.url !== selectedUrl), next],
+      linkDesign: [...linkDesigns.filter((item) => item.url !== activeSelectedUrl), next],
     });
   }
   function clearSelectedLink() {
-    onChange({ ...appearance, linkDesign: linkDesigns.filter((item) => item.url !== selectedUrl) });
+    onChange({ ...appearance, linkDesign: linkDesigns.filter((item) => item.url !== activeSelectedUrl) });
   }
   function saveAllLinks() {
-    const style = selectedDesign ?? { url: selectedUrl, style: "solid" as const, shape: "soft" as const };
+    const style = selectedDesign ?? { url: activeSelectedUrl, style: "solid" as const, shape: "soft" as const };
     onChange({
       ...appearance,
       linkDesign: links.map((link) => ({ ...style, url: link.url })),
@@ -276,7 +274,7 @@ export function AdvancedProfileDesigner({
       <legend>Custom link designer</legend>
       {!links.length ? <p className="muted">Add a profile link first, then return here to style it.</p> : <>
         <label>Choose a link
-          <select value={selectedUrl} onChange={(event) => setSelectedUrl(event.target.value)}>
+          <select value={activeSelectedUrl} onChange={(event) => setSelectedUrl(event.target.value)}>
             {links.map((link, index) => <option key={link.url + index} value={link.url}>{link.label}</option>)}
           </select>
         </label>
