@@ -366,6 +366,7 @@ test("snoozer-setup passes the command channel as the only channel to preserve",
     return {
       backupId: uuid(888), categoryCount: 8, channelCount: 42,
       roleCount: 18, deletedChannelCount: 12,
+      panelResult: { total: 12, posted: 12, updated: 0, skipped: 0, errors: [] },
     };
   };
 
@@ -430,4 +431,137 @@ test("setup validates every channel ID before deleting any channels", async () =
     /without a valid ID\. No channels were deleted/,
   );
   assert.equal(deleteCalls, 0);
+});
+
+
+test("Yapper publishes all 12 permanent community panels and refreshes them without duplicates", async () => {
+  const panelKeys = [
+    "getting_started", "member_hub", "rules", "faq", "service_status", "ticket_panel",
+    "bot_control", "events", "giveaways", "suggestions", "bug_reports", "polls_votes",
+  ];
+  const messagesByChannel = new Map();
+  const posted = [];
+  const updated = [];
+  const botUserId = uuid(77);
+  const api = {
+    async request(path) {
+      const channelId = path.split("/")[2];
+      return { messages: [...(messagesByChannel.get(channelId) ?? [])] };
+    },
+    async send(channelId, content, options) {
+      assert.equal(content, "");
+      assert.equal(options.embeds.length, 1);
+      assert.ok(Array.isArray(options.components));
+      assert.ok(options.components.length > 0);
+      const message = {
+        id: uuid(800 + posted.length),
+        author_id: botUserId,
+        embeds: options.embeds,
+        components: options.components,
+      };
+      messagesByChannel.set(channelId, [...(messagesByChannel.get(channelId) ?? []), message]);
+      posted.push({ channelId, message });
+      return message;
+    },
+    async editMessage(channelId, messageId, body) {
+      const messages = messagesByChannel.get(channelId) ?? [];
+      const message = messages.find(item => item.id === messageId);
+      assert.ok(message, "existing panel message should be found for in-place update");
+      Object.assign(message, body);
+      updated.push({ channelId, messageId, body });
+      return message;
+    },
+  };
+  const bot = new YapperCommunityBot({ serverId }, {
+    api,
+    store: {},
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.botUserId = botUserId;
+  bot.resources = Object.fromEntries(panelKeys.map((key, index) => [key, uuid(700 + index)]));
+
+  const first = await bot.publishPermanentPanels();
+  assert.equal(first.total, 12);
+  assert.equal(first.posted, 12);
+  assert.equal(first.updated, 0);
+  assert.equal(first.skipped, 0);
+  assert.deepEqual(first.errors, []);
+  assert.equal(posted.length, 12);
+  assert.equal(new Set(posted.map(item => item.channelId)).size, 12);
+  for (const { message } of posted) {
+    assert.match(message.embeds[0].footer.text, /SNOOZER_YAPPER_PANEL:.*:v1/);
+    assert.ok(message.components.some(row => row.components.length > 0));
+  }
+
+  const second = await bot.publishPermanentPanels();
+  assert.equal(second.total, 12);
+  assert.equal(second.posted, 0);
+  assert.equal(second.updated, 12);
+  assert.equal(second.skipped, 0);
+  assert.deepEqual(second.errors, []);
+  assert.equal(posted.length, 12, "refresh must not create duplicate panel posts");
+  assert.equal(updated.length, 12, "refresh must update each existing panel in place");
+});
+
+test("/snoozer-panels publishes the panels without invoking destructive setup", async () => {
+  const ownerId = "449268b6-0d22-4e26-81ff-fd54e2b02418";
+  const channelId = uuid(710);
+  let response = "";
+  let publishCalls = 0;
+  let setupCalls = 0;
+  const bot = new YapperCommunityBot({ serverId, ownerId }, {
+    api: { async send(_channel, content) { response = content; } },
+    store: {},
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.publishPermanentPanels = async () => {
+    publishCalls += 1;
+    return { total: 12, posted: 9, updated: 3, skipped: 0, errors: [] };
+  };
+  bot.setup = async () => {
+    setupCalls += 1;
+    throw new Error("Destructive setup must not run for a panel refresh.");
+  };
+
+  await bot.onMessage({
+    server_id: serverId,
+    channel_id: channelId,
+    author_id: ownerId,
+    content: "/snoozer-panels",
+  });
+
+  assert.equal(publishCalls, 1);
+  assert.equal(setupCalls, 0);
+  assert.match(response, /Published: 9/);
+  assert.match(response, /Updated: 3/);
+  assert.match(response, /Total ready: 12\/12/);
+});
+
+test("Yapper Member Hub notification buttons toggle the selected role", async () => {
+  const userId = uuid(720);
+  const roleId = uuid(721);
+  const callbacks = [];
+  const added = [];
+  const removed = [];
+  const bot = new YapperCommunityBot({ serverId }, {
+    api: {
+      async callback(_event, body) { callbacks.push(body); },
+      async getMember() { return { roles: [] }; },
+      async addRole(_server, user, role) { added.push([user, role]); },
+      async removeRole(_server, user, role) { removed.push([user, role]); },
+    },
+    store: {},
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.roleIds = { notify_updates: roleId };
+
+  await bot.onInteraction({
+    id: uuid(722), token: "interaction-token",
+    custom_id: "member:role:updates", user_id: userId,
+  });
+
+  assert.deepEqual(added, [[userId, roleId]]);
+  assert.deepEqual(removed, []);
+  assert.equal(callbacks[0].type, "ack");
+  assert.match(callbacks[1].content, /updates notifications enabled/);
 });
