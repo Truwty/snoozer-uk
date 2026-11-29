@@ -69,9 +69,9 @@ export function AdvancedProfileDesigner({
   const activeSelectedUrl = selectedUrl && links.some((link) => link.url === selectedUrl)
     ? selectedUrl : links[0]?.url ?? "";
 
-  const frame = appearance.avatarFrame ?? { style: "none" as const };
-  const background = appearance.backgroundAdjustments ?? {};
-  const entrance = appearance.entranceAnimations ?? { enabled: false };
+  const frame: NonNullable<Appearance["avatarFrame"]> = appearance.avatarFrame ?? { style: "none" };
+  const background: NonNullable<Appearance["backgroundAdjustments"]> = appearance.backgroundAdjustments ?? {};
+  const entrance: NonNullable<Appearance["entranceAnimations"]> = appearance.entranceAnimations ?? { enabled: false };
   const elements = entrance.elements ?? {};
   const linkDesigns = appearance.linkDesign ?? [];
   const selectedLink = links.find((link) => link.url === activeSelectedUrl);
