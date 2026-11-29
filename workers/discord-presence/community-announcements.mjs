@@ -245,7 +245,6 @@ export async function fetchDeploymentDetails(fetcher = globalThis.fetch, reposit
 export function buildDeploymentEmbed(details) {
   const description = [
     details.body,
-    "[View commit](" + details.url + ")",
     "[Website changelog](https://snoozer.uk/help/changelog)",
   ].filter(Boolean).join("\n\n").slice(0, 3_500);
   return {
@@ -253,7 +252,7 @@ export function buildDeploymentEmbed(details) {
     description,
     color: 0x35a79b,
     author: { name: "Snoozer Team" },
-    footer: { text: "Automated deployment · " + details.sha.slice(0, 7) },
+    footer: { text: "Automated deployment" },
     timestamp: details.committedAt,
   };
 }

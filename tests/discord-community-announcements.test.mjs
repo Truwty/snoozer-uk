@@ -121,6 +121,10 @@ test("deployment changelog uses the actual commit message and validates the repo
   assert.match(embed.title, /Fix Discord announcements/);
   assert.match(embed.description, /Ensure the deployment posts once/);
   assert.match(embed.description, /Website changelog/);
+  assert.doesNotMatch(embed.description, /View commit/);
+  assert.equal(embed.description.includes(details.url), false);
+  assert.doesNotMatch(embed.description, new RegExp(commitSha));
+  assert.doesNotMatch(embed.footer.text, /commit|[a-f0-9]{7}/i);
   assert.equal(await fetchDeploymentDetails(async () => { throw new Error("must not fetch"); }, "../unsafe", commitSha), null);
 });
 
@@ -221,6 +225,70 @@ test("roadmap sync recreates a previously stored message if a moderator deletes 
   assert.notEqual(recreated.messageId, originalMessageId);
   assert.equal(api.calls.filter(call => call.method === "POST").length, 2);
   assert.equal(store.config.roadmap_message.message_id, recreated.messageId);
+});
+
+test("permanent panels reject action rows that exceed Discord component limits", async () => {
+  const panels = new DiscordCommunityPanels({ guildId, botUserId }, {
+    api: { async request() { throw new Error("Discord API must not be called for invalid components"); } },
+    store: makeStore(),
+  });
+  await assert.rejects(
+    panels.upsertPanel(changelogChannelId, "invalid", { title: "Invalid panel" }, [
+      { type: 1, components: Array.from({ length: 6 }, (_, index) => ({ type: 2, custom_id: "test:" + index })) },
+    ]),
+    /between one and five components/,
+  );
+});
+
+test("duplicate deployment cleans the existing changelog post of commit links and hashes", async () => {
+  const store = makeStore();
+  store.config.release_announcement = {
+    last_commit: commitSha,
+    message_id: "1576460714187427921",
+    published_at: "2026-11-29T04:52:03.737Z",
+  };
+  const existingEmbed = {
+    title: "Snoozer update · Automate Discord updates",
+    description: [
+      "Add automatic maintenance notices.",
+      "[View commit](https://github.com/Truwty/snoozer-uk/commit/" + commitSha + ")",
+      "[Website changelog](https://snoozer.uk/help/changelog)",
+    ].join("\n\n"),
+    footer: { text: "Automated deployment · " + commitSha.slice(0, 7) },
+  };
+  const calls = [];
+  const api = {
+    async request(path, options = {}) {
+      calls.push({ path, method: options.method ?? "GET", body: options.body ?? null });
+      if (!options.method || options.method === "GET") return { id: store.config.release_announcement.message_id, embeds: [existingEmbed] };
+      if (options.method === "PATCH") return { id: store.config.release_announcement.message_id };
+      throw new Error("Unexpected Discord API method " + options.method);
+    },
+  };
+  const panels = new DiscordCommunityPanels({
+    guildId,
+    botUserId,
+    repositorySlug: "Truwty/snoozer-uk",
+    deployedCommit: commitSha,
+  }, {
+    api,
+    store,
+    fetcher: async () => { throw new Error("A duplicate deployment must not fetch or publish a new message."); },
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  panels.resources.changelog = changelogChannelId;
+
+  assert.equal(await panels.announceDeployment(), false);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].method, "GET");
+  assert.equal(calls[1].method, "PATCH");
+  assert.equal(calls.some(call => call.method === "POST"), false);
+  const updated = calls[1].body.embeds[0];
+  assert.doesNotMatch(updated.description, /View commit/);
+  assert.equal(updated.description.includes("https://github.com/Truwty/snoozer-uk/commit/"), false);
+  assert.doesNotMatch(updated.description, new RegExp(commitSha));
+  assert.match(updated.description, /Website changelog/);
+  assert.equal(updated.footer.text, "Automated deployment");
 });
 
 test("deployment announcement is posted once per Render commit", async () => {

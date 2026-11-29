@@ -155,14 +155,39 @@ export class DiscordCommunityPanels{
     try{return await this.roadmapSyncing;}finally{this.roadmapSyncing=null;}
   }
 
+  async sanitiseDeploymentAnnouncement(channelId,receipt){
+    if(!SF.test(channelId??"")||!SF.test(receipt?.message_id??""))return false;
+    let message;
+    try{
+      message=await this.api.request("/channels/"+channelId+"/messages/"+receipt.message_id);
+    }catch(error){
+      if(/(?:404|10008|unknown message)/i.test(String(error?.message??error)))return false;
+      throw error;
+    }
+    const embed=Array.isArray(message?.embeds)?message.embeds[0]:null;
+    if(!embed)return false;
+    const description=String(embed.description??"").split(/\r?\n/)
+      .filter(line=>!/^\s*\[View commit\]\(/i.test(line))
+      .join("\n").replace(/\n{3,}/g,"\n\n").trim();
+    const oldFooter=String(embed.footer?.text??"");
+    const footer=oldFooter.startsWith("Automated deployment")?"Automated deployment":oldFooter;
+    if(description===String(embed.description??"")&&footer===oldFooter)return false;
+    await this.api.request("/channels/"+channelId+"/messages/"+receipt.message_id,{
+      method:"PATCH",
+      body:{embeds:[{...embed,description,footer:{...(embed.footer??{}),text:footer}}],allowed_mentions:{parse:[]}},
+    });
+    this.logger.info("[discord-panels] removed the repository commit reference from the existing #changelog announcement.");
+    return true;
+  }
   async announceDeployment(){
     if(typeof this.fetcher!=="function"||!this.deployedCommit||!this.repositorySlug)return false;
     if(this.repositorySlug.toLowerCase()!=="truwty/snoozer-uk")return false;
     const commitSha=this.deployedCommit.toLowerCase();
     const config=await this.store.getConfig(this.guildId);
-    if(config?.release_announcement?.last_commit===commitSha)return false;
     const channelId=this.resources.changelog;
     if(!SF.test(channelId??""))throw new Error("The configured #changelog channel is missing from the Discord resource registry.");
+    await this.sanitiseDeploymentAnnouncement(channelId,config?.release_announcement);
+    if(config?.release_announcement?.last_commit===commitSha)return false;
     const details=await fetchDeploymentDetails(this.fetcher,this.repositorySlug,commitSha);
     if(!details)return false;
     const message=await this.api.request("/channels/"+channelId+"/messages",{
@@ -350,6 +375,9 @@ export class DiscordCommunityPanels{
   }
   async upsertPanel(channelId,key,embed,components){
     if(!SF.test(channelId??""))return false;
+    if(!Array.isArray(components)||components.some(componentRow=>componentRow?.type!==1||!Array.isArray(componentRow.components)||componentRow.components.length<1||componentRow.components.length>5)){
+      throw new Error("Discord action rows must contain between one and five components.");
+    }
     const messages=await this.api.request("/channels/"+channelId+"/messages?limit=100");
     const old=Array.isArray(messages)?messages.find(m=>m.author?.id===this.botUserId&&m.embeds?.some(e=>
       e.footer?.text===FOOTER(key)||e.footer?.text===LEGACY_PANEL_FOOTER(key))):null;
@@ -385,7 +413,7 @@ export class DiscordCommunityPanels{
         {name:"Help Centre",value:"https://help.snoozer.uk",inline:true},
       ]},[row(link("https://status.snoozer.uk","View live status","🟢"),link("https://help.snoozer.uk","Get help","📚"))]],
       ["ticket_panel","ticket_panel",{title:"Snoozer Support Desk",description:"Choose the support category. A private ticket will be created for you.\n\nNever share passwords, authentication codes or payment card details.",color:0x438f9b},[row(btn("ticket:start","Open a ticket",1,"🎫"),link("https://help.snoozer.uk","Help Centre","📚"))]],
-      ["bot_control","bot_control",{title:"Snoozer Administration",description:"Private staff controls for support, moderation, community, security and server management.",color:0x596579,fields:[{name:"Support",value:"View and manage tickets.",inline:true},{name:"Moderation",value:"Review cases and appeals.",inline:true},{name:"Security",value:"Configure AutoMod and server protection.",inline:true}]},[row(btn("admin:tickets","Ticket queue",2,"🎫"),btn("admin:moderation","Moderation",2,"🛡️"),btn("admin:refresh","Refresh panels",2,"🔄")),row(btn("admin:config","Bot settings",2,"⚙️"),btn("admin:creators","Creator reviews",2,"✨"),btn("admin:appeals","Appeals",2,"⚖️"),btn("admin:automod","Enable AutoMod",2,"🛡️"),btn("admin:giveaway","Create giveaway",2,"🎉"),btn("admin:event","Schedule event",2,"📅")),row(btn("admin:leaderboard","Activity stats",2,"📊"),btn("admin:support-stats","Support stats",2,"🎧"),btn("admin:backup","Create backup",2,"💾"),btn("admin:usage","Bot usage",2,"📈"),btn("admin:restore","Restore backup",1,"♻️"),btn("admin:reconcile","Repair layout",2,"🔧"),btn("admin:rebuild:start","Rebuild server",4,"⚠️"))]],
+      ["bot_control","bot_control",{title:"Snoozer Administration",description:"Private staff controls for support, moderation, community, security and server management.",color:0x596579,fields:[{name:"Support",value:"View and manage tickets.",inline:true},{name:"Moderation",value:"Review cases and appeals.",inline:true},{name:"Security",value:"Configure AutoMod and server protection.",inline:true}]},[row(btn("admin:tickets","Ticket queue",2,"🎫"),btn("admin:moderation","Moderation",2,"🛡️"),btn("admin:refresh","Refresh panels",2,"🔄")),row(btn("admin:config","Bot settings",2,"⚙️"),btn("admin:creators","Creator reviews",2,"✨"),btn("admin:appeals","Appeals",2,"⚖️"),btn("admin:automod","Enable AutoMod",2,"🛡️"),btn("admin:giveaway","Create giveaway",2,"🎉")),row(btn("admin:event","Schedule event",2,"📅"),btn("admin:leaderboard","Activity stats",2,"📊"),btn("admin:support-stats","Support stats",2,"🎧"),btn("admin:backup","Create backup",2,"💾"),btn("admin:usage","Bot usage",2,"📈")),row(btn("admin:restore","Restore backup",1,"♻️"),btn("admin:reconcile","Repair layout",2,"🔧"),btn("admin:rebuild:start","Rebuild server",4,"⚠️"))]],
       ["events","events",{title:"Snoozer Community Events",description:"Find upcoming community events and join through Discord Scheduled Events.",color:0x438f9b},[row(btn("event:info","View upcoming events",2,"📅"))]],
       ["giveaways","giveaways",{title:"Snoozer Giveaways",description:"Official community giveaways are posted here. Use the entry button on an active giveaway to participate.",color:0xc69a43},[row(btn("giveaway:info","Giveaway information",2,"🎉"))]],
       ["suggestions","suggestions",{title:"Have an idea for Snoozer?",description:"Submit a feature suggestion and let the community vote.",color:0x43a982},[row(btn("suggestion:open","Submit suggestion",1,"💡"))]],
