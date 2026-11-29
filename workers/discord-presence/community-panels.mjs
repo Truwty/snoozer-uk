@@ -388,9 +388,48 @@ export class DiscordCommunityPanels{
   }
   async publishPermanentPanels(){
     await this.refreshResources();
+    const channel=(key,fallback)=>{const id=this.resources[key];return SF.test(id??"")?"<#"+id+">":"#"+fallback;};
+    const role=(key,fallback)=>{const id=this.roleIds[key];return SF.test(id??"")?"<@&"+id+">":fallback;};
     const definitions=[
-      ["getting_started","getting_started",{title:"Welcome to Snoozer",description:"Your guide to the Snoozer platform and community.\n\nRead the rules, explore the community and use the member hub to connect your account.",color:0x8b72d9,fields:[{name:"Website",value:"https://snoozer.uk",inline:true},{name:"Help Centre",value:"https://help.snoozer.uk",inline:true},{name:"Service status",value:"https://status.snoozer.uk",inline:true}]},[row(link("https://snoozer.uk","Open Snoozer","🌐"),link("https://help.snoozer.uk","Help Centre","📚")),row(btn("member:profile","My profile",1,"👤"),btn("ticket:start","Get support",2,"🎫"))]],
-      ["member_hub","member_hub",{title:"Snoozer Member Hub",description:"Connect your account and manage community membership. Premium is verified against Snoozer's entitlement records.",color:0x8b72d9,fields:[{name:"Account",value:"Link your identity through Snoozer OAuth."},{name:"Membership",value:"View your verified Premium status."},{name:"Community",value:"Manage optional notification roles and creator verification."}]},[row(link("https://snoozer.uk/studio/discord","Link account","🔗"),btn("member:profile","My profile",2,"👤"),btn("member:premium","Premium",2,"💎")),row(btn("member:roles","Manage roles",2,"🎭"),btn("member:creator","Creator verification",2,"✨"),btn("member:cases","My cases",2,"⚖️"))]],
+      ["getting_started","getting_started",{
+        title:"Start here · Welcome to Snoozer",
+        description:"New to Snoozer? Follow this quick route to set up your account, choose what you hear about and find the right place to talk.",
+        color:0x8b72d9,
+        fields:[
+          {name:"01 · Read the basics",value:"Start in "+channel("rules","rules")+" and check "+channel("announcements","announcements")+" for official news."},
+          {name:"02 · Set up your account",value:"Open "+channel("member_hub","member-hub")+" to link your Snoozer login, view your profile and check your Premium status."},
+          {name:"03 · Choose your notifications",value:"Use Manage roles in the Member Hub to opt in or out of "+role("notify_updates","Snoozer Updates")+", "+role("notify_events","Community Events")+" and "+role("notify_giveaways","Giveaways")+". These are optional and can be changed at any time."},
+          {name:"04 · Join the community",value:"Introduce yourself in "+channel("introductions","introductions")+", chat in "+channel("general","general")+", or share your page in "+channel("creator_showcase","creator-showcase")+"."},
+          {name:"Roles at a glance",value:
+            role("member","Member")+" — the default community role, assigned automatically.\n"+
+            role("premium","Premium")+" — synced from verified Snoozer Premium entitlements.\n"+
+            role("creator","Creator")+" — granted after Creator verification is approved.\n"+
+            role("booster","Server Booster")+" — Discord's server-boost role.\n"+
+            "Staff roles are assigned by the Snoozer team; they are not required for normal access or support."},
+          {name:"Find the right channel",value:
+            "Chat: "+channel("general","general")+", "+channel("introductions","introductions")+" and "+channel("off_topic","off-topic")+".\n"+
+            "Ideas: "+channel("suggestions","suggestions")+"; bugs: "+channel("bug_reports","bug-reports")+".\n"+
+            "Help: "+channel("ticket_panel","open-a-ticket")+" or "+channel("help_centre","help-centre")+".\n"+
+            "Events: "+channel("events","events")+"; service updates: "+channel("service_status","service-status")+"."},
+        ],
+      },[
+        row(link("https://snoozer.uk","Open Snoozer","🌐"),link("https://snoozer.uk/studio/discord","Link account","🔗"),link("https://help.snoozer.uk","Help Centre","📚"),link("https://status.snoozer.uk","Service status","🟢")),
+        row(btn("member:roles","Manage roles",2,"🎭"),btn("member:profile","My profile",1,"👤"),btn("ticket:start","Open support",2,"🎫")),
+      ]],
+      ["member_hub","member_hub",{
+        title:"Snoozer Member Hub",
+        description:"Manage your Snoozer account and community options without needing a staff member. Premium access follows verified Snoozer entitlement records.",
+        color:0x8b72d9,
+        fields:[
+          {name:"Account",value:"Link your Snoozer login, view your public profile and check your linked account."},
+          {name:"Premium",value:"View your current Premium status. The Premium role is synced from verified Snoozer entitlements."},
+          {name:"Self-service notifications",value:"Choose or remove optional Snoozer Updates, Community Events and Giveaways roles at any time."},
+          {name:"Creator and support",value:"Submit Creator verification, check your case history or open a private support ticket when you need help."},
+        ],
+      },[
+        row(link("https://snoozer.uk/studio/discord","Link account","🔗"),btn("member:profile","My profile",2,"👤"),btn("member:premium","Premium",2,"💎")),
+        row(btn("member:roles","Manage roles",2,"🎭"),btn("member:creator","Creator verification",2,"✨"),btn("member:cases","My cases",2,"⚖️")),
+      ]],
       ["rules","rules",{title:"Snoozer Community Rules",description:"Welcome to Snoozer. Keep the community useful, safe and welcoming for everyone. By participating, you agree to follow these rules and Discord's Terms of Service and Community Guidelines.",color:0x8b72d9,fields:[
         {name:"1 · Be respectful",value:"Treat members fairly. Harassment, hate speech, threats, discrimination and targeted abuse are not allowed."},
         {name:"2 · Keep it safe",value:"No scams, phishing, malicious links, impersonation, malware or attempts to steal accounts."},
@@ -1543,9 +1582,16 @@ export class DiscordCommunityPanels{
         await this.reply(i,{embeds:[{title:"Ticket controls",description:tid}],components:[row(btn("ticket:claim:"+tid,"Claim",2),btn("ticket:close:"+tid,"Close",4))]},true);
       }else if(id==="member:profile")await this.memberSummary(i);
       else if(id==="member:premium")await this.premiumSummary(i);
-      else if(id==="member:roles")await this.reply(i,{content:"Choose your optional notification roles.",components:[row(select("member:roles:save","Optional roles",[
-        {label:"Snoozer updates",value:"notify_updates"},{label:"Community events",value:"notify_events"},{label:"Giveaways",value:"notify_giveaways"},
-      ],0,3))]},true);
+      else if(id==="member:roles"){
+        const member=await this.api.request("/guilds/"+this.guildId+"/members/"+uid(i));
+        const currentRoles=new Set(member?.roles??[]);
+        const options=[
+          {label:"Snoozer updates",value:"notify_updates",description:"Release notes and important Snoozer news.",default:SF.test(this.roleIds.notify_updates??"")&&currentRoles.has(this.roleIds.notify_updates)},
+          {label:"Community events",value:"notify_events",description:"Pings for community events and activities.",default:SF.test(this.roleIds.notify_events??"")&&currentRoles.has(this.roleIds.notify_events)},
+          {label:"Giveaways",value:"notify_giveaways",description:"Pings when official giveaways are posted.",default:SF.test(this.roleIds.notify_giveaways??"")&&currentRoles.has(this.roleIds.notify_giveaways)},
+        ];
+        await this.reply(i,{content:"Select the optional topics you want to hear about. Your current choices are pre-selected; you can change them at any time.",components:[row(select("member:roles:save","Optional roles",options,0,3))]},true);
+      }
       else if(id==="member:roles:save"){
         const chosen=new Set(i.data?.values??[]);const m=await this.api.request("/guilds/"+this.guildId+"/members/"+uid(i));const roles=new Set(m.roles??[]);
         for(const key of ["notify_updates","notify_events","notify_giveaways"]){const rid=this.roleIds[key];if(!rid)continue;if(chosen.has(key))roles.add(rid);else roles.delete(rid);}

@@ -320,6 +320,101 @@ test("deployment announcement is posted once per Render commit", async () => {
   assert.equal(store.config.release_announcement.last_commit, commitSha);
 });
 
+
+test("getting-started and Member Hub panels explain roles and link members to the correct channels", async () => {
+  const ids = {
+    getting_started: "1574262035519115901",
+    member_hub: "1574262035519115902",
+    rules: "1574262035519115903",
+    announcements: "1574262035519115904",
+    general: "1574262035519115905",
+    introductions: "1574262035519115906",
+    creator_showcase: "1574262035519115907",
+    suggestions: "1574262035519115908",
+    bug_reports: "1574262035519115909",
+    ticket_panel: "1574262035519115910",
+    help_centre: "1574262035519115911",
+    events: "1574262035519115912",
+    service_status: "1574262035519115913",
+    role_member: "1574262035519115914",
+    role_premium: "1574262035519115915",
+    role_creator: "1574262035519115916",
+    role_booster: "1574262035519115917",
+    role_notify_updates: "1574262035519115918",
+    role_notify_events: "1574262035519115919",
+    role_notify_giveaways: "1574262035519115920",
+  };
+  const posts = [];
+  const panels = new DiscordCommunityPanels({ guildId, botUserId, applicationId: "1574262035519115288" }, {
+    api: { async request(path, options = {}) {
+      if (path.endsWith("/messages?limit=100")) return [];
+      if (options.method === "POST" && path.startsWith("/channels/")) {
+        posts.push({ path, body: structuredClone(options.body) });
+        return { id: "1574262035519115921" };
+      }
+      throw new Error("unexpected Discord request " + path);
+    } },
+    store: {
+      async getResources() { return { map: ids }; },
+      async getConfig() { return {}; },
+    },
+  });
+  const result = await panels.publishPermanentPanels();
+  assert.equal(result.errors.length, 0);
+  const start = posts.find(post => post.path === "/channels/" + ids.getting_started + "/messages");
+  assert.ok(start, "the first-visit panel is published in #getting-started");
+  const guide = start.body.embeds[0];
+  const guideText = [guide.description, ...guide.fields.map(field => field.value)].join("\n");
+  for (const channelId of [ids.rules, ids.announcements, ids.member_hub, ids.introductions, ids.general, ids.creator_showcase, ids.suggestions, ids.bug_reports, ids.ticket_panel, ids.help_centre, ids.events, ids.service_status]) {
+    assert.ok(guideText.includes("<#" + channelId + ">"), "guide links to registered channel " + channelId);
+  }
+  for (const roleId of [ids.role_member, ids.role_premium, ids.role_creator, ids.role_booster, ids.role_notify_updates, ids.role_notify_events, ids.role_notify_giveaways]) {
+    assert.ok(guideText.includes("<@&" + roleId + ">"), "guide explains registered role " + roleId);
+  }
+  assert.ok(guide.fields.some(field => field.name === "Roles at a glance"));
+  assert.ok(guide.fields.some(field => field.name === "Find the right channel"));
+  const customIds = start.body.components.flatMap(row => row.components).filter(component => component.custom_id).map(component => component.custom_id);
+  assert.ok(customIds.includes("member:roles"), "the guide exposes self-service notification controls");
+  assert.ok(customIds.includes("member:profile"), "the guide exposes account self-service");
+  assert.ok(customIds.includes("ticket:start"), "the guide exposes private support");
+  const hub = posts.find(post => post.path === "/channels/" + ids.member_hub + "/messages");
+  assert.ok(hub, "the Member Hub panel is also refreshed");
+  assert.match(hub.body.embeds[0].description, /without needing a staff member/i);
+  assert.match(hub.body.embeds[0].fields.map(field => field.value).join("\n"), /optional.*roles/i);
+});
+
+test("notification role selector preselects the roles a member already has", async () => {
+  const userId = "1574262035519115930";
+  const roleIds = {
+    notify_updates: "1574262035519115931",
+    notify_events: "1574262035519115932",
+    notify_giveaways: "1574262035519115933",
+  };
+  let response;
+  const panels = new DiscordCommunityPanels({ guildId, botUserId, applicationId: "1574262035519115288" }, {
+    api: { async request(path) {
+      assert.equal(path, "/guilds/" + guildId + "/members/" + userId);
+      return { roles: [roleIds.notify_updates, roleIds.notify_giveaways, "1574262035519115934"] };
+    } },
+    store: { async recordInteraction() { return true; } },
+  });
+  panels.roleIds = roleIds;
+  panels.defer = async () => true;
+  panels.reply = async (_interaction, payload) => { response = payload; return true; };
+  await panels.handle({
+    guild_id: guildId,
+    application_id: "1574262035519115288",
+    type: 3,
+    id: "1574262035519115935",
+    token: "test-interaction-token",
+    member: { user: { id: userId }, roles: [] },
+    data: { custom_id: "member:roles" },
+  });
+  const options = response.components[0].components[0].options;
+  assert.deepEqual(options.map(option => option.default), [true, false, true]);
+  assert.match(response.content, /current choices are pre-selected/i);
+});
+
 test("deployment announcements remain disabled outside the configured Render repository deployment", async () => {
   const store = makeStore();
   const api = makeApi();
