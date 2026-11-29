@@ -43,9 +43,11 @@ function makeStore() {
 
 function makeApi() {
   const calls = [];
+  const state = { messageExists: true };
   let nextMessageId = 777777777777777770n;
   return {
     calls,
+    state,
     async request(path, options = {}) {
       calls.push({ path, method: options.method ?? "GET", body: structuredClone(options.body ?? {}) });
       if (options.method === "POST" && /\/messages$/.test(path)) {
@@ -53,7 +55,8 @@ function makeApi() {
       }
       if (!options.method || options.method === "GET") {
         const message = path.match(/^\/channels\/([0-9]+)\/messages\/([0-9]+)$/);
-        if (message) return { id: message[2] };
+        if (message && state.messageExists) return { id: message[2] };
+        if (message) throw new Error("Discord API GET failed with HTTP 404 (Discord code 10008): Unknown Message");
       }
       if (options.method === "PATCH" && /\/messages\/[0-9]+$/.test(path)) {
         return { id: path.split("/").at(-1) };
@@ -149,6 +152,34 @@ test("Discord roadmap sync creates one message and subsequently edits the same m
   assert.equal(third.updated, true);
   assert.equal(api.calls.at(-1).method, "PATCH");
   assert.match(api.calls.at(-1).path, new RegExp(messageId + "$"));
+});
+
+
+test("roadmap sync recreates a previously stored message if a moderator deletes it", async () => {
+  const store = makeStore();
+  const api = makeApi();
+  const panels = new DiscordCommunityPanels({ guildId, botUserId, repositorySlug: "Truwty/snoozer-uk" }, {
+    api,
+    store,
+    fetcher: async url => {
+      if (url === "https://roadmap.example/roadmap.json") return new Response(JSON.stringify(roadmap), { status: 200 });
+      if (url.endsWith("/pulls/120")) return new Response(JSON.stringify({ state: "open", merged: false }), { status: 200 });
+      if (url.endsWith("/issues/76")) return new Response(JSON.stringify({ state: "open" }), { status: 200 });
+      throw new Error("Unexpected URL " + url);
+    },
+    roadmapUrl: "https://roadmap.example/roadmap.json",
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  panels.resources.roadmap = roadmapChannelId;
+  const first = await panels.syncRoadmap();
+  assert.equal(first.updated, true);
+  const originalMessageId = first.messageId;
+  api.state.messageExists = false;
+  const recreated = await panels.syncRoadmap();
+  assert.equal(recreated.updated, true);
+  assert.notEqual(recreated.messageId, originalMessageId);
+  assert.equal(api.calls.filter(call => call.method === "POST").length, 2);
+  assert.equal(store.config.roadmap_message.message_id, recreated.messageId);
 });
 
 test("deployment announcement is posted once per Render commit", async () => {
