@@ -17,6 +17,7 @@ import type { DiscordPresencePublic } from "@/lib/discord-presence";
 
 import { SocialProviderIcon } from "./social-provider-icon";
 import { profileAudioCanShuffle } from "@/lib/profile-audio";
+import { canonicalProfileLinkDesignKey } from "@/lib/profile-designer";
 import { InteractiveProfileWidgets } from "./interactive-profile-widgets";
 
 
@@ -424,8 +425,10 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     "--profile-entrance-easing": entranceAnimations?.easing === "spring"
       ? "cubic-bezier(.2,1.4,.4,1)" : entranceAnimations?.easing ?? "ease-out",
   } as CSSProperties);
+  const getDesignerLink = (url: string) => profile.appearance.linkDesign?.find((item) =>
+    canonicalProfileLinkDesignKey(item.url) === canonicalProfileLinkDesignKey(url));
   const designerLinkStyle = (url: string): CSSProperties | undefined => {
-    const design = profile.appearance.linkDesign?.find((item) => item.url === url);
+    const design = getDesignerLink(url);
     if (!design) return undefined;
     return {
       "--profile-link-background": design.background ?? "var(--link-background, var(--chip))",
@@ -473,6 +476,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     ...backgroundStyle,
     "--profile-custom-cursor": customCursor ?? "auto",
     "--designer-bg-size": backgroundSize,
+    "--designer-bg-video-zoom": String(adjustedZoom / 100),
     "--designer-bg-fit": adjustedFit,
     "--designer-bg-position-x": String(50 + (backgroundAdjustments.positionX ?? 0) / 2) + "%",
     "--designer-bg-position-y": String(50 + (backgroundAdjustments.positionY ?? 0) / 2) + "%",
@@ -584,7 +588,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
         {social.map(({ label, url, index, providerId, providerLabel, iconImage }) => {
           const image = iconImage ? profile.gallery.find((item) => item.id === iconImage) : undefined;
           const imageSrc = image && galleryBase ? galleryBase + "/" + encodeURIComponent(image.id) : undefined;
-          const customDesign = profile.appearance.linkDesign?.find((item) => item.url === url);
+          const customDesign = getDesignerLink(url);
           return <a key={url + index} className="profile-social-link" href={url}
             rel="ugc nofollow noreferrer" title={`${label} · ${providerLabel}`} aria-label={`${label} · ${providerLabel}`}
             data-link-style={customDesign?.style} data-link-shape={customDesign?.shape ?? "soft"}
@@ -603,10 +607,10 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
       {textLinks.length > 0 && <ul className="profile-links profile-text-links" style={linkStyle}>
         {textLinks.map(({ label, url, index }) => <li key={url + "-" + index}>
           <a href={url} rel="ugc nofollow noreferrer"
-            data-link-style={profile.appearance.linkDesign?.find((item) => item.url === url)?.style}
-            data-link-shape={profile.appearance.linkDesign?.find((item) => item.url === url)?.shape ?? "soft"}
-            data-link-hover={profile.appearance.linkDesign?.find((item) => item.url === url)?.hover ?? "none"}
-            data-custom-design={profile.appearance.linkDesign?.some((item) => item.url === url) ? "true" : undefined}
+            data-link-style={getDesignerLink(url)?.style}
+            data-link-shape={getDesignerLink(url)?.shape ?? "soft"}
+            data-link-hover={getDesignerLink(url)?.hover ?? "none"}
+            data-custom-design={getDesignerLink(url) ? "true" : undefined}
             style={designerLinkStyle(url)} data-arrive={arrival("links")}
             data-analytics-profile={preview ? undefined : profile.username}
             data-analytics-position={preview ? undefined : index + 1}>{label} <span aria-hidden="true">↗</span></a>
