@@ -1,0 +1,68 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { ProfileBadgeList } from "../src/components/profile-badge-list";
+
+describe("public profile badges", () => {
+  it("does not render an empty badge capsule", () => {
+    expect(renderToStaticMarkup(createElement(ProfileBadgeList, { badges: [] }))).toBe("");
+  });
+
+  it("renders official badge artwork with accessible names and rarity styling", () => {
+    const markup = renderToStaticMarkup(createElement(ProfileBadgeList, {
+      badges: [{
+        slug: "premium-supporter",
+        name: "Premium Supporter",
+        description: "Supports Snoozer Premium",
+        icon: "✦",
+        category: "premium",
+        rarity: "legendary",
+        awarded_at: "2026-11-29T00:00:00.000Z",
+      }],
+    }));
+
+    expect(markup).toContain('class="profile-badge-group"');
+    expect(markup).toContain('class="profile-badge-chip rarity-legendary"');
+    expect(markup).toContain('data-tooltip="Premium Supporter"');
+    expect(markup).toContain('aria-label="Premium Supporter — Supports Snoozer Premium"');
+    expect(markup).toContain('/badges/snoozer-badges.svg#badge-premium-supporter');
+  });
+
+  it("renders custom uploaded art through the protected badge media route", () => {
+    const imageId = "00000000-0000-4000-8000-000000000012";
+    const markup = renderToStaticMarkup(createElement(ProfileBadgeList, {
+      badges: [{
+        slug: `custom-${imageId}`,
+        name: "My custom badge",
+        description: "A personal badge",
+        icon: "✦",
+        category: "custom",
+        rarity: "custom",
+        awarded_at: "2026-11-29T00:00:00.000Z",
+        color: "#73e3bd",
+        image_id: imageId,
+      }],
+    }));
+
+    expect(markup).toContain(`src="/media/badges/${imageId}"`);
+    expect(markup).toContain('style="color:#73e3bd"');
+    expect(markup).toContain('class="profile-badge-chip rarity-custom is-custom"');
+  });
+
+  it("falls back to the custom symbol when no uploaded art exists", () => {
+    const markup = renderToStaticMarkup(createElement(ProfileBadgeList, {
+      badges: [{
+        slug: "custom-personal-mark",
+        name: "Personal mark",
+        description: "",
+        icon: "☾",
+        category: "custom",
+        rarity: "custom",
+        awarded_at: "2026-11-29T00:00:00.000Z",
+      }],
+    }));
+
+    expect(markup).toContain('class="profile-badge-symbol"');
+    expect(markup).toContain("☾");
+  });
+});

@@ -59,3 +59,183 @@
   display:block; width:26px; height:26px; object-fit:contain; border-radius:4px;
 }
 .profile-text-links { margin-top:.8rem; }
+
+
+/* Public profile badges: a compact identity capsule inspired by the supplied reference. */
+.profile-name-heading .profile-badge-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .42rem;
+  max-width: 100%;
+  margin-inline-start: .48rem;
+  padding: .2rem .48rem;
+  border: 1px solid rgba(230, 245, 250, .2);
+  border-radius: 999px;
+  background: rgba(37, 46, 52, .48);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 14px rgba(0,0,0,.12);
+  vertical-align: .12em;
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+.profile-badge-chip {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.12rem;
+  height: 1.12rem;
+  color: #79d9f5;
+  line-height: 1;
+  cursor: help;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+.profile-badge-chip > .badge-artwork,
+.profile-badge-chip > img,
+.profile-badge-chip > .profile-badge-symbol {
+  display: block;
+  width: 1.12rem;
+  height: 1.12rem;
+  object-fit: contain;
+}
+.profile-badge-chip > .profile-badge-symbol {
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.profile-badge-chip.rarity-legendary,
+.profile-badge-chip.rarity-mythic {
+  filter: drop-shadow(0 0 5px currentColor) drop-shadow(0 0 8px rgba(105, 215, 255, .34));
+}
+.profile-badge-chip::after {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(100% + .48rem);
+  width: max-content;
+  max-width: min(15rem, 65vw);
+  padding: .34rem .5rem;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 5px;
+  background: rgba(12,14,16,.96);
+  color: #f4f7f8;
+  content: attr(data-tooltip);
+  font-size: .68rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  box-shadow: 0 8px 24px rgba(0,0,0,.28);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, .2rem);
+  transition: opacity .14s ease, transform .14s ease;
+}
+.profile-badge-chip:hover::after,
+.profile-badge-chip:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.profile-badge-chip:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-badge-chip::after { transition: none; }
+}
+
+/* Catalogue cards follow the compact three-column layout in the supplied screenshots. */
+.studio-future-badge-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: .62rem;
+}
+.studio-future-badge {
+  min-width: 0;
+  min-height: 6rem;
+  align-items: center;
+  gap: .62rem;
+  padding: .72rem;
+  border-radius: 7px;
+  border-color: rgba(255,255,255,.095);
+  background: linear-gradient(145deg, rgba(255,255,255,.035), rgba(255,255,255,.012));
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.studio-future-badge:hover {
+  border-color: rgba(121,217,245,.28);
+  background: linear-gradient(145deg, rgba(121,217,245,.07), rgba(255,255,255,.015));
+}
+.studio-future-badge.is-earned {
+  border-color: rgba(121,217,245,.2);
+}
+.studio-future-badge > .badge-artwork,
+.studio-future-badge > .studio-image-host-badge-mark {
+  flex: 0 0 2.15rem;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: .24rem;
+  border-radius: 6px;
+  background: rgba(121,217,245,.07);
+  filter: drop-shadow(0 0 6px rgba(121,217,245,.16));
+}
+.studio-future-badge .studio-badge-card-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.studio-future-badge .studio-badge-card-copy strong {
+  overflow-wrap: anywhere;
+  font-size: .83rem;
+  line-height: 1.25;
+}
+.studio-future-badge .studio-badge-card-copy p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.35;
+  font-size: .69rem;
+}
+.studio-future-badge .studio-badge-card-copy small {
+  margin-top: .28rem;
+  font-size: .62rem;
+  letter-spacing: .015em;
+}
+.studio-future-badge .studio-badge-action {
+  flex: 0 0 auto;
+  min-width: 4.1rem;
+  min-height: 1.9rem;
+  justify-content: center;
+  padding: .32rem .48rem;
+  font-size: .67rem;
+  white-space: nowrap;
+}
+.studio-future-badge .studio-badge-action-status {
+  flex: 0 0 auto;
+  padding: .24rem .42rem;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 5px;
+  color: var(--studio-muted,#9da59c);
+  font-size: .63rem;
+  white-space: nowrap;
+}
+.studio-future-badge .studio-badge-action-status.is-earned {
+  border-color: rgba(121,217,245,.24);
+  color: #9ae7fa;
+}
+@media (max-width: 960px) {
+  .studio-future-badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .studio-future-badge-grid { grid-template-columns: minmax(0, 1fr); }
+  .studio-future-badge { min-height: 5.4rem; }
+}
+@media (hover: none) {
+  .studio-future-badge:hover {
+    border-color: rgba(255,255,255,.095);
+    background: linear-gradient(145deg, rgba(255,255,255,.035), rgba(255,255,255,.012));
+  }
+}
