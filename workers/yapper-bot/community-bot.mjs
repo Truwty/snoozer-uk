@@ -201,17 +201,25 @@ export class YapperCommunityBot {
     }
     let deletedChannelCount = 0;
     if (preserveChannelId) {
-      const listedChannels = Array.isArray(inventory?.channels) ? inventory.channels : [];
-      const preservedChannel = listedChannels.find(item => String(item?.id ?? "").trim().toLowerCase() === preserveChannelId);
+      if (!Array.isArray(inventory?.channels)) {
+        throw new Error("Yapper did not return a usable channel inventory. No channels were deleted.");
+      }
+      const listedChannels = inventory.channels;
+      const invalidChannel = listedChannels.find(item => !UUID.test(item?.id ?? ""));
+      if (invalidChannel) {
+        throw new Error("Yapper returned a channel without a valid ID. No channels were deleted.");
+      }
+      const channelIds = listedChannels.map(item => String(item.id).toLowerCase());
+      if (new Set(channelIds).size !== channelIds.length) {
+        throw new Error("Yapper returned duplicate channel IDs. No channels were deleted.");
+      }
+      const preservedChannel = listedChannels.find(item => String(item.id).trim().toLowerCase() === preserveChannelId);
       if (!preservedChannel) {
         throw new Error("The channel used to run /snoozer-setup was not found in the server channel list. No channels were deleted.");
       }
 
-      const channelsToDelete = listedChannels.filter(item => String(item?.id ?? "").trim().toLowerCase() !== preserveChannelId);
+      const channelsToDelete = listedChannels.filter(item => String(item.id).trim().toLowerCase() !== preserveChannelId);
       for (const channel of channelsToDelete) {
-        if (!UUID.test(channel?.id ?? "")) {
-          throw new Error("Yapper returned a channel without a valid ID. Stopped the reset before deleting that channel.");
-        }
         await this.api.deleteChannel(channel.id);
         deletedChannelCount += 1;
       }
