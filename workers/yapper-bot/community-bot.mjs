@@ -380,7 +380,7 @@ export class YapperCommunityBot {
     const messages = Array.isArray(recent) ? recent : Array.isArray(recent?.messages) ? recent.messages : [];
     const existing = messages.find(message => {
       const authorId = message?.author_id ?? message?.author?.id ?? message?.author?.user_id;
-      const belongsToBot = !authorId || String(authorId) === String(this.botUserId);
+      const belongsToBot = Boolean(authorId) && String(authorId) === String(this.botUserId);
       return belongsToBot && (Array.isArray(message?.embeds) ? message.embeds : [])
         .some(item => String(item?.footer?.text ?? "").includes(marker));
     });
