@@ -49,6 +49,7 @@ export default async function Page({ params }: Props) {
   const pageStyle = {
     ...(background ? { "--profile-background-image": `url("/media/gallery/${encodeURIComponent(profile.username)}/${encodeURIComponent(background.id)}")` } : {}),
     "--designer-bg-size": fit === "fill" ? "100% 100%" : fit === "contain" ? String(zoom) + "% auto" : zoom === 100 ? "cover" : String(zoom) + "% auto",
+    "--designer-bg-fit": fit,
     "--designer-bg-position-x": String(50 + (adjustment.positionX ?? 0) / 2) + "%",
     "--designer-bg-position-y": String(50 + (adjustment.positionY ?? 0) / 2) + "%",
     "--designer-bg-brightness": String((adjustment.brightness ?? 100) / 100),
