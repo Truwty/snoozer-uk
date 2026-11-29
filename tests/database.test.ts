@@ -3412,4 +3412,49 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     )).toBe(1);
   });
 
+
+  it("queues one Discord maintenance announcement for each real maintenance-mode transition", async () => {
+    await db.exec("reset role");
+    const guildId = "1574262035519115299";
+    await db.query("delete from snoozer.discord_bot_jobs where guild_id=$1", [guildId]);
+    await db.query("delete from snoozer.discord_bot_resources where guild_id=$1", [guildId]);
+    await db.query(
+      "insert into snoozer.discord_bot_resources(guild_id,resource_key,resource_type,discord_id,name) values($1,'guild','category',$1,'Snoozer test guild')",
+      [guildId],
+    );
+    const initial = await result<boolean>("select value as value from snoozer.platform_settings where name='maintenance_enabled'");
+    const enabled = !initial;
+    await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [enabled]);
+    let jobs = await db.query<{payload:Record<string,unknown>;job_type:string}>(
+      "select job_type,payload from snoozer.discord_bot_jobs where guild_id=$1 and dedupe_key like 'maintenance:%' order by created_at",
+      [guildId],
+    );
+    expect(jobs.rows).toHaveLength(1);
+    expect(jobs.rows[0]).toMatchObject({
+      job_type: "announcement",
+      payload: {channel_key:"maintenance_log"},
+    });
+    expect(jobs.rows[0]?.payload.title).toBe(enabled ? "Snoozer maintenance mode enabled" : "Snoozer maintenance complete");
+
+    // Saving the same value again is not a state transition and must not duplicate a notice.
+    await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [enabled]);
+    jobs = await db.query<{payload:Record<string,unknown>;job_type:string}>(
+      "select job_type,payload from snoozer.discord_bot_jobs where guild_id=$1 and dedupe_key like 'maintenance:%'",
+      [guildId],
+    );
+    expect(jobs.rows).toHaveLength(1);
+
+    await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [initial]);
+    jobs = await db.query<{payload:Record<string,unknown>;job_type:string}>(
+      "select job_type,payload from snoozer.discord_bot_jobs where guild_id=$1 and dedupe_key like 'maintenance:%'",
+      [guildId],
+    );
+    expect(jobs.rows).toHaveLength(2);
+    expect(jobs.rows.filter(row => row.payload.channel_key==="maintenance_log")).toHaveLength(2);
+
+    await db.query("delete from snoozer.discord_bot_jobs where guild_id=$1", [guildId]);
+    await db.query("delete from snoozer.discord_bot_resources where guild_id=$1", [guildId]);
+  });
+
+
 });

@@ -169,3 +169,19 @@ Before public launch, obtain written confirmation from Discord that displaying D
 - [Discord Developer Terms](https://discord.com/developers/docs/policies-and-agreements/developer-terms-of-service)
 - [Supabase Auth identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking)
 - [Render Background Workers](https://render.com/docs/background-workers)
+
+
+## Automated changelog, maintenance and roadmap posts
+
+When the community bot is enabled, the worker reads Render's deployment metadata. After a new Snoozer deployment starts, it looks up the exact deployed commit on GitHub and publishes its commit title, description and link once in `#changelog`. The bot stores the last announced commit in its private Supabase configuration, so an ordinary worker restart does not repost the same release. A retry timer checks for missed first attempts after transient GitHub or Discord failures.
+
+The Owner maintenance-mode setting has a database trigger. A real transition to maintenance mode queues a start notice for `#maintenance-log`; switching maintenance mode off queues the completion notice. The messages use the existing durable Discord automation queue, so temporary bot downtime delays delivery rather than losing the state change. Re-saving the same value does not create a duplicate notice.
+
+`docs/roadmap.json` is the source of truth for the public milestone list. The bot refreshes it on startup and every 15 minutes, checks linked pull requests and issues against GitHub, and creates or edits one persistent message in `#roadmap`. The progress percentage counts completed tracked milestones only. An open PR is shown as in review; a merged PR or completed issue becomes complete; an explicitly blocked milestone stays blocked until its source roadmap status or linked issue changes.
+
+The community bot must be running with `DISCORD_BOT_ENABLED=true`, and its role needs View Channel, Send Messages, Embed Links and Read Message History in the update channels. The Render Free service can sleep or restart, so announcements are published when the worker is awake; this is not an instant-uptime guarantee.
+
+
+### Future-goals roadmap
+
+The public `#roadmap` is deliberately future-facing. It contains upcoming website features and Discord community/server goals only; it is not a release history, feature-completion archive, engineering checklist or list of already-shipped work. The source is `docs/roadmap.json`, grouped into `website` and `discord` goals. The progress bar counts only those future goals that have actually shipped. Planned, in-progress and blocked goals do not count as complete. The team can reprioritise the roadmap at any time; entries do not promise delivery dates. Provider-dependent integrations stay blocked until the required permissions and commercial rights are in place.

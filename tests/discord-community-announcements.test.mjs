@@ -1,0 +1,231 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildDeploymentEmbed,
+  buildRoadmapEmbed,
+  fetchDeploymentDetails,
+  fetchRoadmapDocument,
+  resolveRoadmapItems,
+} from "../workers/discord-presence/community-announcements.mjs";
+import { DiscordCommunityPanels } from "../workers/discord-presence/community-panels.mjs";
+
+const guildId = "1574262035519115284";
+const botUserId = "1574262035519115285";
+const roadmapChannelId = "1574262035519115286";
+const changelogChannelId = "1574262035519115287";
+const commitSha = "a".repeat(40);
+
+const roadmap = {
+  title: "Snoozer product roadmap",
+  description: "Tracked engineering milestones",
+  items: [
+    { id: "done", category: "website", title: "Profile design expansion", summary: "New profile customisation additions.", status: "complete" },
+    { id: "review", category: "discord", title: "Support experience upgrade", summary: "Improve the future support workflow.", status: "in_progress", github: { type: "pull_request", number: 120 } },
+    { id: "blocked", category: "website", title: "Live listening status", summary: "Provider approval is still required.", status: "blocked", github: { type: "issue", number: 76 } },
+  ],
+};
+
+function makeStore() {
+  const config = {};
+  const calls = [];
+  return {
+    config,
+    calls,
+    async getConfig() { return structuredClone(config); },
+    async setConfig(_guild, key, value) {
+      config[key] = structuredClone(value);
+      calls.push({ key, value: structuredClone(value) });
+      return true;
+    },
+  };
+}
+
+function makeApi() {
+  const calls = [];
+  const state = { messageExists: true };
+  let nextMessageId = 777777777777777770n;
+  return {
+    calls,
+    state,
+    async request(path, options = {}) {
+      calls.push({ path, method: options.method ?? "GET", body: structuredClone(options.body ?? {}) });
+      if (options.method === "POST" && /\/messages$/.test(path)) {
+        return { id: String(nextMessageId++) };
+      }
+      if (!options.method || options.method === "GET") {
+        const message = path.match(/^\/channels\/([0-9]+)\/messages\/([0-9]+)$/);
+        if (message && state.messageExists) return { id: message[2] };
+        if (message) throw new Error("Discord API GET failed with HTTP 404 (Discord code 10008): Unknown Message");
+      }
+      if (options.method === "PATCH" && /\/messages\/[0-9]+$/.test(path)) {
+        return { id: path.split("/").at(-1) };
+      }
+      throw new Error("Unexpected Discord API request " + (options.method ?? "GET") + " " + path);
+    },
+  };
+}
+
+test("roadmap source validates and sanitises tracked goals", async () => {
+  const document = await fetchRoadmapDocument(async () => new Response(JSON.stringify(roadmap), { status: 200 }));
+  assert.equal(document.items.length, 3);
+  assert.equal(document.items[1].github.type, "pull_request");
+  await assert.rejects(
+    fetchRoadmapDocument(async () => new Response(JSON.stringify({ items: [{ id: "duplicate", category: "website", title: "A", summary: "B", status: "planned" }, { id: "duplicate", category: "website", title: "B", summary: "C", status: "planned" }] }), { status: 200 })),
+    /duplicate fields/,
+  );
+});
+
+
+test("future roadmap rejects milestones without a website or Discord category", async () => {
+  const invalid = { ...roadmap, items: [{ ...roadmap.items[0], category: undefined }] };
+  await assert.rejects(
+    fetchRoadmapDocument(async () => new Response(JSON.stringify(invalid), { status: 200 })),
+    /website or Discord category/,
+  );
+});
+
+test("roadmap status follows merged PRs and completed issues, while retaining blocked goals", async () => {
+  const resolved = await resolveRoadmapItems(roadmap, async url => {
+    if (url.endsWith("/pulls/120")) return new Response(JSON.stringify({ state: "closed", merged: true, merged_at: "2026-11-29T00:00:00Z" }), { status: 200 });
+    if (url.endsWith("/issues/76")) return new Response(JSON.stringify({ state: "open", state_reason: null }), { status: 200 });
+    throw new Error("Unexpected GitHub URL");
+  });
+  assert.equal(resolved.items[1].status, "complete");
+  assert.equal(resolved.items[2].status, "blocked");
+  const embed = buildRoadmapEmbed(resolved, "2026-11-29T00:00:00.000Z");
+  assert.match(embed.description, /2\/3 complete · 67%/);
+  assert.match(embed.description, /Live listening status/);
+  assert.match(embed.description, /WEBSITE & STUDIO/);
+  assert.match(embed.description, /DISCORD COMMUNITY/);
+  assert.match(embed.description, /Blocked/);
+  assert.deepEqual(embed.fields.slice(0, 2).map(field => field.name), ["Website goals", "Discord goals"]);
+});
+
+test("a transient GitHub lookup failure leaves the authored roadmap status intact", async () => {
+  const resolved = await resolveRoadmapItems(roadmap, async () => { throw new Error("network unavailable"); });
+  assert.equal(resolved.items[1].status, "in_progress");
+  assert.equal(resolved.items[2].status, "blocked");
+});
+
+test("deployment changelog uses the actual commit message and validates the repository reference", async () => {
+  let requested = "";
+  const details = await fetchDeploymentDetails(async url => {
+    requested = url;
+    return new Response(JSON.stringify({
+      html_url: "https://github.com/Truwty/snoozer-uk/commit/" + commitSha,
+      commit: { message: "Fix Discord announcements\n\nEnsure the deployment posts once.", author: { date: "2026-11-29T05:00:00Z" } },
+    }), { status: 200 });
+  }, "Truwty/snoozer-uk", commitSha);
+  assert.match(requested, /\/commits\//);
+  const embed = buildDeploymentEmbed(details);
+  assert.match(embed.title, /Fix Discord announcements/);
+  assert.match(embed.description, /Ensure the deployment posts once/);
+  assert.match(embed.description, /Website changelog/);
+  assert.equal(await fetchDeploymentDetails(async () => { throw new Error("must not fetch"); }, "../unsafe", commitSha), null);
+});
+
+test("Discord roadmap sync creates one message and subsequently edits the same message only when content changes", async () => {
+  const store = makeStore();
+  const api = makeApi();
+  const panels = new DiscordCommunityPanels({ guildId, botUserId, repositorySlug: "Truwty/snoozer-uk" }, {
+    api,
+    store,
+    fetcher: async url => {
+      if (url === "https://roadmap.example/roadmap.json") return new Response(JSON.stringify(roadmap), { status: 200 });
+      if (url.endsWith("/pulls/120")) return new Response(JSON.stringify({ state: "open", merged: false, merged_at: null }), { status: 200 });
+      if (url.endsWith("/issues/76")) return new Response(JSON.stringify({ state: "open" }), { status: 200 });
+      throw new Error("Unexpected URL " + url);
+    },
+    roadmapUrl: "https://roadmap.example/roadmap.json",
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  panels.resources.roadmap = roadmapChannelId;
+  const first = await panels.syncRoadmap();
+  assert.equal(first.updated, true);
+  assert.equal(api.calls.filter(call => call.method === "POST").length, 1);
+  const messageId = store.config.roadmap_message.message_id;
+  assert.ok(messageId);
+
+  const second = await panels.syncRoadmap();
+  assert.equal(second.updated, false);
+  assert.equal(api.calls.filter(call => call.method === "POST").length, 1);
+  assert.equal(api.calls.filter(call => call.method === "PATCH").length, 0);
+
+  const changedRoadmap = structuredClone(roadmap);
+  changedRoadmap.items[1].summary = "A revised milestone summary.";
+  panels.fetcher = async url => {
+    if (url === "https://roadmap.example/roadmap.json") return new Response(JSON.stringify(changedRoadmap), { status: 200 });
+    if (url.endsWith("/pulls/120")) return new Response(JSON.stringify({ state: "open", merged: false }), { status: 200 });
+    if (url.endsWith("/issues/76")) return new Response(JSON.stringify({ state: "open" }), { status: 200 });
+    throw new Error("Unexpected URL " + url);
+  };
+  const third = await panels.syncRoadmap();
+  assert.equal(third.updated, true);
+  assert.equal(api.calls.at(-1).method, "PATCH");
+  assert.match(api.calls.at(-1).path, new RegExp(messageId + "$"));
+});
+
+
+test("roadmap sync recreates a previously stored message if a moderator deletes it", async () => {
+  const store = makeStore();
+  const api = makeApi();
+  const panels = new DiscordCommunityPanels({ guildId, botUserId, repositorySlug: "Truwty/snoozer-uk" }, {
+    api,
+    store,
+    fetcher: async url => {
+      if (url === "https://roadmap.example/roadmap.json") return new Response(JSON.stringify(roadmap), { status: 200 });
+      if (url.endsWith("/pulls/120")) return new Response(JSON.stringify({ state: "open", merged: false }), { status: 200 });
+      if (url.endsWith("/issues/76")) return new Response(JSON.stringify({ state: "open" }), { status: 200 });
+      throw new Error("Unexpected URL " + url);
+    },
+    roadmapUrl: "https://roadmap.example/roadmap.json",
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  panels.resources.roadmap = roadmapChannelId;
+  const first = await panels.syncRoadmap();
+  assert.equal(first.updated, true);
+  const originalMessageId = first.messageId;
+  api.state.messageExists = false;
+  const recreated = await panels.syncRoadmap();
+  assert.equal(recreated.updated, true);
+  assert.notEqual(recreated.messageId, originalMessageId);
+  assert.equal(api.calls.filter(call => call.method === "POST").length, 2);
+  assert.equal(store.config.roadmap_message.message_id, recreated.messageId);
+});
+
+test("deployment announcement is posted once per Render commit", async () => {
+  const store = makeStore();
+  const api = makeApi();
+  let commitRequests = 0;
+  const panels = new DiscordCommunityPanels({
+    guildId,
+    botUserId,
+    repositorySlug: "Truwty/snoozer-uk",
+    deployedCommit: commitSha,
+  }, {
+    api,
+    store,
+    fetcher: async () => {
+      commitRequests += 1;
+      return new Response(JSON.stringify({
+        html_url: "https://github.com/Truwty/snoozer-uk/commit/" + commitSha,
+        commit: { message: "Release Snoozer\n\nShip the new Studio features.", author: { date: "2026-11-29T05:00:00Z" } },
+      }), { status: 200 });
+    },
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  panels.resources.changelog = changelogChannelId;
+  assert.equal(await panels.announceDeployment(), true);
+  assert.equal(await panels.announceDeployment(), false);
+  assert.equal(commitRequests, 1);
+  assert.equal(api.calls.filter(call => call.method === "POST").length, 1);
+  assert.equal(store.config.release_announcement.last_commit, commitSha);
+});
+
+test("deployment announcements remain disabled outside the configured Render repository deployment", async () => {
+  const store = makeStore();
+  const api = makeApi();
+  const panels = new DiscordCommunityPanels({ guildId, botUserId }, { api, store });
+  assert.equal(await panels.announceDeployment(), false);
+  assert.equal(api.calls.length, 0);
+});
