@@ -64,11 +64,17 @@ export class YapperCommunityBot {
     const me = await this.api.getMe();
     this.botUserId = me?.id;
     if (!UUID.test(this.botUserId ?? "")) throw new Error("Yapper /me did not return the bot account UUID.");
-    const server = await this.api.getServer(this.serverId);
-    if (server?.id !== this.serverId) throw new Error("The configured Yapper server could not be verified.");
+    // Commands are bot-wide, so publish them as soon as the token is validated.
+    // This avoids leaving a stale command list if a later server check fails.
+    await this.api.setCommands(YAPPER_COMMANDS);
+    this.logger.info("[yapper-bot] registered " + YAPPER_COMMANDS.length + " commands.");
+
+    // A successful GET /servers/:id is the API's membership/access check.
+    // Do not require a top-level response.id: Yapper may return server details
+    // inside an envelope, and the requested server ID is already in the URL.
+    await this.api.getServer(this.serverId);
     const liveRoles = await this.api.getRoles(this.serverId);
     this.roleIds = mapYapperRoles(liveRoles).roleIds;
-    await this.api.setCommands(YAPPER_COMMANDS);
     const state = await this.store.getState(this.serverId);
     this.resources = (await this.store.getResources(this.serverId)).map;
     this.roleIds = { ...Object.fromEntries(Object.entries(this.resources).filter(([key]) => key.startsWith("role_")).map(([key, id]) => [key.slice(5), id])), ...this.roleIds };
@@ -77,7 +83,7 @@ export class YapperCommunityBot {
     this.stateConfig = savedConfig;
     await this.store.setState(this.serverId, this.botUserId, this.eventCursor, savedConfig);
     await this.publishReleaseIfChanged();
-    this.logger.info("[yapper-bot] registered " + YAPPER_COMMANDS.length + " commands; online as " + clean(me.username ?? me.display_name, 80) + ".");
+    this.logger.info("[yapper-bot] online as " + clean(me.username ?? me.display_name, 80) + ".");
     return { me, state, savedConfig: this.stateConfig };
   }
 
