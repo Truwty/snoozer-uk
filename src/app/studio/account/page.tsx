@@ -10,7 +10,9 @@ import { AccountRecoveryCodes } from "@/components/account-recovery-codes";
 import { EmailChangeForm } from "@/components/email-change-form";
 import { disableAccountMfa, unlinkSignInIdentity, updateMarketingPreference, revokeDeviceSession } from "./actions";
 import { AccountLanguageSelect } from "@/components/account-language-select";
-import { accountLocale, accountLocales, accountLabel } from "@/lib/account-locale";\nimport { authAdminClient } from "@/lib/supabase";\nimport { isYapperOnlyAccount } from "@/lib/auth-contact";
+import { accountLocale, accountLocales, accountLabel } from "@/lib/account-locale";
+import { authAdminClient } from "@/lib/supabase";
+import { isYapperOnlyAccount } from "@/lib/auth-contact";
 import { deviceLabel } from "@/lib/account-security";
 
 export const metadata = { title: "Account Settings", robots: { index: false, follow: false } };
@@ -24,7 +26,13 @@ function maskEmail(value: string) {
 
 export default async function AccountSettings({ searchParams }: { searchParams: Promise<{ email?: string; google?: string; session?: string; mfa?: string; identity?: string; marketing?: string; language?: string; yapper?: string }> }) {
   const status = await searchParams;
-  const { client, user } = await requireAccount();\n  const yapperIdentityResponse = process.env.SUPABASE_SERVICE_ROLE_KEY\n    ? await authAdminClient().rpc("yapper_auth_get_identity", { p_user_id: user.id })\n    : { data: null, error: true };\n  const yapperRows = Array.isArray(yapperIdentityResponse.data) ? yapperIdentityResponse.data : [];\n  const linkedYapper = yapperRows[0] as { username?: string; display_name?: string | null } | undefined;\n  const yapperOnly = isYapperOnlyAccount(user);
+  const { client, user } = await requireAccount();
+  const yapperIdentityResponse = process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? await authAdminClient().rpc("yapper_auth_get_identity", { p_user_id: user.id })
+    : { data: null, error: true };
+  const yapperRows = Array.isArray(yapperIdentityResponse.data) ? yapperIdentityResponse.data : [];
+  const linkedYapper = yapperRows[0] as { username?: string; display_name?: string | null } | undefined;
+  const yapperOnly = isYapperOnlyAccount(user);
   const draft = await readStudioDraft(undefined);
   const [sessionResponse, factorResponse, marketingResponse, aliasResponse, giftsResponse] = await Promise.all([
     client.rpc("list_my_device_sessions"), client.auth.mfa.listFactors(), client.rpc("get_my_marketing_preference"),
