@@ -1,12 +1,12 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { siteUrl } from "@/lib/env";
 import { safeNextPath } from "@/lib/account-security";
 import { validAccountSlot } from "@/lib/account-sessions";
 import {
-  createYapperPkce,
   createYapperState,
   parseYapperIdentity,
   yapperAuthorizationUrl,
@@ -108,23 +108,13 @@ export function clearYapperTransaction(jar: Awaited<ReturnType<typeof cookies>>)
 
 export function yapperAuthorization(transaction: YapperOAuthTransaction) {
   const config = yapperOAuthConfig();
-  const pkce = createYapperPkceFromVerifier(transaction.verifier);
+  const challenge = createHash("sha256").update(transaction.verifier).digest("base64url");
   return yapperAuthorizationUrl({
     clientId: config.clientId,
     redirectUri: config.redirectUri,
     state: transaction.state,
-    challenge: pkce,
+    challenge,
   }).href;
-}
-
-function createYapperPkceFromVerifier(verifier: string) {
-  return createYapperPkceChallenge(verifier);
-}
-
-function createYapperPkceChallenge(verifier: string) {
-  // The challenge is always SHA-256 over the original, cookie-held verifier.
-  return import("node:crypto").then(({ createHash }) =>
-    createHash("sha256").update(verifier).digest("base64url"));
 }
 
 export async function fetchYapperIdentity(code: string, verifier: string): Promise<YapperIdentity> {
