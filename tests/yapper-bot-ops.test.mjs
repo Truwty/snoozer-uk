@@ -86,7 +86,7 @@ test("member join assigns the default role and sends a welcome message", async (
     resources: { welcome: uuid(15), bot_logs: uuid(13) },
     roleIds: { member: uuid(16) },
   });
-  await bot.welcome({ user_id: uuid(17), username: "New member" });
+  await bot.handleEvent({ id: uuid(18), type: "member_join", data: { server_id: serverId, user_id: uuid(17), username: "New member" } });
   assert.ok(saved.some(item => item[0] === "addRole" && item[3] === uuid(16)));
   assert.ok(sent.some(item => item.channelId === uuid(15) && item.content.includes("Welcome **New member**")));
   assert.ok(sent.some(item => item.channelId === uuid(13) && item.content.includes("Welcomed New member")));
