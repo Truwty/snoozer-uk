@@ -19,6 +19,13 @@ export function anonymousClient() {
   return createClient(url, key, options);
 }
 
+export function authAdminClient() {
+  const { url } = supabaseConfig();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) throw new Error("Server-side authentication administration is not configured.");
+  return createClient(url, key, options);
+}
+
 export function storageAdmin() {
   const { url } = supabaseConfig();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

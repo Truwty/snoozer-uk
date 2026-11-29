@@ -13,7 +13,7 @@ export default function Terms() {
     <p className="legal-intro">These terms cover your use of Snoozer. By using the service, you agree to follow them and the laws that apply to you.</p>
     <section className="legal-section stack">
       <h2>Your account</h2>
-      <p>Provide accurate account information, keep your sign-in details secure and tell us if you believe your account has been accessed without permission. You are responsible for activity carried out through your account.</p>
+      <p>Provide accurate account information, keep your sign-in details secure and tell us if you believe your account has been accessed without permission. You are responsible for activity carried out through your account. You may sign in with supported third-party providers, including Yapper. When you choose Yapper, you authorise Snoozer to receive the identity details Yapper makes available for the identify permission. Yapper is independent of Snoozer and its own terms apply. A Yapper-only Snoozer account does not receive an email address from Yapper and must use Yapper to sign in. Your use of Yapper is also subject to the <a href="https://www.yapper.website/terms" target="_blank" rel="noopener noreferrer">Yapper Terms</a>.</p>
     </section>
     <section className="legal-section stack">
       <h2>Your content and public pages</h2>

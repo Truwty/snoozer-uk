@@ -65,9 +65,22 @@ The application uses TOTP MFA and recovery codes. Sensitive Owner database write
 
 Discord and Google credentials belong in Supabase Auth provider configuration, not source code or browser variables. Use the exact Supabase callback shown by the provider configuration. The app callback is `https://snoozer.uk/auth/callback`; add the trusted host to Supabase's redirect allow-list.
 
-Discord sign-in uses `identify email`. Discord Presence identity linking is a separate authenticated `linkIdentity` flow and uses `identify`. Keep “Allow users without an email” disabled because Snoozer requires a confirmed email. Verify linking/unlinking with an existing account; never merge identities based only on an unverified email.
+Discord sign-in uses identify email. Discord Presence identity linking is a separate authenticated linkIdentity flow and uses identify. Keep “Allow users without an email” disabled because Snoozer requires a confirmed email. Verify linking/unlinking with an existing account; never merge identities based only on an unverified email.
 
 Google login and Google identity linking are separate flows. The link callback must return to the same initiating Snoozer user. Do not add automatic account-merging logic.
+
+### Yapper Login (OAuth 2.0)
+
+Yapper Login is a separate, server-side OAuth 2.0 Authorization Code + PKCE integration; it is not an OIDC provider and must not be added as a Supabase custom OIDC provider.
+
+1. In Yapper, open **Settings → Developer → Login with Yapin’** and create the application.
+2. Register the exact callback URL **https://snoozer.uk/auth/yapper/callback**. For local development also register **http://localhost:3000/auth/yapper/callback**. If staging uses a different NEXT_PUBLIC_SITE_URL, register that exact HTTPS callback as well.
+3. Store the Client ID in YAPPER_OAUTH_CLIENT_ID and the Client Secret in YAPPER_OAUTH_CLIENT_SECRET. These are server-only variables. An optional YAPPER_OAUTH_REDIRECT_URI can override the default callback, but it must have the same origin as NEXT_PUBLIC_SITE_URL and the exact /auth/yapper/callback path.
+4. The app requests only the identify scope, validates state, uses S256 PKCE, exchanges the short-lived code on the server, and calls /api/oauth/me. The Yapper access token is discarded after identity retrieval; it is not stored or refreshed.
+
+Yapper does not return an email address. A new Yapper-only Snoozer account therefore receives a random-password Supabase Auth identity with a deterministic, non-deliverable accounts.snoozer.invalid internal address. This preserves Snoozer's confirmed-Auth-user requirement; it is **not** a contact address, cannot receive mail and is never used for account email exports or billing prefill. The account signs in through Yapper and currently has no email/password recovery route. Existing Snoozer accounts keep their real email when Yapper is linked. Linking requires an authenticated Snoozer session and respects MFA. A Yapper identity can be linked to only one Snoozer account.
+
+Removing Snoozer from Yapper's **Authorized Apps** revokes the Yapper grant; the user must authorise again to sign in. Yapper supplies no refresh token, so Snoozer does not retain an access token for this login integration. Review the [Yapper Terms](https://www.yapper.website/terms) before enabling the provider.
 
 ## Email templates
 

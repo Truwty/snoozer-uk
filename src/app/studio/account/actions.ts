@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionState } from "@/lib/actions";
 import { requireAccount } from "@/lib/profiles-server";
+import { isYapperOnlyAccount } from "@/lib/auth-contact";
 import { siteUrl } from "@/lib/env";
 import { safeNextPath } from "@/lib/account-security";
 import { sessionClient } from "@/lib/supabase";
@@ -18,6 +19,7 @@ export async function changeEmail(_:ActionState,form:FormData):Promise<ActionSta
  const parsed=z.email().max(254).safeParse(form.get("email"));
  if(!parsed.success)return fail("Enter a valid email address.");
  const {client,user}=await requireAccount();
+ if(isYapperOnlyAccount(user))return fail("Yapper-only accounts do not have an email recovery address. Email changes are unavailable.");
  if(user.email?.toLowerCase()===parsed.data.toLowerCase())return fail("That is already your account email address.");
  const {error}=await client.auth.updateUser({email:parsed.data},{
   emailRedirectTo:new URL("/auth/confirm?type=email_change",siteUrl()).href,
@@ -63,7 +65,8 @@ export async function unlinkSignInIdentity(form: FormData) {
 export async function updateMarketingPreference(form: FormData) {
  const enabled=z.enum(["true","false"]).safeParse(form.get("email_opt_in"));
  if(!enabled.success)redirect("/studio/account?marketing=invalid");
- const {client}=await requireAccount("/studio/account");
+ const {client,user}=await requireAccount("/studio/account");
+ if(isYapperOnlyAccount(user))redirect("/studio/account?marketing=unavailable");
  const {error}=await client.rpc("set_my_marketing_preference",{p_email_opt_in:enabled.data==="true"});
  if(error)redirect("/studio/account?marketing=failed");
  revalidatePath("/studio/account");

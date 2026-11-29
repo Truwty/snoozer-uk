@@ -24,12 +24,15 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
   });
 }
 
-test("Discord sign-in is available on account entry pages", async ({ page }) => {
+test("Discord and Yapper sign-in are available on account entry pages", async ({ page }) => {
   for (const path of ["/sign-in", "/sign-up"]) {
     await page.goto(path);
     const discord = page.getByRole("button", { name: "Continue with Discord" });
+    const yapper = page.getByRole("button", { name: "Continue with Yapper" });
     await expect(discord).toBeVisible();
     await expect(discord).toBeEnabled();
+    await expect(yapper).toBeVisible();
+    await expect(yapper).toBeEnabled();
   }
 });
 
@@ -49,6 +52,7 @@ test("login reveals the password field after an email is entered", async ({ page
   await expect(login).toBeEnabled();
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue with Discord" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with Yapper" })).toBeVisible();
 });
 
 test("homepage leaderboard link opens both Top 50 period tabs", async ({ page }) => {
