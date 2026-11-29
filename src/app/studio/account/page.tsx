@@ -167,10 +167,10 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
     <section className="studio-dashboard-panel studio-account-settings-section">
       <div className="studio-panel-heading"><h2>{t("Account Actions")}</h2></div>
       <div className="studio-account-action-item"><strong>{t("Regenerate Recovery Codes")}</strong><AccountRecoveryCodes enabled={verifiedTotp.length>0}/></div>
-      <details id="account-email-change" className="studio-account-action-item studio-account-action-disclosure">
+      {!yapperOnly&&<details id="account-email-change" className="studio-account-action-item studio-account-action-disclosure">
         <summary>{t("Change Email")} <span aria-hidden="true">↗</span></summary>
         <EmailChangeForm/>
-      </details>
+      </details>}
       {yapperOnly
         ? <div className="studio-account-action-item"><strong>Yapper sign-in</strong><p className="muted">This account signs in through Yapper. There is no Snoozer password or email reset address.</p></div>
         : <div className="studio-account-action-item"><strong>{t("Change Password")}</strong><p className="muted">Changing your password will sign you out of every device.</p><Link className="button small" href="/forgot-password">{t("Change Password")} ↗</Link></div>}
