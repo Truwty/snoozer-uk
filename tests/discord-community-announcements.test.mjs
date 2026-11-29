@@ -51,6 +51,10 @@ function makeApi() {
       if (options.method === "POST" && /\/messages$/.test(path)) {
         return { id: String(nextMessageId++) };
       }
+      if (!options.method || options.method === "GET") {
+        const message = path.match(/^\/channels\/([0-9]+)\/messages\/([0-9]+)$/);
+        if (message) return { id: message[2] };
+      }
       if (options.method === "PATCH" && /\/messages\/[0-9]+$/.test(path)) {
         return { id: path.split("/").at(-1) };
       }
@@ -130,7 +134,8 @@ test("Discord roadmap sync creates one message and subsequently edits the same m
 
   const second = await panels.syncRoadmap();
   assert.equal(second.updated, false);
-  assert.equal(api.calls.length, 1);
+  assert.equal(api.calls.filter(call => call.method === "POST").length, 1);
+  assert.equal(api.calls.filter(call => call.method === "PATCH").length, 0);
 
   const changedRoadmap = structuredClone(roadmap);
   changedRoadmap.items[1].summary = "A revised milestone summary.";
