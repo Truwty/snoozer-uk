@@ -366,6 +366,7 @@ test("snoozer-setup passes the command channel as the only channel to preserve",
     return {
       backupId: uuid(888), categoryCount: 8, channelCount: 42,
       roleCount: 18, deletedChannelCount: 12,
+      panelResult: { total: 12, posted: 12, updated: 0, skipped: 0, errors: [] },
     };
   };
 
