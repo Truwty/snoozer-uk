@@ -1,4 +1,13 @@
 import { DiscordServerRebuilder } from "./server-rebuilder.mjs";
+import {
+  DEFAULT_ROADMAP_URL,
+  buildDeploymentEmbed,
+  buildRoadmapEmbed,
+  discordEmbedHash,
+  fetchDeploymentDetails,
+  fetchRoadmapDocument,
+  resolveRoadmapItems,
+} from "./community-announcements.mjs";
 
 const P={administrator:1n<<3n,manageChannels:1n<<4n,manageMessages:1n<<13n,embedLinks:1n<<14n,readMessageHistory:1n<<16n,viewChannel:1n<<10n,sendMessages:1n<<11n,manageGuild:1n<<5n,manageEvents:1n<<33n,kickMembers:1n<<1n,banMembers:1n<<2n,moderateMembers:1n<<40n};
 const SF=/^[1-9][0-9]{16,19}$/;
@@ -81,10 +90,13 @@ export class DiscordCommunityPanels{
   constructor(config,deps={}){
     this.guildId=config.guildId;this.botUserId=config.botUserId;this.applicationId=config.applicationId;
     this.api=deps.api;this.store=deps.store;this.logger=deps.logger??console;this.logEvent=deps.logEvent??null;
+    this.fetcher=deps.fetcher??null;this.repositorySlug=config.repositorySlug??"";this.deployedCommit=config.deployedCommit??"";
+    this.roadmapUrl=config.roadmapUrl??DEFAULT_ROADMAP_URL;
     this.resources={};this.roleIds={};this.onResourcesUpdated=deps.onResourcesUpdated??null;this.rebuilder=deps.rebuilder??new DiscordServerRebuilder(config,{
       api:this.api,store:this.store,logger:this.logger,onPanelsReady:()=>this.publishPermanentPanels(),
     });
-    this.timer=null;this.busy=false;this.lastRoleSync=0;this.dailyBackupScheduled=false;this.securitySettings={};
+    this.timer=null;this.roadmapTimer=null;this.releaseAnnouncementTimer=null;this.roadmapSyncing=null;
+    this.busy=false;this.lastRoleSync=0;this.dailyBackupScheduled=false;this.securitySettings={};
     this.deferredInteractions=new Set();this.respondedInteractions=new Set();this.jobWakeTimers=new Map();this.jobWakeSequence=0;
   }
   async refreshResources(){
@@ -95,6 +107,71 @@ export class DiscordCommunityPanels{
     if(this.onResourcesUpdated)await this.onResourcesUpdated(this.resources,this.roleIds);
     return this.resources;
   }
+
+  async syncRoadmap(){
+    if(typeof this.fetcher!=="function")return {updated:false,skipped:true};
+    if(this.roadmapSyncing)return this.roadmapSyncing;
+    this.roadmapSyncing=(async()=>{
+      const channelId=this.resources.roadmap;
+      if(!SF.test(channelId??""))throw new Error("The configured #roadmap channel is missing from the Discord resource registry.");
+      const source=await fetchRoadmapDocument(this.fetcher,this.roadmapUrl);
+      const resolved=await resolveRoadmapItems(source,this.fetcher,this.repositorySlug||"Truwty/snoozer-uk");
+      const embed=buildRoadmapEmbed(resolved);
+      const contentHash=discordEmbedHash(embed);
+      const config=await this.store.getConfig(this.guildId);
+      const previous=config?.roadmap_message??{};
+      if(previous.channel_id===channelId&&previous.content_hash===contentHash&&SF.test(previous.message_id??"")){
+        return {updated:false,messageId:previous.message_id};
+      }
+      const body={embeds:[embed],allowed_mentions:{parse:[]}};
+      let messageId=previous.channel_id===channelId&&SF.test(previous.message_id??"")?previous.message_id:null;
+      let message=null;
+      if(messageId){
+        try{
+          message=await this.api.request("/channels/"+channelId+"/messages/"+messageId,{method:"PATCH",body});
+        }catch(error){
+          if(!/(?:404|unknown message)/i.test(String(error?.message??error)))throw error;
+          messageId=null;
+        }
+      }
+      if(!messageId){
+        message=await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body});
+        messageId=message?.id??null;
+      }
+      if(!SF.test(messageId??""))throw new Error("Discord did not return a valid roadmap message ID.");
+      const saved=await this.store.setConfig(this.guildId,"roadmap_message",{
+        channel_id:channelId,message_id:messageId,content_hash:contentHash,updated_at:new Date().toISOString(),
+      });
+      if(saved!==true)throw new Error("The roadmap message was updated but its message reference could not be saved in Supabase.");
+      this.logger.info("[discord-panels] roadmap progress message synchronised.");
+      return {updated:true,messageId};
+    })();
+    try{return await this.roadmapSyncing;}finally{this.roadmapSyncing=null;}
+  }
+
+  async announceDeployment(){
+    if(typeof this.fetcher!=="function"||!this.deployedCommit||!this.repositorySlug)return false;
+    if(this.repositorySlug.toLowerCase()!=="truwty/snoozer-uk")return false;
+    const commitSha=this.deployedCommit.toLowerCase();
+    const config=await this.store.getConfig(this.guildId);
+    if(config?.release_announcement?.last_commit===commitSha)return false;
+    const channelId=this.resources.changelog;
+    if(!SF.test(channelId??""))throw new Error("The configured #changelog channel is missing from the Discord resource registry.");
+    const details=await fetchDeploymentDetails(this.fetcher,this.repositorySlug,commitSha);
+    if(!details)return false;
+    const message=await this.api.request("/channels/"+channelId+"/messages",{
+      method:"POST",
+      body:{embeds:[buildDeploymentEmbed(details)],allowed_mentions:{parse:[]}},
+    });
+    if(!SF.test(message?.id??""))throw new Error("Discord did not confirm the deployed changelog message.");
+    const saved=await this.store.setConfig(this.guildId,"release_announcement",{
+      last_commit:commitSha,message_id:message.id,published_at:new Date().toISOString(),
+    });
+    if(saved!==true)throw new Error("The changelog was published but the deployed commit receipt could not be saved in Supabase.");
+    this.logger.info("[discord-panels] published deployed commit "+commitSha.slice(0,7)+" to #changelog.");
+    return true;
+  }
+
   async ensureCreatorVerificationChannel(){
     await this.refreshResources();
     const parent=this.resources.category_internal;
@@ -1240,7 +1317,10 @@ export class DiscordCommunityPanels{
         }});
       }else if(job.job_type==="announcement"){
         const channel=this.resources[job.payload?.channel_key];
-        if(SF.test(channel??""))await this.api.request("/channels/"+channel+"/messages",{method:"POST",body:{embeds:[{title:clean(job.payload?.title,180),description:clean(job.payload?.body,3500),color:0x35a79b}],allowed_mentions:{parse:[]}}});
+        if(!SF.test(channel??""))throw new Error("The announcement destination is not registered: "+clean(job.payload?.channel_key,80));
+        const title=clean(job.payload?.title,180),body=clean(job.payload?.body,3500);
+        if(title.length<4||body.length<10)throw new Error("The queued announcement is missing its title or message.");
+        await this.api.request("/channels/"+channel+"/messages",{method:"POST",body:{embeds:[{title,description:body,color:0x35a79b,timestamp:new Date().toISOString()}],allowed_mentions:{parse:[]}}});
       }else if(job.job_type==="ticket_delete"&&SF.test(job.payload?.channel_id??"")){
         const channelId=job.payload.channel_id,ticketId=job.payload?.ticket_id;
         const retryCount=Math.max(0,Number(job.payload?.retry_count??0));
@@ -1350,14 +1430,27 @@ export class DiscordCommunityPanels{
     if(this.timer)return;
     this.timer=setInterval(()=>void this.tick(),30000);
     this.timer.unref?.();
+    this.roadmapTimer=setInterval(()=>void this.syncRoadmap().catch(error=>this.logger.warn("[discord-panels] roadmap refresh failed",error?.message??error)),15*60_000);
+    this.roadmapTimer.unref?.();
+    this.releaseAnnouncementTimer=setInterval(()=>void this.announceDeployment().catch(error=>this.logger.warn("[discord-panels] deployment changelog retry failed",error?.message??error)),5*60_000);
+    this.releaseAnnouncementTimer.unref?.();
     void this.ensureCreatorVerificationChannel().then(()=>this.publishPermanentPanels()).then(async result=>{
       if(result.errors.length)this.logger.warn("[discord-panels] some permanent panels could not be published",result.errors);
       const queue=await this.publishCreatorQueue();
       if(queue.errors.length)this.logger.warn("[discord-panels] Creator verification queue could not be fully published",queue.errors);
+      try{await this.syncRoadmap();}catch(error){this.logger.warn("[discord-panels] initial roadmap sync failed",error?.message??error);}
+      try{await this.announceDeployment();}catch(error){this.logger.warn("[discord-panels] initial deployment changelog failed",error?.message??error);}
     }).catch(error=>this.logger.error("[discord-panels] startup panel publishing failed",error?.stack??error?.message??error))
       .finally(()=>void this.tick());
   }
-  stop(){if(this.timer)clearInterval(this.timer);this.timer=null;for(const timer of this.jobWakeTimers.values())clearTimeout(timer);this.jobWakeTimers.clear();}
+  stop(){
+    if(this.timer)clearInterval(this.timer);
+    if(this.roadmapTimer)clearInterval(this.roadmapTimer);
+    if(this.releaseAnnouncementTimer)clearInterval(this.releaseAnnouncementTimer);
+    this.timer=null;this.roadmapTimer=null;this.releaseAnnouncementTimer=null;
+    for(const timer of this.jobWakeTimers.values())clearTimeout(timer);
+    this.jobWakeTimers.clear();
+  }
 
   async handleSlash(i){
     try{return await this.handleCommunitySlash(i);}
