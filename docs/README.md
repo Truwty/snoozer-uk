@@ -39,7 +39,7 @@ This directory contains the maintained product, engineering and operations guide
 | Area | Documents |
 | --- | --- |
 | Account security and rewards | [Account security](account-security-and-rewards.md), [Google OAuth](google-oauth-setup.md), [referrals](referrals.md) |
-| Profiles and Studio | [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [profile templates](profile-templates.md), [profile widgets](profile-widgets.md), [compact public bio](compact-public-bio.md) |
+| Profiles and Studio | [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [profile templates](profile-templates.md), [profile widgets](profile-widgets.md), [Advanced Profile Designer](profile-designer.md), [compact public bio](compact-public-bio.md) |
 | Discovery and analytics | [Discovery](profile-discovery.md), [analytics](analytics.md), [analytics API](analytics-api.md), [browser methodology](analytics-browsers.md), [campaigns](analytics-campaigns.md), [views leaderboard](views-leaderboard.md) |
 | Media and domains | [Custom domains](custom-domains.md), [scheduled publications](scheduled-publications.md), [public widgets](public-widgets.md) |
 | Integrations | [Discord presence](discord-presence.md), [Spotify embeds](spotify-integration.md), [YouTube widget](youtube-widget.md), [Ko-fi webhook](kofi-webhook.md), [Stripe sandbox](stripe-sandbox.md) |
