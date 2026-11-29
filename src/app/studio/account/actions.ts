@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionState } from "@/lib/actions";
-import { requireAccount } from "@/lib/profiles-server";
+import { requireAccount } from "@/lib/profiles-server";\nimport { isYapperOnlyAccount } from "@/lib/auth-contact";
 import { siteUrl } from "@/lib/env";
 import { safeNextPath } from "@/lib/account-security";
 import { sessionClient } from "@/lib/supabase";
