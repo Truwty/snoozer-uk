@@ -18,7 +18,7 @@ A check in one category does not prove the others.
 | --- | --- | --- |
 | Account and identity | Email/password, OAuth, account switching, verified sessions, MFA, recovery codes and device-session controls | `src/app/auth`, `src/app/studio/account`, `src/lib/account-*` |
 | Public profiles | Published snapshots, canonical usernames, aliases, SEO metadata and custom-domain routing | `src/app/[username]`, `src/lib/profile*`, `src/lib/domains*` |
-| Studio | Draft editing, profile sections/blocks, appearance, history, links and scheduled publication | `src/app/studio`, `src/lib/profiles-server.ts`, `supabase/migrations` |
+| Studio | Draft editing, profile sections/blocks, appearance, history, links, scheduled publication and Advanced Profile Designer (avatar frames, background adjustments, per-link design, entrance animations and saved themes) | `src/app/studio`, `src/components/advanced-profile-designer.tsx`, `src/lib/profile-designer.ts`, `supabase/migrations` |
 | Media | Private avatar, image library/gallery, audio and background-video upload and serving | `src/app/studio`, `src/app/media`, `src/lib/*server.ts` |
 | Widgets and embeds | Guestbook, polls, public metadata widgets, YouTube/Twitch/Spotify embeds and optional Discord presence | `src/app/api/v1/widgets`, `src/lib/widget*`, `src/lib/discord-presence*` |
 | Analytics | Consent-aware first-party views/clicks, browser methodology, campaigns, exports and leaderboard | `src/app/studio/analytics`, `src/lib/analytics*`, `supabase/migrations` |
@@ -27,6 +27,10 @@ A check in one category does not prove the others.
 | Trust and safety | Reporting, moderation cases, appeals, account restrictions and Owner actions | `src/app/report`, `src/app/owner`, `src/lib/owner` |
 | Privacy | Self-service account snapshots, media export, reviewed export/deletion workflows and fulfilment evidence | `src/app/account`, `src/app/api/v1/account`, `supabase/migrations` |
 | Help and legal | First-party Help routes, legal pages, Terms, Privacy and contact paths | `src/app/help`, `src/app/legal`, `src/app/terms`, `src/app/privacy` |
+
+## Recent profile customisation additions
+
+The Advanced Profile Designer implementation and its validation, entitlement and testing contracts are documented in [profile-designer.md](profile-designer.md). Treat that guide as branch implementation documentation until the corresponding release has passed latest-head CI and production acceptance.
 
 ## Deliberately retired or unsupported
 

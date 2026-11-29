@@ -2631,6 +2631,67 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(await result("select public.published_effect_tier($1) as value", ["effect-sql-check"])).toBe("free");
   });
 
+  it("validates profile designer appearance, enforces plan limits and isolates saved themes", async () => {
+    const appearance = (value: Record<string, unknown> = {}) => JSON.stringify({
+      density: "balanced", corners: "soft", ...value,
+    });
+    await db.exec("reset role");
+    expect(await result("select snoozer.valid_profile_appearance_v2($1::jsonb) as value", [
+      appearance({ avatarFrame: { style: "minimal" } }),
+    ])).toBe(true);
+    expect(await result("select snoozer.valid_profile_appearance_v2($1::jsonb) as value", [
+      appearance({ avatarFrame: { style: "not-a-frame" } }),
+    ])).toBe(false);
+
+    // Missing optional controls mean their defaults, not out-of-range values.
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance(),
+    ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance({ avatarFrame: { style: "minimal" } }),
+    ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance({ backgroundAdjustments: {} }),
+    ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance({ linkDesign: [{ url: "https://example.com", style: "solid" }] }),
+    ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance({ entranceAnimations: { enabled: true, elements: { avatar: "fade" } } }),
+    ])).toBe(true);
+
+    await act("authenticated", alice);
+    const themeId = await result("select public.save_my_profile_theme(null::uuid,$1,'midnight',$2::jsonb) as value", [
+      "Private Theme", appearance({ avatarFrame: { style: "minimal", color: "#ffffff" } }),
+    ]) as string;
+    expect(themeId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await result("select public.list_my_profile_themes() as value")).toMatchObject([
+      { id: themeId, name: "Private Theme", theme: "midnight" },
+    ]);
+
+    await expect(db.query(
+      "select public.save_my_profile_theme(null::uuid,'Locked Theme','midnight',$1::jsonb)",
+      [appearance({ avatarFrame: { style: "double" } })],
+    )).rejects.toMatchObject({ code: "P1010" });
+
+    await expect(db.query(
+      "select public.save_my_profile_theme(null::uuid,'Over Limit','midnight',$1::jsonb)",
+      [appearance()],
+    )).rejects.toMatchObject({ code: "P1007" });
+
+    await act("authenticated", bob);
+    expect(await result("select public.list_my_profile_themes() as value")).toEqual([]);
+    await expect(db.query(
+      "select public.save_my_profile_theme($1::uuid,'Hijacked','midnight',$2::jsonb)",
+      [themeId, appearance()],
+    )).rejects.toMatchObject({ code: "P1002" });
+    expect(await result("select public.delete_my_profile_theme($1::uuid) as value", [themeId])).toBe(false);
+
+    await act("authenticated", alice);
+    expect(await result("select public.delete_my_profile_theme($1::uuid) as value", [themeId])).toBe(true);
+    expect(await result("select public.list_my_profile_themes() as value")).toEqual([]);
+  });
+
 
   it("requires linked Discord identity and explicit per-profile consent, exposes only selected live fields and erases snapshots on disconnect", async () => {
     const discordId = "111111111111111111";

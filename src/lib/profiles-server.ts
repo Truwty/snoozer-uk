@@ -6,6 +6,7 @@ import { z } from "zod";
 import { anonymousClient, sessionClient } from "./supabase";
 import { canonicalUsername, draftProfile, publishedProfile, username } from "./profile";
 import { resolveEffects, type EffectTier } from "./profile-effects";
+import { resetLockedProfileDesignerOptions } from "./profile-designer";
 
 export async function requireAccount(nextPath = "/studio") {
   const client = await sessionClient();
@@ -43,14 +44,29 @@ export function studioHref(path: string, profileId?: string) {
   return profileId ? `${path}${path.includes("?") ? "&" : "?"}profile=${encodeURIComponent(profileId)}` : path;
 }
 
-async function enforcePublicEffectTier(profile: z.infer<typeof publishedProfile>) {
-  if (!profile.appearance.effects?.enabled) return profile;
-  const effectsAllowedResult = await anonymousClient().rpc("profile_effects_allowed");
-  if (effectsAllowedResult.error || effectsAllowedResult.data !== true)
-    return { ...profile, appearance: { ...profile.appearance, effects: { ...profile.appearance.effects, enabled: false } } };
-  const { data, error } = await anonymousClient().rpc("published_effect_tier", { p_name: profile.username });
-  const tier: EffectTier = !error && (data === "plus" || data === "pro" || data === "studio") ? data : "free";
-  return { ...profile, appearance: { ...profile.appearance, effects: resolveEffects(profile.appearance.effects, tier) } };
+async function enforcePublicProfileTier(profile: z.infer<typeof publishedProfile>) {
+  const hasDesignerSettings = Boolean(
+    profile.appearance.avatarFrame || profile.appearance.backgroundAdjustments
+      || profile.appearance.linkDesign?.length || profile.appearance.entranceAnimations?.enabled,
+  );
+  if (!profile.appearance.effects?.enabled && !hasDesignerSettings) return profile;
+  const [effectsAllowedResult, tierResult] = await Promise.all([
+    anonymousClient().rpc("profile_effects_allowed"),
+    anonymousClient().rpc("published_effect_tier", { p_name: profile.username }),
+  ]);
+  const tier: EffectTier = !tierResult.error
+    && (tierResult.data === "plus" || tierResult.data === "pro" || tierResult.data === "studio")
+    ? tierResult.data : "free";
+  const appearance = resetLockedProfileDesignerOptions({
+    ...profile.appearance,
+    effects: effectsAllowedResult.error || effectsAllowedResult.data !== true
+      ? { ...(profile.appearance.effects ?? resolveEffects(undefined, tier)), enabled: false }
+      : resolveEffects(profile.appearance.effects, tier),
+  }, tier);
+  // Subscription expiry does not rewrite a published snapshot. Resolve gated
+  // designer controls at read time while preserving every option still
+  // available on the owner's verified plan.
+  return { ...profile, appearance };
 }
 
 export const readPublished = cache(async (name: string) => {
@@ -63,7 +79,7 @@ export const readPublished = cache(async (name: string) => {
   if (profile.domain_renewal && await refreshDomain(profile.domain_renewal) === "verified") {
     const renewed = await anonymousClient().rpc("get_published_profile", { p_name: canonical });
     if (renewed.error) throw new Error("Couldn’t load this profile.");
-    return renewed.data === null ? null : enforcePublicEffectTier(publishedProfile.parse(renewed.data));
+    return renewed.data === null ? null : enforcePublicProfileTier(publishedProfile.parse(renewed.data));
   }
-  return enforcePublicEffectTier(profile);
+  return enforcePublicProfileTier(profile);
 });

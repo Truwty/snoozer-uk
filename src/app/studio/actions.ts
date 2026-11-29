@@ -9,6 +9,7 @@ import { readDraft, requireAccount, studioHref } from "@/lib/profiles-server";
 import { effectsAllowed } from "@/lib/profile-effects";
 import { accountPlan } from "@/lib/entitlements";
 import { normalizeProfileLinks } from "@/lib/profile-links";
+import { profileDesignerFeaturesAllowed } from "@/lib/profile-designer";
 
 export async function claim(_: ActionState, form: FormData): Promise<ActionState> {
   const name = username.safeParse(canonicalUsername(String(form.get("username") ?? "")));
@@ -66,6 +67,7 @@ export async function save(input: unknown): Promise<SaveResult> {
   if (planResult.error || !plan.success) return { status: "error", message: "Couldn’t verify your current plan." };
   const effectTier = plan.data.capabilities.advancedEffects ? plan.data.plan : "free";
   if (effects && !effectsAllowed(effects, effectTier)) return { status: "error", message: "This effect combination is not available on your current plan." };
+  if (!profileDesignerFeaturesAllowed(content.appearance, effectTier)) return { status: "error", message: "Some profile customisation options require a higher Snoozer plan." };
   const { data, error } = await client.rpc("save_profile", {
     p_profile: profileId,
     p_expected: revision,
