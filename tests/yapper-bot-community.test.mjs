@@ -22,7 +22,7 @@ test("first setup creates eight categories, 42 channels and registers 19 role ma
   const api = {
     async getRoles() { return roles; },
     async getChannels() { return { categories: [...categories], channels: [...channels] }; },
-    async getMember(_server, user) { return { id: user, roles: [uuid(99)] }; },
+    async getMember(_server, user) { return { data: { member: { id: user, roles: [{ id: uuid(99) }] } } }; },
     async createCategory(_server, name) { const item = { id: uuid(100 + categories.length), name }; categories.push(item); return item; },
     async createChannel(_server, name, kind, categoryId) { const item = { id: uuid(200 + channels.length), name, type: kind, category_id: categoryId }; channels.push(item); return item; },
     async editChannel(channelId, body) { const item = channels.find(channel => channel.id === channelId); Object.assign(item, body); return item; },
