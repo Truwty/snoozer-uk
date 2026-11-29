@@ -59,7 +59,8 @@ test("setup refuses to create channels before required manual roles and bot assi
 test("worker startup maps manual roles before the first setup command is used", async () => {
   const api = {
     async getMe() { return { id: uuid(77), username: "Snoozer Bot" }; },
-    async getServer() { return { id: serverId }; },
+    // Yapper can wrap server details instead of returning a top-level id.
+    async getServer() { return { server: { id: serverId, name: "Snoozer" } }; },
     async getRoles() { return roles; },
     async setCommands(commands) { this.commands = commands; },
   };
