@@ -70,7 +70,7 @@ test("roadmap source validates and sanitises tracked goals", async () => {
   assert.equal(document.items.length, 3);
   assert.equal(document.items[1].github.type, "pull_request");
   await assert.rejects(
-    fetchRoadmapDocument(async () => new Response(JSON.stringify({ items: [{ id: "duplicate", title: "A", summary: "B", status: "planned" }, { id: "duplicate", title: "B", summary: "C", status: "planned" }] }), { status: 200 })),
+    fetchRoadmapDocument(async () => new Response(JSON.stringify({ items: [{ id: "duplicate", category: "website", title: "A", summary: "B", status: "planned" }, { id: "duplicate", category: "website", title: "B", summary: "C", status: "planned" }] }), { status: 200 })),
     /duplicate fields/,
   );
 });
