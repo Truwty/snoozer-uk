@@ -192,6 +192,7 @@ export function buildDeploymentEmbed(details) {
 }
 
 export function discordEmbedHash(embed) {
-  const { timestamp: _timestamp, ...stableEmbed } = embed ?? {};
+  const stableEmbed = { ...(embed ?? {}) };
+  delete stableEmbed.timestamp;
   return createHash("sha256").update(JSON.stringify(stableEmbed)).digest("hex");
 }
