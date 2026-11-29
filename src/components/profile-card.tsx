@@ -586,7 +586,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
             rel="ugc nofollow noreferrer" title={`${label} · ${providerLabel}`} aria-label={`${label} · ${providerLabel}`}
             data-link-style={customDesign?.style} data-link-shape={customDesign?.shape ?? "soft"}
             data-link-hover={customDesign?.hover ?? "none"} style={designerLinkStyle(url)}
-            data-custom-design={customDesign ? "true" : undefined} data-arrive={arrival("socials")}
+            data-custom-design={customDesign ? "true" : undefined}
             data-analytics-profile={preview ? undefined : profile.username}
             data-analytics-position={preview ? undefined : index + 1}>
             {imageSrc
