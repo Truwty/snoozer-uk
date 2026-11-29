@@ -30,7 +30,7 @@ const animationTier: Record<string, EffectTier> = {
 const animationNames = ["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"] as const;
 const elementNames = ["avatar","username","bio","socials","links","sections","blocks","widgets"] as const;
 const labels: Record<(typeof elementNames)[number], string> = {
-  avatar: "Avatar", username: "Username", bio: "Biography", socials: "Social icons",
+  avatar: "Avatar", username: "Username", bio: "Profile intro", socials: "Social icons",
   links: "Text links", sections: "Sections", blocks: "Custom blocks", widgets: "Widgets",
 };
 
@@ -364,7 +364,7 @@ export function AdvancedProfileDesigner({
       <legend>My saved themes</legend>
       <p className="muted">Save your current visual setup to reuse it across your profiles. Uploaded backgrounds, videos and private cursor assets are not copied into a theme.</p>
       <div className="profile-designer-grid">
-        <label>Theme name
+        <label>Preset name
           <input maxLength={32} value={themeName} placeholder="e.g. Nocturne" onChange={(event) => setThemeName(event.target.value)}/>
         </label>
         <div className="profile-designer-theme-save">
