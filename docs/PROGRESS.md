@@ -1,6 +1,6 @@
 # Snoozer.uk — release and engineering status
 
-**Last reviewed:** 27 November 2026  
+**Last reviewed:** 29 November 2026  
 **Default branch:** `main`  
 **Reviewed main commit:** `be0f0798e47d52cdba78f96bcd91af172ffda360`
 
@@ -42,3 +42,16 @@ Scope:
 - Security posture: [security audit](security-audit.md) and [threat model](threat-model.md)
 - Live subscriptions: [Premium launch operations](premium-live-launch.md)
 - Feature reference: [feature ledger](feature-ledger.md)
+
+
+## Yapper community integration
+
+Implementation is tracked on `feat/yapper-community-integration`. The Yapper bot runs as a second Node child process under the existing Snoozer Render web service; no additional worker service or Yapper OAuth is required.
+
+- Mirrored the Snoozer server layout in code: 8 categories, 42 channels and 18 mapped community roles.
+- Added a Yapper REST API client, long-poll event worker, command registry, role-gated moderation, welcome/goodbye, suggestions, bugs, polls, support DMs and staff ticket queue.
+- Added private Supabase persistence for Yapper event cursors and replay receipts, channel/role registry, backups, tickets, moderation cases, appeals, submissions, votes and maintenance announcements.
+- Added the public Join Yapper invite alongside the Discord link in the website header.
+- Manual setup remains: rotate the exposed token, create the 18 Yapper roles plus a dedicated Snoozer Bot role, assign bot permissions, add it to the server and configure Render environment variables.
+- Known API differences: roles must be created manually; private member-specific ticket channels are not available so tickets use DMs; the documented bot event stream does not expose server boost or voice-state events.
+- The feature flag defaults to off. The website and Discord worker remain independent if the Yapper worker is disabled or its configuration is incomplete.

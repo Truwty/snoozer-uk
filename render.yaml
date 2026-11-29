@@ -35,5 +35,11 @@ services:
         sync: false
       - key: DISCORD_PRESENCE_INVITE_URL
         sync: false
+      - key: YAPPER_BOT_ENABLED
+        value: "false"
+      - key: YAPPER_BOT_TOKEN
+        sync: false
+      - key: YAPPER_SERVER_ID
+        sync: false
       - key: SNOOZER_PRESENCE_URL
         value: https://snoozer.uk

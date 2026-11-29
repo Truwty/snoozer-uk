@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { YapperApiClient, YapperApiError, assertUuid } from "../workers/yapper-bot/api.mjs";
+
+const UUID = "10000000-0000-4000-8000-000000000001";
+
+test("Yapper API uses the bot token only in the server-side Authorization header", async () => {
+  let observed;
+  const api = new YapperApiClient("yb_test_secret", {
+    fetcher: async (url, options) => {
+      observed = { url: String(url), options };
+      return new Response(JSON.stringify({ id: UUID, username: "Snoozer" }), { status: 200 });
+    },
+  });
+  const me = await api.getMe();
+  assert.equal(me.id, UUID);
+  assert.equal(observed.url, "https://www.yapper.website/api/bot/v1/me");
+  assert.equal(observed.options.headers.Authorization, "Bot yb_test_secret");
+  assert.equal(observed.options.headers["Content-Type"], undefined);
+});
+
+test("Yapper channel edits use the documented channel endpoint and payload names", async () => {
+  let request;
+  const api = new YapperApiClient("token", {
+    fetcher: async (url, options) => {
+      request = { url: String(url), options };
+      return new Response("{}", { status: 200 });
+    },
+  });
+  await api.editChannel(UUID, { name: "staff-chat", private: true, role_ids: [UUID], read_only: true, post_role_ids: [UUID], slowmode: 4 });
+  assert.equal(request.url, "https://www.yapper.website/api/bot/v1/channels/" + UUID);
+  assert.equal(request.options.method, "PATCH");
+  assert.deepEqual(JSON.parse(request.options.body), {
+    name: "staff-chat", private: true, role_ids: [UUID], read_only: true, post_role_ids: [UUID], slowmode: 4,
+  });
+});
+
+test("Yapper API rejects invalid paths, IDs and oversized messages", async () => {
+  const api = new YapperApiClient("token", { fetcher: async () => new Response("{}", { status: 200 }) });
+  await assert.rejects(api.request("/../../me"), /Invalid Yapper API path/);
+  assert.throws(() => assertUuid("not-a-uuid"), /valid UUID/);
+  await assert.rejects(api.send(UUID, "x".repeat(2001)), /2,000 characters/);
+});
+
+test("Yapper API reports rejected credentials without hiding the provider status", async () => {
+  const api = new YapperApiClient("bad-token", {
+    fetcher: async () => new Response(JSON.stringify({ error: "Invalid bot token" }), { status: 401 }),
+  });
+  await assert.rejects(api.getMe(), error => {
+    assert.ok(error instanceof YapperApiError);
+    assert.equal(error.status, 401);
+    assert.match(error.message, /Invalid bot token/);
+    return true;
+  });
+});
+
+test("Yapper event polling carries the persisted cursor and 25-second long poll", async () => {
+  let requestUrl = "";
+  const api = new YapperApiClient("token", {
+    fetcher: async url => {
+      requestUrl = String(url);
+      return new Response(JSON.stringify({ events: [], last: "evt-42" }), { status: 200 });
+    },
+  });
+  const response = await api.pollEvents("evt-41");
+  assert.equal(response.last, "evt-42");
+  const url = new URL(requestUrl);
+  assert.equal(url.pathname, "/api/bot/v1/events");
+  assert.equal(url.searchParams.get("after"), "evt-41");
+  assert.equal(url.searchParams.get("wait"), "25");
+});

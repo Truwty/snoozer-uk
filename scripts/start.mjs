@@ -40,23 +40,28 @@ function launchWebServer() {
   });
 }
 
-function launchDiscordWorker() {
-  console.info("[startup] Starting Discord worker after web readiness.");
-  const child = spawn(process.execPath, ["workers/discord-presence/worker.mjs"], {
-    stdio: "inherit",
-    env: process.env,
-  });
+function launchWorker(name, entry) {
+  console.info("[startup] Starting " + name + " worker after web readiness.");
+  const child = spawn(process.execPath, [entry], { stdio: "inherit", env: process.env });
   children.add(child);
   child.on("error", error => {
-    console.error("[startup] Discord worker failed to start:", error);
+    console.error("[startup] " + name + " worker failed to start:", error);
     children.delete(child);
   });
   child.on("exit", (code, signal) => {
     children.delete(child);
     if (!shuttingDown) {
-      console.error(`[startup] Discord worker exited (code=${code}, signal=${signal}); the website will remain available.`);
+      console.error("[startup] " + name + " worker exited (code=" + code + ", signal=" + signal + "); the website and other workers will remain available.");
     }
   });
+}
+
+function launchDiscordWorker() {
+  launchWorker("Discord", "workers/discord-presence/worker.mjs");
+}
+
+function launchYapperWorker() {
+  launchWorker("Yapper", "workers/yapper-bot/worker.mjs");
 }
 
 async function waitForWebReady() {
@@ -75,7 +80,7 @@ async function waitForWebReady() {
     }
     await new Promise(resolve => setTimeout(resolve, 1_000));
   }
-  console.error("[startup] Web service did not become healthy within 90 seconds; Discord worker will not start.");
+  console.error("[startup] Web service did not become healthy within 90 seconds; background workers will not start.");
   return false;
 }
 
@@ -86,17 +91,31 @@ launchWebServer();
 
 const presenceEnabled = process.env.DISCORD_PRESENCE_ENABLED === "true";
 const serverSetupEnabled = process.env.DISCORD_SERVER_SETUP_ENABLED === "true";
-const botEnabled = process.env.DISCORD_BOT_ENABLED === "true";
+const discordBotEnabled = process.env.DISCORD_BOT_ENABLED === "true";
+const yapperEnabled = process.env.YAPPER_BOT_ENABLED === "true";
 
-if (presenceEnabled || serverSetupEnabled || botEnabled) {
-  const required = ["DISCORD_BOT_TOKEN", "DISCORD_PRESENCE_GUILD_ID"];
-  if (presenceEnabled) required.push("SNOOZER_PRESENCE_URL", "DISCORD_PRESENCE_INGEST_SECRET");
-  const missing = required.filter(key => !process.env[key]);
-  if (missing.length) {
-    console.error(`[startup] Discord worker is enabled but configuration is missing: ${missing.join(", ")}. Website will start without the worker.`);
-  } else if (await waitForWebReady()) {
-    launchDiscordWorker();
+if (presenceEnabled || serverSetupEnabled || discordBotEnabled || yapperEnabled) {
+  if (await waitForWebReady()) {
+    if (presenceEnabled || serverSetupEnabled || discordBotEnabled) {
+      const required = ["DISCORD_BOT_TOKEN", "DISCORD_PRESENCE_GUILD_ID"];
+      if (presenceEnabled) required.push("SNOOZER_PRESENCE_URL", "DISCORD_PRESENCE_INGEST_SECRET");
+      const missing = required.filter(key => !process.env[key]);
+      if (missing.length) {
+        console.error("[startup] Discord worker is enabled but configuration is missing: " + missing.join(", ") + ". Website will remain available.");
+      } else {
+        launchDiscordWorker();
+      }
+    }
+    if (yapperEnabled) {
+      const required = ["YAPPER_BOT_TOKEN", "YAPPER_SERVER_ID", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+      const missing = required.filter(key => !process.env[key]);
+      if (missing.length) {
+        console.error("[startup] Yapper worker is enabled but configuration is missing: " + missing.join(", ") + ". Website will remain available.");
+      } else {
+        launchYapperWorker();
+      }
+    }
   }
 } else {
-  console.info("[startup] Discord worker is disabled by DISCORD_PRESENCE_ENABLED, DISCORD_SERVER_SETUP_ENABLED and DISCORD_BOT_ENABLED.");
+  console.info("[startup] Discord and Yapper workers are disabled by their respective environment flags.");
 }

@@ -11,7 +11,7 @@
     "start": "node scripts/start.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run && node --test scripts/dependency-audit.test.mjs tests/discord-presence-worker.test.mjs tests/discord-server-setup.test.mjs tests/discord-community-bot.test.mjs tests/discord-community-system.test.mjs tests/discord-community-announcements.test.mjs",
+    "test": "vitest run && node --test scripts/dependency-audit.test.mjs tests/discord-presence-worker.test.mjs tests/discord-server-setup.test.mjs tests/discord-community-bot.test.mjs tests/discord-community-system.test.mjs tests/discord-community-announcements.test.mjs tests/yapper-bot-api.test.mjs tests/yapper-bot-layout.test.mjs tests/yapper-bot-community.test.mjs tests/yapper-bot-worker.test.mjs tests/yapper-bot-store.test.mjs",
     "audit": "node scripts/dependency-audit.mjs",
     "test:e2e": "playwright test",
     "moderation:gallery": "node --env-file-if-exists=.env.local scripts/take-down-gallery-image.mjs",
@@ -22,7 +22,8 @@
     "billing:live:preflight": "node --env-file-if-exists=.env.local scripts/premium-live-preflight.mjs",
     "prestart": "node scripts/premium-live-startup-check.mjs",
     "billing:live:key-check": "node --env-file-if-exists=.env.local scripts/premium-live-startup-check.mjs",
-    "discord:presence": "node workers/discord-presence/worker.mjs"
+    "discord:presence": "node workers/discord-presence/worker.mjs",
+    "yapper:bot": "node workers/yapper-bot/worker.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
