@@ -3,7 +3,16 @@ import { YapperApiClient, assertUuid } from "./api.mjs";
 import { YapperStore } from "./yapper-store.mjs";
 import { YapperCommunityBot } from "./community-bot.mjs";
 
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const delay = (ms, signal) => new Promise(resolve => {
+  if (signal?.aborted) return resolve();
+  const timer = setTimeout(done, ms);
+  function done() {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", done);
+    resolve();
+  }
+  signal?.addEventListener("abort", done, { once: true });
+});
 
 export async function runYapperWorker(options = {}) {
   const env = options.env ?? process.env;
@@ -42,11 +51,11 @@ export async function runYapperWorker(options = {}) {
           await store.recordEvent(eventId, String(event.type));
         }
         cursor = eventId;
-        await store.setState(serverId, bot.botUserId, cursor, state?.config ?? {});
+        await store.setState(serverId, bot.botUserId, cursor, bot.stateConfig ?? state?.config ?? {});
       }
       if (!events.length && batch?.last !== undefined && batch?.last !== null) {
         cursor = String(batch.last);
-        await store.setState(serverId, bot.botUserId, cursor, state?.config ?? {});
+        await store.setState(serverId, bot.botUserId, cursor, bot.stateConfig ?? state?.config ?? {});
       }
       await bot.flushAnnouncements?.();
       failures = 0;
@@ -55,7 +64,7 @@ export async function runYapperWorker(options = {}) {
       failures += 1;
       const backoff = Math.min(2_000 * (2 ** Math.min(failures - 1, 5)), 60_000);
       logger.error("[yapper-bot] polling/handling failed; retrying in " + backoff + "ms:", error?.message ?? error);
-      await delay(backoff);
+      await delay(backoff, signal);
     }
   }
   logger.info("[yapper-bot] worker stopped.");

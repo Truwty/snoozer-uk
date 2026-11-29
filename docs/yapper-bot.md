@@ -108,7 +108,7 @@ The bot creates the categories in this order and then creates their channels wit
 
 Total: **8 categories, 42 channels and 18 mapped community roles**, plus the dedicated Snoozer Bot role.
 
-Staff and internal text/voice channels are private and role-filtered. Public announcement channels are readable by members but only Snoozer staff and the bot can post. General chat is public with a short slow mode. Voice rooms are created, with the staff voice room role-filtered.
+Staff and internal text/voice channels are private and role-filtered. Yapper applies privacy at the channel level, not the category level, so category headings may remain visible depending on the client. Public announcement channels are readable by members but only Snoozer staff and the bot can post. General chat is public with a short slow mode. Voice rooms are created, with the staff voice room role-filtered.
 
 ## Bot commands
 
@@ -128,7 +128,6 @@ Yapper registers these commands when the worker starts.
 | `/snoozer-suggest title | details` | Submit a suggestion with voting buttons |
 | `/snoozer-bug title | details` | Submit a bug report |
 | `/snoozer-poll title | question` | Publish a Yes/No poll (staff) |
-| `/snoozer-event title | 2026-12-05T18:00:00Z | details` | Publish a dated event (Event Host, Community Manager or Admin) |
 | `/snoozer-event title | 2026-12-05T18:00:00Z | details` | Publish a dated event (Event Host, Community Manager or Admin) |
 | `/snoozer-warn member-uuid | reason` | Record a warning (moderator) |
 | `/snoozer-timeout member-uuid | minutes | reason` | Timeout (moderator) |
@@ -169,4 +168,4 @@ This integration intentionally adapts to Yapper rather than pretending it is Dis
 - Yapper documents a 2,000-character message limit, 30 messages per minute per bot and a one-day event retention window. The worker uses long polling and persists the event cursor and handled-event receipts in Supabase to prevent replayed events after restarts.
 - Yapper documents message buttons and interactions, but availability can depend on the server/account rollout. Suggestions and polls are still stored and posted if buttons are unavailable; members can still use the support and moderation commands.
 
-These API limitations are why the Yapper setup is not a byte-for-byte Discord clone. The category/channel structure and supported community workflows are implemented; unsupported Yapper features are explicitly left manual or adapted.
+These API limitations are why the Yapper setup is not a byte-for-byte Discord clone. Private category-level permissions are not exposed by Yapper, so the staff/internal channels themselves are role-filtered even if their category headings remain visible. The category/channel structure and supported community workflows are implemented; unsupported Yapper features are explicitly left manual or adapted.

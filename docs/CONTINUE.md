@@ -18,7 +18,7 @@ Read [PROGRESS.md](PROGRESS.md) for the current release state and [the documenta
 
 ## Release boundary
 
-Do not merge this branch to `main`, change the Render service's branch, or trigger a Render deployment without an explicit owner instruction. The main Render service follows `main` with automatic deployment enabled; a future main-branch commit can therefore deploy automatically.
+The owner has explicitly authorised merge for this Yapper feature. Merge only after the latest PR-head checks pass. The main Render service follows `main` with automatic deployment enabled, so merging initiates its normal deploy; do not trigger an additional manual deployment.
 
 The operator has confirmed live payments and subscriptions work. Preserve all LIVE Stripe settings and entitlements unless the owner gives a specific billing instruction.
 
@@ -27,14 +27,14 @@ The operator has confirmed live payments and subscriptions work. Preserve all LI
 1. Open or update the PR from this branch.
 2. Wait for the full latest-head CI result, including the new Git-history scan and all browser shards.
 3. Resolve any secret scan, dependency, lint, type, database, build or browser failures.
-4. Verify the GitHub branch protection configuration in repository settings.
-5. Ask the owner to handle Supabase leaked-password protection and Render health-check drift.
-6. Report the exact PR/CI state and remaining actions. Do not merge or deploy on the owner's behalf.
+4. Verify the GitHub branch protection and required check state.
+5. Merge PR #157 after its latest-head checks pass; allow Render's existing auto-deploy to handle the normal deploy.
+6. Report the exact PR/CI state and the Yapper manual setup steps.
 
 
 ## Yapper integration hand-off
 
-The Yapper implementation lives in `workers/yapper-bot/` and shares the existing Render Node service. The production Supabase schema migration is recorded as `20261129084342_yapper_community_bot`; its tables are private and RLS-enabled, with RPC execution restricted to `service_role`.
+The Yapper implementation lives in `workers/yapper-bot/` and shares the existing Render Node service. The production Supabase changes are recorded in four migrations (`20261129084342`, `20261129085217`, `20261129085334`, `20261129085727`); 11 private Yapper tables are RLS-enabled, with public RPC execution restricted to `service_role`.
 
 Before enabling the worker:
 1. Rotate the bot token that was previously posted in chat. Use only the new token as a Render secret.

@@ -64,8 +64,8 @@ export const YAPPER_SERVER_LAYOUT = [
     readOnly("help_centre", "📚・help-centre", "Official Help Centre guidance and links for account or billing support."),
     readOnly("support_updates", "🔔・support-updates", "Non-sensitive support announcements and known issue updates."),
   ]},
-  { key: "tickets", name: "🔒・𝗧𝗜𝗖𝗞𝗘𝗧𝗦", visibility: "private", channels: [] },
-  { key: "team_hq", name: "✦・𝗧𝗘𝗔𝗠 𝗛𝗤", visibility: "staff", channels: [
+  { key: "tickets", name: "🔒・𝗧𝗜𝗖𝗞𝗘𝗧𝗦", channels: [] },
+  { key: "team_hq", name: "✦・𝗧𝗘𝗔𝗠 𝗛𝗤", channels: [
     staff("staff_chat", "💬・staff-chat", "Private staff coordination."),
     staff("ticket_queue", "🎫・ticket-queue", "Private support ticket queue and assignment controls."),
     staff("moderation_log", "🛡️・moderation-log", "Recorded Yapper moderation actions and case events."),
@@ -75,7 +75,7 @@ export const YAPPER_SERVER_LAYOUT = [
     staff("bot_control", "⚙️・bot-control", "Interactive Snoozer bot administration guidance."),
     staffVoice("staff_room", "🔒・staff-room", "Private staff voice room."),
   ]},
-  { key: "internal", name: "✦・𝗜𝗡𝗧𝗘𝗥𝗡𝗔𝗟", visibility: "internal", channels: [
+  { key: "internal", name: "✦・𝗜𝗡𝗧𝗘𝗥𝗡𝗔𝗟", channels: [
     internal("setup_state", "snoozer-setup-state", "Internal setup state and integration health. Do not remove."),
     staff("bot_logs", "📡・bot-logs", "Internal bot diagnostics and structured events."),
     staff("creator_verification", "✨・creator-verification", "Private Creator verification submissions."),

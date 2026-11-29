@@ -2,7 +2,7 @@
 
 **Last reviewed:** 29 November 2026  
 **Default branch:** `main`  
-**Reviewed main commit:** `be0f0798e47d52cdba78f96bcd91af172ffda360`
+**Reviewed main commit:** `262223a5942eec61e873ec6578abf20eac85c4ce`
 
 ## Current platform state
 
@@ -16,17 +16,18 @@
 
 [CI run #1312](https://github.com/Truwty/snoozer-uk/actions/runs/46021425902) passed on the reviewed main commit on 27 November 2026. This is evidence for that commit only; every new pull request must pass its own latest-head CI.
 
-The pipeline currently runs dependency audit, secret scanning, ESLint, TypeScript, unit/database tests, production build and five Playwright shards. This security branch extends secret scanning to Git history and removes the withdrawn dependency-advisory exception; its final status must be taken from its own PR checks.
+The pipeline runs dependency audit, secret scanning, ESLint, TypeScript, unit/database tests, production build and five Playwright shards. The Yapper change must pass its own latest-head PR checks before merge.
 
 ## Current work
 
-Branch: `security/comprehensive-audit-2026-11-27`
+Branch: `feat/yapper-community-integration` (PR #157)
 
 Scope:
-- Review authentication, account/session selection, MFA, Owner permissions, RLS/RPC grants, storage, uploads/exports, custom domains, webhooks, external fetches, CI and deployment configuration.
-- Record the verified database posture and the remaining operator actions in [security-audit.md](security-audit.md).
-- Refresh the active product and operations documentation and remove superseded implementation/planning documents.
-- Run CI on the exact pull-request head; do not merge or deploy this branch without the owner's explicit instruction.
+- Run the Yapper community bot inside the existing free Render service alongside Discord.
+- Recreate the Snoozer structure with 8 categories, 42 channels and 18 manually-created roles.
+- Persist Yapper state and workflows in private Supabase tables/RPCs.
+- Add the Join Yapper website invite CTA and operator instructions.
+- Verify full CI on the latest PR head, then merge with the owner's explicit approval.
 
 ## Outstanding security/operations actions
 
