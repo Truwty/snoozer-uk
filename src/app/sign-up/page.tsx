@@ -1,7 +1,7 @@
 import { referralCode } from "@/lib/referrals";
 import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
-import { AuthShell } from "@/components/shell";
+import { AuthShell } from "@/components/shell";\nimport { SocialProviderIcon } from "@/components/social-provider-icon";
 import { register, signInWithDiscord, signInWithYapper } from "../auth/actions";
 
 export const metadata = { title: "Create an account", description: "Create a Snoozer account and start building your personal page.", robots: { index: false, follow: false } };
