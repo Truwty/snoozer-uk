@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionState } from "@/lib/actions";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
-import { authAdminClient, anonymousClient, sessionClient, sessionClientForSlot } from "@/lib/supabase";
+import { anonymousClient, sessionClient, sessionClientForSlot } from "@/lib/supabase";
 import { cookies } from "next/headers";
 import { safeNextPath } from "@/lib/account-security";
 import { currentSlot, storedAccounts, saveAccount, markPending, clearPending, removeAccountFromList, isAtAccountLimit, chooseAccount } from "@/lib/account-session-server";
