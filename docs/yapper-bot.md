@@ -87,7 +87,8 @@ The Render service restarts/redeploys after its environment is saved. The Yapper
 
 As a member with the **Snoozer Admin** role, run:
 
-- `/snoozer-setup` — save a Supabase backup of the current structure, delete every server channel except the channel where the command was run, then create/reconcile the eight Snoozer categories and 42 channels, apply role-based visibility and read-only rules, save the resource map and publish the welcome panel.
+- `/snoozer-setup` — save a Supabase backup of the current structure, reset the channel list, create/reconcile the eight Snoozer categories and 42 channels, apply role-based visibility and read-only rules, save the resource map, then publish the welcome message and all permanent channel panels.
+- `/snoozer-panels` — publish or refresh the 12 permanent channel panels without rebuilding or deleting any channels. Existing bot-owned panels are updated in place, so rerunning it does not create duplicates.
 - `/snoozer-rebuild` — non-destructively re-run the reconciliation. Existing matching Snoozer channels are repaired; channels outside the Snoozer layout are preserved.
 - `/snoozer-backup` — manually snapshot the current role/category/channel structure.
 - `/snoozer-restore` — reapply the code-managed Snoozer layout after an accidental edit. It does not restore deleted messages, role definitions or undocumented per-user permission overwrites; Yapper does not expose those as bot API operations.
@@ -98,7 +99,7 @@ The backup is a structure inventory only. It does not preserve messages, attachm
 
 If Yapper temporarily blocks channel deletion with its destructive-action pause (HTTP 400), setup stops immediately and reports how many channels were removed before the pause. It does not retry blocked deletes or continue building the layout. Wait until Yapper lifts the pause before rerunning `/snoozer-setup`; use `/snoozer-rebuild` in the meantime to repair/create the Snoozer layout without deleting remaining channels.
 
-## Server layout
+## Permanent community panels\n\nThe setup publishes 12 idempotent embed panels matching the Discord community panel set: Getting Started, Member Hub, Community Rules, FAQ, Service Status, Support Desk, Staff Controls, Community Events, Giveaways, Suggestions, Bug Reports, and Polls. Each panel is posted in its matching channel and includes supported Yapper button rows and links. The bot identifies its own panels with a unique footer marker and edits an existing one rather than duplicating it. Use `/snoozer-panels` at any time to publish or refresh the set without rerunning setup.\n\nYapper does not expose Discord-style modals or select menus in its documented bot API, so actions that used those forms in Discord use short button responses and the Yapper slash-command syntax instead. Notification-role buttons toggle the corresponding Yapper roles directly.\n\n## Server layout
 
 The bot creates the categories in this order and then creates their channels within each category.
 
@@ -124,6 +125,7 @@ Yapper registers these commands when the worker starts.
 | Command | What it does |
 | --- | --- |
 | `/snoozer-help` | Command help |
+| `/snoozer-panels` | Publish or refresh the 12 permanent panels (Admin) |
 | `/snoozer-setup` | Back up, delete all channels except the command channel, then build the layout (Admin) |
 | `/snoozer-rebuild` | Non-destructive repair/reconcile (Admin) |
 | `/snoozer-backup` | Save a server structure backup (Admin) |
@@ -173,6 +175,6 @@ This integration intentionally adapts to Yapper rather than pretending it is Dis
 - **Server boost events are not in the documented bot event stream.** The Server Booster role is manual; the server-boosts channel is for announcements/milestones.
 - The API does not provide a full rollback of message history or role configuration. The bot's backups cover the channel/category/role inventory and setup recovery, not messages or all permission metadata.
 - Yapper documents a 2,000-character message limit, 30 messages per minute per bot and a one-day event retention window. The worker uses long polling and persists the event cursor and handled-event receipts in Supabase to prevent replayed events after restarts.
-- Yapper documents message buttons and interactions, but availability can depend on the server/account rollout. Suggestions and polls are still stored and posted if buttons are unavailable; members can still use the support and moderation commands.
+- Yapper supports message embeds, button rows and button interaction callbacks. The Yapper panels use those supported controls; Discord-only modal/select-menu workflows are replaced with command instructions or direct role-toggle buttons.
 
 These API limitations are why the Yapper setup is not a byte-for-byte Discord clone. Private category-level permissions are not exposed by Yapper, so the staff/internal channels themselves are role-filtered even if their category headings remain visible. The category/channel structure and supported community workflows are implemented; unsupported Yapper features are explicitly left manual or adapted.
