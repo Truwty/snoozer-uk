@@ -1,3 +1,5 @@
+import { HELP_CENTRE_URL } from "../community-links.mjs";
+
 const API_BASE = "https://discord.com/api/v10";
 
 const PERMISSIONS = {
@@ -258,10 +260,10 @@ function buildServerLayout(guildId, roles, botUserId, channelIds = SNOOZER_CHANN
     {
       name: "SUPPORT & FEEDBACK",
       channels: [
-        { name: "help-and-support", topic: "Community troubleshooting and general questions. For account-specific help, use https://help.snoozer.uk and never post passwords, payment details or private account information here." },
+        { name: "help-and-support", topic: "Community troubleshooting and general questions. For account-specific help, use " + HELP_CENTRE_URL + " and never post passwords, payment details or private account information here." },
         { name: "bug-reports", topic: "Report reproducible Snoozer bugs. Include steps to reproduce and what you expected; never include secrets or personal data." },
         { name: "suggestions", topic: "Share constructive ideas for Snoozer. Explain the problem the suggestion would solve." },
-        { name: "account-support", topic: "For private account, billing or personal-data requests, use the official Help Centre: https://help.snoozer.uk. Do not post personal or payment information in Discord." },
+        { name: "account-support", topic: "For private account, billing or personal-data requests, use the official Help Centre: " + HELP_CENTRE_URL + ". Do not post personal or payment information in Discord." },
       ],
     },
     {
