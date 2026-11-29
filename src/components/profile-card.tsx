@@ -410,6 +410,28 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const profileAudioRef = useRef<HTMLAudioElement>(null);
   const effects = profile.appearance.effects ?? defaultEffects;
   const layout = normalizeProfilePageLayout(profile.pageLayout, profile);
+  const frame = profile.appearance.avatarFrame ?? { style: "none" as const };
+  const backgroundAdjustments = profile.appearance.backgroundAdjustments ?? {};
+  const entranceAnimations = profile.appearance.entranceAnimations;
+  const arrival = (element: "avatar" | "username" | "bio" | "socials" | "links" | "sections" | "blocks" | "widgets") =>
+    entranceAnimations?.enabled ? entranceAnimations.elements?.[element] ?? "none" : "none";
+  const arrivalStyle = (position = 0): CSSProperties => ({
+    "--profile-entrance-duration": String(entranceAnimations?.duration ?? 700) + "ms",
+    "--profile-entrance-delay": String((entranceAnimations?.delay ?? 0) + (entranceAnimations?.stagger ?? 0) * position) + "ms",
+    "--profile-entrance-easing": entranceAnimations?.easing === "spring"
+      ? "cubic-bezier(.2,1.4,.4,1)" : entranceAnimations?.easing ?? "ease-out",
+  } as CSSProperties);
+  const designerLinkStyle = (url: string): CSSProperties | undefined => {
+    const design = profile.appearance.linkDesign?.find((item) => item.url === url);
+    if (!design) return undefined;
+    return {
+      "--profile-link-background": design.background ?? "var(--link-background, var(--chip))",
+      "--profile-link-foreground": design.foreground ?? "var(--link-foreground, var(--text))",
+      "--profile-link-border": design.borderColor ?? "var(--detail)",
+      "--profile-link-border-width": String(design.borderWidth ?? 1) + "px",
+      "--profile-link-shadow": design.shadow ? "0 8px 26px #0005" : "none",
+    } as CSSProperties;
+  };
   const linkColours = linkAccentColours(profile.appearance.accent);
   const linkStyle = linkColours ? {
     "--link-background": linkColours.background,
@@ -439,9 +461,27 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     serif: "Georgia, serif",
     mono: "ui-monospace, SFMono-Regular, monospace",
   } as const;
+  const adjustedFit = backgroundAdjustments.fit ?? "cover";
+  const adjustedZoom = backgroundAdjustments.zoom ?? 100;
+  const backgroundSize = adjustedFit === "fill" ? "100% 100%"
+    : adjustedFit === "contain" ? String(adjustedZoom) + "% auto"
+    : adjustedZoom === 100 ? "cover" : String(adjustedZoom) + "% auto";
   const appearanceStyle = {
     ...backgroundStyle,
     "--profile-custom-cursor": customCursor ?? "auto",
+    "--designer-bg-size": backgroundSize,
+    "--designer-bg-position-x": String(50 + (backgroundAdjustments.positionX ?? 0) / 2) + "%",
+    "--designer-bg-position-y": String(50 + (backgroundAdjustments.positionY ?? 0) / 2) + "%",
+    "--designer-bg-brightness": String((backgroundAdjustments.brightness ?? 100) / 100),
+    "--designer-bg-contrast": String((backgroundAdjustments.contrast ?? 100) / 100),
+    "--designer-bg-saturation": String((backgroundAdjustments.saturation ?? 100) / 100),
+    "--designer-bg-blur": String(backgroundAdjustments.blur ?? 0) + "px",
+    "--designer-bg-overlay-color": backgroundAdjustments.overlayColor ?? "#000000",
+    "--designer-bg-overlay-opacity": String((backgroundAdjustments.overlayOpacity ?? 0) / 100),
+    "--avatar-frame-color": frame.color ?? "var(--detail)",
+    "--avatar-frame-secondary": frame.secondaryColor ?? "var(--wash)",
+    "--avatar-frame-width": String(frame.width ?? 3) + "px",
+    "--avatar-frame-glow": String((frame.glow ?? 35) / 100),
     ...(colors?.background ? { "--profile-base-page": colors.background } : {}),
     ...(colors?.text ? { "--text": colors.text } : {}),
     ...(colors?.accent ? { "--detail": colors.accent } : {}),
@@ -460,16 +500,23 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const nameContent = <><ProfileNameText value={profile.display_name} effect={nameTextEffect}/>{discordBadge}{ownerBadge && <span className="profile-owner-badge" title="Verified Snoozer platform owner"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m2 8 5 4 5-8 5 8 5-4-2 11H4L2 8Z"/><path d="M7 22h10"/></svg> Owner</span>}</>;
 
   const identity = <>
-    {avatarSrc
-      // The server route serves an already resized raster.
-      // eslint-disable-next-line @next/next/no-img-element
-      ? <img className="avatar" alt="" width={88} height={88} src={avatarSrc} />
-      : <div className="avatar avatar-fallback" aria-hidden="true">{Array.from(profile.display_name)[0]?.toUpperCase()}</div>}
+    <span className="profile-avatar-frame" data-frame={frame.style} data-frame-motion={frame.motion ?? "none"}
+      data-arrive={arrival("avatar")} style={arrivalStyle()}>
+      {avatarSrc
+        // The server route serves an already resized raster.
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img className="avatar" alt="" width={88} height={88} src={avatarSrc} />
+        : <div className="avatar avatar-fallback" aria-hidden="true">{Array.from(profile.display_name)[0]?.toUpperCase()}</div>}
+    </span>
     {!entryExperience && <p className="profile-handle">@{profile.username}</p>}
-    {preview ? <h2 className="profile-name-heading">{nameContent}</h2> : <h1 className="profile-name-heading">{nameContent}</h1>}
+    {preview
+      ? <h2 className="profile-name-heading" data-arrive={arrival("username")} style={arrivalStyle(1)}>{nameContent}</h2>
+      : <h1 className="profile-name-heading" data-arrive={arrival("username")} style={arrivalStyle(1)}>{nameContent}</h1>}
     {entryExperience && <p className="profile-handle">@{profile.username}</p>}
     {profile.appearance.showLocation && profile.appearance.location && <p className="profile-location"><span aria-hidden="true">⌖</span>{profile.appearance.location}</p>}
-    {profile.bio && (entryExperience ? <TypewriterBio value={profile.bio} active={entered} /> : <p className="profile-bio">{profile.bio}</p>)}
+    {profile.bio && (entryExperience
+      ? <div data-arrive={arrival("bio")} style={arrivalStyle(2)}><TypewriterBio value={profile.bio} active={entered} /></div>
+      : <p className="profile-bio" data-arrive={arrival("bio")} style={arrivalStyle(2)}>{profile.bio}</p>)}
   </>;
 
   function renderSection(index: number) {
@@ -529,12 +576,16 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
       : avatarSrc;
 
     return <>
-      {social.length > 0 && <nav className="profile-social-links" aria-label="Social profiles">
+      {social.length > 0 && <nav className="profile-social-links" aria-label="Social profiles" data-arrive={arrival("socials")} style={arrivalStyle(3)}>
         {social.map(({ label, url, index, providerId, providerLabel, iconImage }) => {
           const image = iconImage ? profile.gallery.find((item) => item.id === iconImage) : undefined;
           const imageSrc = image && galleryBase ? galleryBase + "/" + encodeURIComponent(image.id) : undefined;
+          const customDesign = profile.appearance.linkDesign?.find((item) => item.url === url);
           return <a key={url + index} className="profile-social-link" href={url}
             rel="ugc nofollow noreferrer" title={`${label} · ${providerLabel}`} aria-label={`${label} · ${providerLabel}`}
+            data-link-style={customDesign?.style} data-link-shape={customDesign?.shape ?? "soft"}
+            data-link-hover={customDesign?.hover ?? "none"} style={designerLinkStyle(url)}
+            data-custom-design={customDesign ? "true" : undefined} data-arrive={arrival("socials")}
             data-analytics-profile={preview ? undefined : profile.username}
             data-analytics-position={preview ? undefined : index + 1}>
             {imageSrc
@@ -548,6 +599,11 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
       {textLinks.length > 0 && <ul className="profile-links profile-text-links" style={linkStyle}>
         {textLinks.map(({ label, url, index }) => <li key={url + "-" + index}>
           <a href={url} rel="ugc nofollow noreferrer"
+            data-link-style={profile.appearance.linkDesign?.find((item) => item.url === url)?.style}
+            data-link-shape={profile.appearance.linkDesign?.find((item) => item.url === url)?.shape ?? "soft"}
+            data-link-hover={profile.appearance.linkDesign?.find((item) => item.url === url)?.hover ?? "none"}
+            data-custom-design={profile.appearance.linkDesign?.some((item) => item.url === url) ? "true" : undefined}
+            style={designerLinkStyle(url)} data-arrive={arrival("links")}
             data-analytics-profile={preview ? undefined : profile.username}
             data-analytics-position={preview ? undefined : index + 1}>{label} <span aria-hidden="true">↗</span></a>
         </li>)}
@@ -655,6 +711,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     data-effect-text={effects.enabled ? effects.text : "none"}
     data-effect-interaction={effects.enabled ? effects.interaction : "none"}
     data-effect-speed={effects.speed}>
+    {backgroundImage && <div className="profile-background-image-layer" aria-hidden="true" />}
     {preview && backgroundVideoSrc && <video className="profile-background-video profile-background-video--card" src={backgroundVideoSrc} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />}
     <ProfileEffectsLayer effects={effects} />
     {effects.enabled && !entryExperience && <label className="profile-effects-toggle">
@@ -672,9 +729,10 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     </section>;
 
   return <>
-    {!preview && backgroundVideoSrc && <div className="profile-page-background" aria-hidden="true">
+    {!preview && backgroundVideoSrc && <div className="profile-page-background" aria-hidden="true" style={appearanceStyle}>
       <video className="profile-background-video profile-background-video--viewport" src={backgroundVideoSrc}
         muted autoPlay loop playsInline preload="auto" tabIndex={-1} />
+      <div className="profile-background-overlay" />
     </div>}
     {entryExperience ? <details ref={entryDetailsRef} className="profile-entry-shell" onToggle={handleEntryToggle}>
       <summary className="profile-entry-overlay" role="button"
