@@ -231,6 +231,35 @@ test("Discord Help Centre links in onboarding, FAQ and support panels use the ca
   assert.ok(JSON.stringify(faq.body.embeds).includes(HELP_CENTRE_URL));
 });
 
+test("Discord recurring health checks deliver a live report to health-monitor", async () => {
+  const healthChannelId = "1574262035519115831";
+  const posts = [];
+  const finished = [];
+  const store = {
+    async getResources() { return { rows: [] }; },
+    async getConfig() { return { health_check: { next_at: new Date(Date.now() + 60_000).toISOString() } }; },
+    async finishJob(id, success, error) { finished.push({ id, success, error }); return true; },
+  };
+  const panel = new DiscordCommunityPanels({ guildId, botUserId, applicationId: "1574262035519115288" }, {
+    api: { async request(path, options = {}) {
+      if (path === "/users/@me") return { id: botUserId };
+      if (options.method === "POST" && path === "/channels/" + healthChannelId + "/messages") {
+        posts.push(structuredClone(options.body));
+        return { id: "1574262035519115832" };
+      }
+      throw new Error("unexpected Discord request " + path);
+    } },
+    store,
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  panel.resources = { health_monitor: healthChannelId };
+  await panel.runJob({ id: "b2ca8a3d-ae72-4532-9fd1-cb0b1e8f4421", job_type: "health_check", payload: {} });
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].embeds[0].title, "Snoozer Discord bot health check");
+  assert.match(posts[0].embeds[0].description, /Discord REST API reachable/);
+  assert.deepEqual(finished, [{ id: "b2ca8a3d-ae72-4532-9fd1-cb0b1e8f4421", success: true, error: null }]);
+});
+
 test("bug report modal respects Discord's 4,000 character text input limit", async () => {
   let modal;
   const panel = new DiscordCommunityPanels({ guildId, botUserId, applicationId: "1574262035519115288" }, {
