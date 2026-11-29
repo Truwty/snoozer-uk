@@ -22,6 +22,7 @@ import { Unpublish } from "./unpublish";
 import { ActionMessage } from "./action-message";
 import { ProfileCard } from "./profile-card";
 import { EffectsEditor } from "./effects-editor";
+import { AdvancedProfileDesigner } from "./advanced-profile-designer";
 import { ImageHostPurchase } from "@/components/image-host-purchase";
 import { SocialProviderIcon } from "./social-provider-icon";
 import { TextSectionsEditor } from "./text-sections-editor";
@@ -648,6 +649,18 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
           value={content.appearance.effects}
           tier={effectTier}
           onChange={(effects)=>set("appearance",{...content.appearance,effects})}
+        />
+
+        <AdvancedProfileDesigner
+          appearance={content.appearance}
+          links={content.links}
+          theme={content.theme}
+          tier={effectTier}
+          onChange={(appearance)=>set("appearance",appearance)}
+          onApplyTheme={(theme,appearance)=>edit((current)=>({
+            ...current,
+            content:{...current.content,theme,appearance},
+          }))}
         />
 
         <fieldset className="stack studio-reference-customization">
