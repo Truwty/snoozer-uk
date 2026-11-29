@@ -413,8 +413,8 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const profileAudioRef = useRef<HTMLAudioElement>(null);
   const effects = profile.appearance.effects ?? defaultEffects;
   const layout = normalizeProfilePageLayout(profile.pageLayout, profile);
-  const frame = profile.appearance.avatarFrame ?? { style: "none" as const };
-  const backgroundAdjustments = profile.appearance.backgroundAdjustments ?? {};
+  const frame: NonNullable<PublishedProfile["appearance"]["avatarFrame"]> = profile.appearance.avatarFrame ?? { style: "none" };
+  const backgroundAdjustments: NonNullable<PublishedProfile["appearance"]["backgroundAdjustments"]> = profile.appearance.backgroundAdjustments ?? {};
   const entranceAnimations = profile.appearance.entranceAnimations;
   const arrival = (element: "avatar" | "username" | "bio" | "socials" | "links" | "sections" | "blocks" | "widgets") =>
     entranceAnimations?.enabled ? entranceAnimations.elements?.[element] ?? "none" : "none";
