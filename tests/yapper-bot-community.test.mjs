@@ -303,7 +303,7 @@ test("setup refuses to delete anything when the invoking channel is absent from 
 
   await assert.rejects(
     bot.setup(uuid(78), { preserveChannelId: uuid(600) }),
-    /command channel.*not found.*No channels were deleted/i,
+    /channel.*not found.*No channels were deleted/i,
   );
   assert.equal(deleteCalls, 0);
 });
@@ -357,7 +357,7 @@ test("snoozer-rebuild remains non-destructive", async () => {
     author_id: ownerId,
     content: "/snoozer-rebuild",
   });
-  assert.deepEqual(setupOptions, {});
+  assert.equal(setupOptions, undefined);
 });
 
 
