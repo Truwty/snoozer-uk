@@ -75,6 +75,9 @@ Open the existing `snoozer-uk` Render web service. Add these values in **Environ
 | `YAPPER_BOT_ENABLED` | `true` |
 | `YAPPER_BOT_TOKEN` | The newly rotated token (secret) |
 | `YAPPER_SERVER_ID` | The Yapper server UUID |
+| `YAPPER_OWNER_ID` | The UUID of the Snoozer Yapper server owner; this account bypasses staff/admin role checks |
+
+Set `YAPPER_OWNER_ID` to the owner's Yapper account UUID. The configured owner is recognised as both staff and administrator by the bot, even when the account has not been assigned the matching Yapper roles. Other members still require their mapped roles.
 
 The worker also uses the existing `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` already configured for Snoozer. If either is missing from the service, add the same server-only Supabase settings used by the rest of the application. Never expose the service-role key to the browser.
 

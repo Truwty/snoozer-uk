@@ -49,6 +49,7 @@ const HELP = [
 export class YapperCommunityBot {
   constructor(config, dependencies = {}) {
     this.serverId = config.serverId;
+    this.ownerId = typeof config.ownerId === "string" ? config.ownerId.trim().toLowerCase() : "";
     this.api = dependencies.api;
     this.store = dependencies.store;
     this.fetcher = dependencies.fetcher ?? globalThis.fetch;
@@ -106,14 +107,21 @@ export class YapperCommunityBot {
     const ids = new Set(member?.roles ?? []);
     return keys.some(key => this.roleIds[key] && ids.has(this.roleIds[key]));
   }
+  isOwner(userId) {
+    return UUID.test(userId ?? "") && Boolean(this.ownerId) && String(userId).toLowerCase() === this.ownerId;
+  }
   async requireStaff(event) {
     const id = event?.author_id ?? event?.user_id;
-    if (!UUID.test(id ?? "") || !await this.hasRole(id, YAPPER_STAFF_ROLE_KEYS)) throw new Error("This command is restricted to Snoozer staff.");
+    if (!UUID.test(id ?? "") || (!this.isOwner(id) && !await this.hasRole(id, YAPPER_STAFF_ROLE_KEYS))) {
+      throw new Error("This command is restricted to Snoozer staff.");
+    }
     return id;
   }
   async requireAdmin(event) {
     const id = event?.author_id ?? event?.user_id;
-    if (!UUID.test(id ?? "") || !await this.hasRole(id, ["admin"])) throw new Error("Only Snoozer Admins can run this command.");
+    if (!UUID.test(id ?? "") || (!this.isOwner(id) && !await this.hasRole(id, ["admin"]))) {
+      throw new Error("Only Snoozer Admins can run this command.");
+    }
     return id;
   }
   async requireModerator(event, senior = false) {

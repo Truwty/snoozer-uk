@@ -116,3 +116,27 @@ test("the open-a-ticket channel remains writable for member commands", () => {
   const panel = YAPPER_SERVER_LAYOUT.find(category => category.key === "support").channels.find(channel => channel.key === "ticket_panel");
   assert.equal(panel.mode, "chat");
 });
+
+test("configured Yapper owner bypasses admin and staff role checks", async () => {
+  const ownerId = "449268b6-0d22-4e26-81ff-fd54e2b02418";
+  const bot = new YapperCommunityBot({ serverId, ownerId }, {
+    api: {}, store: {}, logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.hasRole = async () => {
+    throw new Error("Owner override should not need a server role.");
+  };
+  const ownerEvent = { author_id: ownerId.toUpperCase() };
+  assert.equal(await bot.requireAdmin(ownerEvent), ownerId.toUpperCase());
+  assert.equal(await bot.requireStaff(ownerEvent), ownerId.toUpperCase());
+});
+
+test("configured Yapper owner does not grant admin access to other members", async () => {
+  const ownerId = "449268b6-0d22-4e26-81ff-fd54e2b02418";
+  const otherMember = "549268b6-0d22-4e26-81ff-fd54e2b02418";
+  const bot = new YapperCommunityBot({ serverId, ownerId }, {
+    api: {}, store: {}, logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.hasRole = async () => false;
+  await assert.rejects(bot.requireAdmin({ author_id: otherMember }), /Only Snoozer Admins/);
+  await assert.rejects(bot.requireStaff({ author_id: otherMember }), /restricted to Snoozer staff/);
+});
