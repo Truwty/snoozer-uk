@@ -6,7 +6,7 @@ import { z } from "zod";
 import { anonymousClient, sessionClient } from "./supabase";
 import { canonicalUsername, draftProfile, publishedProfile, username } from "./profile";
 import { resolveEffects, type EffectTier } from "./profile-effects";
-import { profileDesignerFeaturesAllowed } from "./profile-designer";
+import { resetLockedProfileDesignerOptions } from "./profile-designer";
 
 export async function requireAccount(nextPath = "/studio") {
   const client = await sessionClient();
@@ -52,21 +52,15 @@ async function enforcePublicProfileTier(profile: z.infer<typeof publishedProfile
   const tier: EffectTier = !tierResult.error
     && (tierResult.data === "plus" || tierResult.data === "pro" || tierResult.data === "studio")
     ? tierResult.data : "free";
-  const appearance = {
+  const appearance = resetLockedProfileDesignerOptions({
     ...profile.appearance,
     effects: effectsAllowedResult.error || effectsAllowedResult.data !== true
       ? { ...(profile.appearance.effects ?? resolveEffects(undefined, tier)), enabled: false }
       : resolveEffects(profile.appearance.effects, tier),
-  };
+  }, tier);
   // Subscription expiry does not rewrite a published snapshot. Resolve gated
-  // designer controls at read time so an expired entitlement never leaves
-  // premium-only styling active on a public profile.
-  if (!profileDesignerFeaturesAllowed(appearance, tier)) {
-    delete appearance.avatarFrame;
-    delete appearance.backgroundAdjustments;
-    delete appearance.linkDesign;
-    delete appearance.entranceAnimations;
-  }
+  // designer controls at read time while preserving every option still
+  // available on the owner's verified plan.
   return { ...profile, appearance };
 }
 
