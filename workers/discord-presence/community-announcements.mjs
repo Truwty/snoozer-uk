@@ -129,7 +129,7 @@ export function buildRoadmapEmbed(document, updatedAt = new Date().toISOString()
     if (item.github) {
       const kind = item.github.type === "pull_request" ? "PR" : "Issue";
       const path = item.github.type === "pull_request" ? "pull" : "issues";
-      lines.push("[ " + kind + " #" + item.github.number + "](https://github.com/Truwty/snoozer-uk/" + path + "/" + item.github.number + " )");
+      lines.push("[" + kind + " #" + item.github.number + "](https://github.com/Truwty/snoozer-uk/" + path + "/" + item.github.number + ")");
     }
     lines.push("");
   }
