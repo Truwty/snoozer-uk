@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAccount } from "@/lib/profiles-server";\nimport { accountContactEmail } from "@/lib/auth-contact";
+import { requireAccount } from "@/lib/profiles-server";
+import { accountContactEmail } from "@/lib/auth-contact";
 import { openImageHostLifetimeCheckout } from "@/lib/image-host-live-service";
 
 const idSchema=z.uuid();
