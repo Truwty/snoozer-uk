@@ -99,7 +99,13 @@ The backup is a structure inventory only. It does not preserve messages, attachm
 
 If Yapper temporarily blocks channel deletion with its destructive-action pause (HTTP 400), setup stops immediately and reports how many channels were removed before the pause. It does not retry blocked deletes or continue building the layout. Wait until Yapper lifts the pause before rerunning `/snoozer-setup`; use `/snoozer-rebuild` in the meantime to repair/create the Snoozer layout without deleting remaining channels.
 
-## Permanent community panels\n\nThe setup publishes 12 idempotent embed panels matching the Discord community panel set: Getting Started, Member Hub, Community Rules, FAQ, Service Status, Support Desk, Staff Controls, Community Events, Giveaways, Suggestions, Bug Reports, and Polls. Each panel is posted in its matching channel and includes supported Yapper button rows and links. The bot identifies its own panels with a unique footer marker and edits an existing one rather than duplicating it. Use `/snoozer-panels` at any time to publish or refresh the set without rerunning setup.\n\nYapper does not expose Discord-style modals or select menus in its documented bot API, so actions that used those forms in Discord use short button responses and the Yapper slash-command syntax instead. Notification-role buttons toggle the corresponding Yapper roles directly.\n\n## Server layout
+## Permanent community panels
+
+The setup publishes 12 idempotent embed panels matching the Discord community panel set: Getting Started, Member Hub, Community Rules, FAQ, Service Status, Support Desk, Staff Controls, Community Events, Giveaways, Suggestions, Bug Reports, and Polls. Each panel is posted in its matching channel and includes supported Yapper button rows and links. The bot identifies its own panels with a unique footer marker and edits an existing one rather than duplicating it. Use `/snoozer-panels` at any time to publish or refresh the set without rerunning setup.
+
+Yapper does not expose Discord-style modals or select menus in its documented bot API, so actions that used those forms in Discord use short button responses and the Yapper slash-command syntax instead. Notification-role buttons toggle the corresponding Yapper roles directly.
+
+## Server layout
 
 The bot creates the categories in this order and then creates their channels within each category.
 
