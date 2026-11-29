@@ -202,7 +202,7 @@ export async function signOut() {
 
 
 export async function signInWithYapper(form: FormData) {
-  if (!yapperOAuthConfigured()) redirect("/sign-in?yapper=unavailable");
+  if (!yapperOAuthConfigured() || !supabaseUrl || !supabaseKey || !process.env.SUPABASE_SERVICE_ROLE_KEY) redirect("/sign-in?yapper=unavailable");
   const jar = await cookies();
   const adding = form.get("add_account") === "1";
   if (adding && isAtAccountLimit(jar)) redirect("/sign-in?add=1&limit=1");
@@ -226,7 +226,7 @@ export async function signInWithYapper(form: FormData) {
 }
 
 export async function linkYapperIdentity() {
-  if (!yapperOAuthConfigured()) redirect("/studio/account?yapper=unavailable");
+  if (!yapperOAuthConfigured() || !supabaseUrl || !supabaseKey || !process.env.SUPABASE_SERVICE_ROLE_KEY) redirect("/studio/account?yapper=unavailable");
   const jar = await cookies();
   const slot = currentSlot(jar);
   const client = await sessionClientForSlot(slot);
