@@ -8,6 +8,7 @@ import { DiscordServerRebuilder } from "../workers/discord-presence/server-rebui
 import { DiscordCommunityPanels, SNOOZER_REBUILD_COMMAND } from "../workers/discord-presence/community-panels.mjs";
 import { DiscordSecurityGuard } from "../workers/discord-presence/security-guard.mjs";
 import { DiscordApiClient, SETUP_COMPLETE_MARKER } from "../workers/discord-presence/server-setup.mjs";
+import { HELP_CENTRE_URL } from "../workers/community-links.mjs";
 import { buildGuildCommands, DiscordPresenceWorker } from "../workers/discord-presence/worker.mjs";
 
 const guildId = "1574262035519115284";
@@ -196,6 +197,38 @@ test("permanent panel publishing creates rules, FAQ and service status posts wit
   assert.match(posts.find(item => item.path.includes(ids.faq)).body.embeds[0].title, /Frequently Asked Questions/);
   assert.match(posts.find(item => item.path.includes(ids.rules)).body.embeds[0].title, /Community Rules/);
   assert.match(posts.find(item => item.path.includes(ids.service_status)).body.embeds[0].title, /Service Status/);
+});
+
+test("Discord Help Centre links in onboarding, FAQ and support panels use the canonical site path", async () => {
+  const ids = {
+    getting_started: "1574262035519115821",
+    faq: "1574262035519115822",
+    ticket_panel: "1574262035519115823",
+  };
+  const posts = [];
+  const panel = new DiscordCommunityPanels({ guildId, botUserId, applicationId: "1574262035519115288" }, {
+    api: { async request(path, options = {}) {
+      if (path.endsWith("/messages?limit=100")) return [];
+      if (options.method === "POST" && path.startsWith("/channels/")) {
+        posts.push({ path, body: structuredClone(options.body) });
+        return { id: "1574262035519115824" };
+      }
+      throw new Error("unexpected Discord request " + path);
+    } },
+    store: { async getResources() { return { map: ids }; }, async getConfig() { return {}; } },
+  });
+  const result = await panel.publishPermanentPanels();
+  assert.equal(result.errors.length, 0);
+  assert.equal(posts.length, 3);
+  const start = posts.find(item => item.path.includes(ids.getting_started));
+  const faq = posts.find(item => item.path.includes(ids.faq));
+  const support = posts.find(item => item.path.includes(ids.ticket_panel));
+  assert.ok(start && faq && support);
+  const startButtons = start.body.components.flatMap(row => row.components);
+  const supportButtons = support.body.components.flatMap(row => row.components);
+  assert.ok(startButtons.some(button => button.url === HELP_CENTRE_URL));
+  assert.ok(supportButtons.some(button => button.url === HELP_CENTRE_URL));
+  assert.ok(JSON.stringify(faq.body.embeds).includes(HELP_CENTRE_URL));
 });
 
 test("bug report modal respects Discord's 4,000 character text input limit", async () => {
