@@ -2643,6 +2643,14 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       appearance({ avatarFrame: { style: "not-a-frame" } }),
     ])).toBe(false);
 
+    // Missing optional controls mean their defaults, not out-of-range values.
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance(),
+    ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance({ avatarFrame: { style: "minimal" } }),
+    ])).toBe(true);
+
     await act("authenticated", alice);
     const themeId = await result("select public.save_my_profile_theme(null::uuid,$1,'midnight',$2::jsonb) as value", [
       "Private Theme", appearance({ avatarFrame: { style: "minimal", color: "#ffffff" } }),
