@@ -35,7 +35,7 @@ export class YapperApiClient {
     this.sleep = dependencies.sleep ?? defaultSleep;
     this.rateLimitBaseMs = Math.max(250, Number(dependencies.rateLimitBaseMs) || 2_000);
     this.rateLimitMaxMs = Math.max(this.rateLimitBaseMs, Number(dependencies.rateLimitMaxMs) || 30_000);
-    this.channelCreateIntervalMs = Math.max(0, Number(dependencies.channelCreateIntervalMs ?? 2_500));
+    this.channelCreateIntervalMs = Math.max(0, Number(dependencies.channelCreateIntervalMs ?? 6_000));
     this.hasCreatedChannel = false;
     if (!this.token) throw new Error("YAPPER_BOT_TOKEN is required.");
   }
