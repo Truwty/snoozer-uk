@@ -156,31 +156,90 @@ export function buildRoadmapEmbed(document, updatedAt = new Date().toISOString()
   };
 }
 
-export async function fetchDeploymentDetails(fetcher = globalThis.fetch, repositorySlug, commitSha) {
-  if (!validRepositorySlug(repositorySlug) || !validCommitSha(commitSha)) return null;
-  const response = await fetcher("https://api.github.com/repos/" + repositorySlug + "/commits/" + commitSha, {
+async function fetchCommitFromPatch(fetcher, repositorySlug, commitSha) {
+  const url = "https://github.com/" + repositorySlug + "/commit/" + commitSha + ".patch";
+  const response = await fetcher(url, {
     headers: {
-      Accept: "application/vnd.github+json",
+      Accept: "text/plain",
       "User-Agent": "Snoozer-Discord-Community-Bot",
-      "X-GitHub-Api-Version": "2022-11-28",
     },
     cache: "no-store",
     signal: AbortSignal.timeout(8_000),
   });
-  if (!response?.ok) throw new Error("GitHub deployment commit lookup returned HTTP " + String(response?.status ?? "unknown") + ".");
-  const result = await response.json();
-  const message = clean(result?.commit?.message, 3_200);
-  if (!message) throw new Error("GitHub did not return a commit message for the deployed revision.");
-  const [subject, ...bodyLines] = message.split(/\r?\n/);
+  if (!response?.ok) throw new Error("GitHub commit patch lookup returned HTTP " + String(response?.status ?? "unknown") + ".");
+  const patch = await response.text();
+  if (typeof patch !== "string" || patch.length < 20 || patch.length > 256_000) {
+    throw new Error("GitHub returned an invalid or oversized commit patch.");
+  }
+  const lines = patch.split(/\r?\n/);
+  const subjectIndex = lines.findIndex(line => /^Subject:\s*/i.test(line));
+  if (subjectIndex < 0) throw new Error("GitHub commit patch did not contain a Subject header.");
+  const subjectParts = [lines[subjectIndex].replace(/^Subject:\s*(?:\[PATCH\]\s*)?/i, "").trim()];
+  let index = subjectIndex + 1;
+  while (index < lines.length && /^ /.test(lines[index])) {
+    subjectParts.push(lines[index].trim());
+    index += 1;
+  }
+  while (index < lines.length && lines[index].trim() !== "") index += 1;
+  while (index < lines.length && lines[index].trim() === "") index += 1;
+  const bodyLines = [];
+  while (index < lines.length && lines[index] !== "---" && !lines[index].startsWith("diff --git ")) {
+    bodyLines.push(lines[index]);
+    index += 1;
+  }
+  const subject = clean(subjectParts.join(" "), 180);
+  if (subject.length < 4) throw new Error("GitHub commit patch did not contain a usable commit subject.");
+  const dateHeader = lines.find(line => /^Date:\s*/i.test(line));
+  const committedAt = dateHeader ? new Date(dateHeader.replace(/^Date:\s*/i, "").trim()) : null;
   return {
-    subject: clean(subject, 180),
+    subject,
     body: clean(bodyLines.join("\n"), 2_400),
     sha: commitSha.toLowerCase(),
-    url: typeof result?.html_url === "string" && result.html_url.startsWith("https://github.com/")
-      ? result.html_url
-      : "https://github.com/" + repositorySlug + "/commit/" + commitSha,
-    committedAt: result?.commit?.author?.date ?? new Date().toISOString(),
+    url: "https://github.com/" + repositorySlug + "/commit/" + commitSha,
+    committedAt: committedAt && Number.isFinite(committedAt.getTime()) ? committedAt.toISOString() : new Date().toISOString(),
   };
+}
+
+export async function fetchDeploymentDetails(fetcher = globalThis.fetch, repositorySlug, commitSha) {
+  if (!validRepositorySlug(repositorySlug) || !validCommitSha(commitSha)) return null;
+  let apiFailure = null;
+  try {
+    const response = await fetcher("https://api.github.com/repos/" + repositorySlug + "/commits/" + commitSha, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "Snoozer-Discord-Community-Bot",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (response?.ok) {
+      const result = await response.json();
+      const message = clean(result?.commit?.message, 3_200);
+      if (!message) throw new Error("GitHub did not return a commit message for the deployed revision.");
+      const [subject, ...bodyLines] = message.split(/\r?\n/);
+      return {
+        subject: clean(subject, 180),
+        body: clean(bodyLines.join("\n"), 2_400),
+        sha: commitSha.toLowerCase(),
+        url: typeof result?.html_url === "string" && result.html_url.startsWith("https://github.com/")
+          ? result.html_url
+          : "https://github.com/" + repositorySlug + "/commit/" + commitSha,
+        committedAt: result?.commit?.author?.date ?? new Date().toISOString(),
+      };
+    }
+    apiFailure = new Error("GitHub deployment commit lookup returned HTTP " + String(response?.status ?? "unknown") + ".");
+  } catch (error) {
+    apiFailure = error instanceof Error ? error : new Error("GitHub commit API lookup failed.");
+  }
+
+  try {
+    return await fetchCommitFromPatch(fetcher, repositorySlug, commitSha);
+  } catch (patchError) {
+    const detail = patchError instanceof Error ? patchError.message : "unknown patch endpoint failure";
+    const apiDetail = apiFailure?.message ?? "unknown GitHub API failure";
+    throw new Error("GitHub commit lookup failed (" + apiDetail + "); patch fallback failed (" + detail + ").");
+  }
 }
 
 export function buildDeploymentEmbed(details) {

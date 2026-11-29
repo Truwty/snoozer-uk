@@ -124,6 +124,36 @@ test("deployment changelog uses the actual commit message and validates the repo
   assert.equal(await fetchDeploymentDetails(async () => { throw new Error("must not fetch"); }, "../unsafe", commitSha), null);
 });
 
+
+test("deployment changelog falls back to the public commit patch when the GitHub API is rate-limited", async () => {
+  const requests = [];
+  const patch = [
+    "From " + commitSha + " Mon Sep 17 00:00:00 2001",
+    "From: Snoozer Team <noreply@github.com>",
+    "Date: Sun, 29 Nov 2026 04:42:45 +0000",
+    "Subject: [PATCH] Automate Discord updates and future roadmap",
+    "",
+    "Add automatic maintenance notices and a future-only product roadmap.",
+    "Publish one persistent roadmap post per server.",
+    "",
+    "---",
+    "diff --git a/docs/roadmap.json b/docs/roadmap.json",
+  ].join("\n");
+  const details = await fetchDeploymentDetails(async url => {
+    requests.push(url);
+    if (url.includes("api.github.com")) return new Response("rate limit exceeded", { status: 403 });
+    if (url.endsWith(".patch")) return new Response(patch, { status: 200 });
+    throw new Error("Unexpected URL " + url);
+  }, "Truwty/snoozer-uk", commitSha);
+  assert.equal(requests.length, 2);
+  assert.match(requests[0], /api\.github\.com/);
+  assert.match(requests[1], /\.patch$/);
+  assert.equal(details.subject, "Automate Discord updates and future roadmap");
+  assert.match(details.body, /future-only product roadmap/);
+  assert.equal(details.sha, commitSha);
+  assert.equal(details.committedAt, "2026-11-29T04:42:45.000Z");
+});
+
 test("Discord roadmap sync creates one message and subsequently edits the same message only when content changes", async () => {
   const store = makeStore();
   const api = makeApi();
