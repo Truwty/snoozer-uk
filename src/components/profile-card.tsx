@@ -281,7 +281,7 @@ function ProfileAudioPlayer({ tracks, cover, volume, audioRef }: {
 }
 
 function LayoutBlock({
-  item, position, total, preview, onMove, onSelect, children,
+  item, position, total, preview, onMove, onSelect, children, entrance, entranceStyle,
 }: {
   item: ProfilePageLayoutItem;
   position: number;
@@ -290,6 +290,8 @@ function LayoutBlock({
   onMove?: (from: number, to: number) => void;
   onSelect?: (item: ProfilePageLayoutItem) => void;
   children: ReactNode;
+  entrance?: string;
+  entranceStyle?: CSSProperties;
 }) {
   const label = item.type === "section" ? `Section ${item.index + 1}`
     : item.type === "block" ? "Content block"
@@ -471,6 +473,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     ...backgroundStyle,
     "--profile-custom-cursor": customCursor ?? "auto",
     "--designer-bg-size": backgroundSize,
+    "--designer-bg-fit": adjustedFit,
     "--designer-bg-position-x": String(50 + (backgroundAdjustments.positionX ?? 0) / 2) + "%",
     "--designer-bg-position-y": String(50 + (backgroundAdjustments.positionY ?? 0) / 2) + "%",
     "--designer-bg-brightness": String((backgroundAdjustments.brightness ?? 100) / 100),
