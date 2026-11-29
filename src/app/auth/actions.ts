@@ -219,6 +219,7 @@ export async function signInWithYapper(form: FormData) {
     authorizationUrl = yapperAuthorization(transaction);
   } catch {
     clearPending(jar);
+    clearYapperTransaction(jar);
     redirect("/sign-in?yapper=unavailable");
   }
   redirect(authorizationUrl);
@@ -250,6 +251,7 @@ export async function linkYapperIdentity() {
     authorizationUrl = yapperAuthorization(transaction);
   } catch {
     clearPending(jar);
+    clearYapperTransaction(jar);
     redirect("/studio/account?yapper=unavailable");
   }
   redirect(authorizationUrl);
