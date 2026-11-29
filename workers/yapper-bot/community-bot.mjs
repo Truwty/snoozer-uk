@@ -2,6 +2,7 @@ import {
   YAPPER_SERVER_LAYOUT, YAPPER_ROLE_LAYOUT, YAPPER_BOT_ROLE_NAME, YAPPER_STAFF_ROLE_KEYS,
   mapYapperRoles, channelPrivacy,
 } from "./layout.mjs";
+import { HELP_CENTRE_URL } from "../community-links.mjs";
 
 export const YAPPER_COMMANDS = [
   ["snoozer-setup", "Back up the server, delete every channel except this command channel, then rebuild Snoozer."],
@@ -35,7 +36,6 @@ export const YAPPER_COMMANDS = [
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const clean = (value, max = 1800) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, max);
-const HELP_CENTRE_URL = "https://help.snoozer.uk";
 const extractYapperMessageId = value => {
   const candidates = [value?.id, value?.message_id, value?.messageId, value?.message?.id, value?.data?.id, value?.data?.message_id, value?.data?.message?.id, value?.result?.id, value?.result?.message?.id];
   return candidates.find(id => UUID.test(String(id ?? ""))) ?? null;
@@ -489,7 +489,7 @@ export class YapperCommunityBot {
           { name: "How do I sign in?", value: "Visit https://snoozer.uk/sign-in. Yapper account linking is not currently available on Snoozer." },
           { name: "How do I edit my profile?", value: "Sign in at https://snoozer.uk and open Studio to customise and publish your profile." },
           { name: "How do I check Premium?", value: "See plans and benefits at https://snoozer.uk/pricing." },
-          { name: "Where do I get support?", value: "Run /snoozer-ticket account | subject | details, or visit https://help.snoozer.uk. Never share credentials or payment details." },
+          { name: "Where do I get support?", value: "Run /snoozer-ticket account | subject | details, or visit " + HELP_CENTRE_URL + ". Never share credentials or payment details." },
           { name: "Where can I check outages?", value: "Live uptime, incidents and maintenance are shown at https://status.snoozer.uk and in " + channel("service_status", "service-status") + "." },
           { name: "How do I report a bug or suggest a feature?", value: "Use /snoozer-bug title | details or /snoozer-suggest title | details. Do not post private account information." },
         ],
