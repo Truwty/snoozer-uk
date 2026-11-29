@@ -14,34 +14,50 @@
       "title": "Advanced Profile Designer",
       "status": "complete",
       "summary": "Avatar frames, advanced background controls, custom link designs, entrance animations and saved themes are merged and released.",
-      "github": { "type": "pull_request", "number": 150 }
+      "github": {
+        "type": "pull_request",
+        "number": 150
+      }
     },
     {
       "id": "discord-automation",
       "title": "Automated Discord releases, maintenance and roadmap",
-      "status": "in_progress",
-      "summary": "Publish changelogs from successful deployments, announce maintenance-mode transitions, and keep one roadmap message synced with real project milestones."
+      "status": "in_review",
+      "summary": "Publish changelogs from successful deployments, announce maintenance-mode transitions, and keep one roadmap message synced with real project milestones.",
+      "github": {
+        "type": "pull_request",
+        "number": 151
+      }
     },
     {
       "id": "security-release",
       "title": "Security and public-release hardening",
       "status": "in_review",
       "summary": "Complete repository hygiene, full Git-history secret scanning and the remaining release-readiness checks.",
-      "github": { "type": "pull_request", "number": 102 }
+      "github": {
+        "type": "pull_request",
+        "number": 102
+      }
     },
     {
       "id": "discord-legal",
       "title": "Discord data policy and legal clarity",
       "status": "in_review",
       "summary": "Clarify Discord API Data use and keep optional free Presence separate from Snoozer subscription entitlements.",
-      "github": { "type": "pull_request", "number": 92 }
+      "github": {
+        "type": "pull_request",
+        "number": 92
+      }
     },
     {
       "id": "live-now-playing",
       "title": "Live Spotify Now Playing",
       "status": "blocked",
       "summary": "Requires a legitimate provider access route, approval and a compliant integration plan before implementation.",
-      "github": { "type": "issue", "number": 76 }
+      "github": {
+        "type": "issue",
+        "number": 76
+      }
     }
   ]
 }
