@@ -5,6 +5,7 @@ import {
 
 export const YAPPER_COMMANDS = [
   ["snoozer-setup", "Back up the server, delete every channel except this command channel, then rebuild Snoozer."],
+  ["snoozer-panels", "Publish or refresh the permanent Snoozer panels across Yapper channels (Admin)."],
   ["snoozer-backup", "Save a backup of the current Yapper server layout."],
   ["snoozer-rebuild", "Reconcile Snoozer channels while preserving unrelated channels."],
   ["snoozer-restore", "Restore the last saved Snoozer server configuration."],
@@ -65,6 +66,7 @@ const HELP = [
   "/snoozer-suggest title | details and /snoozer-bug title | details — submit ideas and bugs.",
   "/snoozer-role updates|events|giveaways — toggle notification roles.",
   "/snoozer-roadmap and /snoozer-status — official Snoozer links.",
+  "/snoozer-panels — publish or refresh the permanent channel panels (Admin).",
   "Staff: /snoozer-setup, /snoozer-backup, /snoozer-rebuild, /snoozer-restore, /snoozer-ticket-queue, /snoozer-ticket-reply, /snoozer-ticket-close, /snoozer-warn, /snoozer-timeout, /snoozer-kick, /snoozer-ban, /snoozer-appeals, /snoozer-appeal-review, /snoozer-changelog, /snoozer-event.",
   "Support tickets use private DMs rather than Discord-style member-specific channels.",
 ].join("\n");
@@ -295,8 +297,9 @@ export class YapperCommunityBot {
     const result = {
       backupId: backup.id, categoryCount: YAPPER_SERVER_LAYOUT.length,
       channelCount: YAPPER_SERVER_LAYOUT.reduce((sum, item) => sum + item.channels.length, 0),
-      roleCount: YAPPER_ROLE_LAYOUT.length, created, deletedChannelCount,
+      roleCount: YAPPER_ROLE_LAYOUT.length, created, deletedChannelCount, panelResult,
     };
+    const panelResult = await this.publishPermanentPanels();
     await this.publishWelcomePanel();
     if (this.config.releaseCommit) {
       this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: this.config.releaseCommit };
@@ -368,6 +371,197 @@ export class YapperCommunityBot {
       }
     }
     return delivered;
+  }
+
+  async upsertPanel(channelId, key, embed, components) {
+    if (!UUID.test(channelId ?? "")) return "skipped";
+    const marker = "SNOOZER_YAPPER_PANEL:" + key + ":v1";
+    const recent = await this.api.request("/channels/" + channelId + "/messages?limit=100");
+    const messages = Array.isArray(recent) ? recent : Array.isArray(recent?.messages) ? recent.messages : [];
+    const existing = messages.find(message => {
+      const authorId = message?.author_id ?? message?.author?.id ?? message?.author?.user_id;
+      const belongsToBot = !authorId || String(authorId) === String(this.botUserId);
+      return belongsToBot && (Array.isArray(message?.embeds) ? message.embeds : [])
+        .some(item => String(item?.footer?.text ?? "").includes(marker));
+    });
+    const label = String(embed.title ?? "Community");
+    const body = {
+      embeds: [{
+        ...embed,
+        footer: { ...(embed.footer ?? {}), text: "Snoozer · " + label + " · " + marker },
+      }],
+      components,
+    };
+    if (existing?.id) {
+      await this.api.editMessage(channelId, existing.id, body);
+      return "updated";
+    }
+    const posted = await this.api.send(channelId, "", body);
+    if (!UUID.test(posted?.id ?? "")) throw new Error("Yapper did not return a message ID for the " + key + " panel.");
+    return "posted";
+  }
+
+  async publishPermanentPanels() {
+    const channel = (key, fallback = key) => UUID.test(this.channel(key) ?? "")
+      ? "<#" + this.channel(key) + ">" : "#" + fallback;
+    const link = (label, url, emoji) => ({
+      type: "button", style: "link", label, url, ...(emoji ? { emoji } : {}),
+    });
+    const button = (label, customId, style = "secondary", emoji) => ({
+      type: "button", style, label, custom_id: customId, ...(emoji ? { emoji } : {}),
+    });
+    const row = (...components) => ({ type: "row", components });
+    const definitions = [
+      ["getting_started", "getting_started", {
+        title: "Start here · Welcome to Snoozer",
+        description: "New to Snoozer? Follow this quick route to set up your account, choose what you hear about and find the right place to talk.",
+        color: 0x8b72d9,
+        fields: [
+          { name: "01 · Read the basics", value: "Start in " + channel("rules") + " and check " + channel("announcements") + " for official news." },
+          { name: "02 · Set up your account", value: "Sign in at https://snoozer.uk and open Studio to customise your profile." },
+          { name: "03 · Choose notifications", value: "Use /snoozer-role updates, /snoozer-role events or /snoozer-role giveaways to toggle optional notifications." },
+          { name: "04 · Join the community", value: "Introduce yourself in " + channel("introductions") + ", chat in " + channel("general") + ", or share your page in " + channel("creator_showcase") + "." },
+          { name: "Find the right channel", value: "Ideas: " + channel("suggestions") + " · Bugs: " + channel("bug_reports") + "\nHelp: " + channel("ticket_panel", "open-a-ticket") + " · Events: " + channel("events") + "\nService updates: " + channel("service_status", "service-status") + "." },
+        ],
+      }, [
+        row(
+          link("Open Snoozer", "https://snoozer.uk", "🌐"),
+          link("Open Studio", "https://snoozer.uk/studio", "✨"),
+          link("Help Centre", "https://help.snoozer.uk", "📚"),
+          link("Service status", "https://status.snoozer.uk", "🟢"),
+        ),
+        row(button("Manage roles", "member:roles", "secondary", "🎭"), button("Open support", "ticket:start", "primary", "🎫")),
+      ]],
+      ["member_hub", "member_hub", {
+        title: "Snoozer Member Hub",
+        description: "Useful account links and self-service community options. Yapper account linking is not currently connected to Snoozer, so sign in to the website separately.",
+        color: 0x8b72d9,
+        fields: [
+          { name: "Account and profile", value: "Sign in at https://snoozer.uk/sign-in, then open Studio to edit and publish your profile." },
+          { name: "Premium", value: "View current plans and benefits at https://snoozer.uk/pricing. Community roles are not automatically linked to Yapper accounts." },
+          { name: "Self-service notifications", value: "Toggle Snoozer Updates, Community Events and Giveaways with the buttons below or /snoozer-role." },
+          { name: "Creator and support", value: "For help with your account or Creator access, use /snoozer-ticket to contact the Snoozer team privately." },
+        ],
+      }, [
+        row(link("Link / manage account", "https://snoozer.uk/studio", "🔗"), link("Premium plans", "https://snoozer.uk/pricing", "💎")),
+        row(button("Profile", "member:profile", "secondary", "👤"), button("Premium", "member:premium", "secondary", "💎")),
+        row(button("Snoozer Updates", "member:role:updates", "secondary", "🔔"), button("Events", "member:role:events", "secondary", "📅"), button("Giveaways", "member:role:giveaways", "secondary", "🎉")),
+      ]],
+      ["rules", "rules", {
+        title: "Snoozer Community Rules",
+        description: "Welcome to Snoozer. Keep the community useful, safe and welcoming for everyone. By participating, you agree to follow these rules and Yapper's Terms and Community Guidelines.",
+        color: 0x8b72d9,
+        fields: [
+          { name: "1 · Be respectful", value: "Treat members fairly. Harassment, hate speech, threats, discrimination and targeted abuse are not allowed." },
+          { name: "2 · Keep it safe", value: "No scams, phishing, malicious links, impersonation, malware or attempts to steal accounts." },
+          { name: "3 · Protect privacy", value: "Never post passwords, authentication codes, payment details, private messages or another person's personal information." },
+          { name: "4 · Use the right channels", value: "Keep messages relevant. Avoid spam, flooding, mass mentions and repeatedly posting the same content." },
+          { name: "5 · Appropriate content", value: "No explicit sexual content, illegal content or material that promotes real-world harm." },
+          { name: "6 · Promotion and contact", value: "Share projects in the appropriate channels. Do not send unsolicited promotional or suspicious direct messages." },
+          { name: "7 · Follow staff direction", value: "Respect moderator instructions. Use a private support ticket to appeal a moderation decision or report a concern." },
+        ],
+      }, [
+        row(link("Yapper Terms", "https://www.yapper.website/terms", "📜"), link("Community Guidelines", "https://www.yapper.website/guidelines", "🛡️")),
+      ]],
+      ["faq", "faq", {
+        title: "Snoozer · Frequently Asked Questions",
+        description: "Quick answers for the most common account and community questions.",
+        color: 0x438f9b,
+        fields: [
+          { name: "How do I sign in?", value: "Visit https://snoozer.uk/sign-in. Yapper account linking is not currently available on Snoozer." },
+          { name: "How do I edit my profile?", value: "Sign in at https://snoozer.uk and open Studio to customise and publish your profile." },
+          { name: "How do I check Premium?", value: "See plans and benefits at https://snoozer.uk/pricing." },
+          { name: "Where do I get support?", value: "Run /snoozer-ticket account | subject | details, or visit https://help.snoozer.uk. Never share credentials or payment details." },
+          { name: "Where can I check outages?", value: "Live uptime, incidents and maintenance are shown at https://status.snoozer.uk and in " + channel("service_status", "service-status") + "." },
+          { name: "How do I report a bug or suggest a feature?", value: "Use /snoozer-bug title | details or /snoozer-suggest title | details. Do not post private account information." },
+        ],
+      }, [
+        row(link("Open Help Centre", "https://help.snoozer.uk", "📚"), link("Service status", "https://status.snoozer.uk", "🟢")),
+      ]],
+      ["service_status", "service_status", {
+        title: "Snoozer Service Status",
+        description: "This channel carries Snoozer service health updates, incident notices, planned maintenance and recovery announcements. For current component status and incident history, use the live status page.",
+        color: 0x438f9b,
+        fields: [
+          { name: "Live status", value: "https://status.snoozer.uk", inline: true },
+          { name: "Help Centre", value: "https://help.snoozer.uk", inline: true },
+        ],
+      }, [
+        row(link("View live status", "https://status.snoozer.uk", "🟢"), link("Get help", "https://help.snoozer.uk", "📚")),
+      ]],
+      ["ticket_panel", "ticket_panel", {
+        title: "Snoozer Support Desk",
+        description: "Need help? Use the button for the ticket format, then submit your request with /snoozer-ticket. Tickets are handled privately by DM.\n\nNever share passwords, authentication codes or payment card details.",
+        color: 0x438f9b,
+        fields: [{ name: "Available categories", value: "Account · Billing · Technical · Bug · Report · General" }],
+      }, [
+        row(button("Open support instructions", "ticket:start", "primary", "🎫"), link("Help Centre", "https://help.snoozer.uk", "📚")),
+      ]],
+      ["bot_control", "bot_control", {
+        title: "Snoozer Administration",
+        description: "Private staff controls for support, moderation, community and server management. Staff permissions are checked again when a button is used.",
+        color: 0x596579,
+        fields: [
+          { name: "Support", value: "Review the ticket queue and close or reply to requests." },
+          { name: "Moderation", value: "Review reports, appeals and moderation history." },
+          { name: "Server", value: "Publish or refresh permanent panels and create a structure backup." },
+        ],
+      }, [
+        row(
+          button("Ticket queue", "admin:tickets", "secondary", "🎫"),
+          button("Appeals", "admin:appeals", "secondary", "⚖️"),
+          button("Moderation help", "admin:moderation", "secondary", "🛡️"),
+          button("Create backup", "admin:backup", "secondary", "💾"),
+          button("Refresh panels", "admin:refresh", "primary", "🔄"),
+        ),
+      ]],
+      ["events", "events", {
+        title: "Snoozer Community Events",
+        description: "Community events, scheduled activities and reminders are published here. Check the event post for the date, details and how to take part.",
+        color: 0x438f9b,
+        fields: [{ name: "Hosting an event?", value: "Approved Event Hosts and staff can publish an event with /snoozer-event title | 2026-12-05T18:00:00Z | details." }],
+      }, [row(button("How events work", "event:info", "secondary", "📅"))]],
+      ["giveaways", "giveaways", {
+        title: "Snoozer Giveaways",
+        description: "Official community giveaways and winner announcements are posted here. Each giveaway post will contain its own eligibility and entry instructions.",
+        color: 0xc69a43,
+        fields: [{ name: "Stay safe", value: "Snoozer will never ask for your password, login code or payment card details to enter a giveaway." }],
+      }, [row(button("Giveaway information", "giveaway:info", "secondary", "🎉"))]],
+      ["suggestions", "suggestions", {
+        title: "Have an idea for Snoozer?",
+        description: "Submit a feature suggestion and let the community discuss it. Keep the suggestion clear and explain the problem it solves.",
+        color: 0x43a982,
+        fields: [{ name: "How to submit", value: "Run /snoozer-suggest title | details. Your suggestion is stored and shared with the Snoozer team." }],
+      }, [row(button("Submit suggestion", "suggestion:open", "primary", "💡"))]],
+      ["bug_reports", "bug_reports", {
+        title: "Report a Snoozer bug",
+        description: "Submit reproducible steps so the team can investigate. Do not include passwords, authentication codes or private account information.",
+        color: 0xd65a68,
+        fields: [{ name: "How to report", value: "Run /snoozer-bug title | details. Include what you expected, what happened and the steps to reproduce it." }],
+      }, [row(button("Submit bug report", "bug:open", "primary", "🐛"))]],
+      ["polls_votes", "polls_votes", {
+        title: "Community polls",
+        description: "Take part in official Snoozer community polls and check the results in the published poll post.",
+        color: 0x4d91c9,
+        fields: [{ name: "Staff polls", value: "Authorised staff can create a Yes/No poll with /snoozer-poll title | question." }],
+      }, [
+        row(button("How voting works", "poll:info", "secondary", "📊"), button("Create staff poll", "poll:create", "secondary", "➕")),
+      ]],
+    ];
+
+    const result = { total: definitions.length, posted: 0, updated: 0, skipped: 0, errors: [] };
+    for (const [key, resourceKey, embed, components] of definitions) {
+      try {
+        const status = await this.upsertPanel(this.channel(resourceKey), key, embed, components);
+        if (status === "posted") result.posted += 1;
+        else if (status === "updated") result.updated += 1;
+        else result.skipped += 1;
+      } catch (error) {
+        result.errors.push(key + ": " + clean(error?.message ?? "Panel could not be published.", 180));
+        this.logger.error("[yapper-bot] panel " + key + " failed:", error?.message ?? error);
+      }
+    }
+    return result;
   }
 
   async publishWelcomePanel() {
@@ -653,6 +847,17 @@ export class YapperCommunityBot {
     try {
       switch (command) {
         case "snoozer-help": await this.api.send(event.channel_id, HELP); break;
+        case "snoozer-panels": {
+          await this.requireAdmin(event);
+          const result = await this.publishPermanentPanels();
+          const completed = result.posted + result.updated;
+          const summary = "✅ Snoozer panels refreshed.\nPublished: " + result.posted
+            + "\nUpdated: " + result.updated + "\nTotal ready: " + completed + "/" + result.total
+            + (result.skipped ? "\nSkipped (channel not registered): " + result.skipped : "")
+            + (result.errors.length ? "\nErrors:\n" + result.errors.join("\n") : "");
+          await this.api.send(event.channel_id, summary.slice(0, 1_900));
+          break;
+        }
         case "snoozer-setup": {
           const actor = await this.requireAdmin(event);
           const result = await this.setup(actor, { preserveChannelId: event.channel_id });
@@ -661,6 +866,8 @@ export class YapperCommunityBot {
             + "\nOther channels deleted: " + result.deletedChannelCount
             + "\nCategories: " + result.categoryCount + "\nSnoozer channels: " + result.channelCount
             + "\nMapped roles: " + result.roleCount + "\nBackup: " + result.backupId
+            + "\nPanels ready: " + (result.panelResult.posted + result.panelResult.updated) + "/" + result.panelResult.total
+            + (result.panelResult.errors.length ? "\nPanel errors: " + result.panelResult.errors.length : "")
             + "\nExisting categories and roles were left in place.");
           break;
         }
@@ -721,6 +928,108 @@ export class YapperCommunityBot {
         const result = await this.store.voteSubmission(action, event.user_id, id);
         await this.api.callback(event, { type: "ephemeral", content: "Vote saved. " + result.up + " positive · " + result.down + " negative." });
         return;
+      }
+      if (event.custom_id === "ticket:start") {
+        await this.api.callback(event, {
+          type: "ephemeral",
+          content: "🎫 **Open a private Snoozer ticket**\nRun this in the server:\n`/snoozer-ticket account | subject | details`\nCategories: account, billing, technical, bug, report or general. The bot will open a private DM ticket. Never include passwords, login codes or full payment details.",
+        });
+        return;
+      }
+      if (event.custom_id === "member:profile") {
+        await this.api.callback(event, { type: "ephemeral", content: "👤 Manage your Snoozer profile at https://snoozer.uk/studio. Sign in to edit and publish your page." });
+        return;
+      }
+      if (event.custom_id === "member:premium") {
+        await this.api.callback(event, { type: "ephemeral", content: "💎 View Snoozer Premium plans and benefits: https://snoozer.uk/pricing" });
+        return;
+      }
+      if (kind === "member" && action === "role" && ["updates", "events", "giveaways"].includes(id)) {
+        const key = ({ updates: "notify_updates", events: "notify_events", giveaways: "notify_giveaways" })[id];
+        const roleId = this.roleIds[key];
+        if (!UUID.test(roleId ?? "") || !UUID.test(event.user_id ?? "")) throw new Error("That notification role is not configured.");
+        const member = await this.api.getMember(this.serverId, event.user_id);
+        const current = extractYapperMemberRoleIds(member);
+        const enabled = current.has(String(roleId).toLowerCase());
+        if (enabled) await this.api.removeRole(this.serverId, event.user_id, roleId);
+        else await this.api.addRole(this.serverId, event.user_id, roleId);
+        this.memberCache.delete(event.user_id);
+        await this.api.callback(event, {
+          type: "ephemeral",
+          content: (enabled ? "🔕 " : "🔔 ") + id + " notifications " + (enabled ? "disabled." : "enabled."),
+        });
+        return;
+      }
+      if (event.custom_id === "member:roles") {
+        await this.api.callback(event, {
+          type: "ephemeral",
+          content: "🎭 Toggle your optional notifications with /snoozer-role updates, /snoozer-role events or /snoozer-role giveaways. You can also use the three notification buttons in the Member Hub.",
+        });
+        return;
+      }
+      if (event.custom_id === "suggestion:open") {
+        await this.api.callback(event, { type: "ephemeral", content: "💡 Submit an idea with /snoozer-suggest title | details. Explain the problem and the improvement you would like to see." });
+        return;
+      }
+      if (event.custom_id === "bug:open") {
+        await this.api.callback(event, { type: "ephemeral", content: "🐛 Report a reproducible issue with /snoozer-bug title | details. Include the steps, expected result and actual result. Do not include private information." });
+        return;
+      }
+      if (event.custom_id === "poll:info") {
+        await this.api.callback(event, { type: "ephemeral", content: "📊 Official polls are published in this channel. Use the options on each poll post to vote. Staff can create a poll with /snoozer-poll title | question." });
+        return;
+      }
+      if (event.custom_id === "poll:create") {
+        await this.requireStaff({ author_id: event.user_id });
+        await this.api.callback(event, { type: "ephemeral", content: "Create a staff poll with /snoozer-poll title | question." });
+        return;
+      }
+      if (event.custom_id === "event:info") {
+        await this.api.callback(event, { type: "ephemeral", content: "📅 Upcoming events and their joining details are posted in #events. Check each event post for the date, time and instructions." });
+        return;
+      }
+      if (event.custom_id === "giveaway:info") {
+        await this.api.callback(event, { type: "ephemeral", content: "🎉 Official giveaways are announced in #giveaways. Each active giveaway post contains its own eligibility and entry instructions." });
+        return;
+      }
+      if (kind === "admin") {
+        const actor = await this.requireStaff({ author_id: event.user_id });
+        if (action === "tickets") {
+          const queue = await this.store.ticketQueue(this.serverId, 10);
+          const content = Array.isArray(queue) && queue.length
+            ? "🎫 **Open support queue**\n" + queue.map(item => "• " + clean(item.subject, 100) + " · " + clean(item.status, 30) + "\n" + item.id).join("\n").slice(0, 1_500)
+            : "✅ There are no open support tickets.";
+          await this.api.callback(event, { type: "ephemeral", content });
+          return;
+        }
+        if (action === "appeals") {
+          const queue = await this.store.appealQueue(10);
+          const content = Array.isArray(queue) && queue.length
+            ? "⚖️ **Pending appeals**\n" + queue.map(item => "• Case #" + clean(item.case_number, 20) + " · " + clean(item.appellant_id, 80) + "\n" + item.id).join("\n").slice(0, 1_500)
+            : "✅ There are no pending appeals.";
+          await this.api.callback(event, { type: "ephemeral", content });
+          return;
+        }
+        if (action === "moderation") {
+          await this.api.callback(event, { type: "ephemeral", content: "🛡️ Moderation commands: /snoozer-warn member-uuid | reason · /snoozer-timeout member-uuid | minutes | reason · /snoozer-kick member-uuid | reason · /snoozer-ban member-uuid | reason. Actions are restricted by role and recorded." });
+          return;
+        }
+        if (action === "backup") {
+          const admin = await this.requireAdmin({ author_id: actor });
+          const backup = await this.createBackup(admin);
+          await this.api.callback(event, { type: "ephemeral", content: "💾 Structure backup saved: " + backup.id + " · " + backup.channels + " channels · " + backup.categories + " categories · " + backup.roles + " roles." });
+          return;
+        }
+        if (action === "refresh") {
+          await this.requireAdmin({ author_id: actor });
+          const result = await this.publishPermanentPanels();
+          await this.api.callback(event, {
+            type: "ephemeral",
+            content: "🔄 Panels refreshed: " + (result.posted + result.updated) + "/" + result.total
+              + (result.errors.length ? "\nErrors: " + result.errors.join("; ").slice(0, 900) : ""),
+          });
+          return;
+        }
       }
       if (kind === "ticket" && UUID.test(id ?? "") && ["claim", "close"].includes(action)) {
         if (action === "close") await this.ticketClose({ author_id: event.user_id }, id);
