@@ -84,13 +84,17 @@ export class YapperApiClient {
     return { channels: unwrapList(result, "channels"), categories: Array.isArray(result?.categories) ? result.categories : [] };
   }
   async createCategory(serverId, name) {
-    return this.request("/servers/" + serverId + "/categories", { method: "POST", body: { name } });
+    const response = await this.request("/servers/" + serverId + "/categories", { method: "POST", body: { name } });
+    // Yapper documents the create response as { category: { id, name } }.
+    return response?.category ?? response;
   }
   async deleteCategory(serverId, categoryId) {
     return this.request("/servers/" + serverId + "/categories/" + categoryId, { method: "DELETE" });
   }
   async createChannel(serverId, name, kind, categoryId) {
-    return this.request("/servers/" + serverId + "/channels", { method: "POST", body: { name, kind, category_id: categoryId } });
+    const response = await this.request("/servers/" + serverId + "/channels", { method: "POST", body: { name, kind, category_id: categoryId } });
+    // Yapper documents the create response as { channel: { id, ... } }.
+    return response?.channel ?? response;
   }
   async editChannel(channelId, config) {
     return this.request("/channels/" + channelId, { method: "PATCH", body: config });

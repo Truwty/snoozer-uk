@@ -19,6 +19,36 @@ test("Yapper API uses the bot token only in the server-side Authorization header
   assert.equal(observed.options.headers["Content-Type"], undefined);
 });
 
+test("Yapper category creation unwraps the documented category response", async () => {
+  let request;
+  const category = { id: UUID, name: "✦・𝗦𝗧𝗔𝗥𝗧 𝗛𝗘𝗥𝗘" };
+  const api = new YapperApiClient("token", {
+    fetcher: async (url, options) => {
+      request = { url: String(url), options };
+      return new Response(JSON.stringify({ category }), { status: 201 });
+    },
+  });
+  assert.deepEqual(await api.createCategory(UUID, category.name), category);
+  assert.equal(request.url, "https://www.yapper.website/api/bot/v1/servers/" + UUID + "/categories");
+  assert.equal(request.options.method, "POST");
+  assert.deepEqual(JSON.parse(request.options.body), { name: category.name });
+});
+
+test("Yapper channel creation unwraps the documented channel response", async () => {
+  let request;
+  const channel = { id: UUID, name: "welcome", kind: "text", category_id: UUID };
+  const api = new YapperApiClient("token", {
+    fetcher: async (url, options) => {
+      request = { url: String(url), options };
+      return new Response(JSON.stringify({ channel }), { status: 201 });
+    },
+  });
+  assert.deepEqual(await api.createChannel(UUID, channel.name, "text", UUID), channel);
+  assert.equal(request.url, "https://www.yapper.website/api/bot/v1/servers/" + UUID + "/channels");
+  assert.equal(request.options.method, "POST");
+  assert.deepEqual(JSON.parse(request.options.body), { name: "welcome", kind: "text", category_id: UUID });
+});
+
 test("Yapper channel edits use the documented channel endpoint and payload names", async () => {
   let request;
   const api = new YapperApiClient("token", {
