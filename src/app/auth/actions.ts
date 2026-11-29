@@ -5,10 +5,17 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionState } from "@/lib/actions";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
-import { anonymousClient, sessionClient, sessionClientForSlot } from "@/lib/supabase";
+import { authAdminClient, anonymousClient, sessionClient, sessionClientForSlot } from "@/lib/supabase";
 import { cookies } from "next/headers";
 import { safeNextPath } from "@/lib/account-security";
 import { currentSlot, storedAccounts, saveAccount, markPending, clearPending, removeAccountFromList, isAtAccountLimit, chooseAccount } from "@/lib/account-session-server";
+import {
+  createYapperTransaction,
+  saveYapperTransaction,
+  yapperAuthorization,
+  yapperOAuthConfigured,
+} from "@/lib/yapper-oauth";
+
 
 const email = z.email().max(254);
 const newPassword = z.string().min(12).max(72).refine((value) => Buffer.byteLength(value) <= 72);
@@ -190,4 +197,55 @@ export async function signOut() {
   if (error) redirect("/studio?logout=failed");
   removeAccountFromList(jar, slot);
   redirect("/");
+}
+
+
+export async function signInWithYapper(form: FormData) {
+  if (!yapperOAuthConfigured()) redirect("/sign-in?yapper=unavailable");
+  const jar = await cookies();
+  const adding = form.get("add_account") === "1";
+  if (adding && isAtAccountLimit(jar)) redirect("/sign-in?add=1&limit=1");
+  const slot = adding ? crypto.randomUUID() : currentSlot(jar);
+  const transaction = createYapperTransaction({
+    intent: "login",
+    slot,
+    next: safeNextPath(form.get("next")),
+  });
+  try {
+    markPending(jar, slot);
+    saveYapperTransaction(jar, transaction);
+    redirect(yapperAuthorization(transaction));
+  } catch {
+    clearPending(jar);
+    redirect("/sign-in?yapper=unavailable");
+  }
+}
+
+export async function linkYapperIdentity() {
+  if (!yapperOAuthConfigured()) redirect("/studio/account?yapper=unavailable");
+  const jar = await cookies();
+  const slot = currentSlot(jar);
+  const client = await sessionClientForSlot(slot);
+  const { data, error: userError } = await client.auth.getUser();
+  if (userError || !data.user?.email_confirmed_at) redirect("/sign-in");
+  const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance.error) redirect("/studio/account?yapper=unavailable");
+  if (assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2") {
+    redirect("/auth/mfa?next=" + encodeURIComponent("/studio/account"));
+  }
+
+  const transaction = createYapperTransaction({
+    intent: "link",
+    slot,
+    next: "/studio/account",
+    userId: data.user.id,
+  });
+  try {
+    markPending(jar, slot);
+    saveYapperTransaction(jar, transaction);
+    redirect(yapperAuthorization(transaction));
+  } catch {
+    clearPending(jar);
+    redirect("/studio/account?yapper=unavailable");
+  }
 }
