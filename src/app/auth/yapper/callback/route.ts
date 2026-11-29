@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { siteUrl } from "@/lib/env";
 import { authAdminClient, sessionClientForSlot } from "@/lib/supabase";
 import { clearPending, pendingSlot, saveAccount, storedAccounts, chooseAccount } from "@/lib/account-session-server";
