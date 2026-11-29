@@ -43,9 +43,21 @@ export default async function Page({ params }: Props) {
   const presence = !presenceResult.error ? discordPresencePublic.safeParse(presenceResult.data) : null;
   const presenceNeedsRefresh = process.env.DISCORD_PRESENCE_ENABLED === "true"
     && (Boolean(presenceResult.error) || (presenceResult.data !== null && !presence?.success));
-  const pageStyle = background
-    ? { "--profile-background-image": `url("/media/gallery/${encodeURIComponent(profile.username)}/${encodeURIComponent(background.id)}")` } as CSSProperties
-    : undefined;
+  const adjustment = profile.appearance.backgroundAdjustments ?? {};
+  const fit = adjustment.fit ?? "cover";
+  const zoom = adjustment.zoom ?? 100;
+  const pageStyle = {
+    ...(background ? { "--profile-background-image": `url("/media/gallery/${encodeURIComponent(profile.username)}/${encodeURIComponent(background.id)}")` } : {}),
+    "--designer-bg-size": fit === "fill" ? "100% 100%" : fit === "contain" ? String(zoom) + "% auto" : zoom === 100 ? "cover" : String(zoom) + "% auto",
+    "--designer-bg-position-x": String(50 + (adjustment.positionX ?? 0) / 2) + "%",
+    "--designer-bg-position-y": String(50 + (adjustment.positionY ?? 0) / 2) + "%",
+    "--designer-bg-brightness": String((adjustment.brightness ?? 100) / 100),
+    "--designer-bg-contrast": String((adjustment.contrast ?? 100) / 100),
+    "--designer-bg-saturation": String((adjustment.saturation ?? 100) / 100),
+    "--designer-bg-blur": String(adjustment.blur ?? 0) + "px",
+    "--designer-bg-overlay-color": adjustment.overlayColor ?? "#000000",
+    "--designer-bg-overlay-opacity": String((adjustment.overlayOpacity ?? 0) / 100),
+  } as CSSProperties;
   return <>
   <main className="public-page" data-background-image={background ? "true" : undefined} style={pageStyle}>
     <ProfileCard entryExperience profile={profile} ownerBadge={!ownerResult.error && ownerResult.data === true} discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh} reportBaseUrl={siteUrl().origin} galleryBase={"/media/gallery/" + profile.username} avatarSrc={avatarPath(profile.username, profile.avatar)} />
