@@ -360,3 +360,31 @@ test("snoozer-rebuild remains non-destructive", async () => {
   assert.deepEqual(setupOptions, {});
 });
 
+
+test("setup validates every channel ID before deleting any channels", async () => {
+  let deleteCalls = 0;
+  const api = {
+    async getRoles() { return roles; },
+    async getChannels() {
+      return { categories: [], channels: [
+        { id: uuid(600), name: "setup-command-room" },
+        { id: "not-a-uuid", name: "broken-channel-record" },
+      ] };
+    },
+    async getMember() { return { roles: [uuid(99)] }; },
+    async deleteChannel() { deleteCalls += 1; },
+  };
+  const store = {
+    async getResources() { return { map: {} }; },
+    async saveBackup() { return uuid(888); },
+    async pruneBackups() {},
+  };
+  const bot = new YapperCommunityBot({ serverId }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.botUserId = uuid(77);
+
+  await assert.rejects(
+    bot.setup(uuid(78), { preserveChannelId: uuid(600) }),
+    /without a valid ID\. No channels were deleted/,
+  );
+  assert.equal(deleteCalls, 0);
+});
