@@ -121,6 +121,9 @@ test("deployment changelog uses the actual commit message and validates the repo
   assert.match(embed.title, /Fix Discord announcements/);
   assert.match(embed.description, /Ensure the deployment posts once/);
   assert.match(embed.description, /Website changelog/);
+  assert.doesNotMatch(embed.description, /View commit|github\\.com\\/Truwty\\/snoozer-uk\\/commit/);
+  assert.doesNotMatch(embed.description, new RegExp(commitSha));
+  assert.doesNotMatch(embed.footer.text, /commit|[a-f0-9]{7}/i);
   assert.equal(await fetchDeploymentDetails(async () => { throw new Error("must not fetch"); }, "../unsafe", commitSha), null);
 });
 
