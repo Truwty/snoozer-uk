@@ -28,7 +28,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       {next && <input type="hidden" name="next" value={next} />}
       <button type="submit" className="button auth-provider-button"><span className="auth-google-mark" aria-hidden="true">G</span>Continue with Google</button>
     </form>
-    <form action={signInWithYapper}>\n      {adding && <input type="hidden" name="add_account" value="1" />}\n      {next && <input type="hidden" name="next" value={next} />}\n      <button type="submit" className="button auth-provider-button"><span className="auth-yapper-mark" aria-hidden="true">Y</span>Continue with Yapper</button>\n    </form>\n    <form action={signInWithDiscord}>
+    <form action={signInWithYapper}>
+      {adding && <input type="hidden" name="add_account" value="1" />}
+      {next && <input type="hidden" name="next" value={next} />}
+      <button type="submit" className="button auth-provider-button"><span className="auth-yapper-mark" aria-hidden="true">Y</span>Continue with Yapper</button>
+    </form>
+    <form action={signInWithDiscord}>
       {adding && <input type="hidden" name="add_account" value="1" />}
       {next && <input type="hidden" name="next" value={next} />}
       <button type="submit" className="button auth-provider-button"><SocialProviderIcon providerId="discord" className="auth-provider-icon" />Continue with Discord</button>
