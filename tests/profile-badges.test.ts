@@ -90,9 +90,9 @@ describe("public profile badges", () => {
     const studioCss = readFileSync(new URL("../src/app/studio/studio-video-screens.css", import.meta.url), "utf8");
     expect(profileCss).toContain("font-size:.58rem");
     expect(profileCss).toContain("display:inline-flex");
-    expect(profileCss).not.toContain("font:inherit;\\n  line-height:1;\\n  cursor:pointer;");
-    expect(studioCss).toContain(".studio-future-badge:not(.studio-image-host-badge) {\\n  display:grid;");
-    expect(studioCss).toContain("display:inline-flex;\\n  align-items:center;\\n  justify-content:center;");
+    expect(profileCss).not.toContain("font:inherit;\n  line-height:1;\n  cursor:pointer;");
+    expect(studioCss).toContain(".studio-future-badge:not(.studio-image-host-badge) {\n  display:grid;");
+    expect(studioCss).toContain("display:inline-flex;\n  align-items:center;\n  justify-content:center;");
     expect(studioCss).toContain("font-size:.62rem;");
   });
 
