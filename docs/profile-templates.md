@@ -21,7 +21,7 @@ Each composition has its own validated `templateStyle` token and responsive CSS 
 
 ## Applying a design
 
-A selected template changes theme and appearance only. A user-uploaded gallery background and existing motion effects are preserved. Links, widgets, gallery items, text sections, blocks, SEO settings and publication state are not replaced. Profile badges are temporarily hidden in the current product UI; stored badge data is retained. Sample text sections are offered separately and are only inserted when the profile has no existing sections.
+A selected template changes theme and appearance only. A user-uploaded gallery background and existing motion effects are preserved. Links, widgets, gallery items, text sections, blocks, SEO settings and publication state are not replaced. Official Snoozer awards and custom profile badges are displayed beside the profile name. The Studio badge manager controls which badges are public and their display order; custom badges remain visually distinct from verified awards. Sample text sections are offered separately and are only inserted when the profile has no existing sections.
 
 The public profile card, Studio preview and template gallery all use the same ProfileCard renderer. Older profiles without a `templateStyle` value retain the classic presentation.
 
@@ -34,3 +34,8 @@ Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` before r
 ## Database validation
 
 The selected `appearance.templateStyle` is stored with the profile revision. PostgreSQL accepts only the 30 registered first-party style identifiers; arbitrary style names, CSS strings and objects are rejected. The same validator protects draft writes and published revisions, so a chosen design survives saving, publishing and restoring.
+
+
+## Profile badge presentation
+
+Public profiles render the owner's selected official and custom badges in a compact identity capsule beside the display name. Badge order follows the owner's saved display order. Each badge exposes its name through a keyboard-focusable tooltip and accessible label. Custom badge artwork is served through the controlled `/media/badges/[id]` route; official awards use the first-party Snoozer badge sprite.
