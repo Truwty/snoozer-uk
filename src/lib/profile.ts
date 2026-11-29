@@ -29,6 +29,54 @@ const profileCustomColours = z.strictObject({
   gradientStart: profileHexColour.optional(),
   gradientEnd: profileHexColour.optional(),
 });
+export const avatarFrameSettings = z.strictObject({
+  style: z.enum(["none","minimal","double","neon","gradient","orbit","chrome","glass","pulse","holographic","royal","cyber","eclipse"]),
+  color: profileHexColour.optional(),
+  secondaryColor: profileHexColour.optional(),
+  width: z.number().int().min(1).max(16).optional(),
+  glow: z.number().int().min(0).max(100).optional(),
+  motion: z.enum(["none","pulse","rotate","shimmer"]).optional(),
+});
+export const backgroundAdjustmentSettings = z.strictObject({
+  zoom: z.number().int().min(100).max(220).optional(),
+  positionX: z.number().int().min(-100).max(100).optional(),
+  positionY: z.number().int().min(-100).max(100).optional(),
+  brightness: z.number().int().min(50).max(150).optional(),
+  contrast: z.number().int().min(50).max(150).optional(),
+  saturation: z.number().int().min(0).max(200).optional(),
+  overlayColor: profileHexColour.optional(),
+  overlayOpacity: z.number().int().min(0).max(80).optional(),
+  blur: z.number().int().min(0).max(20).optional(),
+  fit: z.enum(["cover","contain","fill"]).optional(),
+});
+export const profileLinkDesign = z.strictObject({
+  url: z.string().trim().min(1).max(2048),
+  style: z.enum(["solid","outline","minimal","glass","gradient","neon"]),
+  shape: z.enum(["square","soft","pill"]).optional(),
+  background: profileHexColour.optional(),
+  foreground: profileHexColour.optional(),
+  borderColor: profileHexColour.optional(),
+  borderWidth: z.number().int().min(0).max(5).optional(),
+  shadow: z.boolean().optional(),
+  hover: z.enum(["none","lift","glow","scale","shine"]).optional(),
+});
+export const entranceAnimationSettings = z.strictObject({
+  enabled: z.boolean(),
+  duration: z.number().int().min(150).max(2400).optional(),
+  delay: z.number().int().min(0).max(2000).optional(),
+  stagger: z.number().int().min(0).max(1000).optional(),
+  easing: z.enum(["ease","ease-in","ease-out","ease-in-out","spring"]).optional(),
+  elements: z.strictObject({
+    avatar: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+    username: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+    bio: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+    socials: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+    links: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+    sections: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+    blocks: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+    widgets: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+  }).optional(),
+});
 export const defaultAppearance = {
   density: "balanced", corners: "soft", layout: "centred", accent: "theme", entrance: "none",
   font: "system", gradientEnabled: false, opacity: 100, blur: 0,
@@ -46,6 +94,10 @@ export const profileAppearance = z.strictObject({
   templateStyle: z.enum(profileTemplateStyles).optional(),
   effects: profileEffects.optional(),
   colors: profileCustomColours.optional(),
+  avatarFrame: avatarFrameSettings.optional(),
+  backgroundAdjustments: backgroundAdjustmentSettings.optional(),
+  linkDesign: z.array(profileLinkDesign).max(2000).optional(),
+  entranceAnimations: entranceAnimationSettings.optional(),
   font: z.enum(["system", "sans", "serif", "mono"]).optional(),
   gradientEnabled: z.boolean().optional(),
   opacity: z.number().int().min(20).max(100).optional(),
