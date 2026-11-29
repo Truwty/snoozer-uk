@@ -313,7 +313,7 @@ const STARTER_MESSAGES = [
       "• Share your profile in **#creator-showcase**.\n" +
       "• Open a private support request in **#open-a-ticket**.\n\n" +
       "New members are greeted here automatically.\n\n" +
-      "[Open Snoozer](https://snoozer.uk) · [Help Centre](https://help.snoozer.uk)",
+      "[Open Snoozer](https://snoozer.uk) · [Help Centre](" + HELP_CENTRE_URL + ")",
     color: 0x8b72d9,
   },
   {
@@ -336,7 +336,7 @@ const STARTER_MESSAGES = [
     title: "Quick help",
     description: "Need help with Snoozer?\n\n" +
       "• **Website:** https://snoozer.uk\n" +
-      "• **Help Centre:** https://help.snoozer.uk\n" +
+      "• **Help Centre:** " + HELP_CENTRE_URL + "\\n" +
       "• **Service status:** https://status.snoozer.uk\n" +
       "• **Bug report:** use **#bug-reports** and include clear reproduction steps.\n" +
       "• **Feature idea:** post it in **#suggestions**.\n" +
