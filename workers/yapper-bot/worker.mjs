@@ -26,8 +26,10 @@ export async function runYapperWorker(options = {}) {
   }
   const api = options.api ?? new YapperApiClient(token, { fetcher: options.fetcher });
   const store = options.store ?? new YapperStore({ url: supabaseUrl, serviceKey }, { fetcher: options.fetcher });
+  const ownerId = env.YAPPER_OWNER_ID ? assertUuid(env.YAPPER_OWNER_ID, "YAPPER_OWNER_ID") : "";
   const bot = options.bot ?? new YapperCommunityBot({
     serverId,
+    ownerId,
     roadmapUrl: env.SNOOZER_ROADMAP_URL,
     releaseCommit: env.RENDER_GIT_COMMIT,
     repoSlug: env.RENDER_GIT_REPO_SLUG,
