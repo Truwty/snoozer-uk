@@ -40,6 +40,10 @@ const extractYapperMessageId = value => {
   const candidates = [value?.id, value?.message_id, value?.messageId, value?.message?.id, value?.data?.id, value?.data?.message_id, value?.data?.message?.id, value?.result?.id, value?.result?.message?.id];
   return candidates.find(id => UUID.test(String(id ?? ""))) ?? null;
 };
+const extractYapperMessages = value => {
+  const candidates = [value, value?.messages, value?.data, value?.data?.messages, value?.result, value?.result?.messages];
+  return candidates.find(Array.isArray) ?? [];
+};
 const parseId = value => String(value ?? "").match(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i)?.[0] ?? null;
 
 function unwrapYapperMember(value) {
@@ -385,7 +389,7 @@ export class YapperCommunityBot {
     if (!UUID.test(channelId ?? "")) return "skipped";
     const marker = "SNOOZER_YAPPER_PANEL:" + key + ":v1";
     const recent = await this.api.request("/channels/" + channelId + "/messages?limit=100");
-    const messages = Array.isArray(recent) ? recent : Array.isArray(recent?.messages) ? recent.messages : [];
+    const messages = extractYapperMessages(recent);
     const existing = messages.find(message => {
       const authorId = message?.author_id ?? message?.author?.id ?? message?.author?.user_id;
       const belongsToBot = Boolean(authorId) && String(authorId) === String(this.botUserId);
@@ -410,7 +414,7 @@ export class YapperCommunityBot {
     const postedId = extractYapperMessageId(posted);
     if (postedId) return "posted";
     const confirmation = await this.api.request("/channels/" + channelId + "/messages?limit=100").catch(() => null);
-    const confirmedMessages = Array.isArray(confirmation) ? confirmation : Array.isArray(confirmation?.messages) ? confirmation.messages : Array.isArray(confirmation?.data?.messages) ? confirmation.data.messages : [];
+    const confirmedMessages = extractYapperMessages(confirmation);
     const confirmed = confirmedMessages.find(message => {
       const authorId = message?.author_id ?? message?.author?.id ?? message?.author?.user_id;
       return String(authorId ?? "") === String(this.botUserId) && (Array.isArray(message?.embeds) ? message.embeds : []).some(item => String(item?.footer?.text ?? "").includes(marker));
@@ -610,7 +614,7 @@ export class YapperCommunityBot {
       }
     }
     const recent = await this.api.request("/channels/" + channelId + "/messages?limit=100").catch(() => null);
-    const messages = Array.isArray(recent) ? recent : Array.isArray(recent?.messages) ? recent.messages : Array.isArray(recent?.data?.messages) ? recent.data.messages : [];
+    const messages = extractYapperMessages(recent);
     const existing = messages.find(message => {
       const authorId = message?.author_id ?? message?.author?.id ?? message?.author?.user_id;
       return String(authorId ?? "") === String(this.botUserId) && String(message?.content ?? "").includes(marker);
