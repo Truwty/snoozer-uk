@@ -46,7 +46,9 @@ export function validateRoadmapDocument(value) {
       }
       github = { type: item.github.type, number: item.github.number };
     }
-    return { id, title, summary, status, github };
+    const category = ["website", "discord"].includes(item.category) ? item.category : null;
+    if (!category) throw new Error("The Snoozer roadmap milestone must belong to the website or Discord category.");
+    return { id, category, title, summary, status, github };
   });
   return {
     title: clean(value.title, 180) || "Snoozer product roadmap",
@@ -122,7 +124,12 @@ export function buildRoadmapEmbed(document, updatedAt = new Date().toISOString()
     "✅ Complete  ·  🟡 In progress  ·  🧪 In review  ·  ⛔ Blocked  ·  ⚪ Planned",
     "",
   ];
+  let previousCategory = "";
   for (const item of roadmap.items) {
+    if (item.category !== previousCategory) {
+      lines.push(item.category === "website" ? "**🌐 WEBSITE & STUDIO**" : "**💬 DISCORD COMMUNITY**", "");
+      previousCategory = item.category;
+    }
     const presentation = STATUS_PRESENTATION[item.status];
     lines.push(presentation.icon + " **" + item.title + "** · " + presentation.label);
     lines.push(item.summary);
@@ -139,8 +146,9 @@ export function buildRoadmapEmbed(document, updatedAt = new Date().toISOString()
     description,
     color: blocked > 0 ? 0xd5a33c : 0x438f9b,
     fields: [
+      { name: "Website goals", value: String(roadmap.items.filter((item) => item.category === "website").length), inline: true },
+      { name: "Discord goals", value: String(roadmap.items.filter((item) => item.category === "discord").length), inline: true },
       { name: "In progress", value: String(inProgress), inline: true },
-      { name: "In review", value: String(inReview), inline: true },
       { name: "Blocked", value: String(blocked), inline: true },
     ],
     footer: { text: "Snoozer · " + (roadmap.description || "Tracked product milestones") },
