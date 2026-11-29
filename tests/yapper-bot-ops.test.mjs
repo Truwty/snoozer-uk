@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { YapperCommunityBot } from "../workers/yapper-bot/community-bot.mjs";
+import { HELP_CENTRE_URL } from "../workers/community-links.mjs";
 
 const uuid = n => "71000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const serverId = uuid(1);
@@ -72,6 +73,18 @@ test("roadmap is published once then edited in place on refresh", async () => {
   assert.equal(edited.length, 1);
   assert.equal(edited[0].messageId, uuid(90));
   assert.ok(saved.some(item => item[0] === "setState"));
+});
+
+test("Yapper FAQ and onboarding panels use the canonical Help Centre URL", async () => {
+  const { bot, sent } = makeBot({
+    resources: { getting_started: uuid(20), faq: uuid(21) },
+  });
+  const result = await bot.publishPermanentPanels();
+  assert.equal(result.errors.length, 0);
+  assert.equal(result.posted, 2);
+  const published = JSON.stringify(sent);
+  assert.ok(published.includes(HELP_CENTRE_URL));
+  assert.doesNotMatch(published, /https:\\/\\/help\\.snoozer\\.uk/);
 });
 
 test("Yapper health reports are sent to both bot-logs and health-monitor", async () => {
