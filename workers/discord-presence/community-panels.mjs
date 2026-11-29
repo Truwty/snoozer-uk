@@ -91,7 +91,7 @@ export class DiscordCommunityPanels{
     this.guildId=config.guildId;this.botUserId=config.botUserId;this.applicationId=config.applicationId;
     this.api=deps.api;this.store=deps.store;this.logger=deps.logger??console;this.logEvent=deps.logEvent??null;
     this.fetcher=deps.fetcher??null;this.repositorySlug=config.repositorySlug??"";this.deployedCommit=config.deployedCommit??"";
-    this.roadmapUrl=config.roadmapUrl??DEFAULT_ROADMAP_URL;
+    this.roadmapUrl=config.roadmapUrl??deps.roadmapUrl??DEFAULT_ROADMAP_URL;
     this.resources={};this.roleIds={};this.onResourcesUpdated=deps.onResourcesUpdated??null;this.rebuilder=deps.rebuilder??new DiscordServerRebuilder(config,{
       api:this.api,store:this.store,logger:this.logger,onPanelsReady:()=>this.publishPermanentPanels(),
     });
