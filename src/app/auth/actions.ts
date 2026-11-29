@@ -211,14 +211,16 @@ export async function signInWithYapper(form: FormData) {
     slot,
     next: safeNextPath(form.get("next")),
   });
+  let authorizationUrl: string;
   try {
     markPending(jar, slot);
     saveYapperTransaction(jar, transaction);
-    redirect(yapperAuthorization(transaction));
+    authorizationUrl = yapperAuthorization(transaction);
   } catch {
     clearPending(jar);
     redirect("/sign-in?yapper=unavailable");
   }
+  redirect(authorizationUrl);
 }
 
 export async function linkYapperIdentity() {
@@ -240,12 +242,14 @@ export async function linkYapperIdentity() {
     next: "/studio/account",
     userId: data.user.id,
   });
+  let authorizationUrl: string;
   try {
     markPending(jar, slot);
     saveYapperTransaction(jar, transaction);
-    redirect(yapperAuthorization(transaction));
+    authorizationUrl = yapperAuthorization(transaction);
   } catch {
     clearPending(jar);
     redirect("/studio/account?yapper=unavailable");
   }
+  redirect(authorizationUrl);
 }
