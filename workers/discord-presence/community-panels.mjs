@@ -166,20 +166,19 @@ export class DiscordCommunityPanels{
     }
     const embed=Array.isArray(message?.embeds)?message.embeds[0]:null;
     if(!embed)return false;
-    const description=String(embed.description??"").split(/\\r?\\n/)
-      .filter(line=>!/\\[View commit\\]\\(/i.test(line))
-      .join("\\n").replace(/\\n{3,}/g,"\\n\\n").trim();
+    const description=String(embed.description??"").split(/\r?\n/)
+      .filter(line=>!/^\s*\[View commit\]\(/i.test(line))
+      .join("\n").replace(/\n{3,}/g,"\n\n").trim();
     const oldFooter=String(embed.footer?.text??"");
     const footer=oldFooter.startsWith("Automated deployment")?"Automated deployment":oldFooter;
     if(description===String(embed.description??"")&&footer===oldFooter)return false;
     await this.api.request("/channels/"+channelId+"/messages/"+receipt.message_id,{
       method:"PATCH",
-      body:{embeds:[{...embed,description,footer:{...(embed.footer??{}),text:footer}],allowed_mentions:{parse:[]}},
+      body:{embeds:[{...embed,description,footer:{...(embed.footer??{}),text:footer}}],allowed_mentions:{parse:[]}},
     });
     this.logger.info("[discord-panels] removed the repository commit reference from the existing #changelog announcement.");
     return true;
   }
-
   async announceDeployment(){
     if(typeof this.fetcher!=="function"||!this.deployedCommit||!this.repositorySlug)return false;
     if(this.repositorySlug.toLowerCase()!=="truwty/snoozer-uk")return false;
