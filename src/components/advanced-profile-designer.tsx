@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { ProfileContent } from "@/lib/profile";
 import { exportAppearance, importAppearance } from "@/lib/appearance-transfer";
 import type { EffectTier } from "@/lib/profile-effects";
-import { canonicalProfileLinkDesignKey } from "@/lib/profile-designer";
+import { canonicalProfileLinkDesignKey, profileDesignerFeaturesAllowed, resetLockedProfileDesignerOptions } from "@/lib/profile-designer";
 import {
   deleteMyProfileTheme, getMyProfileThemeLimit, listMyProfileThemes, saveMyProfileTheme,
   type SavedProfileTheme,
@@ -184,6 +184,13 @@ export function AdvancedProfileDesigner({
         <p className="muted">Fine-tune your avatar, background, links and entrance motion. Every change updates the live Studio preview.</p></div>
       <span className="profile-designer-plan">{tier.toUpperCase()} PLAN</span>
     </header>
+    {!profileDesignerFeaturesAllowed(appearance, tier) && <div className="profile-designer-plan-reset" role="group" aria-label="Reset locked customisation options">
+      <p className="muted">Some saved settings are not available on your current plan. Reset only the locked options to keep using the rest of your design.</p>
+      <button type="button" className="button small" onClick={() => {
+        onChange(resetLockedProfileDesignerOptions(appearance, tier));
+        setNotice("Locked options were reset for your current plan. Save or publish your draft to apply the changes.");
+      }}>Reset locked options</button>
+    </div>}
 
     <fieldset className="profile-designer-panel stack">
       <legend>Avatar frame</legend>
