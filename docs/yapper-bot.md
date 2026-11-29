@@ -96,6 +96,8 @@ Run setup only after the roles and bot permissions have been created. **Importan
 
 The backup is a structure inventory only. It does not preserve messages, attachments or channel history, so deleted-channel content cannot be recovered. Use `/snoozer-rebuild` instead when you want a non-destructive repair that leaves unrelated channels in place.
 
+If Yapper temporarily blocks channel deletion with its destructive-action pause (HTTP 400), setup stops immediately and reports how many channels were removed before the pause. It does not retry blocked deletes or continue building the layout. Wait until Yapper lifts the pause before rerunning `/snoozer-setup`; use `/snoozer-rebuild` in the meantime to repair/create the Snoozer layout without deleting remaining channels.
+
 ## Server layout
 
 The bot creates the categories in this order and then creates their channels within each category.

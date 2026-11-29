@@ -285,6 +285,49 @@ test("setup backs up first, deletes every other channel and preserves its invoki
   assert.equal(registered.filter(item => item.resource_type === "text" || item.resource_type === "voice").length, 42);
 });
 
+test("setup stops and reports partial progress when Yapper pauses destructive actions", async () => {
+  const keep = { id: uuid(600), name: "setup-command-room", type: "text" };
+  const oldChannels = [
+    keep,
+    { id: uuid(601), name: "old-general", type: "text" },
+    { id: uuid(602), name: "old-voice", type: "voice" },
+    { id: uuid(603), name: "old-support", type: "text" },
+  ];
+  let deleteAttempts = 0;
+  const api = {
+    async getRoles() { return roles; },
+    async getChannels() { return { categories: [], channels: [...oldChannels] }; },
+    async getMember() { return { roles: [uuid(99)] }; },
+    async deleteChannel(id) {
+      deleteAttempts += 1;
+      if (deleteAttempts === 2) {
+        const error = new Error(
+          "Yapper API DELETE /channels/" + id
+          + " returned HTTP 400: You're paused from deleting, kicking, banning and timing people out here for a bit. The owner has been told.",
+        );
+        error.status = 400;
+        throw error;
+      }
+      return { deleted: true };
+    },
+  };
+  const store = {
+    async getResources() { return { map: {} }; },
+    async saveBackup() { return uuid(888); },
+    async pruneBackups() {},
+  };
+  const bot = new YapperCommunityBot({ serverId }, {
+    api, store, logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.botUserId = uuid(77);
+
+  await assert.rejects(
+    bot.setup(uuid(78), { preserveChannelId: keep.id }),
+    /Yapper has temporarily paused destructive actions.*1 channel\(s\) were deleted.*layout rebuilding did not start/i,
+  );
+  assert.equal(deleteAttempts, 2);
+});
+
 test("setup refuses to delete anything when the invoking channel is absent from Yapper inventory", async () => {
   let deleteCalls = 0;
   const api = {

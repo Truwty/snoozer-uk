@@ -220,8 +220,22 @@ export class YapperCommunityBot {
 
       const channelsToDelete = listedChannels.filter(item => String(item.id).trim().toLowerCase() !== preserveChannelId);
       for (const channel of channelsToDelete) {
-        await this.api.deleteChannel(channel.id);
-        deletedChannelCount += 1;
+        try {
+          await this.api.deleteChannel(channel.id);
+          deletedChannelCount += 1;
+        } catch (error) {
+          const providerPausedDestructiveActions = error?.status === 400
+            && /paused from deleting, kicking, banning and timing people out/i.test(String(error?.message ?? ""));
+          if (providerPausedDestructiveActions) {
+            throw new Error(
+              "Yapper has temporarily paused destructive actions on this server. The reset stopped after "
+              + deletedChannelCount + " channel(s) were deleted. No further channels were deleted and Snoozer layout rebuilding did not start. "
+              + "Wait for Yapper to lift the pause, then rerun /snoozer-setup. You can use /snoozer-rebuild in the meantime "
+              + "to add or repair Snoozer channels without deleting the remaining channels. Yapper says the server owner has been notified.",
+            );
+          }
+          throw error;
+        }
       }
 
       inventory = await this.api.getChannels(this.serverId);
