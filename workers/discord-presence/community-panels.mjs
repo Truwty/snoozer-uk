@@ -350,6 +350,9 @@ export class DiscordCommunityPanels{
   }
   async upsertPanel(channelId,key,embed,components){
     if(!SF.test(channelId??""))return false;
+    if(!Array.isArray(components)||components.some(componentRow=>componentRow?.type!==1||!Array.isArray(componentRow.components)||componentRow.components.length<1||componentRow.components.length>5)){
+      throw new Error("Discord action rows must contain between one and five components.");
+    }
     const messages=await this.api.request("/channels/"+channelId+"/messages?limit=100");
     const old=Array.isArray(messages)?messages.find(m=>m.author?.id===this.botUserId&&m.embeds?.some(e=>
       e.footer?.text===FOOTER(key)||e.footer?.text===LEGACY_PANEL_FOOTER(key))):null;
