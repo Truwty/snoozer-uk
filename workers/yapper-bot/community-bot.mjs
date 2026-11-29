@@ -35,6 +35,29 @@ export const YAPPER_COMMANDS = [
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const clean = (value, max = 1800) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, max);
 const parseId = value => String(value ?? "").match(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i)?.[0] ?? null;
+
+function unwrapYapperMember(value) {
+  let current = value;
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (!current || typeof current !== "object" || Array.isArray(current)) break;
+    const nested = current.member ?? current.data?.member ?? current.data ?? current.result;
+    if (!nested || typeof nested !== "object" || nested === current) break;
+    current = nested;
+  }
+  return current;
+}
+
+export function extractYapperMemberRoleIds(response) {
+  const member = unwrapYapperMember(response);
+  let roles = member?.roles ?? member?.role_ids ?? member?.roleIds ?? [];
+  if (!Array.isArray(roles) && roles && typeof roles === "object") roles = Object.values(roles);
+  if (!Array.isArray(roles)) return new Set();
+  return new Set(roles.map(role => {
+    if (typeof role === "string") return role.trim().toLowerCase();
+    if (!role || typeof role !== "object") return "";
+    return String(role.id ?? role.role_id ?? role.roleId ?? "").trim().toLowerCase();
+  }).filter(Boolean));
+}
 const split = value => String(value ?? "").split("|").map(item => item.trim());
 const HELP = [
   "**Snoozer Community Bot**",
@@ -162,8 +185,14 @@ export class YapperCommunityBot {
     if (mapped.missing.length) {
       throw new Error("Create these roles in Yapper first, then rerun /snoozer-setup:\n" + mapped.missing.map(name => "• " + name).join("\n"));
     }
-    const botRoles = new Set(botMember?.roles ?? []);
-    if (!botRoles.has(mapped.roleIds.bot)) throw new Error("Assign the Snoozer Bot role to the bot account in Yapper, then rerun /snoozer-setup.");
+    const botRoles = extractYapperMemberRoleIds(botMember);
+    const botRoleId = String(mapped.roleIds.bot ?? "").toLowerCase();
+    if (!botRoles.has(botRoleId)) {
+      const memberShape = unwrapYapperMember(botMember);
+      const fields = memberShape && typeof memberShape === "object" ? Object.keys(memberShape).slice(0, 12).join(",") : "unrecognised";
+      this.logger.warn("[yapper-bot] setup role preflight did not match Snoozer Bot (member_fields=" + fields + ", role_count=" + botRoles.size + ").");
+      throw new Error("Yapper member lookup did not return the Snoozer Bot role on the bot account. The member response contained " + botRoles.size + " role IDs; this is separate from the role permission settings.");
+    }
     const oldResources = (await this.store.getResources(this.serverId)).map;
     const created = [];
     const categories = new Map((inventory.categories ?? []).map(item => [String(item.name).toLowerCase(), item]));
