@@ -11,7 +11,7 @@ function makeBot(overrides = {}) {
   const edited = [];
   const saved = [];
   const api = {
-    async send(channelId, content, options) { sent.push({ channelId, content, options }); return overrides.sendResult ?? { message: { id: uuid(90) } }; },
+    async send(channelId, content, options) { sent.push({ channelId, content, options }); return Object.prototype.hasOwnProperty.call(overrides, "sendResult") ? overrides.sendResult : { message: { id: uuid(90) } }; },
     async editMessage(channelId, messageId, body) { edited.push({ channelId, messageId, body }); return { id: messageId }; },
     async request() { return []; },
     async addRole(...args) { saved.push(["addRole", ...args]); },
