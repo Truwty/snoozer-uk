@@ -54,6 +54,7 @@ const badgeArtworkSlugs = new Set([
   "half-thousand",
   "hall-of-fame",
   "halloween-haunt",
+  "image-host-owner",
   "harvest-gold",
   "heatwave",
   "helpful-human",
