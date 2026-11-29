@@ -57,7 +57,7 @@ returns boolean language sql immutable set search_path = '' as $$
   ) then false
   when p_value ? 'linkDesign' and not (
     jsonb_typeof(p_value->'linkDesign')='array'
-    and jsonb_array_length(p_value->'linkDesign') <= 2000
+    and (case when jsonb_typeof(p_value->'linkDesign')='array' then jsonb_array_length(p_value->'linkDesign') <= 2000 else false end)
     and not exists (
       select 1 from jsonb_array_elements(case when jsonb_typeof(p_value->'linkDesign')='array'
         then p_value->'linkDesign' else '[]'::jsonb end) item
@@ -133,29 +133,29 @@ returns boolean language sql immutable set search_path = '' as $$
   when p_value->'avatarFrame'->>'motion' is not null and
     (case p_value->'avatarFrame'->>'motion' when 'none' then 0 when 'pulse' then 1 when 'rotate' then 2 when 'shimmer' then 3 else 99 end) >
     (case p_tier when 'free' then 0 when 'plus' then 1 when 'pro' then 2 else 3 end) then false
-  when coalesce((p_value->'avatarFrame'->>'glow')::integer,0)>35 and p_tier in ('free','plus') then false
+  when (case when (p_value->'avatarFrame'->>'glow') ~ '^[0-9]{1,3}$' then (p_value->'avatarFrame'->>'glow')::integer else 999 end)>35 and p_tier in ('free','plus') then false
   when p_value->'backgroundAdjustments' is not null and
-    ((coalesce((p_value->'backgroundAdjustments'->>'brightness')::integer,100)<>100)
-      or (coalesce((p_value->'backgroundAdjustments'->>'contrast')::integer,100)<>100)
-      or (coalesce((p_value->'backgroundAdjustments'->>'saturation')::integer,100)<>100))
+    (((case when (p_value->'backgroundAdjustments'->>'brightness') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'brightness')::integer else 999 end)<>100)
+      or ((case when (p_value->'backgroundAdjustments'->>'contrast') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'contrast')::integer else 999 end)<>100)
+      or ((case when (p_value->'backgroundAdjustments'->>'saturation') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'saturation')::integer else 999 end)<>100))
     and p_tier='free' then false
   when p_value->'backgroundAdjustments' is not null and
     ((p_value->'backgroundAdjustments'->>'overlayColor' is not null)
-      or coalesce((p_value->'backgroundAdjustments'->>'overlayOpacity')::integer,0)>0
-      or coalesce((p_value->'backgroundAdjustments'->>'blur')::integer,0)>0)
+      or (case when (p_value->'backgroundAdjustments'->>'overlayOpacity') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'overlayOpacity')::integer else 999 end)>0
+      or (case when (p_value->'backgroundAdjustments'->>'blur') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'blur')::integer else 999 end)>0)
     and p_tier in ('free','plus') then false
-  when coalesce((p_value->'backgroundAdjustments'->>'zoom')::integer,100)>160 and p_tier<>'studio' then false
+  when (case when (p_value->'backgroundAdjustments'->>'zoom') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'zoom')::integer else 999 end)>160 and p_tier<>'studio' then false
   when jsonb_typeof(p_value->'linkDesign')='array' and exists (
-    select 1 from jsonb_array_elements(p_value->'linkDesign') d
+    select 1 from jsonb_array_elements(case when jsonb_typeof(p_value->'linkDesign')='array' then p_value->'linkDesign' else '[]'::jsonb end) d
     where (case d->>'style'
       when 'solid' then 0 when 'outline' then 1 when 'minimal' then 1
       when 'glass' then 2 when 'gradient' then 2 when 'neon' then 3 else 99 end) >
       (case p_tier when 'free' then 0 when 'plus' then 1 when 'pro' then 2 else 3 end)
       or (d->>'hover' in ('lift','scale','shine') and p_tier='free')
       or (d->>'hover'='glow' and p_tier in ('free','plus'))
-      or (coalesce((d->>'borderWidth')::integer,0)>2 and p_tier in ('free','plus'))
+      or ((case when (d->>'borderWidth') ~ '^[0-9]{1,2}$' then (d->>'borderWidth')::integer else 999 end)>2 and p_tier in ('free','plus'))
   ) then false
-  when coalesce((p_value->'entranceAnimations'->>'enabled')::boolean,false) and exists (
+  when (case when p_value->'entranceAnimations'->>'enabled' in ('true','false') then (p_value->'entranceAnimations'->>'enabled')::boolean else false end) and exists (
     select 1 from jsonb_each_text(case when jsonb_typeof(p_value->'entranceAnimations'->'elements')='object'
       then p_value->'entranceAnimations'->'elements' else '{}'::jsonb end) a
     where (case a.value
@@ -164,13 +164,13 @@ returns boolean language sql immutable set search_path = '' as $$
       when 'blur' then 2 when 'flip' then 2 when 'bounce' then 2 when 'glitch' then 3 else 99 end) >
       (case p_tier when 'free' then 0 when 'plus' then 1 when 'pro' then 2 else 3 end)
   ) then false
-  when coalesce((p_value->'entranceAnimations'->>'enabled')::boolean,false) and
-    ((coalesce((p_value->'entranceAnimations'->>'duration')::integer,700)<>700)
-      or coalesce((p_value->'entranceAnimations'->>'delay')::integer,0)>0
+  when (case when p_value->'entranceAnimations'->>'enabled' in ('true','false') then (p_value->'entranceAnimations'->>'enabled')::boolean else false end) and
+    (((case when (p_value->'entranceAnimations'->>'duration') ~ '^[0-9]{1,4}$' then (p_value->'entranceAnimations'->>'duration')::integer else 9999 end)<>700)
+      or (case when (p_value->'entranceAnimations'->>'delay') ~ '^[0-9]{1,4}$' then (p_value->'entranceAnimations'->>'delay')::integer else 9999 end)>0
       or coalesce(p_value->'entranceAnimations'->>'easing','ease-out')<>'ease-out')
     and p_tier='free' then false
-  when coalesce((p_value->'entranceAnimations'->>'enabled')::boolean,false)
-    and coalesce((p_value->'entranceAnimations'->>'stagger')::integer,0)>0
+  when (case when p_value->'entranceAnimations'->>'enabled' in ('true','false') then (p_value->'entranceAnimations'->>'enabled')::boolean else false end)
+    and (case when (p_value->'entranceAnimations'->>'stagger') ~ '^[0-9]{1,4}$' then (p_value->'entranceAnimations'->>'stagger')::integer else 9999 end)>0
     and p_tier in ('free','plus') then false
   else true
  end
@@ -208,6 +208,7 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare actor uuid:=snoozer.verified_user(); tier text; theme_limit integer; saved_id uuid;
 begin
  if actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ perform pg_advisory_xact_lock(hashtext(actor::text));
  if char_length(btrim(coalesce(p_name,''))) not between 1 and 32 or p_name ~ '[[:cntrl:]]'
   or p_theme not in ('midnight','daybreak','lagoon') or not snoozer.valid_profile_appearance_v2(p_appearance)
   or p_appearance ?| array['backgroundImage','backgroundVideo','customCursorImage'] then
