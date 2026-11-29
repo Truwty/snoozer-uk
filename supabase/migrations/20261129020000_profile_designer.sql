@@ -67,7 +67,69 @@ language sql immutable set search_path = '' as $$
      and (p_value->'colors'->'icon' is null or (jsonb_typeof(p_value->'colors'->'icon')='string' and p_value->'colors'->>'icon' ~ '^#[0-9a-fA-F]{6}$'))
      and (p_value->'colors'->'effect' is null or (jsonb_typeof(p_value->'colors'->'effect')='string' and p_value->'colors'->>'effect' ~ '^#[0-9a-fA-F]{6}$'))
      and (p_value->'colors'->'gradientStart' is null or (jsonb_typeof(p_value->'colors'->'gradientStart')='string' and p_value->'colors'->>'gradientStart' ~ '^#[0-9a-fA-F]{6}$'))
-     and (p_value->'colors'->'gradientEnd' is null or (jsonb_typeof(p_value->'colors'->'gradientEnd')='string' and p_value->'colors'->>'gradientEnd' ~ '^#[0-9a-fA-F]{6}
+     and (p_value->'colors'->'gradientEnd' is null or (jsonb_typeof(p_value->'colors'->'gradientEnd')='string' and p_value->'colors'->>'gradientEnd' ~ '^#[0-9a-fA-F]{6}$'))
+   ))
+   and (p_value->'avatarFrame' is null or (
+     jsonb_typeof(p_value->'avatarFrame')='object'
+     and not exists (select 1 from jsonb_object_keys(case when jsonb_typeof(p_value->'avatarFrame')='object' then p_value->'avatarFrame' else '{}'::jsonb end) k(key_name)
+       where key_name <> all (array['style','color','secondaryColor','width','glow','motion']::text[]))
+     and p_value->'avatarFrame'->>'style' in ('none','minimal','double','neon','gradient','orbit','chrome','glass','pulse','holographic','royal','cyber','eclipse')
+     and (p_value->'avatarFrame'->'color' is null or (jsonb_typeof(p_value->'avatarFrame'->'color')='string' and p_value->'avatarFrame'->>'color' ~ '^#[0-9a-fA-F]{6}$'))
+     and (p_value->'avatarFrame'->'secondaryColor' is null or (jsonb_typeof(p_value->'avatarFrame'->'secondaryColor')='string' and p_value->'avatarFrame'->>'secondaryColor' ~ '^#[0-9a-fA-F]{6}$'))
+     and (p_value->'avatarFrame'->'width' is null or (jsonb_typeof(p_value->'avatarFrame'->'width')='number' and (p_value->'avatarFrame'->>'width') ~ '^(1[0-6]|[1-9])$'))
+     and (p_value->'avatarFrame'->'glow' is null or (jsonb_typeof(p_value->'avatarFrame'->'glow')='number' and (p_value->'avatarFrame'->>'glow') ~ '^(100|[1-9][0-9]?|0)$'))
+     and (p_value->'avatarFrame'->'motion' is null or p_value->'avatarFrame'->>'motion' in ('none','pulse','rotate','shimmer'))
+   ))
+   and (p_value->'backgroundAdjustments' is null or (
+     jsonb_typeof(p_value->'backgroundAdjustments')='object'
+     and not exists (select 1 from jsonb_object_keys(case when jsonb_typeof(p_value->'backgroundAdjustments')='object' then p_value->'backgroundAdjustments' else '{}'::jsonb end) k(key_name)
+       where key_name <> all (array['zoom','positionX','positionY','brightness','contrast','saturation','overlayColor','overlayOpacity','blur','fit']::text[]))
+     and (p_value->'backgroundAdjustments'->'zoom' is null or (jsonb_typeof(p_value->'backgroundAdjustments'->'zoom')='number' and (p_value->'backgroundAdjustments'->>'zoom') ~ '^(1[0-9][0-9]|2[01][0-9]|220)$' and (p_value->'backgroundAdjustments'->>'zoom')::integer >= 100))
+     and (p_value->'backgroundAdjustments'->'positionX' is null or (jsonb_typeof(p_value->'backgroundAdjustments'->'positionX')='number' and (p_value->'backgroundAdjustments'->>'positionX') ~ '^-?(100|[1-9]?[0-9])$'))
+     and (p_value->'backgroundAdjustments'->'positionY' is null or (jsonb_typeof(p_value->'backgroundAdjustments'->'positionY')='number' and (p_value->'backgroundAdjustments'->>'positionY') ~ '^-?(100|[1-9]?[0-9])$'))
+     and (p_value->'backgroundAdjustments'->'brightness' is null or (jsonb_typeof(p_value->'backgroundAdjustments'->'brightness')='number' and (p_value->'backgroundAdjustments'->>'brightness') ~ '^(150|1[0-4][0-9]|[5-9][0-9])$'))
+     and (p_value->'backgroundAdjustments'->'contrast' is null or (jsonb_typeof(p_value->'backgroundAdjustments'->'contrast')='number' and (p_value->'backgroundAdjustments'->>'contrast') ~ '^(150|1[0-4][0-9]|[5-9][0-9])$'))
+     and (p_value->'backgroundAdjustments'->'saturation' is null or (jsonb_typeof(p_value->'backgroundAdjustments'->'saturation')='number' and (p_value->'backgroundAdjustments'->>'saturation') ~ '^(200|1[0-9][0-9]|[1-9]?[0-9])$'))
+     and (p_value->'backgroundAdjustments'->'overlayColor' is null or (jsonb_typeof(p_value->'backgroundAdjustments'->'overlayColor')='string' and p_value->'backgroundAdjustments'->>'overlayColor' ~ '^#[0-9a-fA-F]{6}$'))
+     and (p_value->'backgroundAdjustments'->'overlayOpacity' is null or (jsonb_typeof(p_value->'backgroundAdjustments'->'overlayOpacity')='number' and (p_value->'backgroundAdjustments'->>'overlayOpacity') ~ '^(80|[1-7]?[0-9]|0)$'))
+     and (p_value->'backgroundAdjustments'->'blur' is null or (jsonb_typeof(p_value->'backgroundAdjustments'->'blur')='number' and (p_value->'backgroundAdjustments'->>'blur') ~ '^(20|1[0-9]|[0-9])$'))
+     and (p_value->'backgroundAdjustments'->'fit' is null or p_value->'backgroundAdjustments'->>'fit' in ('cover','contain','fill'))
+   ))
+   and (p_value->'linkDesign' is null or (
+     jsonb_typeof(p_value->'linkDesign')='array' and jsonb_array_length(p_value->'linkDesign') <= 2000
+     and not exists (select 1 from jsonb_array_elements(case when jsonb_typeof(p_value->'linkDesign')='array' then p_value->'linkDesign' else '[]'::jsonb end) item
+       where jsonb_typeof(item) <> 'object'
+         or item - array['url','style','shape','background','foreground','borderColor','borderWidth','shadow','hover'] <> '{}'::jsonb
+         or not (item ? 'url') or jsonb_typeof(item->'url') <> 'string'
+         or char_length(item->>'url') not between 1 and 2048
+         or not (item ? 'style') or item->>'style' not in ('solid','outline','minimal','glass','gradient','neon')
+         or (item ? 'shape' and (jsonb_typeof(item->'shape') <> 'string' or item->>'shape' not in ('square','soft','pill')))
+         or (item ? 'background' and (jsonb_typeof(item->'background') <> 'string' or item->>'background' !~ '^#[0-9a-fA-F]{6}$'))
+         or (item ? 'foreground' and (jsonb_typeof(item->'foreground') <> 'string' or item->>'foreground' !~ '^#[0-9a-fA-F]{6}$'))
+         or (item ? 'borderColor' and (jsonb_typeof(item->'borderColor') <> 'string' or item->>'borderColor' !~ '^#[0-9a-fA-F]{6}$'))
+         or (item ? 'borderWidth' and (jsonb_typeof(item->'borderWidth') <> 'number' or (item->>'borderWidth') !~ '^(0|[1-5])$'))
+         or (item ? 'shadow' and jsonb_typeof(item->'shadow') <> 'boolean')
+         or (item ? 'hover' and (jsonb_typeof(item->'hover') <> 'string' or item->>'hover' not in ('none','lift','glow','scale','shine'))
+       )
+     )
+   ))
+   and (p_value->'entranceAnimations' is null or (
+     jsonb_typeof(p_value->'entranceAnimations')='object'
+     and not exists (select 1 from jsonb_object_keys(case when jsonb_typeof(p_value->'entranceAnimations')='object' then p_value->'entranceAnimations' else '{}'::jsonb end) k(key_name)
+       where key_name <> all (array['enabled','duration','delay','stagger','easing','elements']::text[]))
+     and jsonb_typeof(p_value->'entranceAnimations'->'enabled')='boolean'
+     and (p_value->'entranceAnimations'->'duration' is null or (jsonb_typeof(p_value->'entranceAnimations'->'duration')='number' and (p_value->'entranceAnimations'->>'duration') ~ '^(1[5-9][0-9]|[2-9][0-9][0-9]|1[0-9]{3}|2[0-3][0-9]{2}|2400)$'))
+     and (p_value->'entranceAnimations'->'delay' is null or (jsonb_typeof(p_value->'entranceAnimations'->'delay')='number' and (p_value->'entranceAnimations'->>'delay') ~ '^(0|[1-9][0-9]{0,2}|1[0-9]{3}|2000)$'))
+     and (p_value->'entranceAnimations'->'stagger' is null or (jsonb_typeof(p_value->'entranceAnimations'->'stagger')='number' and (p_value->'entranceAnimations'->>'stagger') ~ '^(0|[1-9][0-9]{0,2}|1000)$'))
+     and (p_value->'entranceAnimations'->'easing' is null or p_value->'entranceAnimations'->>'easing' in ('ease','ease-in','ease-out','ease-in-out','spring'))
+     and (p_value->'entranceAnimations'->'elements' is null or (
+       jsonb_typeof(p_value->'entranceAnimations'->'elements')='object'
+       and not exists (select 1 from jsonb_object_keys(case when jsonb_typeof(p_value->'entranceAnimations'->'elements')='object' then p_value->'entranceAnimations'->'elements' else '{}'::jsonb end) k(key_name)
+         where key_name <> all (array['avatar','username','bio','socials','links','sections','blocks','widgets']::text[]))
+       and not exists (select 1 from jsonb_each_text(case when jsonb_typeof(p_value->'entranceAnimations'->'elements')='object' then p_value->'entranceAnimations'->'elements' else '{}'::jsonb end) e(key_name,value)
+         where e.value not in ('none','fade','rise','slide-left','slide-right','zoom','blur','flip','bounce','glitch'))
+     ))
+   )), false)
  else false end
 $$;
 
