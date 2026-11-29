@@ -11,7 +11,7 @@ import { safeNextPath } from "@/lib/account-security";
 import { currentSlot, storedAccounts, saveAccount, markPending, clearPending, removeAccountFromList, isAtAccountLimit, chooseAccount } from "@/lib/account-session-server";
 import {
   createYapperTransaction,
-  saveYapperTransaction,
+  saveYapperTransaction,\n  clearYapperTransaction,
   yapperAuthorization,
   yapperOAuthConfigured,
 } from "@/lib/yapper-oauth";
