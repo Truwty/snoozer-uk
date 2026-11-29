@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signOut, linkGoogleIdentity } from "@/app/auth/actions";
+import { signOut, linkGoogleIdentity, linkYapperIdentity } from "@/app/auth/actions";
 import { readStudioDraft, requireAccount } from "@/lib/profiles-server";
 import { aliasInventory } from "@/lib/aliases";
 import { ProfileAliases } from "@/components/profile-aliases";
@@ -10,7 +10,7 @@ import { AccountRecoveryCodes } from "@/components/account-recovery-codes";
 import { EmailChangeForm } from "@/components/email-change-form";
 import { disableAccountMfa, unlinkSignInIdentity, updateMarketingPreference, revokeDeviceSession } from "./actions";
 import { AccountLanguageSelect } from "@/components/account-language-select";
-import { accountLocale, accountLocales, accountLabel } from "@/lib/account-locale";
+import { accountLocale, accountLocales, accountLabel } from "@/lib/account-locale";\nimport { authAdminClient } from "@/lib/supabase";\nimport { isYapperOnlyAccount } from "@/lib/auth-contact";
 import { deviceLabel } from "@/lib/account-security";
 
 export const metadata = { title: "Account Settings", robots: { index: false, follow: false } };
@@ -22,9 +22,9 @@ function maskEmail(value: string) {
   return visible + "•".repeat(Math.max(5, Math.min(12, local.length + 2))) + "@" + domain;
 }
 
-export default async function AccountSettings({ searchParams }: { searchParams: Promise<{ email?: string; google?: string; session?: string; mfa?: string; identity?: string; marketing?: string; language?: string }> }) {
+export default async function AccountSettings({ searchParams }: { searchParams: Promise<{ email?: string; google?: string; session?: string; mfa?: string; identity?: string; marketing?: string; language?: string; yapper?: string }> }) {
   const status = await searchParams;
-  const { client, user } = await requireAccount();
+  const { client, user } = await requireAccount();\n  const yapperIdentityResponse = process.env.SUPABASE_SERVICE_ROLE_KEY\n    ? await authAdminClient().rpc("yapper_auth_get_identity", { p_user_id: user.id })\n    : { data: null, error: true };\n  const yapperRows = Array.isArray(yapperIdentityResponse.data) ? yapperIdentityResponse.data : [];\n  const linkedYapper = yapperRows[0] as { username?: string; display_name?: string | null } | undefined;\n  const yapperOnly = isYapperOnlyAccount(user);
   const draft = await readStudioDraft(undefined);
   const [sessionResponse, factorResponse, marketingResponse, aliasResponse, giftsResponse] = await Promise.all([
     client.rpc("list_my_device_sessions"), client.auth.mfa.listFactors(), client.rpc("get_my_marketing_preference"),
@@ -57,6 +57,11 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
     {status.google==="linked"&&<p role="status">Google is now linked to this Snoozer account.</p>}
     {status.google==="failed"&&<p role="alert">Google linking could not be completed. The existing account was not changed.</p>}
     {status.google==="unavailable"&&<p role="alert">Google linking is temporarily unavailable.</p>}
+    {status.yapper==="linked"&&<p role="status">Your Yapper account is now linked to this Snoozer account.</p>}
+    {status.yapper==="cancelled"&&<p role="status">Yapper account linking was cancelled.</p>}
+    {status.yapper==="rate-limited"&&<p role="alert">Yapper is receiving too many requests. Wait a moment and try again.</p>}
+    {status.yapper==="failed"&&<p role="alert">Yapper could not be linked. The current Snoozer account was not changed.</p>}
+    {status.yapper==="unavailable"&&<p role="alert">Yapper linking is temporarily unavailable.</p>}
     {status.session==="revoked"&&<p role="status">The selected device session has been signed out.</p>}
     {status.session==="failed"&&<p role="alert">That session could not be revoked. Refresh the list and try again.</p>}
     {status.mfa==="disabled"&&<p role="status">Authenticator MFA has been removed.</p>}
@@ -80,7 +85,9 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
       {draft&&<div className="studio-setting-row"><div><strong>{t("Username")}</strong><p>@{draft.username}</p></div><ProfileUsernameChange profileId={draft.profile_id} username={draft.username}/></div>}
       {draft&&<div id="account-display-name" className="studio-setting-row"><div><strong>{t("Display Name")}</strong><p>{draft.display_name}</p></div><Link className="button small" href="/studio/customize">{t("Edit Display Name")} ↗</Link></div>}
       {draft&&aliases.success&&!aliasResponse.error&&<div id="account-aliases" className="studio-setting-row"><div><strong>{t("Alias")}</strong></div><ProfileAliases profileId={draft.profile_id} inventory={aliases.data}/></div>}
-      <div id="account-email" className="studio-setting-row"><div><strong>{t("Email")}</strong><p>{user.email?maskEmail(user.email):"No email address is currently available."}</p></div><details className="studio-reveal-email"><summary>Show email</summary><p>{user.email??"No email address is currently available."}</p></details></div>
+      <div id="account-email" className="studio-setting-row"><div><strong>{t("Email")}</strong>{yapperOnly
+        ? <p>Yapper does not share an email address. This account has no email recovery address.</p>
+        : <p>{user.email?maskEmail(user.email):"No email address is currently available."}</p>}</div>{!yapperOnly&&<details className="studio-reveal-email"><summary>Show email</summary><p>{user.email??"No email address is currently available."}</p></details>}</div>
     </section>
 
     <section id="account-language" className="studio-dashboard-panel studio-account-settings-section">
@@ -119,6 +126,12 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
         <div><strong>{t("Login with Discord")}</strong><p>Sign in to Snoozer with your Discord account.</p></div>
         {discordSignIn&&identities.length>1?<form action={unlinkSignInIdentity} className="stack"><input type="hidden" name="provider" value="discord"/><label className="check"><input type="checkbox" name="confirm_unlink" required/> Confirm unlink</label><button className="button small studio-danger-button" type="submit">Unlink Discord</button></form>:<span className={"studio-setting-status"+(discordSignIn?" is-good":"")}>{discordSignIn?"Connected · primary sign-in":"Not connected"}</span>}
       </div>
+      <div id="account-yapper" className="studio-setting-row">
+        <div><strong>Login with Yapper</strong><p>Use your Yapper account to sign in to Snoozer.</p></div>
+        {linkedYapper
+          ? <span className="studio-setting-status is-good">Connected · @{typeof linkedYapper.username === "string" ? linkedYapper.username : "Yapper"}</span>
+          : <form action={linkYapperIdentity}><button className="button small" type="submit">Connect Yapper</button></form>}
+      </div>
     </section>
 
     <section id="account-gifts" className="studio-dashboard-panel studio-account-settings-section">
@@ -130,7 +143,9 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
 
     <section id="account-email-marketing" className="studio-dashboard-panel studio-account-settings-section">
       <div className="studio-panel-heading"><h2>{t("Email Marketing")}</h2></div>
-      {marketing.success?<form action={updateMarketingPreference} className="studio-marketing-preference">
+      {yapperOnly
+        ? <p className="muted">Email updates are unavailable until a verified email address is connected to this account.</p>
+        : marketing.success?<form action={updateMarketingPreference} className="studio-marketing-preference">
         <div><strong>{t("Email updates")}</strong><p className="muted">Receive product news and offers by email. Important account, security and billing messages remain enabled.</p></div>
         <button type="submit" role="switch" aria-checked={marketing.data.emailOptIn}
           aria-label={marketing.data.emailOptIn?"Turn email marketing off":"Turn email marketing on"}
@@ -148,7 +163,9 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
         <summary>{t("Change Email")} <span aria-hidden="true">↗</span></summary>
         <EmailChangeForm/>
       </details>
-      <div className="studio-account-action-item"><strong>{t("Change Password")}</strong><p className="muted">Changing your password will sign you out of every device.</p><Link className="button small" href="/forgot-password">{t("Change Password")} ↗</Link></div>
+      {yapperOnly
+        ? <div className="studio-account-action-item"><strong>Yapper sign-in</strong><p className="muted">This account signs in through Yapper. There is no Snoozer password or email reset address.</p></div>
+        : <div className="studio-account-action-item"><strong>{t("Change Password")}</strong><p className="muted">Changing your password will sign you out of every device.</p><Link className="button small" href="/forgot-password">{t("Change Password")} ↗</Link></div>}
       <form className="studio-account-action-item studio-account-logout" action={signOut}><button className="button studio-danger-button" type="submit">{t("Logout")}</button></form>
       <div className="studio-account-action-item"><Link className="button studio-danger-button" href="/account/data">{t("Delete Account")} ↗</Link><p className="muted">Account deletion starts with a reviewed request. Submitting a request does not immediately remove the account.</p></div>
     </section>
