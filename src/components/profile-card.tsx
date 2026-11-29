@@ -355,6 +355,7 @@ function LayoutBlock({
   }
 
   return <div className="profile-layout-block" data-layout-type={item.type} data-layout-position={position}
+    data-arrive={entrance} style={entranceStyle}
     data-section-index={item.type === "section" ? item.index : undefined}
     data-block-id={item.type === "block" ? item.id : undefined}
     onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop} onClick={onClick}>
@@ -673,9 +674,11 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     else if (item.type === "widgets") child = renderWidgets();
     else child = null;
     if (!child) return null;
+    const target = item.type === "section" ? "sections" : item.type === "block" ? "blocks"
+      : item.type === "widgets" ? "widgets" : "links";
     return <LayoutBlock key={item.type === "section" ? "section-" + item.index : item.type === "block" ? "block-" + item.id : item.type}
       item={item} position={position} total={layout.items.length} preview={preview} onMove={onMoveLayoutItem}
-      onSelect={onSelectLayoutItem}>{child}</LayoutBlock>;
+      onSelect={onSelectLayoutItem} entrance={arrival(target)} entranceStyle={arrivalStyle(position + 4)}>{child}</LayoutBlock>;
   }
 
   const hasNativeAudio = entryExperience && profile.links.some((item) => !item.hidden && safeProfileLink(item.url) && Boolean(directAudioSource(item.url)));
