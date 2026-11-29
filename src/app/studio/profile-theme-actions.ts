@@ -62,7 +62,7 @@ export async function saveMyProfileTheme(input: unknown): Promise<ProfileThemeAc
   if (error?.code === "P1007") {
     return { success: false, message: "You have reached your saved theme limit. Upgrade for more theme slots." };
   }
-  if (error?.code === "P1008") return { success: false, message: "A theme with that name already exists." };
+  if (error?.code === "P1008" || error?.code === "23505") return { success: false, message: "A theme with that name already exists." };
   if (error?.code === "P1010") return { success: false, message: "This theme includes options unavailable on your current plan." };
   const id = z.uuid().safeParse(data);
   if (error || !id.success) return { success: false, message: "Could not save this theme. Try again." };
@@ -74,8 +74,8 @@ export async function deleteMyProfileTheme(id: string): Promise<ProfileThemeActi
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) return { success: false, message: "Invalid theme." };
   const { client } = await requireAccount();
-  const { error } = await client.rpc("delete_my_profile_theme", { p_id: parsed.data });
-  if (error) return { success: false, message: "Could not delete this theme. Try again." };
+  const { data, error } = await client.rpc("delete_my_profile_theme", { p_id: parsed.data });
+  if (error || data !== true) return { success: false, message: "Could not delete this theme. Try again." };
   revalidatePath("/studio");
   return { success: true };
 }
