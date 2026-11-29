@@ -49,6 +49,44 @@ test("Yapper channel creation unwraps the documented channel response", async ()
   assert.deepEqual(JSON.parse(request.options.body), { name: "welcome", kind: "text", category_id: UUID });
 });
 
+test("Yapper channel creation retries 429 responses with exponential backoff", async () => {
+  let attempts = 0;
+  const waits = [];
+  const api = new YapperApiClient("token", {
+    rateLimitBaseMs: 1_000,
+    sleep: async ms => { waits.push(ms); },
+    fetcher: async () => {
+      attempts += 1;
+      if (attempts < 4) {
+        return new Response(JSON.stringify({ error: "Slow down, too many channels at once" }), { status: 429 });
+      }
+      return new Response(JSON.stringify({ channel: { id: UUID, name: "welcome" } }), { status: 201 });
+    },
+  });
+  assert.deepEqual(await api.createChannel(UUID, "welcome", "text", UUID), { id: UUID, name: "welcome" });
+  assert.equal(attempts, 4);
+  assert.deepEqual(waits, [1_000, 2_000, 4_000]);
+});
+
+test("Yapper channel creation honours Retry-After and spaces later channel creations", async () => {
+  let attempts = 0;
+  const waits = [];
+  const api = new YapperApiClient("token", {
+    channelCreateIntervalMs: 2_500,
+    sleep: async ms => { waits.push(ms); },
+    fetcher: async () => {
+      attempts += 1;
+      if (attempts === 1) return new Response(JSON.stringify({ error: "Slow down" }), {
+        status: 429, headers: { "Retry-After": "0.4" },
+      });
+      return new Response(JSON.stringify({ channel: { id: UUID, name: "welcome" } }), { status: 201 });
+    },
+  });
+  await api.createChannel(UUID, "welcome", "text", UUID);
+  await api.createChannel(UUID, "rules", "text", UUID);
+  assert.deepEqual(waits, [400, 2_500]);
+});
+
 test("Yapper channel edits use the documented channel endpoint and payload names", async () => {
   let request;
   const api = new YapperApiClient("token", {
