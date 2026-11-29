@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -82,6 +83,17 @@ describe("public profile badges", () => {
     expect(markup).toContain('aria-label="Show all 9 badges"');
     expect(markup).toContain('aria-expanded="false"');
     expect(markup).toContain(">+3</button>");
+  });
+
+  it("keeps the profile overflow count compact and the catalogue earned status in a real grid", () => {
+    const profileCss = readFileSync(new URL("../src/app/badge-restored.css", import.meta.url), "utf8");
+    const studioCss = readFileSync(new URL("../src/app/studio/studio-video-screens.css", import.meta.url), "utf8");
+    expect(profileCss).toContain("font-size:.58rem");
+    expect(profileCss).toContain("display:inline-flex");
+    expect(profileCss).not.toContain("font:inherit;\\n  line-height:1;\\n  cursor:pointer;");
+    expect(studioCss).toContain(".studio-future-badge:not(.studio-image-host-badge) {\\n  display:grid;");
+    expect(studioCss).toContain("display:inline-flex;\\n  align-items:center;\\n  justify-content:center;");
+    expect(studioCss).toContain("font-size:.62rem;");
   });
 
 });

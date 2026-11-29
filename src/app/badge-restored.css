@@ -296,29 +296,40 @@
 }
 
 
-/* Give the name and its badge strip separate breathing room on narrow profile headers. */
+/* Keep the public badge strip compact and inline with the profile name. */
 .profile-name-heading .profile-badge-group {
-  display:flex;
-  flex-wrap:wrap;
+  display:inline-flex;
   align-items:center;
-  justify-content:center;
-  width:fit-content;
-  max-width:100%;
-  gap:.48rem;
-  margin:.52rem auto 0;
-  padding:.34rem .62rem;
-  vertical-align:initial;
+  flex-wrap:wrap;
+  gap:.38rem;
+  max-width:min(100%, 24rem);
+  margin-inline-start:.42rem;
+  padding:.18rem .42rem;
+  border:1px solid rgba(230,245,250,.2);
+  border-radius:999px;
+  background:rgba(37,46,52,.48);
+  vertical-align:.12em;
 }
-.profile-badge-chip { width:1.32rem; height:1.32rem; }
-.profile-badge-chip > .badge-artwork,
-.profile-badge-chip > img,
-.profile-badge-chip > .profile-badge-symbol { width:1.32rem; height:1.32rem; }
-.profile-badge-more {
-  border:0;
-  background:transparent;
-  color:inherit;
-  font:inherit;
+.profile-name-heading .profile-badge-chip { width:1.12rem; height:1.12rem; }
+.profile-name-heading .profile-badge-chip > .badge-artwork,
+.profile-name-heading .profile-badge-chip > img,
+.profile-name-heading .profile-badge-chip > .profile-badge-symbol { width:1.12rem; height:1.12rem; }
+.profile-name-heading .profile-badge-more {
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 auto;
+  min-width:1.28rem;
+  height:1.12rem;
+  padding:0 .22rem;
+  border:1px solid rgba(230,245,250,.18);
+  border-radius:999px;
+  background:rgba(255,255,255,.07);
+  color:#d9edf3;
+  font-size:.58rem;
+  font-weight:700;
   line-height:1;
+  letter-spacing:0;
+  vertical-align:middle;
   cursor:pointer;
 }
 .profile-badge-dialog-backdrop {
