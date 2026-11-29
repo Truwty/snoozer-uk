@@ -3138,6 +3138,20 @@ body:has(> .public-page[data-background-image="true"]) {
 
 /* Yapper is a first-party sign-in option; keep its mark aligned with the
    existing social-provider buttons on both account entry screens. */
+.auth-provider-button {
+  position:relative;
+  width:100%;
+  min-height:2.55rem;
+  justify-content:center;
+  border:1px solid rgba(255,255,255,.045);
+  border-radius:.7rem;
+  background:#191a1b;
+  color:#f5f6f7;
+}
+.auth-provider-button:hover {
+  background:#202223;
+  border-color:rgba(255,255,255,.11);
+}
 .auth-yapper-mark {
   position:absolute;
   inset-inline-start:1rem;
