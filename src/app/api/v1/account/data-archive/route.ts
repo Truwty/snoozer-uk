@@ -1,4 +1,4 @@
-import {sessionClient} from "@/lib/supabase";
+import {sessionClient} from "@/lib/supabase";\nimport {accountContactEmail} from "@/lib/auth-contact";
 import {z} from "zod";
 
 export const runtime="nodejs";
@@ -49,7 +49,7 @@ export async function GET(){
 
   const payload={
    generated_at:new Date().toISOString(),
-   account:{id:identity.user.id,email:identity.user.email??null,
+   account:{id:identity.user.id,email:accountContactEmail(identity.user),
     created_at:identity.user.created_at,
     email_confirmed_at:identity.user.email_confirmed_at},
    ...result.data,
