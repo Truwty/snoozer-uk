@@ -401,15 +401,15 @@ export class DiscordCommunityPanels{
           {name:"03 · Choose your notifications",value:"Use Manage roles in the Member Hub to opt in or out of "+role("notify_updates","Snoozer Updates")+", "+role("notify_events","Community Events")+" and "+role("notify_giveaways","Giveaways")+". These are optional and can be changed at any time."},
           {name:"04 · Join the community",value:"Introduce yourself in "+channel("introductions","introductions")+", chat in "+channel("general","general")+", or share your page in "+channel("creator_showcase","creator-showcase")+"."},
           {name:"Roles at a glance",value:
-            role("member","Member")+" — the default community role, assigned automatically.\\n"+
-            role("premium","Premium")+" — synced from verified Snoozer Premium entitlements.\\n"+
-            role("creator","Creator")+" — granted after Creator verification is approved.\\n"+
-            role("booster","Server Booster")+" — Discord's server-boost role.\\n"+
+            role("member","Member")+" — the default community role, assigned automatically.\n"+
+            role("premium","Premium")+" — synced from verified Snoozer Premium entitlements.\n"+
+            role("creator","Creator")+" — granted after Creator verification is approved.\n"+
+            role("booster","Server Booster")+" — Discord's server-boost role.\n"+
             "Staff roles are assigned by the Snoozer team; they are not required for normal access or support."},
           {name:"Find the right channel",value:
-            "Chat: "+channel("general","general")+", "+channel("introductions","introductions")+" and "+channel("off_topic","off-topic")+".\\n"+
-            "Ideas: "+channel("suggestions","suggestions")+"; bugs: "+channel("bug_reports","bug-reports")+".\\n"+
-            "Help: "+channel("ticket_panel","open-a-ticket")+" or "+channel("help_centre","help-centre")+".\\n"+
+            "Chat: "+channel("general","general")+", "+channel("introductions","introductions")+" and "+channel("off_topic","off-topic")+".\n"+
+            "Ideas: "+channel("suggestions","suggestions")+"; bugs: "+channel("bug_reports","bug-reports")+".\n"+
+            "Help: "+channel("ticket_panel","open-a-ticket")+" or "+channel("help_centre","help-centre")+".\n"+
             "Events: "+channel("events","events")+"; service updates: "+channel("service_status","service-status")+"."},
         ],
       },[
