@@ -294,13 +294,13 @@ export class YapperCommunityBot {
     if (saved !== true) throw new Error("Yapper created channels, but the resource map could not be saved to Supabase.");
     this.roleIds = mapped.roleIds;
     this.resources = Object.fromEntries(registered.map(item => [item.resource_key, item.external_id]));
+    const panelResult = await this.publishPermanentPanels();
+    await this.publishWelcomePanel();
     const result = {
       backupId: backup.id, categoryCount: YAPPER_SERVER_LAYOUT.length,
       channelCount: YAPPER_SERVER_LAYOUT.reduce((sum, item) => sum + item.channels.length, 0),
       roleCount: YAPPER_ROLE_LAYOUT.length, created, deletedChannelCount, panelResult,
     };
-    const panelResult = await this.publishPermanentPanels();
-    await this.publishWelcomePanel();
     if (this.config.releaseCommit) {
       this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: this.config.releaseCommit };
       await this.store.setState(this.serverId, this.botUserId, this.eventCursor ?? "0", this.stateConfig);
