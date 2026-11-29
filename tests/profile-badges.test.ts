@@ -79,8 +79,9 @@ describe("public profile badges", () => {
 
     expect(markup.match(/class="profile-badge-chip/g)).toHaveLength(6);
     expect(markup).toContain('class="profile-badge-more"');
-    expect(markup).toContain(">+3</span>");
-    expect(markup).toContain('aria-label="3 more badges"');
+    expect(markup).toContain('aria-label="Show all 9 badges"');
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).toContain(">+3</button>");
   });
 
 });

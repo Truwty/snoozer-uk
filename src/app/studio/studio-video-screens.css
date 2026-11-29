@@ -650,3 +650,36 @@
   .studio-background-upload-actions { grid-template-columns:minmax(0,1fr); }
 }
 
+
+
+/* Keep catalogue status/actions inside each card: icon and copy on row one, action on row two. */
+.studio-main-content .studio-future-badge:not(.studio-image-host-badge) {
+  grid-template-columns:2.15rem minmax(0,1fr);
+  grid-template-rows:auto auto;
+  align-items:start;
+}
+.studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .badge-artwork {
+  grid-column:1;
+  grid-row:1;
+  align-self:start;
+}
+.studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .studio-badge-card-copy {
+  grid-column:2;
+  grid-row:1;
+  min-width:0;
+}
+.studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .studio-badge-action,
+.studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .studio-badge-action-status {
+  grid-column:2;
+  grid-row:2;
+  justify-self:end;
+  align-self:end;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  margin-top:.55rem;
+  white-space:nowrap;
+}
+.studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .studio-badge-action-status {
+  padding:.3rem .55rem;
+}

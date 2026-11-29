@@ -8,12 +8,31 @@ import { z } from "zod";
 import { AccountSecurityMfa } from "@/components/account-security-mfa";
 import { AccountRecoveryCodes } from "@/components/account-recovery-codes";
 import { EmailChangeForm } from "@/components/email-change-form";
-import { disableAccountMfa, unlinkSignInIdentity, updateMarketingPreference, revokeDeviceSession } from "./actions";
+import { disableAccountMfa, unlinkSignInIdentity, unlinkYapperIdentity, updateMarketingPreference, revokeDeviceSession } from "./actions";
 import { AccountLanguageSelect } from "@/components/account-language-select";
 import { accountLocale, accountLocales, accountLabel } from "@/lib/account-locale";
 import { authAdminClient } from "@/lib/supabase";
 import { isYapperOnlyAccount } from "@/lib/auth-contact";
 import { deviceLabel } from "@/lib/account-security";
+
+type ProviderIdentityLabel = {
+  provider: string;
+  identity_data?: Record<string, unknown> | null;
+};
+
+function connectedProviderLabel(provider: "google" | "discord", identities: ProviderIdentityLabel[]) {
+  const identity = identities.find((item) => item.provider === provider);
+  const data = identity?.identity_data ?? {};
+  const candidates = provider === "discord"
+    ? [data.username, data.global_name, data.name]
+    : [data.full_name, data.name, data.preferred_username];
+  const display = candidates.find((value): value is string =>
+    typeof value === "string" && value.trim().length > 0
+  );
+  if (!display) return `Connected · ${provider === "google" ? "Google account" : "Discord account"}`;
+  const cleanDisplay = display.trim().replace(/^@/, "");
+  return `Connected · ${provider === "discord" ? `@${cleanDisplay}` : cleanDisplay}`;
+}
 
 export const metadata = { title: "Account Settings", robots: { index: false, follow: false } };
 
@@ -46,6 +65,9 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
   const identities = user.identities ?? [];
   const discordSignIn = configuredProviders.includes("discord") || identities.some((identity) => identity.provider === "discord");
   const googleSignIn = configuredProviders.includes("google") || identities.some((identity) => identity.provider === "google");
+  const canUnlinkGoogle = googleSignIn && identities.length > 1;
+  const canUnlinkDiscord = discordSignIn && identities.length > 1;
+  const canUnlinkYapper = Boolean(linkedYapper) && !yapperOnly && identities.length > 0;
   const verifiedTotp = factorResponse.data?.totp?.filter((factor) => factor.status === "verified") ?? [];
   const aliases = aliasInventory.safeParse(aliasResponse.data);
   const sessions = z.array(z.object({
@@ -129,16 +151,46 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
       <div className="studio-panel-heading"><h2>{t("Connections")}</h2></div>
       <div id="account-google" className="studio-setting-row">
         <div><strong>{t("Login with Google")}</strong><p>Sign in to Snoozer with your Google account.</p></div>
-        {googleSignIn&&identities.length>1?<form action={unlinkSignInIdentity} className="stack"><input type="hidden" name="provider" value="google"/><label className="check"><input type="checkbox" name="confirm_unlink" required/> Confirm unlink</label><button className="button small studio-danger-button" type="submit">Unlink Google</button></form>:googleSignIn?<span className="studio-setting-status is-good">Connected · primary sign-in</span>:<form action={linkGoogleIdentity}><button className="button small" type="submit">Connect Google</button></form>}
+        {googleSignIn
+          ? <div className="studio-provider-connection">
+              <span className="studio-setting-status is-good">{connectedProviderLabel("google", identities)}</span>
+              {canUnlinkGoogle
+                ? <form action={unlinkSignInIdentity} className="studio-unlink-form">
+                    <input type="hidden" name="provider" value="google"/>
+                    <label className="check"><input type="checkbox" name="confirm_unlink" required/> Confirm unlink</label>
+                    <button className="button small studio-danger-button" type="submit">Unlink Google</button>
+                  </form>
+                : <span className="studio-setting-caption">Keep another sign-in method connected before unlinking Google.</span>}
+            </div>
+          : <form action={linkGoogleIdentity}><button className="button small" type="submit">Connect Google</button></form>}
       </div>
       <div id="account-discord" className="studio-setting-row">
         <div><strong>{t("Login with Discord")}</strong><p>Sign in to Snoozer with your Discord account.</p></div>
-        {discordSignIn&&identities.length>1?<form action={unlinkSignInIdentity} className="stack"><input type="hidden" name="provider" value="discord"/><label className="check"><input type="checkbox" name="confirm_unlink" required/> Confirm unlink</label><button className="button small studio-danger-button" type="submit">Unlink Discord</button></form>:<span className={"studio-setting-status"+(discordSignIn?" is-good":"")}>{discordSignIn?"Connected · primary sign-in":"Not connected"}</span>}
+        {discordSignIn
+          ? <div className="studio-provider-connection">
+              <span className="studio-setting-status is-good">{connectedProviderLabel("discord", identities)}</span>
+              {canUnlinkDiscord
+                ? <form action={unlinkSignInIdentity} className="studio-unlink-form">
+                    <input type="hidden" name="provider" value="discord"/>
+                    <label className="check"><input type="checkbox" name="confirm_unlink" required/> Confirm unlink</label>
+                    <button className="button small studio-danger-button" type="submit">Unlink Discord</button>
+                  </form>
+                : <span className="studio-setting-caption">Keep another sign-in method connected before unlinking Discord.</span>}
+            </div>
+          : <span className="studio-setting-status">Not connected</span>}
       </div>
       <div id="account-yapper" className="studio-setting-row">
         <div><strong>Login with Yapper</strong><p>Use your Yapper account to sign in to Snoozer.</p></div>
         {linkedYapper
-          ? <span className="studio-setting-status is-good">Connected · @{typeof linkedYapper.username === "string" ? linkedYapper.username : "Yapper"}</span>
+          ? <div className="studio-provider-connection">
+              <span className="studio-setting-status is-good">Connected · @{typeof linkedYapper.username === "string" ? linkedYapper.username : "Yapper"}</span>
+              {canUnlinkYapper
+                ? <form action={unlinkYapperIdentity} className="studio-unlink-form">
+                    <label className="check"><input type="checkbox" name="confirm_unlink" required/> Confirm unlink</label>
+                    <button className="button small studio-danger-button" type="submit">Unlink Yapper</button>
+                  </form>
+                : <span className="studio-setting-caption">{yapperOnly ? "Yapper is the only sign-in method for this account." : "Keep another sign-in method connected before unlinking Yapper."}</span>}
+            </div>
           : <form action={linkYapperIdentity}><button className="button small" type="submit">Connect Yapper</button></form>}
       </div>
     </section>

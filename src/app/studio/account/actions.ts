@@ -62,6 +62,18 @@ export async function unlinkSignInIdentity(form: FormData) {
  redirect("/studio/account?identity=unlinked");
 }
 
+export async function unlinkYapperIdentity(form: FormData) {
+ const input=z.object({confirm:z.literal("on")}).safeParse({confirm:form.get("confirm_unlink")});
+ if(!input.success)redirect("/studio/account?identity=invalid");
+ const {client,user}=await requireAccount("/studio/account");
+ if(isYapperOnlyAccount(user))redirect("/studio/account?identity=last");
+ const {data,error}=await client.rpc("yapper_auth_unlink_identity");
+ if(error||data!==true)redirect("/studio/account?identity=failed");
+ revalidatePath("/studio/account");
+ revalidatePath("/studio/discord");
+ redirect("/studio/account?identity=unlinked");
+}
+
 export async function updateMarketingPreference(form: FormData) {
  const enabled=z.enum(["true","false"]).safeParse(form.get("email_opt_in"));
  if(!enabled.success)redirect("/studio/account?marketing=invalid");

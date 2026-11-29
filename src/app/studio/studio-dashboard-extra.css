@@ -312,3 +312,35 @@
   color:inherit;
   font-size:inherit;
 }
+
+
+/* Linked provider status stays visible alongside its explicit unlink control. */
+.studio-main-content .studio-setting-row > .studio-provider-connection {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:.55rem .7rem;
+  min-width:0;
+}
+.studio-main-content .studio-unlink-form {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:.5rem .65rem;
+  min-width:0;
+}
+.studio-main-content .studio-unlink-form .check {
+  display:inline-flex;
+  align-items:center;
+  gap:.35rem;
+  color:var(--studio-muted);
+  font-size:.62rem;
+  white-space:nowrap;
+}
+.studio-main-content .studio-unlink-form .button { flex:0 0 auto; }
+@media (max-width:620px) {
+  .studio-main-content .studio-setting-row > .studio-provider-connection,
+  .studio-main-content .studio-unlink-form { justify-content:flex-start; }
+}
