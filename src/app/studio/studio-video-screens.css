@@ -652,21 +652,27 @@
 
 
 
-/* Keep catalogue status/actions inside each card: icon and copy on row one, action on row two. */
+/* The catalogue uses a real two-row grid; flex cards ignore grid placement. */
 .studio-main-content .studio-future-badge:not(.studio-image-host-badge) {
+  display:grid;
   grid-template-columns:2.15rem minmax(0,1fr);
-  grid-template-rows:auto auto;
+  grid-template-rows:minmax(0,1fr) auto;
   align-items:start;
+  column-gap:.65rem;
+  row-gap:.45rem;
+  min-height:7.1rem;
 }
 .studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .badge-artwork {
   grid-column:1;
-  grid-row:1;
+  grid-row:1 / span 2;
   align-self:start;
+  justify-self:start;
 }
 .studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .studio-badge-card-copy {
   grid-column:2;
   grid-row:1;
   min-width:0;
+  align-self:start;
 }
 .studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .studio-badge-action,
 .studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .studio-badge-action-status {
@@ -675,11 +681,32 @@
   justify-self:end;
   align-self:end;
   min-width:0;
+  width:auto;
   max-width:100%;
+  min-height:0;
+  height:auto;
   box-sizing:border-box;
-  margin-top:.55rem;
+  margin:0;
   white-space:nowrap;
 }
 .studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .studio-badge-action-status {
-  padding:.3rem .55rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:.24rem .48rem;
+  border:1px solid rgba(121,217,245,.24);
+  border-radius:5px;
+  background:rgba(121,217,245,.045);
+  color:#9ae7fa;
+  font-size:.62rem;
+  font-weight:600;
+  line-height:1.2;
+  letter-spacing:0;
+}
+.studio-main-content .studio-future-badge:not(.studio-image-host-badge) > .studio-badge-action-status.is-earned {
+  color:#c8f28d;
+  border-color:rgba(216,251,134,.22);
+}
+@media (max-width:620px) {
+  .studio-main-content .studio-future-badge:not(.studio-image-host-badge) { min-height:6.1rem; }
 }
