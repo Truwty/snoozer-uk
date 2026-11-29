@@ -3,6 +3,8 @@
 .profile-designer-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
 .profile-designer-heading h2 { font-size:1.2rem; }
 .profile-designer-plan { flex:none; padding:.3rem .55rem; border:1px solid var(--edge); border-radius:999px; color:var(--muted); font-size:.68rem; font-weight:800; letter-spacing:.08em; }
+.profile-designer-plan-reset { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65rem; padding:.8rem; border:1px solid var(--edge); border-radius:.7rem; background:var(--ground); }
+.profile-designer-plan-reset p { margin:0; max-width:58ch; }
 .profile-designer-panel { display:grid; gap:.8rem; min-width:0; margin:0; padding:1rem; border:1px solid var(--edge); border-radius:.8rem; background:var(--surface, #111315); }
 .profile-designer-panel > legend { padding-inline:.3rem; font-size:1rem; font-weight:750; }
 .profile-designer-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; min-width:0; }
