@@ -66,7 +66,10 @@ export async function runYapperWorker(options = {}) {
         lastHealthReportAt = Date.now();
       } else if (Date.now() - lastHealthReportAt >= 15 * 60 * 1_000) {
         await bot.reportHealth?.("online", "Yapper event polling is healthy; the worker heartbeat completed.");
-        await bot.publishRoadmap?.().catch?.(error => logger.warn("[yapper-bot] scheduled roadmap refresh failed: " + (error?.message ?? error)));
+        if (typeof bot.publishRoadmap === "function") {
+          try { await bot.publishRoadmap(); }
+          catch (error) { logger.warn("[yapper-bot] scheduled roadmap refresh failed: " + (error?.message ?? error)); }
+        }
         lastHealthReportAt = Date.now();
       }
       failures = 0;
