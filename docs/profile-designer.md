@@ -60,7 +60,7 @@ Access is enforced at three layers:
 2. The authenticated save action checks the verified current plan before calling `save_profile`.
 3. PostgreSQL validates appearance and enforces tier access on profile writes and saved-theme RPCs.
 
-The implementation follows the existing Free/Plus/Pro/Studio entitlement model. It does not change prices, Stripe products, payment state or subscription configuration. A public profile read rechecks the published owner tier and removes new designer settings that are no longer allowed, rather than relying on a previous publication having been rewritten after a downgrade.
+The implementation follows the existing Free/Plus/Pro/Studio entitlement model. It does not change prices, Stripe products, payment state or subscription configuration. A public profile read rechecks the published owner tier and downgrades only options that are no longer allowed, retaining settings that remain available. Studio also provides a **Reset locked options** action so owners can clear unavailable draft settings and continue editing after a downgrade.
 
 Current tier mapping:
 
