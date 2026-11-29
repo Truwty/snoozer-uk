@@ -36,10 +36,6 @@ function allows(required: EffectTier, tier: EffectTier) {
   return rank[required] <= rank[tier];
 }
 
-function PlanHint({ tier, children }: { tier: EffectTier; children: ReactNode }) {
-  return <span className="profile-designer-lock">{children} · {tier.toUpperCase()}</span>;
-}
-
 export function AdvancedProfileDesigner({
   appearance, links, theme, tier, onChange, onApplyTheme,
 }: {
@@ -178,11 +174,11 @@ export function AdvancedProfileDesigner({
           <input type="color" value={frame.secondaryColor ?? "#48d8c8"} onChange={(event) => setFrame({ secondaryColor: event.target.value })}/>
         </label>
         <label>Glow intensity: {frame.glow ?? 35}%
-          <input type="range" min="0" max="100" step="1" value={frame.glow ?? 35} onChange={(event) => setFrame({ glow: Number(event.target.value) })}/>
+          <input type="range" min="0" max={allows("pro", tier) ? 100 : 35} step="1" value={frame.glow ?? 35} onChange={(event) => setFrame({ glow: Number(event.target.value) })}/>
         </label>
         <label>Frame motion
           <select value={frame.motion ?? "none"} onChange={(event) => setFrame({ motion: event.target.value as NonNullable<Appearance["avatarFrame"]>["motion"] })}>
-            <option value="none">Static</option><option value="pulse">Pulse · PLUS</option>
+            <option value="none">Static</option><option value="pulse" disabled={!allows("plus", tier)}>Pulse · PLUS</option>
             <option value="rotate" disabled={!allows("pro", tier)}>Rotate · PRO</option>
             <option value="shimmer" disabled={!allows("studio", tier)}>Shimmer · STUDIO</option>
           </select>
@@ -196,7 +192,7 @@ export function AdvancedProfileDesigner({
       <p className="muted">These controls affect the selected image or video background only. They do not blur your card, avatar or text.</p>
       <div className="profile-designer-grid">
         <label>Zoom: {background.zoom ?? 100}%
-          <input type="range" min="100" max="220" step="1" value={background.zoom ?? 100} onChange={(event) => setBackground({ zoom: Number(event.target.value) })}/>
+          <input type="range" min="100" max={tier === "studio" ? 220 : 160} step="1" value={background.zoom ?? 100} onChange={(event) => setBackground({ zoom: Number(event.target.value) })}/>
         </label>
         <label>Horizontal position: {background.positionX ?? 0}
           <input type="range" min="-100" max="100" step="1" value={background.positionX ?? 0} onChange={(event) => setBackground({ positionX: Number(event.target.value) })}/>
@@ -205,27 +201,27 @@ export function AdvancedProfileDesigner({
           <input type="range" min="-100" max="100" step="1" value={background.positionY ?? 0} onChange={(event) => setBackground({ positionY: Number(event.target.value) })}/>
         </label>
         <label>Brightness: {background.brightness ?? 100}%
-          <input type="range" min="50" max="150" value={background.brightness ?? 100} onChange={(event) => setBackground({ brightness: Number(event.target.value) })}/>
+          <input type="range" min="50" max="150" value={background.brightness ?? 100} disabled={!allows("plus", tier)} onChange={(event) => setBackground({ brightness: Number(event.target.value) })}/>
           <small>Plus and above</small>
         </label>
         <label>Contrast: {background.contrast ?? 100}%
-          <input type="range" min="50" max="150" value={background.contrast ?? 100} onChange={(event) => setBackground({ contrast: Number(event.target.value) })}/>
+          <input type="range" min="50" max="150" value={background.contrast ?? 100} disabled={!allows("plus", tier)} onChange={(event) => setBackground({ contrast: Number(event.target.value) })}/>
           <small>Plus and above</small>
         </label>
         <label>Saturation: {background.saturation ?? 100}%
-          <input type="range" min="0" max="200" value={background.saturation ?? 100} onChange={(event) => setBackground({ saturation: Number(event.target.value) })}/>
+          <input type="range" min="0" max="200" value={background.saturation ?? 100} disabled={!allows("plus", tier)} onChange={(event) => setBackground({ saturation: Number(event.target.value) })}/>
           <small>Plus and above</small>
         </label>
         <label>Background blur: {background.blur ?? 0}px
-          <input type="range" min="0" max="20" value={background.blur ?? 0} onChange={(event) => setBackground({ blur: Number(event.target.value) })}/>
+          <input type="range" min="0" max="20" value={background.blur ?? 0} disabled={!allows("pro", tier)} onChange={(event) => setBackground({ blur: Number(event.target.value) })}/>
           <small>Pro and above</small>
         </label>
         <label>Overlay colour
-          <input type="color" value={background.overlayColor ?? "#000000"} onChange={(event) => setBackground({ overlayColor: event.target.value })}/>
+          <input type="color" value={background.overlayColor ?? "#000000"} disabled={!allows("pro", tier)} onChange={(event) => setBackground({ overlayColor: event.target.value })}/>
           <small>Pro and above</small>
         </label>
         <label>Overlay opacity: {background.overlayOpacity ?? 0}%
-          <input type="range" min="0" max="80" value={background.overlayOpacity ?? 0} onChange={(event) => setBackground({ overlayOpacity: Number(event.target.value) })}/>
+          <input type="range" min="0" max="80" value={background.overlayOpacity ?? 0} disabled={!allows("pro", tier)} onChange={(event) => setBackground({ overlayOpacity: Number(event.target.value) })}/>
           <small>Pro and above</small>
         </label>
         <label>Image fit
@@ -300,18 +296,18 @@ export function AdvancedProfileDesigner({
           </select>
         </label>)}
         <label>Duration: {entrance.duration ?? 700}ms
-          <input type="range" min="150" max="2400" step="50" value={entrance.duration ?? 700} onChange={(event) => setEntrance({ enabled: true, duration: Number(event.target.value) })}/>
+          <input type="range" min="150" max="2400" step="50" value={entrance.duration ?? 700} disabled={!allows("plus", tier)} onChange={(event) => setEntrance({ enabled: true, duration: Number(event.target.value) })}/>
         </label>
         <label>Initial delay: {entrance.delay ?? 0}ms
-          <input type="range" min="0" max="2000" step="50" value={entrance.delay ?? 0} onChange={(event) => setEntrance({ enabled: true, delay: Number(event.target.value) })}/>
+          <input type="range" min="0" max="2000" step="50" value={entrance.delay ?? 0} disabled={!allows("plus", tier)} onChange={(event) => setEntrance({ enabled: true, delay: Number(event.target.value) })}/>
         </label>
         <label>Stagger: {entrance.stagger ?? 0}ms
-          <input type="range" min="0" max="1000" step="25" value={entrance.stagger ?? 0} onChange={(event) => setEntrance({ enabled: true, stagger: Number(event.target.value) })}/>
+          <input type="range" min="0" max="1000" step="25" value={entrance.stagger ?? 0} disabled={!allows("pro", tier)} onChange={(event) => setEntrance({ enabled: true, stagger: Number(event.target.value) })}/>
         </label>
         <label>Easing
           <select value={entrance.easing ?? "ease-out"} onChange={(event) => setEntrance({ enabled: true, easing: event.target.value as "ease" | "ease-in" | "ease-out" | "ease-in-out" | "spring" })}>
-            <option value="ease-out">Smooth</option><option value="ease">Ease</option><option value="ease-in">Ease in</option>
-            <option value="ease-in-out">Ease in/out</option><option value="spring" disabled={!allows("pro", tier)}>Spring · PRO</option>
+            <option value="ease-out">Smooth</option><option value="ease" disabled={!allows("plus", tier)}>Ease</option><option value="ease-in" disabled={!allows("plus", tier)}>Ease in</option>
+            <option value="ease-in-out" disabled={!allows("plus", tier)}>Ease in/out</option><option value="spring" disabled={!allows("pro", tier)}>Spring · PRO</option>
           </select>
         </label>
       </div>
