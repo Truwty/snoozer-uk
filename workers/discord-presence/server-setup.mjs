@@ -336,7 +336,7 @@ const STARTER_MESSAGES = [
     title: "Quick help",
     description: "Need help with Snoozer?\n\n" +
       "• **Website:** https://snoozer.uk\n" +
-      "• **Help Centre:** " + HELP_CENTRE_URL + "\\n" +
+      "• **Help Centre:** " + HELP_CENTRE_URL + "\n" +
       "• **Service status:** https://status.snoozer.uk\n" +
       "• **Bug report:** use **#bug-reports** and include clear reproduction steps.\n" +
       "• **Feature idea:** post it in **#suggestions**.\n" +
