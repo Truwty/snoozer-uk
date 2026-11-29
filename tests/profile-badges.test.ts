@@ -65,4 +65,22 @@ describe("public profile badges", () => {
     expect(markup).toContain('class="profile-badge-symbol"');
     expect(markup).toContain("☾");
   });
+  it("keeps large badge collections compact and reports the hidden count", () => {
+    const badges = Array.from({ length: 9 }, (_, index) => ({
+      slug: index === 0 ? "premium-supporter" : `one-week-${index}`,
+      name: `Badge ${index + 1}`,
+      description: "",
+      icon: "✦",
+      category: "milestone",
+      rarity: "common",
+      awarded_at: "2026-11-29T00:00:00.000Z",
+    }));
+    const markup = renderToStaticMarkup(createElement(ProfileBadgeList, { badges }));
+
+    expect(markup.match(/class="profile-badge-chip/g)).toHaveLength(6);
+    expect(markup).toContain('class="profile-badge-more"');
+    expect(markup).toContain(">+3</span>");
+    expect(markup).toContain('aria-label="3 more badges"');
+  });
+
 });

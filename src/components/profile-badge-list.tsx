@@ -3,6 +3,8 @@ import type { PublishedProfile } from "@/lib/profile";
 
 type ProfileBadge = PublishedProfile["badges"][number];
 
+const MAX_VISIBLE_PROFILE_BADGES = 6;
+
 /**
  * Compact public badge group shared by published profiles and Studio previews.
  * The caller passes profile data after it has been parsed by the profile schema.
@@ -10,9 +12,12 @@ type ProfileBadge = PublishedProfile["badges"][number];
 export function ProfileBadgeList({ badges }: { badges: ProfileBadge[] }) {
   if (badges.length === 0) return null;
 
+  const visibleBadges = badges.slice(0, MAX_VISIBLE_PROFILE_BADGES);
+  const hiddenCount = Math.max(0, badges.length - visibleBadges.length);
+
   return (
     <span className="profile-badge-group" role="group" aria-label={`${badges.length} profile badges`}>
-      {badges.map((badge) => {
+      {visibleBadges.map((badge) => {
         const isCustom = badge.category === "custom" || badge.slug.startsWith("custom-");
         const tooltip = badge.description ? `${badge.name} — ${badge.description}` : badge.name;
 
@@ -45,6 +50,18 @@ export function ProfileBadgeList({ badges }: { badges: ProfileBadge[] }) {
           </span>
         );
       })}
+      {hiddenCount > 0 && (
+        <span
+          className="profile-badge-more"
+          role="img"
+          tabIndex={0}
+          aria-label={`${hiddenCount} more badges`}
+          title={`${hiddenCount} more badges`}
+          data-tooltip={`${hiddenCount} more badges`}
+        >
+          +{hiddenCount}
+        </span>
+      )}
     </span>
   );
 }
