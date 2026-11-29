@@ -131,7 +131,8 @@ export function resetLockedProfileDesignerOptions(
 
   const entrance = next.entranceAnimations;
   if (entrance?.enabled) {
-    const fallbackAnimation: Record<EffectTier, (typeof animationNames)[number]> = {
+    type EntranceAnimation = "none" | "fade" | "rise" | "slide-left" | "slide-right" | "zoom" | "blur" | "flip" | "bounce" | "glitch";
+    const fallbackAnimation: Record<EffectTier, EntranceAnimation> = {
       free: "fade", plus: "zoom", pro: "bounce", studio: "glitch",
     };
     const elements = entrance.elements ? Object.fromEntries(
