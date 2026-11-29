@@ -1,7 +1,7 @@
 "use server";
 import {redirect} from "next/navigation";
 import {z} from "zod";
-import {requireOwner} from "@/lib/owner/auth";
+import {requireOwner} from "@/lib/owner/auth";\nimport {accountContactEmail} from "@/lib/auth-contact";
 import {storageAdmin} from "@/lib/supabase";
 import {zohoMailReady,sendOwnerMail} from "@/lib/owner/mail-readiness";
 
@@ -104,7 +104,7 @@ export async function executeSafePrivacyErasure(form:FormData){
   });
   redirect("/owner/privacy?preflight="+id.data+"&admin=erasure-reconciliation-required");
  }
- const recipient=existing.data.user.email;
+ const recipient=accountContactEmail(existing.data.user);\n if(!recipient)redirect("/owner/privacy?preflight="+id.data+"&admin=erasure-contact-unavailable");
  let erased=false;
  let code="auth_erasure_failed";
  try{
