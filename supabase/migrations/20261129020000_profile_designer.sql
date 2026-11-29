@@ -135,20 +135,21 @@ returns boolean language sql immutable set search_path = '' as $$
     (case p_tier when 'free' then 0 when 'plus' then 1 when 'pro' then 2 else 3 end) then false
   when jsonb_typeof(p_value->'avatarFrame')='object' and
     (case when p_value->'avatarFrame'->>'glow' is null then 0
-      when (p_value->'avatarFrame'->>'glow') ~ '^[0-9]{1,3}
+      when (p_value->'avatarFrame'->>'glow') ~ '^[0-9]{1,3}$' then (p_value->'avatarFrame'->>'glow')::integer else 999 end)>35
+    and p_tier in ('free','plus') then false
   when p_value->'backgroundAdjustments' is not null and
-    (((case when p_value->'backgroundAdjustments'->>'brightness' is null then 100 when (p_value->'backgroundAdjustments'->>'brightness') ~ '^[0-9]{1,3}<>100)
-      or ((case when p_value->'backgroundAdjustments'->>'contrast' is null then 100 when (p_value->'backgroundAdjustments'->>'contrast') ~ '^[0-9]{1,3}<>100)
-      or ((case when p_value->'backgroundAdjustments'->>'saturation' is null then 100 when (p_value->'backgroundAdjustments'->>'saturation') ~ '^[0-9]{1,3}<>100))
+    (((case when p_value->'backgroundAdjustments'->>'brightness' is null then 100 when (p_value->'backgroundAdjustments'->>'brightness') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'brightness')::integer else 999 end)<>100)
+      or ((case when p_value->'backgroundAdjustments'->>'contrast' is null then 100 when (p_value->'backgroundAdjustments'->>'contrast') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'contrast')::integer else 999 end)<>100)
+      or ((case when p_value->'backgroundAdjustments'->>'saturation' is null then 100 when (p_value->'backgroundAdjustments'->>'saturation') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'saturation')::integer else 999 end)<>100))
     and p_tier='free' then false
   when p_value->'backgroundAdjustments' is not null and
     ((p_value->'backgroundAdjustments'->>'overlayColor' is not null)
-      or (case when p_value->'backgroundAdjustments'->>'overlayOpacity' is null then 0 when (p_value->'backgroundAdjustments'->>'overlayOpacity') ~ '^[0-9]{1,3}>0
-      or (case when p_value->'backgroundAdjustments'->>'blur' is null then 0 when (p_value->'backgroundAdjustments'->>'blur') ~ '^[0-9]{1,3}>0)
+      or (case when p_value->'backgroundAdjustments'->>'overlayOpacity' is null then 0 when (p_value->'backgroundAdjustments'->>'overlayOpacity') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'overlayOpacity')::integer else 999 end)>0
+      or (case when p_value->'backgroundAdjustments'->>'blur' is null then 0 when (p_value->'backgroundAdjustments'->>'blur') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'blur')::integer else 999 end)>0)
     and p_tier in ('free','plus') then false
   when jsonb_typeof(p_value->'backgroundAdjustments')='object' and
-    (case when p_value->'backgroundAdjustments'->>'zoom' is null then 100
-      when (p_value->'backgroundAdjustments'->>'zoom') ~ '^[0-9]{1,3}
+    (case when p_value->'backgroundAdjustments'->>'zoom' is null then 100 when (p_value->'backgroundAdjustments'->>'zoom') ~ '^[0-9]{1,3}$' then (p_value->'backgroundAdjustments'->>'zoom')::integer else 999 end)>160
+    and p_tier<>'studio' then false
   when jsonb_typeof(p_value->'linkDesign')='array' and exists (
     select 1 from jsonb_array_elements(case when jsonb_typeof(p_value->'linkDesign')='array' then p_value->'linkDesign' else '[]'::jsonb end) d
     where (case d->>'style'
@@ -157,7 +158,7 @@ returns boolean language sql immutable set search_path = '' as $$
       (case p_tier when 'free' then 0 when 'plus' then 1 when 'pro' then 2 else 3 end)
       or (d->>'hover' in ('lift','scale','shine') and p_tier='free')
       or (d->>'hover'='glow' and p_tier in ('free','plus'))
-      or ((case when d->>'borderWidth' is null then 0 when (d->>'borderWidth') ~ '^[0-9]{1,2}>2 and p_tier in ('free','plus'))
+      or ((case when d->>'borderWidth' is null then 0 when (d->>'borderWidth') ~ '^[0-9]{1,2}$' then (d->>'borderWidth')::integer else 999 end)>2 and p_tier in ('free','plus'))
   ) then false
   when (case when p_value->'entranceAnimations'->>'enabled' in ('true','false') then (p_value->'entranceAnimations'->>'enabled')::boolean else false end) and exists (
     select 1 from jsonb_each_text(case when jsonb_typeof(p_value->'entranceAnimations'->'elements')='object'
@@ -169,12 +170,12 @@ returns boolean language sql immutable set search_path = '' as $$
       (case p_tier when 'free' then 0 when 'plus' then 1 when 'pro' then 2 else 3 end)
   ) then false
   when (case when p_value->'entranceAnimations'->>'enabled' in ('true','false') then (p_value->'entranceAnimations'->>'enabled')::boolean else false end) and
-    (((case when p_value->'entranceAnimations'->>'duration' is null then 700 when (p_value->'entranceAnimations'->>'duration') ~ '^[0-9]{1,4}<>700)
-      or (case when p_value->'entranceAnimations'->>'delay' is null then 0 when (p_value->'entranceAnimations'->>'delay') ~ '^[0-9]{1,4}>0
+    (((case when p_value->'entranceAnimations'->>'duration' is null then 700 when (p_value->'entranceAnimations'->>'duration') ~ '^[0-9]{1,4}$' then (p_value->'entranceAnimations'->>'duration')::integer else 9999 end)<>700)
+      or (case when p_value->'entranceAnimations'->>'delay' is null then 0 when (p_value->'entranceAnimations'->>'delay') ~ '^[0-9]{1,4}$' then (p_value->'entranceAnimations'->>'delay')::integer else 9999 end)>0
       or coalesce(p_value->'entranceAnimations'->>'easing','ease-out')<>'ease-out')
     and p_tier='free' then false
   when (case when p_value->'entranceAnimations'->>'enabled' in ('true','false') then (p_value->'entranceAnimations'->>'enabled')::boolean else false end)
-    and (case when p_value->'entranceAnimations'->>'stagger' is null then 0 when (p_value->'entranceAnimations'->>'stagger') ~ '^[0-9]{1,4}>0
+    and (case when p_value->'entranceAnimations'->>'stagger' is null then 0 when (p_value->'entranceAnimations'->>'stagger') ~ '^[0-9]{1,4}$' then (p_value->'entranceAnimations'->>'stagger')::integer else 9999 end)>0
     and p_tier in ('free','plus') then false
   else true
  end
