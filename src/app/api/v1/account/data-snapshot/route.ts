@@ -1,4 +1,4 @@
-import {sessionClient} from "@/lib/supabase";
+import {sessionClient} from "@/lib/supabase";\nimport {accountContactEmail} from "@/lib/auth-contact";
 import {z} from "zod";
 
 export const dynamic="force-dynamic";
@@ -35,7 +35,7 @@ export async function GET() {
    scope:"basic-account-snapshot",
    version:1,
    generated_at:new Date().toISOString(),
-   account:{id:user.id,email:user.email??null,created_at:user.created_at,
+   account:{id:user.id,email:accountContactEmail(user),created_at:user.created_at,
     email_confirmed_at:user.email_confirmed_at,phone:user.phone??null,
     last_sign_in_at:user.last_sign_in_at??null},
    privacy_requests:requests.data,
