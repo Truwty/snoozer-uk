@@ -235,27 +235,27 @@ export function AdvancedProfileDesigner({
           <input type="range" min="-100" max="100" step="1" value={background.positionY ?? 0} onChange={(event) => setBackground({ positionY: Number(event.target.value) })}/>
         </label>
         <label>Brightness: {background.brightness ?? 100}%
-          <input type="range" min="50" max="150" value={background.brightness ?? 100} disabled={!allows("plus", tier)} onChange={(event) => setBackground({ brightness: Number(event.target.value) })}/>
+          <input type="range" min="50" max="150" value={background.brightness ?? 100} disabled={!allows("plus", tier) && (background.brightness ?? 100) === 100} onChange={(event) => setBackground({ brightness: Number(event.target.value) })}/>
           <small>Plus and above</small>
         </label>
         <label>Contrast: {background.contrast ?? 100}%
-          <input type="range" min="50" max="150" value={background.contrast ?? 100} disabled={!allows("plus", tier)} onChange={(event) => setBackground({ contrast: Number(event.target.value) })}/>
+          <input type="range" min="50" max="150" value={background.contrast ?? 100} disabled={!allows("plus", tier) && (background.contrast ?? 100) === 100} onChange={(event) => setBackground({ contrast: Number(event.target.value) })}/>
           <small>Plus and above</small>
         </label>
         <label>Saturation: {background.saturation ?? 100}%
-          <input type="range" min="0" max="200" value={background.saturation ?? 100} disabled={!allows("plus", tier)} onChange={(event) => setBackground({ saturation: Number(event.target.value) })}/>
+          <input type="range" min="0" max="200" value={background.saturation ?? 100} disabled={!allows("plus", tier) && (background.saturation ?? 100) === 100} onChange={(event) => setBackground({ saturation: Number(event.target.value) })}/>
           <small>Plus and above</small>
         </label>
         <label>Background blur: {background.blur ?? 0}px
-          <input type="range" min="0" max="20" value={background.blur ?? 0} disabled={!allows("pro", tier)} onChange={(event) => setBackground({ blur: Number(event.target.value) })}/>
+          <input type="range" min="0" max="20" value={background.blur ?? 0} disabled={!allows("pro", tier) && (background.blur ?? 0) === 0} onChange={(event) => setBackground({ blur: Number(event.target.value) })}/>
           <small>Pro and above</small>
         </label>
         <label>Overlay colour
-          <input type="color" value={background.overlayColor ?? "#000000"} disabled={!allows("pro", tier)} onChange={(event) => setBackground({ overlayColor: event.target.value })}/>
+          <input type="color" value={background.overlayColor ?? "#000000"} disabled={!allows("pro", tier) && !background.overlayColor} onChange={(event) => setBackground({ overlayColor: event.target.value })}/>
           <small>Pro and above</small>
         </label>
         <label>Overlay opacity: {background.overlayOpacity ?? 0}%
-          <input type="range" min="0" max="80" value={background.overlayOpacity ?? 0} disabled={!allows("pro", tier)} onChange={(event) => setBackground({ overlayOpacity: Number(event.target.value) })}/>
+          <input type="range" min="0" max="80" value={background.overlayOpacity ?? 0} disabled={!allows("pro", tier) && (background.overlayOpacity ?? 0) === 0} onChange={(event) => setBackground({ overlayOpacity: Number(event.target.value) })}/>
           <small>Pro and above</small>
         </label>
         <label>Image fit
@@ -266,6 +266,10 @@ export function AdvancedProfileDesigner({
       </div>
       {!allows("plus", tier) && <p className="muted">Colour tuning is locked to Plus and above. Overlay and blur controls require Pro.</p>}
       {!allows("pro", tier) && <p className="muted">Advanced overlays and background blur are locked to Pro and Studio.</p>}
+      {(background.overlayColor || (background.blur ?? 0) > 0 || (background.overlayOpacity ?? 0) > 0) && !allows("pro", tier) &&
+        <button type="button" className="button small" onClick={() => setBackground({ overlayColor: undefined, overlayOpacity: 0, blur: 0 })}>
+          Reset premium overlay settings
+        </button>}
     </fieldset>
 
     <fieldset className="profile-designer-panel stack">
@@ -330,13 +334,13 @@ export function AdvancedProfileDesigner({
           </select>
         </label>)}
         <label>Duration: {entrance.duration ?? 700}ms
-          <input type="range" min="150" max="2400" step="50" value={entrance.duration ?? 700} disabled={!allows("plus", tier)} onChange={(event) => setEntrance({ enabled: true, duration: Number(event.target.value) })}/>
+          <input type="range" min="150" max="2400" step="50" value={entrance.duration ?? 700} disabled={!allows("plus", tier) && (entrance.duration ?? 700) === 700} onChange={(event) => setEntrance({ enabled: true, duration: Number(event.target.value) })}/>
         </label>
         <label>Initial delay: {entrance.delay ?? 0}ms
-          <input type="range" min="0" max="2000" step="50" value={entrance.delay ?? 0} disabled={!allows("plus", tier)} onChange={(event) => setEntrance({ enabled: true, delay: Number(event.target.value) })}/>
+          <input type="range" min="0" max="2000" step="50" value={entrance.delay ?? 0} disabled={!allows("plus", tier) && (entrance.delay ?? 0) === 0} onChange={(event) => setEntrance({ enabled: true, delay: Number(event.target.value) })}/>
         </label>
         <label>Stagger: {entrance.stagger ?? 0}ms
-          <input type="range" min="0" max="1000" step="25" value={entrance.stagger ?? 0} disabled={!allows("pro", tier)} onChange={(event) => setEntrance({ enabled: true, stagger: Number(event.target.value) })}/>
+          <input type="range" min="0" max="1000" step="25" value={entrance.stagger ?? 0} disabled={!allows("pro", tier) && (entrance.stagger ?? 0) === 0} onChange={(event) => setEntrance({ enabled: true, stagger: Number(event.target.value) })}/>
         </label>
         <label>Easing
           <select value={entrance.easing ?? "ease-out"} onChange={(event) => setEntrance({ enabled: true, easing: event.target.value as "ease" | "ease-in" | "ease-out" | "ease-in-out" | "spring" })}>
