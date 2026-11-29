@@ -124,7 +124,7 @@ test("Yapper FAQ and onboarding panels use the canonical Help Centre URL", async
   assert.equal(result.posted, 2);
   const published = JSON.stringify(sent);
   assert.ok(published.includes(HELP_CENTRE_URL));
-  assert.doesNotMatch(published, /https:\\/\\/help\\.snoozer\\.uk/);
+  assert.equal(published.includes("https://help.snoozer.uk"), false);
 });
 
 test("Yapper health reports are sent to both bot-logs and health-monitor", async () => {
