@@ -1,4 +1,5 @@
 import { DiscordServerRebuilder } from "./server-rebuilder.mjs";
+import { HELP_CENTRE_URL } from "../community-links.mjs";
 import {
   DEFAULT_ROADMAP_URL,
   buildDeploymentEmbed,
@@ -413,7 +414,7 @@ export class DiscordCommunityPanels{
             "Events: "+channel("events","events")+"; service updates: "+channel("service_status","service-status")+"."},
         ],
       },[
-        row(link("https://snoozer.uk","Open Snoozer","🌐"),link("https://snoozer.uk/studio/discord","Link account","🔗"),link("https://help.snoozer.uk","Help Centre","📚"),link("https://status.snoozer.uk","Service status","🟢")),
+        row(link("https://snoozer.uk","Open Snoozer","🌐"),link("https://snoozer.uk/studio/discord","Link account","🔗"),link(HELP_CENTRE_URL,"Help Centre","📚"),link("https://status.snoozer.uk","Service status","🟢")),
         row(btn("member:roles","Manage roles",2,"🎭"),btn("member:profile","My profile",1,"👤"),btn("ticket:start","Open support",2,"🎫")),
       ]],
       ["member_hub","member_hub",{
@@ -443,7 +444,7 @@ export class DiscordCommunityPanels{
         {name:"How do I link Discord to Snoozer?",value:"Open the Member Hub and choose Link account, or visit https://snoozer.uk/studio/discord."},
         {name:"How do I edit my profile?",value:"Sign in at https://snoozer.uk and open Studio to customise and publish your profile."},
         {name:"How do I check my account or Premium?",value:"Use My profile in the Member Hub or run /snoozer-account. Premium roles follow verified Snoozer entitlements."},
-        {name:"Where do I get support?",value:"Open a private ticket using the support panel, or visit https://help.snoozer.uk. Never share passwords, login codes or payment details."},
+        {name:"Where do I get support?",value:"Open a private ticket using the support panel, or visit "+HELP_CENTRE_URL+". Never share passwords, login codes or payment details."},
         {name:"Where can I check outages?",value:"Live uptime, incidents and maintenance are shown at https://status.snoozer.uk and in this server's Service Status channel."},
         {name:"How do I report a bug or suggest a feature?",value:"Use the Bug Reports or Suggestions channel and include clear steps or details. Do not post private account information."},
       ]},[row(link("https://help.snoozer.uk","Open Help Centre","📚"),link("https://status.snoozer.uk","Service status","🟢"))]],
