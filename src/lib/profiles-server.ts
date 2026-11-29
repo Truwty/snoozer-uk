@@ -45,6 +45,11 @@ export function studioHref(path: string, profileId?: string) {
 }
 
 async function enforcePublicProfileTier(profile: z.infer<typeof publishedProfile>) {
+  const hasDesignerSettings = Boolean(
+    profile.appearance.avatarFrame || profile.appearance.backgroundAdjustments
+      || profile.appearance.linkDesign?.length || profile.appearance.entranceAnimations?.enabled,
+  );
+  if (!profile.appearance.effects?.enabled && !hasDesignerSettings) return profile;
   const [effectsAllowedResult, tierResult] = await Promise.all([
     anonymousClient().rpc("profile_effects_allowed"),
     anonymousClient().rpc("published_effect_tier", { p_name: profile.username }),
