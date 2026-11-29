@@ -12,7 +12,7 @@ const STATUS_PRESENTATION = {
 };
 
 const clean = (value, max = 500) => typeof value === "string"
-  ? value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, max)
+  ? value.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, max)
   : "";
 
 function validRepositorySlug(value) {
@@ -192,5 +192,6 @@ export function buildDeploymentEmbed(details) {
 }
 
 export function discordEmbedHash(embed) {
-  return createHash("sha256").update(JSON.stringify(embed)).digest("hex");
+  const { timestamp: _timestamp, ...stableEmbed } = embed ?? {};
+  return createHash("sha256").update(JSON.stringify(stableEmbed)).digest("hex");
 }
