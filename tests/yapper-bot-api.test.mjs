@@ -103,6 +103,46 @@ test("Yapper channel edits use the documented channel endpoint and payload names
   });
 });
 
+test("Yapper channel PATCH retries transient 502 responses with bounded backoff", async () => {
+  let attempts = 0;
+  const waits = [];
+  const api = new YapperApiClient("token", {
+    rateLimitBaseMs: 1_000,
+    sleep: async ms => { waits.push(ms); },
+    fetcher: async (_url, options) => {
+      attempts += 1;
+      assert.equal(options.method, "PATCH");
+      if (attempts < 3) return new Response("Bad Gateway", { status: 502 });
+      return new Response("{}", { status: 200 });
+    },
+  });
+
+  await api.editChannel(UUID, { name: "welcome", read_only: true });
+  assert.equal(attempts, 3);
+  assert.deepEqual(waits, [1_000, 2_000]);
+});
+
+test("Yapper DELETE treats a 404 after a transient gateway failure as already deleted", async () => {
+  let attempts = 0;
+  const waits = [];
+  const api = new YapperApiClient("token", {
+    rateLimitBaseMs: 1_000,
+    channelDeleteIntervalMs: 250,
+    sleep: async ms => { waits.push(ms); },
+    fetcher: async () => {
+      attempts += 1;
+      return attempts === 1
+        ? new Response("Bad Gateway", { status: 502 })
+        : new Response(JSON.stringify({ error: "Channel not found" }), { status: 404 });
+    },
+  });
+
+  const result = await api.deleteChannel(UUID);
+  assert.deepEqual(result, { deleted: false, alreadyMissing: true });
+  assert.equal(attempts, 2);
+  assert.deepEqual(waits, [1_000]);
+});
+
 test("Yapper API rejects invalid paths, IDs and oversized messages", async () => {
   const api = new YapperApiClient("token", { fetcher: async () => new Response("{}", { status: 200 }) });
   await assert.rejects(api.request("/../../me"), /Invalid Yapper API path/);
