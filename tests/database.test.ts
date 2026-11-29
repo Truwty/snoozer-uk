@@ -3438,14 +3438,14 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
     // Saving the same value again is not a state transition and must not duplicate a notice.
     await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [enabled]);
-    jobs = await db.query(
+    jobs = await db.query<{payload:Record<string,unknown>;job_type:string}>(
       "select job_type,payload from snoozer.discord_bot_jobs where guild_id=$1 and dedupe_key like 'maintenance:%'",
       [guildId],
     );
     expect(jobs.rows).toHaveLength(1);
 
     await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [initial]);
-    jobs = await db.query(
+    jobs = await db.query<{payload:Record<string,unknown>;job_type:string}>(
       "select job_type,payload from snoozer.discord_bot_jobs where guild_id=$1 and dedupe_key like 'maintenance:%'",
       [guildId],
     );
