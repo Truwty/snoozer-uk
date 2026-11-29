@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { ProfileContent } from "@/lib/profile";
 import { exportAppearance, importAppearance } from "@/lib/appearance-transfer";
 import type { EffectTier } from "@/lib/profile-effects";
+import { canonicalProfileLinkDesignKey } from "@/lib/profile-designer";
 import {
   deleteMyProfileTheme, getMyProfileThemeLimit, listMyProfileThemes, saveMyProfileTheme,
   type SavedProfileTheme,
@@ -75,7 +76,8 @@ export function AdvancedProfileDesigner({
   const elements = entrance.elements ?? {};
   const linkDesigns = appearance.linkDesign ?? [];
   const selectedLink = links.find((link) => link.url === activeSelectedUrl);
-  const selectedDesign = linkDesigns.find((design) => design.url === activeSelectedUrl);
+  const selectedDesign = linkDesigns.find((design) =>
+    canonicalProfileLinkDesignKey(design.url) === canonicalProfileLinkDesignKey(activeSelectedUrl));
   const styleValue = selectedDesign?.style ?? "solid";
 
   function setFrame(patch: Partial<NonNullable<Appearance["avatarFrame"]>>) {
@@ -92,21 +94,22 @@ export function AdvancedProfileDesigner({
   }
   function setSelectedLink(patch: Partial<NonNullable<Appearance["linkDesign"]>[number]>) {
     if (!activeSelectedUrl) return;
-    const current = selectedDesign ?? { url: activeSelectedUrl, style: "solid" as const, shape: "soft" as const };
-    const next = { ...current, ...patch, url: activeSelectedUrl };
+    const key = canonicalProfileLinkDesignKey(activeSelectedUrl);
+    const current = selectedDesign ?? { url: key, style: "solid" as const, shape: "soft" as const };
+    const next = { ...current, ...patch, url: key };
     onChange({
       ...appearance,
-      linkDesign: [...linkDesigns.filter((item) => item.url !== activeSelectedUrl), next],
+      linkDesign: [...linkDesigns.filter((item) => canonicalProfileLinkDesignKey(item.url) !== key), next],
     });
   }
   function clearSelectedLink() {
-    onChange({ ...appearance, linkDesign: linkDesigns.filter((item) => item.url !== activeSelectedUrl) });
+    onChange({ ...appearance, linkDesign: linkDesigns.filter((item) => canonicalProfileLinkDesignKey(item.url) !== canonicalProfileLinkDesignKey(activeSelectedUrl)) });
   }
   function saveAllLinks() {
-    const style = selectedDesign ?? { url: activeSelectedUrl, style: "solid" as const, shape: "soft" as const };
+    const style = selectedDesign ?? { url: canonicalProfileLinkDesignKey(activeSelectedUrl), style: "solid" as const, shape: "soft" as const };
     onChange({
       ...appearance,
-      linkDesign: links.map((link) => ({ ...style, url: link.url })),
+      linkDesign: links.map((link) => ({ ...style, url: canonicalProfileLinkDesignKey(link.url) })),
     });
     setNotice("The selected link design was applied to every profile link.");
   }
