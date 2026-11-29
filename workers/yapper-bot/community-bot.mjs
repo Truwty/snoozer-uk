@@ -375,6 +375,7 @@ export class YapperCommunityBot {
       } catch (error) {
         await this.store.finishAnnouncement(item.id, false, clean(error?.message ?? "Delivery failed.", 900)).catch(() => {});
         this.logger.error("[yapper-bot] announcement delivery failed:", error?.message ?? error);
+        await this.post("bot_logs", "⚠️ Announcement delivery failed for " + clean(item.channel_key, 60) + ": " + clean(error?.message ?? error, 500));
       }
     }
     return delivered;
@@ -577,6 +578,11 @@ export class YapperCommunityBot {
         result.errors.push(key + ": " + clean(error?.message ?? "Panel could not be published.", 180));
         this.logger.error("[yapper-bot] panel " + key + " failed:", error?.message ?? error);
       }
+    }
+    if (result.errors.length) {
+      await this.post("bot_logs", "⚠️ Permanent panel refresh completed with " + result.errors.length + " error(s): " + result.errors.join(" · ").slice(0, 1_000));
+    } else {
+      await this.post("bot_logs", "✅ Permanent panel refresh completed: " + result.posted + " published, " + result.updated + " updated, " + result.total + " ready.");
     }
     return result;
   }
@@ -978,6 +984,7 @@ export class YapperCommunityBot {
       }
     } catch (error) {
       this.logger.error("[yapper-bot] command " + command + " failed:", error?.message ?? error);
+      await this.post("bot_logs", "⚠️ Command /" + command + " failed for " + (event.author_id ?? "unknown member") + ": " + clean(error?.message ?? "The command failed.", 700));
       await this.api.send(event.channel_id, "⚠️ " + clean(error?.message ?? "The command failed.", 900));
     }
   }
@@ -1105,6 +1112,7 @@ export class YapperCommunityBot {
       }
       await this.api.callback(event, { type: "ephemeral", content: "This Snoozer interaction is no longer available." });
     } catch (error) {
+      await this.post("bot_logs", "⚠️ Interaction " + clean(event?.custom_id, 100) + " failed for " + (event?.user_id ?? "unknown member") + ": " + clean(error?.message ?? error, 500));
       await this.api.callback(event, { type: "ephemeral", content: clean(error?.message ?? "The action failed.", 500) }).catch(() => {});
     }
   }
