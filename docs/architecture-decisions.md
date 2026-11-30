@@ -30,7 +30,7 @@ These decisions apply across the current Snoozer application. New designs should
 
 ## Analytics and privacy
 
-- Record only automatic aggregate profile views and link clicks. Core collection must not use analytics cookies, browser storage, persistent visitor IDs, fingerprinting or cross-profile tracking; continue to honour browser privacy signals and exclude known bots and owner views.
+- Record automatic aggregate profile views/clicks plus fixed traffic-source and device categories and active creator campaign UUIDs. Core collection must not use analytics cookies, browser storage, persistent visitor IDs, fingerprinting or cross-profile tracking; do not store raw referrers, full user-agent strings or raw IP addresses. Continue to honour browser privacy signals and exclude known bots and owner views.
 - Keep approximate country reporting as a separate explicit opt-in. Retain only bounded aggregates and short-lived event deduplication receipts. Label UTC periods and methodology accurately; event counts are not unique people.
 - Privacy exports must clearly state their scope. A limited self-service archive must not be described as a complete statutory export.
 
