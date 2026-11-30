@@ -30,8 +30,8 @@ These decisions apply across the current Snoozer application. New designs should
 
 ## Analytics and privacy
 
-- Use explicit consent for first-party analytics. Do not infer people or fingerprint visitors; do not add third-party analytics trackers without a separate privacy assessment.
-- Retain only bounded aggregates and deduplication data. Label UTC periods and methodology accurately; event counts are not unique people.
+- Record only automatic aggregate profile views and link clicks. Core collection must not use analytics cookies, browser storage, persistent visitor IDs, fingerprinting or cross-profile tracking; continue to honour browser privacy signals and exclude known bots and owner views.
+- Keep approximate country reporting as a separate explicit opt-in. Retain only bounded aggregates and short-lived event deduplication receipts. Label UTC periods and methodology accurately; event counts are not unique people.
 - Privacy exports must clearly state their scope. A limited self-service archive must not be described as a complete statutory export.
 
 ## Billing
