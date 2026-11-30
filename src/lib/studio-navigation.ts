@@ -216,14 +216,14 @@ export const studioUtilityRoutes = [
     path: "/studio/gallery",
     label: "Legacy gallery route",
     visibility: "redirect",
-    parentHref: "/studio/image-host",
+    parentHref: "/studio/customize",
     reason: "Compatibility route that redirects to the existing editor entry point.",
   },
   {
     path: "/studio/gallery/folders",
     label: "Legacy gallery folders route",
     visibility: "redirect",
-    parentHref: "/studio/image-host",
+    parentHref: "/studio/customize",
     reason: "Compatibility route that redirects to the existing editor entry point.",
   },
 ] as const;
