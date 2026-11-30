@@ -34,13 +34,7 @@
 .help-article-bottom a { color: var(--accent); font-weight: 650; }
 .help-empty { margin-block: var(--s7); display: grid; gap: 1rem; }
 
-@media (max-width: 61rem) {
-  .snoozer-topbar { display: grid; grid-template-columns: minmax(0,1fr) auto; border-radius: 25px; gap: .4rem .8rem; }
-  .snoozer-header-links { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; width: 100%; min-width: 0; overflow-x: auto; margin: .1rem 0 0; }
-  .snoozer-header-links a { font-size: .86rem; padding-inline: .3rem; flex: none; }
-  .account-dropdown { grid-column: 2; grid-row: 1; }
-  .snoozer-topbar > .brand { grid-column: 1; grid-row: 1; }
-}
+
 @media (max-width: 46rem) {
   .pricing-grid, .pricing-faq-grid { grid-template-columns: 1fr; }
   .pricing-card .muted { min-height: 0; }
@@ -48,12 +42,6 @@
   .help-categories { grid-template-columns: 1fr; gap: var(--s5); }
 }
 @media (max-width: 24rem) {
-  .snoozer-topbar { padding: .55rem .6rem; }
-  .snoozer-topbar .brand { font-size: 1.2rem; }
-  .snoozer-topbar .brand-mark { width: 1.6rem; height: 1.6rem; margin-inline-end: .15rem; }
-  .account-trigger { padding-inline: .25rem; gap: .25rem; font-size: .77rem; }
-  .account-trigger .account-avatar { width: 31px; height: 31px; }
-  .account-popover { min-width: min(230px, calc(100vw - 2rem)); }
   .help-search { padding-left: .5rem; gap: .1rem; }
   .help-search button { font-size: .8rem; padding-inline: .65rem; }
   .pricing-hero { padding-inline: 0; }
@@ -1251,4 +1239,13 @@
 .hc-article-links a:hover {
   border-color: rgb(216 251 134 / 30%);
   color: var(--accent);
+}
+
+
+/* Phase 8: let the Help Centre share the exact same responsive public header. */
+.hc-page.shell {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  min-width: 0;
 }

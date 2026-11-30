@@ -14,6 +14,7 @@ import "./profile-designer.css";
 import "./public-refresh.css";
 import "./public-profile-refresh.css";
 import "./auth-experience.css";
+import "./utility-pages.css";
 
 export const dynamic = "force-dynamic";
 

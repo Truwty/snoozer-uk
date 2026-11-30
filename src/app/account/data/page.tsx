@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sessionClient } from "@/lib/supabase";
 import { requestDataAction } from "../privacy-actions";
+import { UtilityPageFrame } from "@/components/utility-page-frame";
 
 export const metadata={title:"Your data requests · Snoozer",robots:{index:false,follow:false}};
 export const dynamic="force-dynamic";
@@ -17,7 +18,7 @@ export default async function AccountData({searchParams}:{searchParams:Promise<{
  const {data,error}=await client.rpc("my_privacy_requests");
  const requests=schema.safeParse(data);
  const status=(await searchParams).status;
- return <main className="shell stack">
+ return <UtilityPageFrame><main className="utility-main utility-main-wide stack">
  <p className="eyebrow">SNOOZER / YOUR DATA</p><h1>Data access and deletion requests</h1>
  <p>Ask Snoozer to provide an export of the personal data associated with your account or review an account deletion request. Requests are reviewed securely. An account deletion does not automatically remove legally retained payment or fraud-prevention records.</p>
  <p className="muted">Submitting a deletion request does not immediately close your account or cancel any subscription. You will be contacted before permanent removal. Never share your password or authentication codes with support.</p>
@@ -46,5 +47,5 @@ export default async function AccountData({searchParams}:{searchParams:Promise<{
  </div>)}
  </section>
  <div className="actions"><Link href="/account/notifications">Account notifications</Link><Link href="/privacy">Privacy Policy</Link><Link href="/studio">Studio</Link></div>
- </main>;
+ </main></UtilityPageFrame>;
 }

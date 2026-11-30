@@ -3,6 +3,7 @@ import {redirect} from "next/navigation";
 import {z} from "zod";
 import {sessionClient} from "@/lib/supabase";
 import {readNotification} from "../privacy-actions";
+import { UtilityPageFrame } from "@/components/utility-page-frame";
 export const metadata={title:"Account notices · Snoozer",robots:{index:false,follow:false}};
 export const dynamic="force-dynamic";
 const schema=z.array(z.object({
@@ -15,7 +16,7 @@ export default async function AccountNotifications() {
  if(!auth.user?.email_confirmed_at)redirect("/sign-in");
  const {data,error}=await client.rpc("my_account_notifications");
  const records=schema.safeParse(data);
- return <main className="shell stack"><p className="eyebrow">SNOOZER / ACCOUNT</p><h1>Account notifications</h1>
+ return <UtilityPageFrame><main className="utility-main stack"><p className="eyebrow">SNOOZER / ACCOUNT</p><h1>Account notifications</h1>
  <p className="muted">Important notices about Owner actions affecting your account. Notifications are available here without sending private moderation details in email.</p>
  {error||!records.success?<p role="alert">Notifications are unavailable.</p>:records.data.length===0?<p>No notifications yet.</p>:
  records.data.map(n=><div className="panel stack" key={n.id}>
@@ -24,5 +25,5 @@ export default async function AccountNotifications() {
  {!n.read_at&&<form action={readNotification}><input type="hidden" name="id" value={n.id}/><button className="button small">Mark as read</button></form>}
  </div>)}
  <div className="actions"><Link href="/account/data">Your data requests</Link><Link href="/studio">Studio</Link></div>
- </main>;
+ </main></UtilityPageFrame>;
 }
