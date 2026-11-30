@@ -18,6 +18,7 @@ This directory contains the maintained product, engineering and operations guide
 | [Studio 2.0 Phase 1 implementation](studio-2.0-phase1-implementation.md) | Five-workspace navigation, context toolbar and regression coverage |
 | [Studio 2.0 Phase 2 implementation](studio-2.0-phase2-implementation.md) | Owner-scoped profile switcher, dashboard overview and usage panels |
 | [Studio 2.0 Phase 3 implementation](studio-2.0-phase3-implementation.md) | Three-panel Page Builder, page layers, preview selection and responsive editor workspace |
+| [Studio 2.0 Phase 4 implementation](studio-2.0-phase4-implementation.md) | Advanced appearance panels, keyboard navigation, tier-safe designer and responsive styling |
 | [Studio 2.0 preservation matrix](studio-2.0-preservation-matrix.md) | Feature-by-feature preservation and regression requirements |
 
 ## Operations
