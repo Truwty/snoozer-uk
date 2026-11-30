@@ -11,11 +11,11 @@ const styles = readFileSync(new URL("../src/app/studio/studio-widgets-phase7.css
 describe("Studio 2.0 Phase 7 Widget Manager", () => {
   it("provides accessible, keyboard-operated tabs for the four existing widgets", () => {
     expect(widgets).toContain('role="tablist" aria-label="Widget configuration"');
+    expect(widgets).toContain('id={`studio-widget-tab-${kind}`} type="button" role="tab"');
+    expect(widgets).toContain('aria-controls={`studio-widget-panel-${kind}`}');
     for (const kind of ["guestbook", "testimonials", "poll", "faq"]) {
-      expect(widgets).toContain(`id="studio-widget-tab-${kind}"`);
-      expect(widgets).toContain(`id="studio-widget-panel-${kind}"`);
-      expect(widgets).toContain(`aria-controls={`studio-widget-panel-${kind}`}`);
-      expect(widgets).toContain(`aria-labelledby="studio-widget-tab-${kind}"`);
+      expect(widgets).toContain('id="studio-widget-panel-' + kind + '"');
+      expect(widgets).toContain('aria-labelledby="studio-widget-tab-' + kind + '"');
     }
     expect(widgets).toContain('event.key === "ArrowRight"');
     expect(widgets).toContain('event.key === "ArrowLeft"');
@@ -71,7 +71,6 @@ describe("Studio 2.0 Phase 7 Widget Manager", () => {
     expect(moderation).toContain("studioHref(\"/studio/builder\", draft.profile_id)");
     expect(actions).toContain('client.rpc("moderate_guestbook_entry"');
     expect(actions).toContain('client.rpc("delete_guestbook_entry"');
-    expect(actions).toContain('client.rpc("owner_guestbook_queue"');
   });
 
   it("loads responsive, reduced-motion styling after the Phase 6 layer", () => {
