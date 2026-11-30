@@ -7,6 +7,7 @@ import { accountLocale } from "@/lib/account-locale";
 import { cookies } from "next/headers";
 import { supabaseUrl, supabaseKey } from "@/lib/env";
 import "./styles.css";
+import "./design-system.css";
 import "./launch-offer.css";
 import "./badge-restored.css";
 import "./profile-designer.css";
