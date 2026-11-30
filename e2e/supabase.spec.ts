@@ -323,10 +323,10 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await expect(templatePreview).toHaveCSS("pointer-events", "none");
     await expect(page.getByRole("button", { name: "Use Template", exact: true }).first()).toBeVisible();
     await expect(page.locator(".studio-template-profile-context")).toContainText("@" + second);
-    await expect(page.locator(".template-filters").getByLabel("Theme", { exact: true })).toHaveValue("all");
-    await page.locator(".template-filters").getByLabel("Theme", { exact: true }).selectOption("lagoon");
-    await page.getByLabel("Sort", { exact: true }).selectOption("newest");
-    await page.getByRole("button", { name: "Filter templates", exact: true }).click();
+    await expect(page.locator(".template-filters").getByRole("combobox", { name: "Theme", exact: true })).toHaveValue("all");
+    await page.locator(".template-filters").getByRole("combobox", { name: "Theme", exact: true }).selectOption("lagoon");
+    await page.locator(".template-filters").getByRole("combobox", { name: "Sort", exact: true }).selectOption("newest");
+    await page.getByRole("button", { name: "Apply filters", exact: true }).click();
     await expect(page).toHaveURL(/theme=lagoon/);
     await expect(page).toHaveURL(/sort=newest/);
     await expect(page).toHaveURL(new RegExp("profile=" + selectedProfile));
