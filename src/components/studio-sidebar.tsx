@@ -108,8 +108,7 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
                 <span className="studio-nav-copy">{t(group.label)}</span>
                 <span className="studio-sidebar-chevron" aria-hidden="true">{expanded ? "⌃" : "⌄"}</span>
               </button>
-              {expanded && (
-                <div id={groupId} className="studio-sidebar-subnav">
+              <div id={groupId} className="studio-sidebar-subnav" hidden={!expanded}>
                   {group.items.map((item) => {
                     const active = isActive(item.href);
                     return (
@@ -126,8 +125,7 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
                       </Link>
                     );
                   })}
-                </div>
-              )}
+              </div>
             </section>
           );
         })}
