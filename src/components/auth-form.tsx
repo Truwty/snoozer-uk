@@ -24,7 +24,7 @@ export function AuthForm({ action, label, email, password, token, referral, addA
   const showPassword = !passwordRevealOnEmail || emailValue.trim().length > 0;
   const [errors, setErrors] = useState({ email: "", password: "" });
   const id = useId();
-  return <form action={submit} className="stack">
+  return <form action={submit} className="stack auth-form" aria-busy={pending}>
     {addAccount && <input type="hidden" name="add_account" value="1" />}
     {next && <input type="hidden" name="next" value={next} />}
     {email && <Field label="Email address"><input name="email" type="email" autoComplete="email" required maxLength={254} value={emailValue}

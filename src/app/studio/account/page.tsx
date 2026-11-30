@@ -129,6 +129,7 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
 
     <section id="account-security" className="studio-dashboard-panel studio-account-settings-section">
       <div className="studio-panel-heading"><h2>{t("Security Settings")}</h2></div>
+      <p className="studio-security-intro">Protect your account, review trusted devices and choose how you sign in.</p>
       <div id="account-mfa" className="studio-setting-row studio-setting-row--stack">
         <div><strong>{t("Multi-factor authentication")}</strong><p>Protect account sign-ins with an authenticator app.</p></div>
         <div className="studio-account-security-control">

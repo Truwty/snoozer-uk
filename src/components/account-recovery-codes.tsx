@@ -8,7 +8,7 @@ const initial:RecoveryCodesState={error:"",codes:[]};
 export function AccountRecoveryCodes({enabled}:{enabled:boolean}){
   const [state,action,pending]=useActionState(regenerateMfaRecoveryCodes,initial);
   const [copied,setCopied]=useState(false);
-  return <div className="studio-account-action-control stack">
+  return <div className="studio-account-action-control studio-account-recovery-control stack">
     <p className="muted">Recovery codes are one-time use. Used codes cannot be reused. A recovery sign-in remains at AAL1 until a new authenticator is enrolled and verified.</p>
     <form action={action}>
       <button className="button small" type="submit" disabled={!enabled||pending}>

@@ -12,11 +12,11 @@ export function AccountSecurityMfa({verifiedFactorIds}:{verifiedFactorIds:string
  const router=useRouter();
  const factor=enrollment.factorId;
  useEffect(()=>{if(verification.success)router.refresh();},[verification.success,router]);
- return <div className="stack">
+ return <div className="stack studio-mfa-control">
   {verifiedFactorIds.length>0
    ? <p className="studio-setting-status is-good">{verifiedFactorIds.length} authenticator {verifiedFactorIds.length===1?"factor":"factors"} enabled</p>
    : <p className="muted">No authenticator is enabled yet.</p>}
-  {verifiedFactorIds.length<10&&<form action={begin}><button className="button small" type="submit" disabled={pending}>{pending?"Preparing…":verifiedFactorIds.length>0?"Add backup authenticator":"Set up authenticator app"}</button></form>}
+  {verifiedFactorIds.length<10&&<form action={begin} className="studio-mfa-start"><button className="button small" type="submit" disabled={pending}>{pending?"Preparing…":verifiedFactorIds.length>0?"Add backup authenticator":"Set up authenticator app"}</button></form>}
   {enrollment.error&&<p role="alert">{enrollment.error}</p>}
   {enrollment.qr&&!verification.success&&<section className="studio-mfa-enrolment stack">
    <p>Scan this QR code in an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Then enter its current six-digit code.</p>
@@ -25,7 +25,7 @@ export function AccountSecurityMfa({verifiedFactorIds}:{verifiedFactorIds:string
    <img src={enrollment.qr} alt="QR code for Snoozer authenticator enrolment" width={220} height={220}/>
    <p>Can’t scan the QR? Enter this setup key manually in your authenticator app:</p>
    <code className="studio-mfa-secret">{enrollment.secret}</code>
-   <form action={verify} className="stack">
+   <form action={verify} className="stack studio-mfa-verify">
     <input type="hidden" name="factorId" value={factor}/>
     <label>Six-digit code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} required/></label>
     <button className="button" type="submit" disabled={verifying}>{verifying?"Verifying…":"Verify and enable MFA"}</button>
