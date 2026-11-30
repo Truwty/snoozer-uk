@@ -1,6 +1,5 @@
 import { publicDomainContext } from "@/lib/domain-context";
 import { receiveAnalytics } from "@/lib/analytics";
-import { attributionForConsentVersion } from "@/lib/analytics-context";
 import { siteUrl } from "@/lib/env";
 import { sessionClient, storageAdmin } from "@/lib/supabase";
 
@@ -10,7 +9,7 @@ export async function POST(request: Request) {
     const client = await sessionClient();
     const { data, error: authError } = await client.auth.getUser();
     if (authError && (authError.status === 0 || (authError.status ?? 0) >= 500)) throw new Error("Auth unavailable");
-    const context = attributionForConsentVersion(event, request.headers.get("user-agent") ?? "");
+    const context = { source: "direct", campaign: null, device: "unknown" } as const;
     const { error } = await storageAdmin().rpc("record_profile_event_with_browser", {
       p_username: event.username, p_event: event.id, p_kind: event.kind, p_actor: data.user?.id ?? null,
       p_position: event.kind === "click" ? event.position : null,
