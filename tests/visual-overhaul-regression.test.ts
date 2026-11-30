@@ -4,24 +4,28 @@ import { describe, expect, it } from "vitest";
 const read = (path: string) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 describe("Snoozer visual-overhaul responsive and interaction regression checks", () => {
-  it("restores focus to the public menu trigger when Escape closes navigation", async () => {
+  it("closes public navigation through route-derived state and restores focus on Escape", async () => {
     const navigation = await read("src/components/site-navigation.tsx");
     expect(navigation).toContain("useRef<HTMLButtonElement>(null)");
     expect(navigation).toContain("if (!open) return;");
     expect(navigation).toContain('event.key === "Escape"');
-    expect(navigation).toContain("setOpen(false);");
+    expect(navigation).toContain("setOpenPath(null);");
+    expect(navigation).toContain("const open = openPath === pathname;");
+    expect(navigation).not.toContain("setOpen(false)");
     expect(navigation).toContain("triggerRef.current?.focus();");
     expect(navigation).toContain("ref={triggerRef}");
     expect(navigation).toContain("aria-expanded={open}");
     expect(navigation).toContain("aria-controls={menuId}");
   });
 
-  it("restores focus to the Studio mobile menu trigger when Escape closes navigation", async () => {
+  it("closes Studio navigation through route-derived state and restores focus on Escape", async () => {
     const sidebar = await read("src/components/studio-sidebar.tsx");
     expect(sidebar).toContain("useRef<HTMLButtonElement>(null)");
     expect(sidebar).toContain("if (!mobileOpen) return;");
     expect(sidebar).toContain('event.key === "Escape"');
-    expect(sidebar).toContain("setMobileOpen(false);");
+    expect(sidebar).toContain("setMobileOpenPath(null);");
+    expect(sidebar).toContain("const mobileOpen = mobileOpenPath === pathname;");
+    expect(sidebar).not.toContain("setMobileOpen(false)");
     expect(sidebar).toContain("mobileTriggerRef.current?.focus();");
     expect(sidebar).toContain("ref={mobileTriggerRef}");
     expect(sidebar).toContain("aria-expanded={mobileOpen}");

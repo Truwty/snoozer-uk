@@ -15,7 +15,8 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedProfile = searchParams.get("profile");
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null);
+  const mobileOpen = mobileOpenPath === pathname;
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const navigationId = useId();
@@ -23,14 +24,10 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
   const t=(key:string)=>accountLabel(locale,key);
 
   useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
     if (!mobileOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setMobileOpen(false);
+        setMobileOpenPath(null);
         mobileTriggerRef.current?.focus();
       }
     };
@@ -53,7 +50,7 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
   function renderLink(item: (typeof mainItems)[number] | (typeof accountItems)[number]) {
     return <Link key={item.href} href={hrefFor(item.href)} title={item.label}
       className={linkClass(item.href)} aria-current={isActive(item.href) ? "page" : undefined}
-      onClick={() => setMobileOpen(false)}>
+      onClick={() => setMobileOpenPath(null)}>
       <span className="studio-sidebar-icon" aria-hidden="true">{item.icon}</span>
       <span className="studio-nav-copy">{t(item.label)}</span>
     </Link>;
@@ -84,7 +81,7 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
           aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={mobileOpen}
           aria-controls={navigationId}
-          onClick={() => setMobileOpen((open) => !open)}
+          onClick={() => setMobileOpenPath((open) => open === pathname ? null : pathname)}
         >
           {mobileOpen ? "×" : "☰"}
         </button>

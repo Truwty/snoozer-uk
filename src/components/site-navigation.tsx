@@ -23,18 +23,15 @@ const destinations = [
 export function SiteNavigation({ labels }: { labels: Labels }) {
   const pathname = usePathname();
   const menuId = useId();
-  const [open, setOpen] = useState(false);
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
   const triggerRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        setOpenPath(null);
         triggerRef.current?.focus();
       }
     };
@@ -42,7 +39,7 @@ export function SiteNavigation({ labels }: { labels: Labels }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  const closeMenu = () => setOpen(false);
+  const closeMenu = () => setOpenPath(null);
   const active = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
   return (
@@ -54,7 +51,7 @@ export function SiteNavigation({ labels }: { labels: Labels }) {
         aria-label={open ? "Close site navigation" : "Open site navigation"}
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpenPath((value) => value === pathname ? null : pathname)}
       >
         <span className={open ? "snoozer-menu-glyph is-open" : "snoozer-menu-glyph"} aria-hidden="true">
           <i /><i /><i />

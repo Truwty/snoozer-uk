@@ -45,7 +45,7 @@ describe("Snoozer V2 Studio visual foundation", () => {
     expect(sidebar).toContain('aria-pressed={collapsed}');
     expect(sidebar).toContain('aria-expanded={mobileOpen}');
     expect(sidebar).toContain('aria-controls={navigationId}');
-    expect(sidebar).toContain('setMobileOpen(false)');
+    expect(sidebar).toContain('setMobileOpenPath(null)');
     expect(sidebar).toContain('selectedProfile && href.startsWith("/studio")');
     expect(sidebar).toContain("aria-current={isActive(item.href) ? \"page\" : undefined}");
   });
