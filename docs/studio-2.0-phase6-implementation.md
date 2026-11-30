@@ -32,7 +32,7 @@ The manager can search by:
 
 The All, Visible and Hidden filters operate on the existing `content.links` array. Results retain their original array index, so the existing edit and visibility controls continue targeting the correct link.
 
-An empty-result state offers a direct way to clear the search and filters. Search and filter state is local UI state only; it is not written into the profile.
+An empty-result state offers a direct way to clear the search and filters. Creating a link through a provider, custom URL, quick-add control or audio-track action also clears the filters first so the newly added row remains visible and focusable. Search and filter state is local UI state only; it is not written into the profile.
 
 ### Ordering safety
 
