@@ -21,6 +21,7 @@ import "./studio-shell-v2.css";
 import "./studio-dashboard-phase2.css";
 import "./studio-builder-phase3.css";
 import "./studio-design-phase4.css";
+import "./studio-templates-phase5.css";
 import "./studio-security-refresh.css";
 
 export default async function StudioLayout({ children }: { children: ReactNode }) {
