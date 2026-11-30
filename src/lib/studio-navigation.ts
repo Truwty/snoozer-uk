@@ -234,19 +234,23 @@ export type StudioNavigationMatch = {
 };
 
 export function matchStudioNavigation(pathname: string): StudioNavigationMatch | null {
+  const matches: StudioNavigationMatch[] = [];
   for (const group of studioNavigationGroups) {
     for (const item of group.items) {
-      const matches = item.href === "/studio"
+      const matchesPath = item.href === "/studio"
         ? pathname === item.href
         : pathname === item.href || pathname.startsWith(item.href + "/");
-      if (matches) return { group, item };
+      if (matchesPath) matches.push({ group, item });
     }
   }
-  return null;
+  // Nested destinations such as Guestbook Moderation must win over their
+  // broader parent route such as Widgets.
+  matches.sort((a, b) => b.item.href.length - a.item.href.length);
+  return matches[0] ?? null;
 }
 
 export function withStudioProfile(href: string, profileId?: string | null) {
-  if (!profileId || !href.startsWith("/studio")) return href;
+  if (!profileId || !(href === "/studio" || href.startsWith("/studio/"))) return href;
 
   const hashIndex = href.indexOf("#");
   const hash = hashIndex >= 0 ? href.slice(hashIndex) : "";
