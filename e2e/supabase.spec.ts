@@ -59,18 +59,10 @@ async function mailLink(request: APIRequestContext, email: string, subject: stri
   return link;
 }
 
-test.beforeEach(async ({ context }) => {
+test.beforeEach(async () => {
   if (!project || !["http://127.0.0.1:54321", "http://localhost:54321"].includes(project) || !publishableKey || !adminKey) {
     throw new Error("These tests require credentials for the disposable loopback stack only.");
   }
-  await context.addInitScript(() => {
-    try {
-      const key = "snoozer-analytics-consent-v3";
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, "no");
-    } catch {
-      // Storage can be unavailable in some document contexts.
-    }
-  });
 });
 
 async function editorTab(page: Page, name: string) {
@@ -82,7 +74,7 @@ async function editorTab(page: Page, name: string) {
 }
 
 
-test("profile analytics requires consent, counts link clicks and exports only to its owner", async ({ page, browser }) => {
+test("profile analytics records automatically, counts link clicks and exports only to its owner", async ({ page, browser }) => {
   test.setTimeout(90000);
   const name = "analytics-" + randomUUID().slice(0, 10);
   const email = name + "@example.com";
@@ -103,8 +95,7 @@ test("profile analytics requires consent, counts link clicks and exports only to
   const visitor = await browser.newContext({
     baseURL: "http://localhost:3000",
     userAgent: "Mozilla/5.0 Chrome/140.0.0.0 Safari/537.36",
-    storageState: { cookies: [], origins: [{ origin: "http://localhost:3000",
-      localStorage: [{ name: "snoozer-analytics-consent-v3", value: "no" }] }] },
+    storageState: { cookies: [], origins: [] },
   });
   try {
     expect((await owner.auth.signInWithPassword({ email, password })).error).toBeNull();
@@ -150,25 +141,28 @@ test("profile analytics requires consent, counts link clicks and exports only to
       paddingBlockStart: "2.4px",
     });
     expect(socialLayout.height).toBeLessThan(52);
-    await publicPage.getByText("Analytics preferences", { exact: true }).click();
-    expect(await read()).toEqual([]);
-    expect(events).toHaveLength(0);
-    await publicPage.getByRole("button", { name: "Allow profile analytics", exact: true }).click();
     await expect.poll(read).toEqual([{ day: expect.any(String), views: 1, clicks: 0 }]);
+    await expect.poll(() => events.length).toBe(1);
+    expect(JSON.parse(events[0])).toMatchObject({ kind: "view", username: name });
+    expect(JSON.parse(events[0])).not.toHaveProperty("consent");
+    expect(JSON.parse(events[0])).not.toHaveProperty("browser");
+    expect(JSON.parse(events[0])).toHaveProperty("source", "direct");
+    expect(JSON.parse(events[0])).not.toHaveProperty("campaign");
+    expect(JSON.parse(events[0])).not.toHaveProperty("version");
 
     const popupPromise = visitor.waitForEvent("page");
     await publicPage.getByRole("link", { name: "Work", exact: true }).click({ button: "middle" });
     const popup = await popupPromise;
     await popup.close();
     await expect.poll(read).toEqual([{ day: expect.any(String), views: 1, clicks: 1 }]);
-    await expect.poll(readBrowsers).toEqual([{ day: expect.any(String), unique_browsers: 1, clicked_browsers: 1 }]);
-    expect(JSON.parse(events[0])).toMatchObject({ version: 3, browser: expect.any(String), browserDay: expect.any(String) });
+    await expect.poll(readBrowsers).toEqual([{ day: expect.any(String), unique_browsers: 0, clicked_browsers: 0 }]);
+    expect(JSON.parse(events[0])).not.toHaveProperty("browserDay");
+    expect(JSON.parse(events[0])).not.toHaveProperty("browser");
 
-    await publicPage.getByRole("button", { name: "Turn off profile analytics", exact: true }).click();
-    expect(await publicPage.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("snoozer-analytics-browser-v3:")))).toEqual([]);
     await publicPage.reload();
     await enterPublicBio(publicPage);
-    expect(events).toHaveLength(2);
+    await expect.poll(read).toEqual([{ day: expect.any(String), views: 2, clicks: 1 }]);
+    await expect.poll(() => events.length).toBe(3);
     await expect(publicPage.locator("iframe")).toHaveCount(0);
     await expect(publicPage.locator(".profile-social-links a[href^=\"https://open.spotify.com/\"]")).toHaveCount(2);
     await expect(publicPage.locator(".profile-more-content, .profile-widgets, .spotify-widget")).toHaveCount(0);
@@ -191,7 +185,7 @@ test("profile analytics requires consent, counts link clicks and exports only to
     const csv = await page.request.get("/api/v1/analytics/export?profile=" + id);
     expect(csv.status()).toBe(200);
     expect(csv.headers()["cache-control"]).toBe("private, no-store");
-    expect(await csv.text()).toMatch(/^date_utc,views,clicks\r\n\d{4}-\d{2}-\d{2},1,1\r\n$/);
+    expect(await csv.text()).toMatch(/^date_utc,views,clicks\r\n\d{4}-\d{2}-\d{2},2,1\r\n$/);
     expect((await visitor.request.get("/api/v1/analytics/export?profile=" + id)).status()).toBe(401);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -337,7 +331,7 @@ test("isolated domain fixtures bind HTTP hosts and reject cross-profile and priv
     expect((await request.post("/api/v1/billing/stripe/webhook", { headers, data: {} })).status()).toBe(404);
     expect((await request.post("/api/v1/analytics/view", { headers: { ...headers, "next-action": "fixture-action" }, data: {} })).status()).toBe(404);
     expect((await request.get("/.well-known/snoozer-domain", { headers })).status()).toBe(200);
-    const event = { username: name, id: randomUUID(), consent: true, kind: "view" };
+    const event = { username: name, id: randomUUID(), kind: "view" };
     const customHeaders = { host, origin: "https://" + host, "user-agent": "Mozilla/5.0" };
     expect((await request.post("/api/v1/analytics/view", { headers: customHeaders, data: { ...event, username: "another-creator" } })).status()).toBe(403);
     expect((await request.post("/api/v1/analytics/view", { headers: customHeaders, data: event })).status()).toBe(204);

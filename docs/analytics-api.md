@@ -1,23 +1,21 @@
 # Analytics and public-widget API
 
-**Reviewed:** 27 November 2026. These route contracts are implemented in the current main source; the latest code and CI take precedence over historical test-run notes.
+**Reviewed:** 30 November 2026. These route contracts are implemented in the current main source; the latest code and CI take precedence over historical test-run notes.
 
 These first-party routes are implemented. No browser receives service-role credentials. Read the consent/storage methodology in analytics-browsers.md and the provider boundaries in public-widgets.md.
 
 ## POST /api/v1/analytics/view
 
-Require the exact configured site Origin, application/json and a body up to 4,096 bytes. The strict event has username, random UUID id, consent:true and kind:view or kind:click. A click also has one-based position (1–2,000) and the exact published HTTP(S) URL (up to 2,048 characters). Client-supplied actor or arbitrary extra fields are rejected.
+Require the exact configured site Origin, application/json and a body up to 4,096 bytes. The strict event has username, a random per-event UUID id and kind:view or kind:click. A click also has one-based position (1–2,000) and the exact published HTTP(S) URL (up to 2,048 characters). No visitor consent flag or visitor identifier is required. Client-supplied actor or arbitrary extra fields are rejected.
 
-Optional attribution fields: version (2 or 3), source (direct/search/social/video/developer/email/other), and campaign UUID. Only an active campaign belonging to this profile is attributed; other codes fall into No campaign. No arbitrary UTM strings or raw referrer are retained. Version 1/omitted attribution remains a legacy direct/unknown event.
-
-Fresh version 3 can additionally include browser (v4 UUID) and browserDay (ISO UTC date), as a pair. The server ignores browser observations when its own UTC day differs. Version 2 cannot carry browser data. Only a profile/day-scoped hash reaches PostgreSQL. The server validates Supabase Auth to exclude the signed-in owner; the browser cannot choose that account ID.
+Optional metadata includes source (one of direct/search/social/video/developer/email/other), campaign (a generated UUID) and countryConsent:true when the visitor separately enabled approximate country reporting. The browser reduces referrers to fixed categories and only passes a syntactically valid campaign UUID; the server derives a broad device group from the request user-agent. Only an active campaign belonging to this profile is counted. Full referrer URLs, full user-agent strings, arbitrary query text and browser identifiers are not stored. The server validates Supabase Auth to exclude the signed-in owner; the browser cannot choose that account ID.
 
 Responses have no body and no-store caching:
 
 | Code | Meaning |
 | --- | --- |
 | 204 | Intake acknowledged; filtered bots/privacy signals, owner visits, invalid publication destinations, inactive/unpublished profiles, cap and receipt replays can intentionally produce no count |
-| 400 | Invalid UTF-8/JSON, schema or browser/date scope |
+| 400 | Invalid UTF-8/JSON or event schema |
 | 403 | Origin mismatch |
 | 413 | Body too large |
 | 415 | Wrong media type |
@@ -27,7 +25,7 @@ Responses have no body and no-store caching:
 
 ## GET /api/v1/analytics/export
 
-Query profile must be a UUID. breakdown is days (default), links, traffic or browsers. A server-validated, email-confirmed owner session is required; origin is not used as a substitute for authentication on this read.
+Query profile must be a UUID. breakdown is days (default), links, traffic or browsers. Browser breakdowns are historical only; new events do not create browser identifiers. A server-validated, email-confirmed owner session is required; origin is not used as a substitute for authentication on this read.
 
 400 invalid query, 401 unconfirmed/absent account, 404 profile not owned, 503 Auth/database/schema failure. Success is a CSV attachment with private,no-store caching and nosniff. Dates and counts are validated. Creator labels/URLs are quoted and spreadsheet formula prefixes neutralised. Browser percentages are empty when the denominator is zero. None of the exports contain browser hashes.
 
@@ -47,4 +45,4 @@ Only fixed provider hosts are contacted, without visitor cookies, credentials or
 
 Never expose the private analytics/cache tables in a browser admin console. Use authorised SQL or service-only maintenance, retaining only aggregate diagnostics. The native job verification query is in supabase/operations/schedule-analytics-cleanup.sql. Inspect old hash/receipt and expired aggregate backlogs after pauses. Monitor 503/429 rates without recording raw event bodies or browser codes in application logs.
 
-The current application does not claim a dedicated analytics alerting dashboard, unique-human detection, cross-day unique visitors or complete distributed abuse prevention.
+The current application does not claim a dedicated analytics alerting dashboard, unique-human detection, cross-day unique visitors or complete distributed abuse prevention. The legacy browser-observation schema remains only for expiry and historical compatibility; no new browser observations are emitted.

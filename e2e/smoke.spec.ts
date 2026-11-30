@@ -99,18 +99,13 @@ test("Privacy and Terms footer links open their legal pages", async ({ page }) =
     .toHaveAttribute("href", "https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy");
 });
 
-test("privacy choices can be declined and reopened", async ({ page }) => {
-  await page.addInitScript(() => localStorage.removeItem("snoozer-analytics-consent-v3"));
+test("profile analytics does not use a consent banner or persistent visitor storage", async ({ page }) => {
   await page.goto("/");
-  const banner = page.getByRole("region", { name: "Your privacy choices" });
-  await expect(banner).toBeVisible();
-  await page.getByRole("button", { name: "Only necessary" }).click();
-  await expect(banner).toHaveCount(0);
-  await page.getByRole("button", { name: "Privacy settings" }).click();
-  await expect(banner).toBeVisible();
-  await page.getByRole("button", { name: "Allow optional analytics" }).click();
-  await expect(banner).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("snoozer-analytics-consent-v3"))).toBe("yes");
+  await expect(page.getByRole("region", { name: "Your privacy choices" })).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) =>
+    key.startsWith("snoozer-analytics-consent") || key.startsWith("snoozer-analytics-browser-v")
+  ))).toEqual([]);
+  expect(await page.evaluate(() => document.cookie.split(";").some((value) => /analytics/i.test(value)))).toBe(false);
 });
 
 test("homepage profile showcase uses the profile renderer and social brand icons", async ({ page }) => {

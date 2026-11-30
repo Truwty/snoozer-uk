@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { analyticsCsv, analyticsRangeStart, dailyAnalytics, linkAnalytics, linkAnalyticsCsv, parseAnalyticsRange, receiveAnalytics } from "../src/lib/analytics";
 
 const origin = "https://snoozer.uk";
-const event = { username: "creator", kind: "view", consent: true, id: "00000000-0000-4000-8000-000000000011" };
+const event = { username: "creator", kind: "view", id: "00000000-0000-4000-8000-000000000011" };
 function request(body: unknown = event, headers: Record<string, string> = {}) {
   return new Request(origin + "/api/v1/analytics/view", { method: "POST", body: JSON.stringify(body),
     headers: { origin, "content-type": "application/json", "user-agent": "Mozilla/5.0", ...headers } });
 }
 
-describe("consent-aware analytics boundary", () => {
+describe("automatic analytics intake boundary", () => {
   it("parses supported dashboard ranges and uses inclusive UTC date windows", () => {
     expect(parseAnalyticsRange(["3d", "all"])).toBe("3d");
     expect(parseAnalyticsRange("unsupported")).toBe("7d");
@@ -17,12 +17,24 @@ describe("consent-aware analytics boundary", () => {
     expect(analyticsRangeStart("7d", now)).toBe("2026-11-20");
     expect(analyticsRangeStart("30d", now)).toBe("2026-10-28");
   });
-  it("accepts separately consented country analytics only on version 4", async () => {
+  it("accepts approximate country analytics only when separately opted in", async () => {
     const record=vi.fn();
-    const v4={...event,version:4,countryConsent:true,browser:"00000000-0000-4000-8000-000000000012",browserDay:"2026-11-26"};
-    expect((await receiveAnalytics(request(v4),origin,record)).status).toBe(204);
-    expect(record).toHaveBeenCalledWith(v4);
-    expect((await receiveAnalytics(request({...v4,version:3}),origin,record)).status).toBe(400);
+    const countryEvent={...event,countryConsent:true};
+    expect((await receiveAnalytics(request(countryEvent),origin,record)).status).toBe(204);
+    expect(record).toHaveBeenCalledWith(countryEvent);
+    expect((await receiveAnalytics(request({...countryEvent,version:4}),origin,record)).status).toBe(400);
+  });
+  it("accepts only coarse source categories and registered campaign UUIDs", async () => {
+    const record = vi.fn();
+    const tagged = {
+      ...event,
+      source: "search",
+      campaign: "00000000-0000-4000-8000-000000000012",
+    };
+    expect((await receiveAnalytics(request(tagged), origin, record)).status).toBe(204);
+    expect(record).toHaveBeenCalledWith(tagged);
+    expect((await receiveAnalytics(request({ ...event, source: "private-referrer.example/path" }), origin, record)).status).toBe(400);
+    expect((await receiveAnalytics(request({ ...event, campaign: "not-a-campaign" }), origin, record)).status).toBe(400);
   });
   it("binds creator-host events to the profile served on that host", async () => {
     const record = vi.fn();
@@ -48,7 +60,7 @@ describe("consent-aware analytics boundary", () => {
     expect(record).not.toHaveBeenCalled();
   });
   it.each([
-    { ...event, consent: false }, { ...event, consent: undefined }, { ...event, actor: "spoofed" },
+    { ...event, consent: false }, { ...event, consent: true }, { ...event, actor: "spoofed" },
     { ...event, id: "bad" }, { ...event, kind: "click", position: 0, url: "https://example.com" },
     { ...event, kind: "click", position: 1, url: "javascript:alert(1)" },
     { ...event, referrer: "https://example.com/private" }, { ...event, version: 1 },

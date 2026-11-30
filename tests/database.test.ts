@@ -2575,14 +2575,14 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(await result("select count(*)::integer as value from snoozer.publication_schedules where state='blocked' and reason='quota'")).toBe(1);
   });
 
-  it("ranks only consented recorded views, hides undiscoverable profiles and persists totals past retention", async () => {
+  it("ranks all published profiles from automatically recorded views and persists totals past retention", async () => {
     await act("authenticated", alice);
     await expect(claim("leaderboard")).rejects.toMatchObject({ code: "23505" });
     await claim("board-alice");
     await db.query("select public.save_profile(0,'Alice live','Bio','lagoon',true,'[]'::jsonb,true,false)");
     const aliceId = (await draft() as { profile_id: string }).profile_id;
     await result(
-      "select public.set_profile_discovery_settings($1,false,true,false,'other',array[]::text[]) as value",
+      "select public.set_profile_discovery_settings($1,false,false,false,'other',array[]::text[]) as value",
       [aliceId],
     );
 
@@ -2590,10 +2590,14 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await claim("board-bob");
     await db.query("select public.save_profile(0,'Bob hidden','Bio','lagoon',false,'[]'::jsonb,true,false)");
     const bobId = (await draft() as { profile_id: string }).profile_id;
+    await result(
+      "select public.set_profile_discovery_settings($1,false,false,false,'other',array[]::text[]) as value",
+      [bobId],
+    );
 
     await act("service_role");
     const record = (name: string, actor: string | null = null) =>
-      db.query("select public.record_profile_event_with_browser($1,gen_random_uuid(),'view',$2,null,null,'direct',null,'desktop',null)", [name, actor]);
+      db.query("select public.record_profile_event($1,gen_random_uuid(),'view',$2,null,null)", [name, actor]);
     for (let i = 0; i < 3; i++) await record("board-alice");
     await record("board-alice", alice); // Owner views never count.
     await record("board-bob");
@@ -2601,8 +2605,8 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await act("anon");
     const ranking = (period: "all" | "month") =>
       db.query<{ username: string; views: string | number }>("select username, views from public.get_views_leaderboard($1)", [period]);
-    expect((await ranking("all")).rows.map((row) => [row.username, String(row.views)])).toEqual([["board-alice", "3"]]);
-    expect((await ranking("month")).rows.map((row) => [row.username, String(row.views)])).toEqual([["board-alice", "3"]]);
+    expect((await ranking("all")).rows.map((row) => [row.username, String(row.views)])).toEqual([["board-alice", "3"], ["board-bob", "1"]]);
+    expect((await ranking("month")).rows.map((row) => [row.username, String(row.views)])).toEqual([["board-alice", "3"], ["board-bob", "1"]]);
     await expect(db.query("select * from snoozer.profile_view_leaderboard")).rejects.toMatchObject({ code: "42501" });
     await expect(ranking("yesterday" as "all")).rejects.toMatchObject({ code: "22023" });
 
@@ -2610,27 +2614,16 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await db.exec("reset role");
     await db.query("insert into snoozer.profile_view_days(profile_id,day,views) values ($1,(date_trunc('month',now() at time zone 'UTC')::date - 1),2)", [aliceId]);
     await act("anon");
-    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5"]);
-    expect((await ranking("month")).rows.map((row) => String(row.views))).toEqual(["3"]);
+    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5", "1"]);
+    expect((await ranking("month")).rows.map((row) => String(row.views))).toEqual(["3", "1"]);
 
     // Daily analytics expiry must not delete cumulative leaderboard totals.
     await db.exec("reset role");
     await db.query("delete from snoozer.profile_view_days where profile_id=$1", [aliceId]);
     await act("anon");
-    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5"]);
+    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5", "1"]);
 
-    // Search-engine indexing must not silently opt a new profile into the leaderboard.
-    await db.exec("reset role");
-    await db.exec("update snoozer.published_profiles set indexable=true where display_name='Bob hidden'");
-    await act("anon");
-    expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-alice"]);
-
-    // A separate explicit leaderboard choice makes Bob visible without coupling it to Discover.
-    await act("authenticated", bob);
-    await result(
-      "select public.set_profile_discovery_settings($1,false,true,false,'other',array[]::text[]) as value",
-      [bobId],
-    );
+    // Neither the legacy opt-out flag nor search-engine indexing controls ranking.
     await act("anon");
     expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-alice", "board-bob"]);
 
@@ -2948,14 +2941,14 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     );
     expect(defaults).toMatchObject({
       directory_enabled: false, recommendations_enabled: false,
-      leaderboard_enabled: false, category: "other", tags: [],
+      leaderboard_enabled: true, category: "other", tags: [],
     });
 
     await act("anon");
     const hiddenLeaderboard = await db.query<{ username: string }>(
       "select username from public.get_views_leaderboard('all')",
     );
-    expect(hiddenLeaderboard.rows.map((row) => row.username)).not.toContain("discover-alice");
+    expect(hiddenLeaderboard.rows.map((row) => row.username)).toContain("discover-alice");
 
     await act("authenticated", alice);
     await result("select public.set_profile_discovery_settings($1,true,true,true,'developers',array['roblox','software']::text[]) as value", [aliceProfile]);

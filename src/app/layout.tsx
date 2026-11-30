@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { siteUrl } from "@/lib/env";
 import { browserThemeColour } from "@/lib/tokens";
-import { CookieConsent } from "@/components/cookie-consent";
 import { sessionClient } from "@/lib/supabase";
 import { accountLocale } from "@/lib/account-locale";
 import { cookies } from "next/headers";
@@ -50,5 +49,5 @@ export default async function Layout({ children }: { children: ReactNode }) {
       // Public pages remain available with the default document language.
     }
   }
-  return <html lang={locale}><body>{children}<CookieConsent /></body></html>;
+  return <html lang={locale}><body>{children}</body></html>;
 }

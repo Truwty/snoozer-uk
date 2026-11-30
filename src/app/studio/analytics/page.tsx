@@ -9,7 +9,6 @@ import { sessionClient } from "@/lib/supabase";
 
 export const metadata = { title: "Analytics", robots: { index: false, follow: false } };
 
-type Range = "3d" | "7d" | "30d" | "all";
 type Query = StudioProfileQuery & { range?: string | string[] };
 
 function compact(value:number){
@@ -91,7 +90,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
   return <main className="shell studio-shell analytics-page analytics-reference-page">
     <header className="studio-page-heading">
       <div><p className="eyebrow">ACCOUNT / ANALYTICS</p><h1>Account Analytics</h1>
-        <p className="muted">Track your profile performance and see how many people are visiting your page.</p></div>
+        <p className="muted">See your profile views, link clicks, broad traffic sources and approximate device categories. Visits are counted automatically for published profiles.</p></div>
       {draft&&<Link className="button small" href={"/"+draft.username} target="_blank" rel="noreferrer">View My Page ↗</Link>}
     </header>
 
@@ -122,7 +121,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
       <section className="analytics-reference-main">
         <article className="analytics-card analytics-reference-chart">
           <div className="analytics-card-heading"><div><h2>Profile Views</h2><p>{rangeLabel} · UTC dates</p></div></div>
-          {rows.length?<AnalyticsChart rows={rows}/>:<Empty title="No profile views yet" description="Views appear here when visitors allow analytics on your published Snoozer page."/>}
+          {rows.length?<AnalyticsChart rows={rows}/>:<Empty title="No profile views yet" description="Views are recorded automatically when eligible visitors open your published Snoozer page."/>}
         </article>
         <article className="analytics-card analytics-reference-devices">
           <div className="analytics-card-heading"><div><h2>Visitor Devices</h2><p>{rangeLabel}</p></div></div>
@@ -157,7 +156,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
           <div className="analytics-card-heading"><div><h2>Top Referrers</h2><p>Broad incoming traffic channels</p></div></div>
           {topReferrers.length?<ol className="analytics-reference-ranking">
             {topReferrers.map(([source,count])=><li key={source}><span>{sourceLabel(source)}</span><strong>{compact(count)}</strong></li>)}
-          </ol>:<Empty title="No referrers yet" description="Approximate traffic channels appear here when visitors allow analytics."/>}
+          </ol>:<Empty title="No referrers yet" description="Broad traffic channels are grouped into approximate categories. Full referrer URLs are not stored."/>}
           <p className="muted">Only broad source categories are kept. Full referrer URLs are not stored.</p>
         </article>
       </section>
@@ -174,11 +173,11 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
                 <tbody>{countries.map(row=><tr key={row.country_code}><th scope="row">{row.name}</th><td>{compact(row.views)}</td><td>{compact(row.clicks)}</td></tr>)}</tbody>
               </table>
             </details>
-          </>:<Empty title="No country data yet" description="Visitors must separately allow approximate country reporting. Snoozer shows country totals only after at least three consented views."/>}
+          </>:<Empty title="No country data yet" description="Visitors can separately opt in to approximate country reporting. Snoozer shows country totals only after at least three views."/>}
         <p className="muted">Country estimates can be wrong for VPNs, relays or mobile networks. Snoozer stores daily country totals only, not raw IP addresses or precise location.</p>
       </section>
 
-      <p className="muted">Analytics are optional. Counts are events, not guaranteed unique people. Daily views use the selected range; device and referring-channel breakdowns use the analytics retention window of your plan.</p>
+      <p className="muted">Profile views and link clicks are recorded automatically. Counts are events, not guaranteed unique people. Device and traffic-source categories are approximate and aggregated. Country reporting remains a separate opt-in.</p>
     </>}
   </main>;
 }

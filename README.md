@@ -11,7 +11,7 @@ Snoozer is a profile and publishing platform built with Next.js, TypeScript and 
 - Public creator profiles with a private Studio editor and revision-aware publishing.
 - Profile customisation, links, sections, widgets, audio and background video.
 - Account security features including email verification, multi-account sessions, authenticator MFA, recovery codes and session revocation.
-- Consent-controlled first-party analytics and creator discovery preferences.
+- Automatic aggregate profile views/clicks, coarse traffic/device/campaign reports and views leaderboard; optional country reporting.
 - Snoozer-owned Plus, Pro and Studio subscriptions. Creator marketplace and seller onboarding are retired.
 - Optional Discord presence and official third-party embeds. External providers control their own availability and policies.
 

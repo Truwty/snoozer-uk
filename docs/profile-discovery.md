@@ -14,7 +14,7 @@ Each profile has independent settings:
 - **Category:** exactly one controlled category: Developers, Designers, Artists, Content creators, Gamers, Streamers, Musicians, Businesses, Communities or Other.
 - **Interests:** up to five tags from the finite allow-list in \`src/lib/discovery.ts\`. Free-form HTML or arbitrary taxonomy values are not accepted.
 - **Related creators:** default off. A profile can be recommended only when both the source and candidate have opted into directory listing and recommendations.
-- **Views Leaderboard:** a separate explicit preference. Existing records use a nullable migration state that follows the published snapshot's historic \`indexable\` choice until the creator saves an explicit leaderboard preference. This preserves existing behaviour without conflating search-engine indexing and directory listing.
+- **Views Leaderboard:** automatic for every published, activated and unrestricted profile that receives eligible views. It is independent of directory listing and search-engine indexing; there is no creator opt-in.
 
 Discovery settings are separate from the profile content draft and immutable publication snapshots. They can be updated without publishing the profile again.
 
@@ -68,7 +68,7 @@ Directory and collection reads are called from server-only code using the servic
 
 The Privacy Policy describes the fields displayed after opt-in and the short-lived abuse-prevention fingerprint. Terms explain opt-in, accuracy, reporting, no paid placements, no fake traffic and the limited meaning of verified-domain status. The Help Centre explains how to list or remove a profile.
 
-Turning off Discover does not change SEO indexing, the public profile URL or consent-based analytics. The Views Leaderboard preference is independent from directory membership.
+Turning off Discover does not change SEO indexing, the public profile URL or automatic profile analytics. Leaderboard participation is automatic for eligible published profiles and is independent from directory membership.
 
 ## Operational notes
 

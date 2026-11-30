@@ -367,7 +367,7 @@ export const helpArticles: HelpArticle[] = [
     slug: "creator-discovery",
     title: "Appear in Discover and the leaderboard",
     category: "profiles-studio",
-    summary: "Control whether your public profile can appear in creator discovery and rankings.",
+    summary: "Control whether your public profile can appear in creator discovery.",
     keywords: ["discover", "directory", "collections", "categories", "leaderboard", "recommendations", "views"],
     sections: [
       {
@@ -397,7 +397,7 @@ export const helpArticles: HelpArticle[] = [
       {
         heading: "The Views Leaderboard",
         paragraphs: [
-          "Leaderboard participation is controlled separately from Discover. Check the relevant Studio privacy or discovery settings if you do not want your profile included in public ranking surfaces.",
+          "Every published, activated and unrestricted profile can appear on the Views Leaderboard once it receives eligible views. This does not depend on Discover, search-engine indexing or an extra visibility setting.",
         ],
       },
     ],
@@ -408,7 +408,7 @@ export const helpArticles: HelpArticle[] = [
     title: "Understand profile analytics",
     category: "profiles-studio",
     summary: "See how visitors view and interact with your Snoozer page.",
-    keywords: ["analytics", "views", "clicks", "traffic", "export", "visitors", "consent"],
+    keywords: ["analytics", "views", "clicks", "traffic", "export", "visitors", "automatic"],
     sections: [
       {
         heading: "Open your analytics",
@@ -422,14 +422,13 @@ export const helpArticles: HelpArticle[] = [
       {
         heading: "How to read the numbers",
         paragraphs: [
-          "Views and link clicks describe recorded activity, not a guaranteed count of unique people. Automated traffic and owner activity may be filtered.",
-          "Some optional analytics collection depends on visitor privacy choices. As a result, analytics may not match every visit or click that happened.",
+          "Profile views and link clicks are recorded automatically as aggregate event totals. The dashboard also groups broad traffic sources and approximate device categories, and can attribute valid creator campaign UUIDs. These are not unique-visitor counts, and reloads may add another view. Known automated traffic, owner visits and requests carrying browser privacy signals may be filtered.",
         ],
       },
       {
         heading: "Privacy",
         paragraphs: [
-          "Snoozer's optional analytics are separate from essential site operations. Do not use profile analytics to identify or track an individual visitor.",
+          "Core profile analytics do not use analytics cookies, browser local storage or persistent visitor identifiers. Raw referrer URLs, raw campaign text, IP addresses and full user-agent strings are not stored in profile analytics. Approximate country reporting is a separate opt-in. Do not use analytics reports to identify or track an individual visitor.",
         ],
       },
     ],
