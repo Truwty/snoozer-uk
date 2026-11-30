@@ -939,7 +939,6 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await page.setViewportSize({ width: 1440, height: 1100 });
     const sections = page.getByRole("group", { name: /^Text sections/ });
     const firstSection = sections.locator('[data-reorder-index="0"]');
-    const nextSection = sections.locator('[data-reorder-index="1"]');
     await firstSection.evaluate((card) => card.scrollIntoView({ block: "center" }));
     await page.getByRole("button", { name: "Move down (section 1)", exact: true }).click();
     await expect(page.getByLabel("Section 2 heading")).toHaveValue("Projects");
