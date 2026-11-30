@@ -143,9 +143,12 @@ test("profile analytics records automatically, counts link clicks and exports on
     expect(socialLayout.height).toBeLessThan(52);
     await expect.poll(read).toEqual([{ day: expect.any(String), views: 1, clicks: 0 }]);
     await expect.poll(() => events.length).toBe(1);
-    expect(JSON.parse(events[0])).toMatchObject({ kind: "view", username: name, version: 2 });
+    expect(JSON.parse(events[0])).toMatchObject({ kind: "view", username: name });
     expect(JSON.parse(events[0])).not.toHaveProperty("consent");
     expect(JSON.parse(events[0])).not.toHaveProperty("browser");
+    expect(JSON.parse(events[0])).not.toHaveProperty("source");
+    expect(JSON.parse(events[0])).not.toHaveProperty("campaign");
+    expect(JSON.parse(events[0])).not.toHaveProperty("version");
 
     const popupPromise = visitor.waitForEvent("page");
     await publicPage.getByRole("link", { name: "Work", exact: true }).click({ button: "middle" });
