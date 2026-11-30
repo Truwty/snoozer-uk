@@ -85,6 +85,54 @@ describe("Snoozer Studio 2.0 shell", () => {
     }
   });
 
+  it("loads the verified profile-list contract and shares it with the profile switcher", async () => {
+    const [layout, switcher, topbar, sidebar, plan] = await Promise.all([
+      read("src/app/studio/layout.tsx"),
+      read("src/components/studio-profile-switcher.tsx"),
+      read("src/components/studio-topbar.tsx"),
+      read("src/components/studio-sidebar.tsx"),
+      read("src/app/studio/plan/page.tsx"),
+    ]);
+    expect(layout).toContain('client.rpc("list_my_profiles")');
+    expect(layout).toContain("studioProfileList.safeParse(profileResponse.data)");
+    expect(switcher).toContain("profiles.some((profile) => profile.id === profileId)");
+    expect(switcher).toContain('params.set("profile", profileId)');
+    expect(switcher).toContain('aria-label="Switch active profile"');
+    expect(topbar).toContain("<StudioProfileSwitcher profiles={profiles} defaultProfileId={defaultProfileId} />");
+    expect(sidebar).toContain("activeProfile = profiles.find((profile) => profile.id === selectedProfile)");
+    expect(plan).toContain("studioProfileList.safeParse(profileResponse.data)");
+    expect(plan).not.toContain("const profileList = z.array");
+  });
+
+  it("keeps the Phase 2 dashboard on the existing analytics, plan and integration contracts", async () => {
+    const dashboard = await read("src/app/studio/page.tsx");
+    const css = await read("src/app/studio/studio-dashboard-phase2.css");
+    for (const rpc of [
+      'client.rpc("get_my_plan")',
+      'client.rpc("list_my_aliases"',
+      'client.rpc("get_my_profile_view_days"',
+      'client.rpc("get_my_profile_device_views_7d"',
+      'client.rpc("get_my_profile_uid"',
+      'client.rpc("discord_presence_get_my_settings"',
+    ]) {
+      expect(dashboard).toContain(rpc);
+    }
+    for (const selector of [
+      ".studio-dashboard-profile-hero",
+      ".studio-overview-kpis",
+      ".studio-dashboard-usage",
+      ".studio-dashboard-profile-status",
+      ".studio-dashboard-connections",
+      "@media (max-width: 44rem)",
+      "@media (max-width: 24rem)",
+    ]) {
+      expect(css).toContain(selector);
+    }
+    expect(dashboard).toContain("Recorded profile views");
+    expect(dashboard).toContain("These are event totals, not unique people.");
+    expect(dashboard).toContain("plan.data.usage.mediaBytes");
+  });
+
   it("keeps the current Snoozer V2 Studio route family present", async () => {
     const sources = await Promise.all(studioRoutes.map(read));
     expect(sources).toHaveLength(24);
