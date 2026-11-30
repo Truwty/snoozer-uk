@@ -286,6 +286,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         label, url: parsed.href, hidden: false, mode: customSocialMode,
         ...(uploadedId ? { iconImage: uploadedId } : {}),
       };
+      setLinkSearch("");
+      setLinkVisibility("all");
       if (uploadedId) {
         const latest = await refreshSaved();
         edit((current) => ({
@@ -315,6 +317,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       return;
     }
     const index = content.links.length;
+    setLinkSearch("");
+    setLinkVisibility("all");
     set("links", [...content.links, { label: provider.label, url: provider.baseUrl, hidden: true }]);
     setAnnouncement(provider.label + " link added as hidden. Enter your profile or invite address, then switch Visible on when it is ready.");
     focusLink(index);
@@ -365,6 +369,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         setAnnouncement("Your current plan's link limit has been reached.");
         return;
       }
+      setLinkSearch("");
+      setLinkVisibility("all");
       set("links", [...content.links, { label: "New link", url: "https://snoozer.uk", hidden: true }]);
       setTab("Links");
       setAnnouncement("A new link has been added as hidden. Update its label and destination, then switch Visible on when it is ready.");
@@ -669,6 +675,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
                 onAssetsChanged={async () => (await refreshSaved()).revision}
                 onAddTrack={(track, revisionOverride) => {
                   let limitReached = false;
+                  setLinkSearch("");
+                  setLinkVisibility("all");
                   const link = {
                     label:track.title+" — "+track.artist,
                     url:track.url,
@@ -948,6 +956,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         </p>}
         <button className="button" type="button" ref={addLink} disabled={content.links.length >= linkLimit}
           onClick={() => {
+            setLinkSearch("");
+            setLinkVisibility("all");
             set("links", [...content.links, { label: "", url: "", hidden: false }]);
             focusLink(content.links.length);
           }}>Add link</button>
