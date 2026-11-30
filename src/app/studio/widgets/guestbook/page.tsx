@@ -81,8 +81,8 @@ export default async function GuestbookModeration({ searchParams }: {
         </div>
         <form className="studio-guestbook-filters" action="/studio/widgets/guestbook" method="get">
           <input type="hidden" name="profile" value={draft.profile_id}/>
-          <label htmlFor="guestbook-status-filter">Status</label>
-          <select id="guestbook-status-filter" aria-label="Status" name="filter" defaultValue={filter}>
+          <label htmlFor="guestbook-status-filter">Status
+            <select id="guestbook-status-filter" aria-label="Status" name="filter" defaultValue={filter}>
               <option value="all">All statuses</option>
               <option value="pending">Pending</option>
               <option value="approved">Approved</option>
