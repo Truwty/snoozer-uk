@@ -74,6 +74,7 @@ describe("Snoozer V2 published profile experience", () => {
       read("src/components/profile-analytics-consent.tsx"),
     ]);
     expect(renderer).toContain('className="profile-entry-shell"');
+    expect(renderer).toContain("open={entered}");
     expect(renderer).toContain("handleEntryToggle");
     expect(renderer).toContain("function enterProfile()");
     expect(renderer).toContain("ProfileAudioPlayer");
