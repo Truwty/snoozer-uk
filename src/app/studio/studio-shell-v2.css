@@ -240,6 +240,15 @@
     display: none;
   }
 
+  .studio-sidebar.is-collapsed .studio-nav-copy,
+  .studio-sidebar.is-collapsed .studio-sidebar-chevron {
+    display: revert;
+  }
+
+  .studio-sidebar-subnav[hidden] {
+    display: none !important;
+  }
+
   .studio-topbar .studio-command-trigger {
     min-height: 40px;
   }
