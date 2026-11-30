@@ -1,7 +1,7 @@
 # Snoozer Studio 2.0 — Phase 8 final integration and release acceptance
 
 **Date:** 30 November 2026  
-**Status:** Final cross-phase integration coverage added; awaiting latest-head pull-request CI  
+**Status:** Final cross-phase integration coverage and CI-discovered UI corrections committed; awaiting latest-head pull-request CI  
 **Branch:** `feature/snoozer-studio-2.0-phase0`  
 **Base:** `main` at `2ac4b7dddbe8ebcb1bc9bc1fee6332233b40b467`  
 **Scope:** integrated browser acceptance for the selected-profile Studio journey, Link Manager filters, accessible Widget Manager tabs and Guestbook moderation filters
@@ -66,7 +66,7 @@ The connected production project was identified read-only as:
 - PostgreSQL: `17.12.0.000`;
 - region: `eu-west-1`.
 
-The Phase 8 branch diff contains **no** `supabase/` files, migration SQL, RPC changes, policy changes, grants, Auth changes or Storage changes. Phases 0–7 likewise preserve the existing profile, link, widget, publication and owner-moderation server contracts.
+The Phase 8 branch diff contains **no** `supabase/` files, migration SQL, RPC changes, policy changes, grants, Auth changes or Storage changes. Phases 0–7 likewise preserve the existing profile, link, widget, publication and owner-moderation server contracts.\n\nThe final CI review also identified two presentation/accessibility defects in the shared Studio UI. The responsive Page Builder breakpoint now resets the preview grid row so the preview cannot overlap the inspector, and the Guestbook moderation status control now has an explicit accessible name. These changes do not alter any server contract or stored data.
 
 ### Existing migration-history drift remains a hard stop
 
@@ -100,12 +100,12 @@ The Render service currently reports the URL `https://snoozer-uk-staging.onrende
 
 | File | Change |
 |---|---|
-| `e2e/supabase.spec.ts` | Extends the multi-profile local-Supabase journey with Link Manager filters, Widget Manager keyboard/tabpanel behaviour and Guestbook moderation filtering |
+| `e2e/supabase.spec.ts` | Extends the multi-profile local-Supabase journey with Link Manager filters, Widget Manager keyboard/tabpanel behaviour and Guestbook moderation filtering |\n| `src/app/studio/studio-builder-phase3.css` | Ensures the responsive Page Builder preview moves to its own grid row instead of overlapping and blocking editor controls |\n| `src/app/studio/widgets/guestbook/page.tsx` | Gives the moderation status filter an explicit accessible label for assistive technology and browser automation |
 | `tests/studio-2.0-final-integration.test.ts` | Adds cross-phase navigation, profile-context, shared-editor, renderer and CSS-order regression checks |
 | `docs/studio-2.0-phase8-final-acceptance.md` | This final-phase release and validation record |
 | `docs/README.md` | Adds the Phase 8 guide to the Studio 2.0 documentation index |
 
-No production application source, schema or service configuration changed in Phase 8.
+No database schema, migration, Auth/Storage policy, Render service setting or environment variable changed in Phase 8. The two scoped UI corrections above are the only production-source fixes added after the integrated acceptance run exposed them.
 
 ## 7. Explicitly unchanged
 
