@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { StudioCommandPalette } from "@/components/studio-command-palette";
 import { studioNavigationGroups } from "@/lib/studio-navigation";
 import { ProfileQrShare } from "@/components/profile-qr-share";
@@ -16,6 +16,7 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
   const searchParams = useSearchParams();
   const selectedProfile = searchParams.get("profile");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const navigationId = useId();
   const [accountExpanded, setAccountExpanded] = useState(true);
@@ -26,12 +27,16 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
   }, [pathname]);
 
   useEffect(() => {
+    if (!mobileOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileOpen(false);
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        mobileTriggerRef.current?.focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [mobileOpen]);
 
   const hrefFor = (href: string) => selectedProfile && href.startsWith("/studio")
     ? href + (href.includes("?") ? "&" : "?") + "profile=" + encodeURIComponent(selectedProfile)
@@ -74,6 +79,7 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
         </button>
         <button
           type="button"
+          ref={mobileTriggerRef}
           className="studio-mobile-menu"
           aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={mobileOpen}

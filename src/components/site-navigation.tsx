@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 type Labels = {
   help: string;
@@ -24,6 +24,7 @@ export function SiteNavigation({ labels }: { labels: Labels }) {
   const pathname = usePathname();
   const menuId = useId();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setOpen(false);
@@ -32,7 +33,10 @@ export function SiteNavigation({ labels }: { labels: Labels }) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -44,6 +48,7 @@ export function SiteNavigation({ labels }: { labels: Labels }) {
   return (
     <div className="snoozer-nav-wrap">
       <button
+        ref={triggerRef}
         className="snoozer-mobile-menu-trigger"
         type="button"
         aria-label={open ? "Close site navigation" : "Open site navigation"}
