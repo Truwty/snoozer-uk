@@ -21,8 +21,8 @@ A check in one category does not prove the others.
 | Studio | Draft editing, profile sections/blocks, appearance, history, links, scheduled publication and Advanced Profile Designer (avatar frames, background adjustments, per-link design, entrance animations and saved themes) | `src/app/studio`, `src/components/advanced-profile-designer.tsx`, `src/lib/profile-designer.ts`, `supabase/migrations` |
 | Media | Private avatar, image library/gallery, audio and background-video upload and serving | `src/app/studio`, `src/app/media`, `src/lib/*server.ts` |
 | Widgets and embeds | Guestbook, polls, public metadata widgets, YouTube/Twitch/Spotify embeds and optional Discord presence | `src/app/api/v1/widgets`, `src/lib/widget*`, `src/lib/discord-presence*` |
-| Analytics | Consent-aware first-party views/clicks, browser methodology, campaigns, exports and leaderboard | `src/app/studio/analytics`, `src/lib/analytics*`, `supabase/migrations` |
-| Discovery | Profile discovery preferences, bounded search, collections and leaderboard visibility | `src/app/discover`, `src/lib/discovery*` |
+| Analytics | Automatic aggregate first-party views/clicks, creator reports, optional country totals and leaderboard | `src/app/studio/analytics`, `src/lib/analytics*`, `supabase/migrations` |
+| Discovery | Profile discovery preferences, bounded search and collections | `src/app/discover`, `src/lib/discovery*` |
 | Billing | Snoozer-owned Plus, Pro and Studio subscriptions through Stripe Billing | `src/app/api/v1/billing`, `src/lib/premium-live*` |
 | Trust and safety | Reporting, moderation cases, appeals, account restrictions and Owner actions | `src/app/report`, `src/app/owner`, `src/lib/owner` |
 | Privacy | Self-service account snapshots, media export, reviewed export/deletion workflows and fulfilment evidence | `src/app/account`, `src/app/api/v1/account`, `supabase/migrations` |
