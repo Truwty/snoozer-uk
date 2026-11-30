@@ -257,7 +257,10 @@
   font-size: .83rem;
 }
 .hc-search input::placeholder { color: var(--text-subtle); opacity: 1; }
-.hc-search input:focus-visible { outline: 0; }
+.hc-search input:focus-visible {
+  outline: 2px solid var(--sz-focus-colour);
+  outline-offset: 3px;
+}
 .hc-search kbd {
   flex: none;
   padding: .18rem .38rem;

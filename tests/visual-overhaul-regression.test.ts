@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const read = (path: string) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-describe("Snoozer Phase 7 responsive and interaction regression checks", () => {
+describe("Snoozer visual-overhaul responsive and interaction regression checks", () => {
   it("restores focus to the public menu trigger when Escape closes navigation", async () => {
     const navigation = await read("src/components/site-navigation.tsx");
     expect(navigation).toContain("useRef<HTMLButtonElement>(null)");
@@ -80,4 +80,15 @@ describe("Snoozer Phase 7 responsive and interaction regression checks", () => {
     expect(workflow).toContain("npm run test:e2e");
     expect(workflow).toContain("pull_request:");
   });
+  it("keeps explicit keyboard focus rings on Discover categories and Help search", async () => {
+    const publicCss = await read("src/app/public-refresh.css");
+    const helpCss = await read("src/app/help-centre.css");
+    expect(publicCss).toMatch(
+      /\\.discovery-page \\.discovery-category-pills a:focus-visible\\s*\\{[^}]*outline:\\s*2px solid var\\(--sz-focus-colour\\)/,
+    );
+    expect(helpCss).toMatch(
+      /\\.hc-search input:focus-visible\\s*\\{[^}]*outline:\\s*2px solid var\\(--sz-focus-colour\\)/,
+    );
+  });
+
 });

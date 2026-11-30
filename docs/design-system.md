@@ -1,7 +1,7 @@
 # Snoozer V2 design system
 
-Status: Phase 1 foundation  
-Branch: `feature/visual-overhaul-phase-1-foundation`  
+Status: Phases 1–9 complete; final visual-overhaul release pass recorded  
+Branch: `feature/snoozer-visual-overhaul`  
 Direction: dark obsidian, Snoozer lime and lagoon accents, restrained motion.
 
 ## Principles
