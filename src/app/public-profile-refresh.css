@@ -18,6 +18,7 @@
   gap: 0;
   min-width: 0;
   min-height: 100svh;
+  grid-template-columns: minmax(0, 1fr);
   padding:
     max(34px, env(safe-area-inset-top))
     max(16px, env(safe-area-inset-right))

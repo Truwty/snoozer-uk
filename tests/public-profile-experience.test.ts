@@ -6,6 +6,8 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 describe("Snoozer V2 published profile experience", () => {
   it("gives public profile stages and entry cards a definite responsive width", async () => {
     const css = await read("src/app/public-profile-refresh.css");
+    expect(css).toContain(".public-page-refresh {");
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(css).toContain(".public-profile-stage {");
     expect(css).toContain("width: 100%;\n  max-width: var(--profile-stage-width);");
     expect(css).toContain(".public-page-refresh .profile-entry-shell > .profile-card--bio-experience");
