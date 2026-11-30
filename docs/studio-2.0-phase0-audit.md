@@ -224,7 +224,7 @@ The redesign must not reintroduce:
 - arbitrary user HTML, CSS or JavaScript;
 - persistent visitor identity tracking or unique-person analytics claims.
 
-Guestbook configuration and moderation exist, but current compact public profile rendering suppresses public Guestbook display. The UI must state the real supported state and must not imply public display is active until a separately verified feature release changes that.
+Phase 7 source verification reconciled this earlier observation: the public renderer hides the Guestbook before the click-to-enter gate is opened, and renders an enabled Guestbook only when the profile layout contains its Widgets item. The UI must preserve both conditions and must not imply that the widget appears on every profile by default.
 
 Discord Presence must distinguish account connection, saved display settings and worker/service readiness. A saved setting does not prove that the presence worker is online.
 
@@ -369,7 +369,7 @@ The feature ledger and focused guides should be used to verify which advanced de
 | Migration-history drift | No production migration or migration replay during the redesign |
 | Analytics overclaim | Keep event-count methodology and privacy restrictions visible |
 | Disabled or unavailable providers shown as working | Reflect real feature flags and worker readiness |
-| Guestbook display overstated | Preserve current compact-profile public-rendering limitation |
+| Guestbook visibility overstated | Preserve the existing click-to-enter gate and require the profile Widgets layout item before describing public availability |
 | Stale docs mistaken for current source | Verify source, schema and hosted acceptance separately |
 
 ## 14. Phase 0 completion checklist
