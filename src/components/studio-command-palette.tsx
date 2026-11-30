@@ -107,11 +107,10 @@ export function StudioCommandPalette() {
           setOpen(true);
         }}
         title="Search Studio (Ctrl K)"
-        aria-label="Search Studio"
       >
         <span aria-hidden="true">⌕</span>
         <span>Search Studio</span>
-        <kbd aria-hidden="true">Ctrl K</kbd>
+        <kbd>Ctrl K</kbd>
       </button>
     );
   }
