@@ -57,7 +57,7 @@ export default async function GuestbookModeration({ searchParams }: {
 
     <div className="studio-guestbook-notice" role="note">
       <strong>Moderation scope</strong>
-      <p>The compact public profile currently suppresses Guestbook rendering. This queue lets you review, approve, reject or delete stored submissions; approving a message does not currently make it appear on the compact public profile.</p>
+      <p>The Guestbook is hidden while the public profile is at its click-to-enter screen. Once a visitor enters, an enabled Guestbook is available for submissions. This queue lets you review, approve, reject or delete those messages; approval does not bypass moderation or publication state.</p>
     </div>
 
     {notice === "approved" && <p className="message" role="status">Message approved and moved to the approved queue.</p>}
