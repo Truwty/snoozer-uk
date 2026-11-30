@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const editor = readFileSync(new URL("../src/components/editor.tsx", import.meta.url), "utf8");
+const compactEditor = editor.replace(/\\s+/g, " ");
 const layout = readFileSync(new URL("../src/app/studio/layout.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/app/studio/studio-links-phase6.css", import.meta.url), "utf8");
 
@@ -43,13 +44,14 @@ describe("Studio 2.0 Phase 6 Link Manager", () => {
   });
 
   it("clears active filters before every add-link entry point", () => {
-    expect(editor).toMatch(/const newLink = \{[\s\S]*?setLinkSearch\("");\s*setLinkVisibility\("all");\s*if \(uploadedId\)/);
-    expect(editor).toMatch(/const index = content\.links\.length;\s*setLinkSearch\("");\s*setLinkVisibility\("all");\s*set\("links"/);
-    expect(editor).toMatch(/setLinkSearch\("");\s*setLinkVisibility\("all");\s*set\("links", \[\.\.\.content\.links, \{ label: "New link"/);
-    expect(editor).toMatch(/onAddTrack=\{\(track, revisionOverride\) => \{\s*let limitReached = false;\s*setLinkSearch\("");/);
-    expect(editor).toMatch(/onClick=\{\(\) => \{\s*setLinkSearch\("");\s*setLinkVisibility\("all");\s*set\("links"/);
+    expect(compactEditor).toContain('const newLink = { label, url: parsed.href, hidden: false, mode: customSocialMode,');
+    expect(compactEditor).toContain('setLinkSearch(""); setLinkVisibility("all"); if (uploadedId)');
+    expect(compactEditor).toContain('const index = content.links.length; setLinkSearch(""); setLinkVisibility("all"); set("links",');
+    expect(compactEditor).toContain('setLinkSearch(""); setLinkVisibility("all"); set("links", [...content.links, { label: "New link"');
+    expect(compactEditor).toContain('onAddTrack={(track, revisionOverride) => { let limitReached = false; setLinkSearch("");');
+    expect(compactEditor).toContain('onClick={() => { setLinkSearch(""); setLinkVisibility("all"); set("links",');
   });
-  it("keeps the existing editor save, quota, custom URL and reorder mechanisms", () => {
+    it("keeps the existing editor save, quota, custom URL and reorder mechanisms", () => {
     expect(editor).toContain("useDraftEditor(draft)");
     expect(editor).toContain("function move(from: number, to: number)");
     expect(editor).toContain("usePointerReorder(content.links, move)");
