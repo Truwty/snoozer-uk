@@ -9,12 +9,10 @@ export async function POST(request: Request) {
     const client = await sessionClient();
     const { data, error: authError } = await client.auth.getUser();
     if (authError && (authError.status === 0 || (authError.status ?? 0) >= 500)) throw new Error("Auth unavailable");
-    const context = { source: "direct", campaign: null, device: "unknown" } as const;
-    const { error } = await storageAdmin().rpc("record_profile_event_with_browser", {
+    const { error } = await storageAdmin().rpc("record_profile_event", {
       p_username: event.username, p_event: event.id, p_kind: event.kind, p_actor: data.user?.id ?? null,
       p_position: event.kind === "click" ? event.position : null,
       p_url: event.kind === "click" ? event.url : null,
-      p_source: context.source, p_campaign: context.campaign, p_device: context.device,
     });
     if (error) throw new Error("Analytics unavailable");
     if (event.countryConsent === true) {
