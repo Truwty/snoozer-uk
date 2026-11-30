@@ -43,13 +43,12 @@ describe("Studio 2.0 Phase 6 Link Manager", () => {
   });
 
   it("clears active filters before every add-link entry point", () => {
-    expect(editor).toContain('setLinkSearch("");\\n      setLinkVisibility("all");\\n      if (uploadedId)');
-    expect(editor).toContain('const index = content.links.length;\\n    setLinkSearch("");\\n    setLinkVisibility("all");\\n    set("links"');
-    expect(editor).toContain('setLinkSearch("");\\n      setLinkVisibility("all");\\n      set("links", [...content.links, { label: "New link"');
-    expect(editor).toContain('onAddTrack={(track, revisionOverride) => {\\n                  let limitReached = false;\\n                  setLinkSearch("");');
-    expect(editor).toContain('onClick={() => {\\n            setLinkSearch("");\\n            setLinkVisibility("all");\\n            set("links"');
+    expect(editor).toMatch(/const newLink = \{[\s\S]*?setLinkSearch\("");\s*setLinkVisibility\("all");\s*if \(uploadedId\)/);
+    expect(editor).toMatch(/const index = content\.links\.length;\s*setLinkSearch\("");\s*setLinkVisibility\("all");\s*set\("links"/);
+    expect(editor).toMatch(/setLinkSearch\("");\s*setLinkVisibility\("all");\s*set\("links", \[\.\.\.content\.links, \{ label: "New link"/);
+    expect(editor).toMatch(/onAddTrack=\{\(track, revisionOverride\) => \{\s*let limitReached = false;\s*setLinkSearch\("");/);
+    expect(editor).toMatch(/onClick=\{\(\) => \{\s*setLinkSearch\("");\s*setLinkVisibility\("all");\s*set\("links"/);
   });
-
   it("keeps the existing editor save, quota, custom URL and reorder mechanisms", () => {
     expect(editor).toContain("useDraftEditor(draft)");
     expect(editor).toContain("function move(from: number, to: number)");
