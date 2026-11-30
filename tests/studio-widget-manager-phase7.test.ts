@@ -14,6 +14,14 @@ describe("Studio 2.0 Phase 7 Widget Manager", () => {
     expect(widgets).toContain('role="tablist" aria-label="Widget configuration"');
     expect(widgets).toContain('id={`studio-widget-tab-${kind}`} type="button" role="tab"');
     expect(widgets).toContain('aria-controls={`studio-widget-panel-${kind}`}');
+    expect(widgets).toContain('hidden={activeWidget !== "guestbook"}');
+    expect(widgets).toContain('hidden={activeWidget !== "testimonials"}');
+    expect(widgets).toContain('hidden={activeWidget !== "poll"}');
+    expect(widgets).toContain('hidden={activeWidget !== "faq"}');
+    expect(widgets).toContain('fieldset disabled={activeWidget !== "guestbook"}');
+    expect(widgets).toContain('fieldset disabled={activeWidget !== "testimonials"}');
+    expect(widgets).toContain('fieldset disabled={activeWidget !== "poll"}');
+    expect(widgets).toContain('fieldset disabled={activeWidget !== "faq"}');
     for (const kind of ["guestbook", "testimonials", "poll", "faq"]) {
       expect(widgets).toContain('id="studio-widget-panel-' + kind + '"');
       expect(widgets).toContain('aria-labelledby="studio-widget-tab-' + kind + '"');
