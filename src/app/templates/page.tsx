@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { ProfileCard } from "@/components/profile-card";
 import { defaultProfileWidgets } from "@/lib/profile-widgets";
 import { EmptyState } from "@/components/ui";
@@ -83,5 +84,6 @@ export default async function Templates({ searchParams }: { searchParams: Promis
       <span className="muted">Page {page} / {pageCount}</span>
       <Link className={"button" + (page === pageCount ? " is-disabled" : "")} aria-disabled={page === pageCount} tabIndex={page === pageCount ? -1 : undefined} href={queryForPage(Math.min(pageCount, page + 1))}>Next</Link>
     </nav>}
+    <SiteFooter />
   </main>;
 }

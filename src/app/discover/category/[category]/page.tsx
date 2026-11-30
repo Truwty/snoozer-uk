@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { DiscoveryBrowser, type DiscoverySearchParams } from "@/components/discovery-browser";
 import { discoveryCategories } from "@/lib/discovery";
 
@@ -29,5 +30,6 @@ export default async function DiscoveryCategoryPage({
       <p>{item.description}.</p>
     </header>
     <DiscoveryBrowser searchParams={filters} fixedCategory={category}/>
+    <SiteFooter />
   </main>;
 }

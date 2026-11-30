@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { DiscoveryBrowser } from "@/components/discovery-browser";
 import { DiscoveryCollectionCard } from "@/components/discovery-collection-card";
 import { discoveryCollections, discoveryCollection, discoveryCategories } from "@/lib/discovery";
@@ -67,5 +68,6 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
     <CollectionShelf id="discovery-spotlight-title" eyebrow="IN THE SPOTLIGHT" title="Community spotlight" entries={spotlight}/>
     <CollectionShelf id="discovery-collections-title" eyebrow="EXPLORE MORE" title="Creator collections" entries={regular}/>
     <DiscoveryBrowser searchParams={params}/>
+    <SiteFooter />
   </main>;
 }

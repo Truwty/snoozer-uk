@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { DiscoveryProfileCard } from "@/components/discovery-profile-card";
 import { discoveryCollection } from "@/lib/discovery";
 import { discoveryRequestFingerprint, discoveryServerClient } from "@/lib/discovery-server";
@@ -48,5 +49,6 @@ export default async function DiscoveryCollectionPage({ params }: { params: Prom
       : <div className="discovery-profile-grid">
           {collection.data.profiles.map((profile) => <DiscoveryProfileCard key={profile.username} profile={profile}/>)}
         </div>}
+    <SiteFooter />
   </main>;
 }

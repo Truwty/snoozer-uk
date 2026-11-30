@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { PricingPlans } from "@/components/pricing-plans";
 import { premiumLiveOffers } from "@/lib/premium-live-service";
+import { getCurrentAccountLocale } from "@/lib/locale-server";
+import { homeContent } from "@/lib/home-translations";
 
 export const metadata = {
   title: "Pricing — Plus, Pro & Studio",
@@ -11,16 +14,23 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PricingPage() {
+  const locale = await getCurrentAccountLocale();
+  const freeCopy = homeContent(locale).plans;
   // Both the Render and database launch gates must agree before pricing claims Checkout is live.
   const checkoutAvailable = (await premiumLiveOffers()).length === 6;
   return <main className="shell pricing-page">
-    <SiteHeader />
+    <SiteHeader locale={locale} />
     <section className="pricing-hero">
       <p className="eyebrow">SNOOZER PREMIUM</p>
       <h1>Your page. <em>Your rules.</em></h1>
       <p className="lead">Build something personal with more profiles, storage, links and custom domains. No creator marketplace. Just Snoozer Premium.</p>
     </section>
-    <PricingPlans checkoutAvailable={checkoutAvailable} />
+    <PricingPlans checkoutAvailable={checkoutAvailable} freePlan={{
+      kicker: freeCopy.freeKicker,
+      description: freeCopy.freeDescription,
+      features: freeCopy.freeFeatures,
+      button: freeCopy.freeButton,
+    }} />
     <section className="pricing-faq">
       <h2>Questions before upgrading?</h2>
       <div className="pricing-faq-grid">
@@ -30,5 +40,6 @@ export default async function PricingPage() {
       </div>
     </section>
     <p className="pricing-legal">Please read the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>, plus our <Link href="/legal">Legal information</Link>. Snoozer is responsible for its own plans; members do not sell products through Snoozer.</p>
+    <SiteFooter locale={locale} />
   </main>;
 }

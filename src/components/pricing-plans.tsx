@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 
+type FreePlanCopy = { kicker: string; description: string; features: string[]; button: string };
+
 const plans = [
   { name: "Plus", monthly: 3, annual: 30, profiles: 3, links: 100, media: "2 GB", domains: 1, description: "More room for your personal pages.", features: ["3 profiles", "100 links per profile", "2 GB media storage", "1 custom domain"] },
   { name: "Pro", monthly: 6, annual: 60, profiles: 10, links: 500, media: "10 GB", domains: 3, description: "For creators with more to share.", features: ["10 profiles", "500 links per profile", "10 GB media storage", "3 custom domains"] },
   { name: "Studio", monthly: 12, annual: 100, profiles: 50, links: 2000, media: "50 GB", domains: 10, description: "Your whole digital world in one place.", features: ["50 profiles", "2,000 links per profile", "50 GB media storage", "10 custom domains"] },
 ] as const;
 
-export function PricingPlans({ checkoutAvailable }: { checkoutAvailable: boolean }) {
+export function PricingPlans({ checkoutAvailable, freePlan }: { checkoutAvailable: boolean; freePlan: FreePlanCopy }) {
   const [annual, setAnnual] = useState(false);
   const money = (amount: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(amount);
   return <section className="pricing-section" aria-labelledby="premium-tiers">
@@ -21,6 +23,15 @@ export function PricingPlans({ checkoutAvailable }: { checkoutAvailable: boolean
       </div>
     </div>
     <div className="pricing-grid">
+      <article className="pricing-card pricing-card-free">
+        <p className="eyebrow">{freePlan.kicker}</p>
+        <h3>Snoozer Free</h3>
+        <p className="muted">{freePlan.description}</p>
+        <p className="pricing-value"><strong>£0</strong><span>/ always</span></p>
+        <p className="pricing-saving">No subscription required.</p>
+        <Link className="button pricing-cta" href="/sign-up">{freePlan.button}</Link>
+        <ul className="pricing-features">{freePlan.features.map((feature) => <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}</ul>
+      </article>
       {plans.map((plan) => <article key={plan.name} className={plan.name === "Pro" ? "pricing-card featured" : "pricing-card"}>
         {plan.name === "Pro" && <span className="pricing-feature-label">POPULAR CHOICE</span>}
         <h3>Snoozer {plan.name}</h3>
