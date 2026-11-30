@@ -2,12 +2,12 @@ import { Card, ProgressBar } from "@/components/ui";
 import { siteUrl } from "@/lib/env";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { GiftCodeForm } from "@/components/gift-code-form";
 import { ClaimForm } from "@/components/claim-form";
 import { supabaseKey, supabaseUrl } from "@/lib/env";
 import { accountPlan } from "@/lib/entitlements";
-import { maximumProfileLinkLimit, username } from "@/lib/profile";
+import { maximumProfileLinkLimit } from "@/lib/profile";
+import { studioProfileList } from "@/lib/studio-profile-list";
 import { readDraft, requireAccount, studioHref, type StudioProfileQuery } from "@/lib/profiles-server";
 import { storageAdmin } from "@/lib/supabase";
 import { sandboxPaidGiftConfiguration } from "@/lib/stripe-sandbox-paid-gift";
@@ -21,7 +21,6 @@ import { startSandboxCheckout } from "./checkout";
 
 export const metadata = { title: "Plan and usage", robots: { index: false, follow: false } };
 
-const profileList = z.array(z.object({ id: z.uuid(), username, published: z.boolean() }));
 
 const labels = { free: "Free", plus: "Plus", pro: "Pro", studio: "Studio" };
 const mediaAmount = new Intl.NumberFormat("en-GB", { style: "unit", unit: "megabyte", maximumFractionDigits: 3 });
@@ -63,7 +62,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
     client.rpc("list_my_profiles"),
   ]);
 
-  const profiles = profileList.safeParse(profileResponse.data);
+  const profiles = studioProfileList.safeParse(profileResponse.data);
   const selected = profiles.success ? profiles.data.find(({ id }) => id === requested)?.id : undefined;
   const draft = await readDraft(selected);
   const linksUsed = draft?.links.length ?? 0;
