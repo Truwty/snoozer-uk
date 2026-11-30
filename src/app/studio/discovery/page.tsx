@@ -19,12 +19,11 @@ export default async function StudioDiscoveryPage({ searchParams }: { searchPara
   const settings = result.data && typeof result.data === "object" ? result.data as Record<string, unknown> : {};
   const tags = Array.isArray(settings.tags) ? settings.tags.filter((value): value is string => typeof value === "string") : [];
   const directoryEnabled = settings.directory_enabled === true;
-  const leaderboardEnabled = settings.leaderboard_enabled === true;
   const recommendationsEnabled = settings.recommendations_enabled === true;
   return <main className="shell studio-shell discovery-settings-page">
     <header className="studio-page-heading">
       <div><p className="eyebrow">PROFILE / DISCOVERY</p><h1>Discovery settings</h1>
-        <p className="muted">Choose how your published profile appears in the Snoozer creator directory.</p></div>
+        <p className="muted">Choose how your published profile appears in the Snoozer creator directory. All published profiles can also appear on the Views Leaderboard when they receive eligible views.</p></div>
       <div className="actions"><Link className="button small" href={"/" + draft.username}>View profile ↗</Link><Link className="button small" href="/discover">Open Discover ↗</Link></div>
     </header>
     {params.status === "saved" && <p className="message" role="status">Your discovery preferences have been saved.</p>}
@@ -73,7 +72,6 @@ export default async function StudioDiscoveryPage({ searchParams }: { searchPara
       <section className="studio-dashboard-panel stack">
         <p className="eyebrow">OTHER DISCOVERY CONTROLS</p><h2>Audience preferences</h2>
         <label className="discovery-toggle-row"><input type="checkbox" name="recommendations_enabled" defaultChecked={recommendationsEnabled}/><span><strong>Include my profile in related creators</strong><small>Only public discovery profiles with this option enabled can be recommended beside similar creators.</small></span></label>
-        <label className="discovery-toggle-row"><input type="checkbox" name="leaderboard_enabled" defaultChecked={leaderboardEnabled}/><span><strong>Show my profile on the Views Leaderboard</strong><small>Independent of search-engine indexing. Existing preferences are preserved until you change this setting.</small></span></label>
       </section>
       <div className="actions"><button className="button primary" type="submit" disabled={Boolean(result.error || !result.data)}>Save discovery settings</button></div>
     </form>
