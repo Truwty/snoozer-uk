@@ -1,7 +1,6 @@
 import { publicDomainContext } from "@/lib/domain-context";
 import { receiveAnalytics } from "@/lib/analytics";
 import { attributionForConsentVersion } from "@/lib/analytics-context";
-import { browserKey } from "@/lib/analytics-browser-server";
 import { siteUrl } from "@/lib/env";
 import { sessionClient, storageAdmin } from "@/lib/supabase";
 
@@ -17,7 +16,6 @@ export async function POST(request: Request) {
       p_position: event.kind === "click" ? event.position : null,
       p_url: event.kind === "click" ? event.url : null,
       p_source: context.source, p_campaign: context.campaign, p_device: context.device,
-      p_browser_key: browserKey(event),
     });
     if (error) throw new Error("Analytics unavailable");
     if (event.countryConsent === true) {
