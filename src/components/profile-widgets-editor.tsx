@@ -145,8 +145,9 @@ export function ProfileWidgetsEditor({ value, onChange }: {
       </ol>
     </section>
 
-    {activeWidget === "guestbook" && <section className="widget-config-card stack studio-widget-config-panel"
-      id="studio-widget-panel-guestbook" role="tabpanel" aria-labelledby="studio-widget-tab-guestbook" tabIndex={0}>
+    <section id="studio-widget-panel-guestbook" role="tabpanel" aria-labelledby="studio-widget-tab-guestbook"
+      hidden={activeWidget !== "guestbook"} tabIndex={activeWidget === "guestbook" ? 0 : -1}>
+      <fieldset disabled={activeWidget !== "guestbook"} className="widget-config-card stack studio-widget-config-panel">
       <div className="studio-widget-panel-heading"><div><p className="eyebrow">VISITOR MESSAGES</p><h3>Guestbook settings</h3></div>
         <span className="studio-widget-panel-state" data-widget-state={readiness("guestbook").state}>{readiness("guestbook").label}</span></div>
       <label className="check"><input type="checkbox" checked={value.guestbook.enabled}
@@ -167,10 +168,11 @@ export function ProfileWidgetsEditor({ value, onChange }: {
         <p>The Guestbook is hidden while the public profile is at its click-to-enter screen. When the profile layout contains its Widgets section, an enabled Guestbook is rendered after the visitor enters. Messages still go through owner moderation.</p>
       </div>
       <p className="muted">New entries are held for your approval. Visitor names and messages are plain text; visitors cannot publish HTML or links.</p>
-    </section>}
+    </fieldset></section>
 
-    {activeWidget === "testimonials" && <section className="widget-config-card stack studio-widget-config-panel"
-      id="studio-widget-panel-testimonials" role="tabpanel" aria-labelledby="studio-widget-tab-testimonials" tabIndex={0}>
+    <section id="studio-widget-panel-testimonials" role="tabpanel" aria-labelledby="studio-widget-tab-testimonials"
+      hidden={activeWidget !== "testimonials"} tabIndex={activeWidget === "testimonials" ? 0 : -1}>
+      <fieldset disabled={activeWidget !== "testimonials"} className="widget-config-card stack studio-widget-config-panel">
       <div className="studio-widget-panel-heading"><div><p className="eyebrow">SOCIAL PROOF</p><h3>Testimonials</h3></div>
         <span className="studio-widget-panel-state" data-widget-state={readiness("testimonials").state}>{readiness("testimonials").label}</span></div>
       <label className="check"><input type="checkbox" checked={value.testimonials.enabled}
@@ -190,10 +192,11 @@ export function ProfileWidgetsEditor({ value, onChange }: {
       </div>)}
       <button type="button" className="button small" disabled={value.testimonials.items.length >= 6}
         onClick={() => updateTestimonials({ items: [...value.testimonials.items, { id: newId(), quote: "", author: "", role: "" }] })}>Add testimonial</button>
-    </section>}
+    </fieldset></section>
 
-    {activeWidget === "poll" && <section className="widget-config-card stack studio-widget-config-panel"
-      id="studio-widget-panel-poll" role="tabpanel" aria-labelledby="studio-widget-tab-poll" tabIndex={0}>
+    <section id="studio-widget-panel-poll" role="tabpanel" aria-labelledby="studio-widget-tab-poll"
+      hidden={activeWidget !== "poll"} tabIndex={activeWidget === "poll" ? 0 : -1}>
+      <fieldset disabled={activeWidget !== "poll"} className="widget-config-card stack studio-widget-config-panel">
       <div className="studio-widget-panel-heading"><div><p className="eyebrow">AUDIENCE ENGAGEMENT</p><h3>Poll</h3></div>
         <span className="studio-widget-panel-state" data-widget-state={readiness("poll").state}>{readiness("poll").label}</span></div>
       <label className="check"><input type="checkbox" checked={value.poll.enabled}
@@ -216,10 +219,11 @@ export function ProfileWidgetsEditor({ value, onChange }: {
       <label className="check"><input type="checkbox" checked={value.poll.showResultsBeforeVote}
         onChange={(event) => updatePoll({ showResultsBeforeVote: event.target.checked })}/> Show results before visitors vote</label>
       <p className="muted">Polls are for informal engagement, not secure ballots. Snoozer limits each browser token to one vote per poll, but cannot verify unique people.</p>
-    </section>}
+    </fieldset></section>
 
-    {activeWidget === "faq" && <section className="widget-config-card stack studio-widget-config-panel"
-      id="studio-widget-panel-faq" role="tabpanel" aria-labelledby="studio-widget-tab-faq" tabIndex={0}>
+    <section id="studio-widget-panel-faq" role="tabpanel" aria-labelledby="studio-widget-tab-faq"
+      hidden={activeWidget !== "faq"} tabIndex={activeWidget === "faq" ? 0 : -1}>
+      <fieldset disabled={activeWidget !== "faq"} className="widget-config-card stack studio-widget-config-panel">
       <div className="studio-widget-panel-heading"><div><p className="eyebrow">QUICK ANSWERS</p><h3>FAQ</h3></div>
         <span className="studio-widget-panel-state" data-widget-state={readiness("faq").state}>{readiness("faq").label}</span></div>
       <label className="check"><input type="checkbox" checked={value.faq.enabled}
@@ -236,6 +240,6 @@ export function ProfileWidgetsEditor({ value, onChange }: {
       </div>)}
       <button type="button" className="button small" disabled={value.faq.items.length >= 10}
         onClick={() => updateFaq({ items: [...value.faq.items, { id: newId(), question: "", answer: "" }] })}>Add FAQ question</button>
-    </section>}
+    </fieldset></section>
   </div>;
 }
