@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { browserAttribution } from "@/lib/analytics-context";
 import { readCountryAnalyticsConsent, saveCountryAnalyticsConsent } from "@/lib/analytics-consent";
 
 export function ProfileAnalyticsConsent({ username }: { username: string }) {
@@ -46,18 +45,10 @@ export function ProfileAnalyticsConsent({ username }: { username: string }) {
     function send(payload: { kind: "view" | "click"; position?: number; url?: string | null }) {
       const id = eventId();
       if (!id) return;
-      let attribution = { source: "direct" as const };
-      try {
-        attribution = browserAttribution(window.location.href, document.referrer);
-      } catch {
-        // A view still counts as direct when attribution is unavailable.
-      }
       void fetch("/api/v1/analytics/view", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...attribution,
-          version: countryAllowed ? 4 : 2,
           ...(countryAllowed ? { countryConsent: true } : {}),
           username,
           id,
