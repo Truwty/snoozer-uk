@@ -82,10 +82,12 @@ describe("Studio 2.0 final cross-phase integration", () => {
   });
 
   it("keeps the global search trigger's accessible name aligned with its visible label and shortcut", () => {
-    const trigger = commandPalette.match(/<button[\\s\\S]*?className="studio-command-trigger"[\\s\\S]*?>/);
-    expect(trigger?.[0]).toContain('aria-label="Search Studio Ctrl K"');
-    expect(trigger?.[0]).toContain("<span>Search Studio</span>");
-    expect(trigger?.[0]).toContain("<kbd>Ctrl K</kbd>");
+    const triggerStart = commandPalette.indexOf('className="studio-command-trigger"');
+    const triggerEnd = commandPalette.indexOf("</button>", triggerStart);
+    const trigger = commandPalette.slice(commandPalette.lastIndexOf("<button", triggerStart), triggerEnd);
+    expect(trigger).toContain('aria-label="Search Studio Ctrl K"');
+    expect(trigger).toContain("<span>Search Studio</span>");
+    expect(trigger).toContain("<kbd>Ctrl K</kbd>");
   });
 
   it("includes end-to-end coverage for link filters, widget keyboard tabs and moderation search", () => {
