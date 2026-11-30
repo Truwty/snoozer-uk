@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { StudioCommandPalette } from "@/components/studio-command-palette";
 import { studioNavigationGroups } from "@/lib/studio-navigation";
 import { ProfileQrShare } from "@/components/profile-qr-share";
@@ -16,8 +16,14 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
   const searchParams = useSearchParams();
   const selectedProfile = searchParams.get("profile");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const navigationId = useId();
   const [accountExpanded, setAccountExpanded] = useState(true);
   const t=(key:string)=>accountLabel(locale,key);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -48,22 +54,40 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
     </Link>;
   }
 
-  return <aside className={"studio-sidebar" + (mobileOpen ? " is-mobile-open" : "")}
+  return <aside className={"studio-sidebar" + (mobileOpen ? " is-mobile-open" : "") + (collapsed ? " is-collapsed" : "")}
     aria-label="Studio navigation">
     <div className="studio-sidebar-brand-row">
       <Link href={hrefFor("/studio")} className="studio-sidebar-brand">
         <span className="studio-brand-mark" aria-hidden="true">☾</span>
         <span className="studio-brand-word">snoozer<small>STUDIO</small></span>
       </Link>
-      <button type="button" className="studio-mobile-menu" aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
-        aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}>
-        {mobileOpen ? "×" : "☰"}
-      </button>
+      <div className="studio-sidebar-tools">
+        <button
+          type="button"
+          className="studio-collapse-menu"
+          aria-label={collapsed ? "Expand Studio navigation" : "Collapse Studio navigation"}
+          aria-pressed={collapsed}
+          title={collapsed ? "Expand navigation" : "Collapse navigation"}
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          <span aria-hidden="true">{collapsed ? "→" : "←"}</span>
+        </button>
+        <button
+          type="button"
+          className="studio-mobile-menu"
+          aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={mobileOpen}
+          aria-controls={navigationId}
+          onClick={() => setMobileOpen((open) => !open)}
+        >
+          {mobileOpen ? "×" : "☰"}
+        </button>
+      </div>
     </div>
 
     <div className="studio-sidebar-search"><StudioCommandPalette/></div>
 
-    <nav className="studio-sidebar-nav" aria-label="Dashboard sections">
+    <nav id={navigationId} className="studio-sidebar-nav" aria-label="Dashboard sections">
       <section className="studio-sidebar-group">
         <button type="button" className={"studio-sidebar-group-trigger" + (accountExpanded ? " is-open" : "")}
           aria-expanded={accountExpanded} onClick={() => setAccountExpanded((open) => !open)}>
