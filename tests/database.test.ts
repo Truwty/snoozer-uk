@@ -23,7 +23,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       create role authenticated;
       create role service_role;
       create schema auth;
-      create table auth.users(id uuid primary key, email_confirmed_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb default '{}');
+      create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb default '{}');
       create table auth.sessions(id uuid primary key, user_id uuid not null references auth.users(id), created_at timestamptz default now(), not_after timestamptz);
       create table auth.identities(id uuid primary key, user_id uuid not null references auth.users(id), provider text not null, provider_id text not null, identity_data jsonb not null default '{}', created_at timestamptz default now());
       create function auth.uid() returns uuid language sql stable
@@ -2601,7 +2601,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await act("authenticated", bob);
     await claim("board-bob");
     await db.query("select public.save_profile(0,'Bob hidden','Bio','lagoon',false,'[]'::jsonb,true,false)");
-    const bobId = (await draft() as { profile_id: string }).profile_id;
+    await draft();
 
     // The exclusion is owner-scoped, so it also removes this account's second
     // public profile even though that profile is not in the counter table.
