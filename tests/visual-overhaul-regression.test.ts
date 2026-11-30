@@ -89,7 +89,7 @@ describe("Snoozer visual-overhaul responsive and interaction regression checks",
   it("keeps public profile entry disclosure controlled and avoids native toggle races", async () => {
     const profile = await read("src/components/profile-card.tsx");
     expect(profile).toContain('open={entered} onToggle={handleEntryToggle}');
-    expect(profile).toContain("function enterProfile(event: MouseEvent<HTMLSummaryElement>)");
+    expect(profile).toContain("function enterProfile(event: MouseEvent<HTMLElement>)");
     expect(profile).toContain("event.preventDefault();");
   });
 
