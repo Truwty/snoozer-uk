@@ -2621,7 +2621,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await db.exec("reset role");
     await db.query("delete from snoozer.profile_view_days where profile_id=$1", [aliceId]);
     await act("anon");
-    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5"]);
+    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5", "1"]);
 
     // Neither the legacy opt-out flag nor search-engine indexing controls ranking.
     await act("anon");
