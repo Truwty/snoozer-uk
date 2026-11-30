@@ -83,12 +83,13 @@ describe("Snoozer visual-overhaul responsive and interaction regression checks",
   it("keeps explicit keyboard focus rings on Discover categories and Help search", async () => {
     const publicCss = await read("src/app/public-refresh.css");
     const helpCss = await read("src/app/help-centre.css");
-    expect(publicCss).toMatch(
-      /\\.discovery-page \\.discovery-category-pills a:focus-visible\\s*\\{[^}]*outline:\\s*2px solid var\\(--sz-focus-colour\\)/,
-    );
-    expect(helpCss).toMatch(
-      /\\.hc-search input:focus-visible\\s*\\{[^}]*outline:\\s*2px solid var\\(--sz-focus-colour\\)/,
-    );
+    expect(publicCss).toContain(`.discovery-page .discovery-category-pills a:focus-visible {
+  outline: 2px solid var(--sz-focus-colour);
+  outline-offset: 3px;
+}`);
+    expect(helpCss).toContain(`.hc-search input:focus-visible {
+  outline: 2px solid var(--sz-focus-colour);
+  outline-offset: 3px;
+}`);
   });
-
 });
