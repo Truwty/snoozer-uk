@@ -50,13 +50,13 @@ export default async function TemplatePreview({searchParams}:{searchParams:Promi
     {draft&&<form action={useStudioTemplate} className="studio-template-preview-apply">
      <input type="hidden" name="template" value={preview.id}/>
      <input type="hidden" name="profile" value={draft.profile_id}/>
-     <button className="button primary" type="submit">Use this design</button>
+     <button className="button primary" type="submit">Continue to customise</button>
     </form>}
     <CopyLink path={sharePath} label="Copy template link"/>
     <Link className="button small" href={"/studio/templates"+(profileQuery?"?profile="+encodeURIComponent(params.profile as string):"")}>Back to templates</Link>
    </div>
   </header>
   <div className="studio-template-preview-canvas"><ProfileCard profile={profile} preview previewLabel={preview.name+" preview"} avatarSrc="/icon.svg"/></div>
-  {draft&&<p className="studio-template-preview-note">Applying this design updates @{draft.username}’s private draft. Publish separately when you are ready.</p>}
+  {draft&&<p className="studio-template-preview-note">This opens the design in Studio with @{draft.username} selected. Review it in the editor, choose Apply template design, then publish when you are ready.</p>}
  </main>;
 }
