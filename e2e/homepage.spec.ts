@@ -17,8 +17,13 @@ for (const width of [320, 375, 768, 1440]) {
     await expect(page.getByRole("heading", { name: /Frequently Asked Questions/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Everything you want, right here/i }).last()).toBeVisible();
     const navigation = page.getByRole("navigation", { name: "Primary navigation" });
-    await expect(navigation.getByRole("link", { name: "Help Center" })).toHaveAttribute("href", "/help");
-    const discord = navigation.getByRole("link", { name: "Join Discord" });
+    const menuTrigger = page.locator(".snoozer-mobile-menu-trigger");
+    if (await menuTrigger.isVisible()) {
+      await menuTrigger.click();
+      await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
+    }
+    await expect(navigation.locator('a[href="/help"]')).toBeVisible();
+    const discord = navigation.locator("a.discord-server-button");
     await expect(discord).toHaveAttribute("href", "https://discord.gg/PVk9UskfjD");
     await expect(discord).toHaveAttribute("target", "_blank");
     await expect(discord).toHaveAttribute("rel", "noopener noreferrer");

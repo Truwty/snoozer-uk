@@ -2,13 +2,14 @@ import Link from "next/link";
 import {z} from "zod";
 import {zohoMailReady} from "@/lib/owner/mail-readiness";
 import {requestExternalAppeal,submitExternalAppeal} from "./actions";
+import { UtilityPageFrame } from "@/components/utility-page-frame";
 export const metadata={title:"Independent account appeal · Snoozer",robots:{index:false,follow:false}};
 export const dynamic="force-dynamic";
 export default async function ExternalAppeal({searchParams}:{searchParams:Promise<{token?:string;status?:string}>}){
  const params=await searchParams;
  const token=z.string().regex(/^[a-f0-9]{64}$/).safeParse(params.token);
  const configured=zohoMailReady();
- return <main className="shell stack" style={{maxWidth:"48rem",paddingBottom:"4rem"}}>
+ return <UtilityPageFrame><main className="utility-main utility-main-compact stack" style={{maxWidth:"48rem",paddingBottom:"4rem"}}>
   <p className="eyebrow">SNOOZER / INDEPENDENT APPEALS</p>
   <h1>Appeal without signing in</h1>
   <p>Accounts blocked from signing in can use this email-verification route. The link is sent only to the previously verified account email and expires after 15 minutes. Opening the link does not submit an appeal.</p>
@@ -32,5 +33,5 @@ export default async function ExternalAppeal({searchParams}:{searchParams:Promis
   </section>:null}
   <p className="muted">We do not confirm whether an email or case exists. Never share passwords or verification links.</p>
   <Link href="/appeal">Regular appeals</Link>
- </main>;
+ </main></UtilityPageFrame>;
 }

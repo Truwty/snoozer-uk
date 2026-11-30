@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { supabaseKey, supabaseUrl } from "@/lib/env";
 import { anonymousClient } from "@/lib/supabase";
 import { leaderboardEntries, formatLeaderboardViews } from "@/lib/leaderboard";
@@ -160,5 +161,6 @@ export default async function Page({ searchParams }: {
     </details>
 
     <footer className="leaderboard-footer"><Link href="/">Back to Snoozer</Link></footer>
+    <SiteFooter />
   </main>;
 }

@@ -1,12 +1,11 @@
 import "./homepage-immersive.css";
 import Link from "next/link";
 import { ClaimForm } from "@/components/claim-form";
-import { Brand } from "@/components/shell";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { HomeProfileDemo } from "@/components/home-profile-demo";
 import { HomeScrollMotion } from "@/components/home-scroll-motion";
 import { HomeFaq } from "@/components/home-faq";
-import { FooterLanguagePicker } from "@/components/footer-language-picker";
 import { getCurrentAccountLocale } from "@/lib/locale-server";
 import { homeContent } from "@/lib/home-translations";
 import { getHomepageStats } from "@/lib/homepage-stats";
@@ -129,53 +128,7 @@ export default async function Home() {
         <div className="home-final-form"><ClaimForm hero locale={locale} /></div>
       </section>
 
-      <footer className="home-footer home-footer-redesign">
-        <div className="home-footer-main">
-          <div className="home-footer-brand">
-            <Brand />
-            <p>{copy.footer.description}</p>
-            <a className="home-footer-email" href="mailto:snoozersupport@snoozer.uk">snoozersupport@snoozer.uk</a>
-            <FooterLanguagePicker />
-          </div>
-          <div className="home-footer-column">
-            <h2>{copy.footer.general}</h2>
-            <nav aria-label="General links">
-              <Link href="/sign-in">{copy.footer.login}</Link>
-              <Link href="/sign-up">{copy.footer.signup}</Link>
-              <Link href="/pricing">{copy.footer.pricing}</Link>
-              <Link href="/leaderboard">{copy.footer.leaderboard}</Link>
-            </nav>
-          </div>
-          <div className="home-footer-column">
-            <h2>{copy.footer.resources}</h2>
-            <nav aria-label="Resource links">
-              <Link href="/help">{copy.footer.help}</Link>
-              <Link href="/templates">{copy.footer.templates}</Link>
-              <Link href="/discover">{copy.footer.discover}</Link>
-              <a href="https://status.snoozer.uk/">Status</a>
-            </nav>
-          </div>
-          <div className="home-footer-column">
-            <h2>{copy.footer.contact}</h2>
-            <nav aria-label="Contact links">
-              <Link href="/help">{copy.footer.support}</Link>
-              <a href="mailto:snoozersupport@snoozer.uk">{copy.footer.supportEmail}</a>
-            </nav>
-          </div>
-          <div className="home-footer-column">
-            <h2>{copy.footer.legal}</h2>
-            <nav aria-label="Legal links">
-              <Link href="/terms">{copy.footer.terms}</Link>
-              <Link href="/privacy">{copy.footer.privacy}</Link>
-              <Link href="/legal">{copy.footer.legalInfo}</Link>
-            </nav>
-          </div>
-        </div>
-        <div className="home-footer-bottom">
-          <span>{copy.footer.copyright}</span>
-          <span>{copy.footer.tagline}</span>
-        </div>
-      </footer>
+      <SiteFooter locale={locale} />
     </main>
   );
 }

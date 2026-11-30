@@ -1,0 +1,677 @@
+/*
+ * Snoozer V2 — Phase 3 published profile experience.
+ * Additive presentation layer: the ProfileCard renderer, persisted theme,
+ * profile layout, privacy choices and publication data remain authoritative.
+ */
+
+/* --------------------------------------------------------------------------
+   Public creator canvas and profile stage
+   ----------------------------------------------------------------------- */
+
+.public-page-refresh {
+  --profile-stage-width: 36rem;
+  --profile-stage-gutter: max(16px, env(safe-area-inset-left));
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0;
+  min-width: 0;
+  min-height: 100svh;
+  grid-template-columns: minmax(0, 1fr);
+  padding:
+    max(34px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(48px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  background-color: #090c10;
+  background-image:
+    radial-gradient(ellipse at 50% 5%, rgba(49,87,82,.24), transparent 43%),
+    radial-gradient(ellipse at 12% 78%, rgba(37,48,62,.24), transparent 42%),
+    linear-gradient(160deg,#0c1014 0%,#080a0e 72%,#090c10 100%);
+}
+
+.public-page-refresh[data-background-image="true"] {
+  background-color: #05080c;
+  background-image: none;
+}
+
+.public-profile-stage {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: var(--profile-stage-width);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.public-profile-stage > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.public-page-refresh .profile-entry-shell {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.public-page-refresh .profile-entry-shell > .profile-card--bio-experience {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: var(--profile-stage-width);
+  min-width: 0;
+}
+
+.public-page-refresh .profile-card--bio-experience {
+  width: min(36rem, 100%);
+  max-width: 100%;
+  border: 1px solid rgba(255,255,255,.19);
+  border-radius: 18px;
+  background:
+    linear-gradient(145deg,rgba(21,27,34,.42),rgba(8,12,18,.32));
+  box-shadow:
+    0 28px 84px rgba(0,0,0,.42),
+    0 8px 26px rgba(0,0,0,.2),
+    inset 0 1px 0 rgba(255,255,255,.12);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(22px) saturate(135%);
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-inner {
+  gap: clamp(12px,2.2vw,18px);
+  padding: clamp(22px,5vw,36px);
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-identity {
+  gap: 10px;
+  min-width: 0;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-identity .avatar {
+  width: clamp(84px,13vw,104px);
+  height: clamp(84px,13vw,104px);
+  border-width: 2px;
+  box-shadow:
+    0 0 0 5px rgba(255,255,255,.035),
+    0 12px 32px rgba(0,0,0,.26);
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-name-heading {
+  max-width: 100%;
+  font-size: clamp(1.75rem,5vw,2.75rem);
+  line-height: 1.06;
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-handle {
+  color: rgba(255,255,255,.58);
+  font-size: .78rem;
+  letter-spacing: .025em;
+  overflow-wrap: anywhere;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-bio {
+  max-width: 54ch;
+  color: rgba(255,255,255,.78);
+  font-size: .94rem;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-location {
+  margin: 0;
+  color: rgba(255,255,255,.62);
+  font-size: .78rem;
+}
+
+/* --------------------------------------------------------------------------
+   Entry screen — an intentional, accessible first interaction
+   ----------------------------------------------------------------------- */
+
+.public-page-refresh .profile-entry-overlay {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 50% 48%,rgba(25,45,46,.12),transparent 48%),
+    rgba(3,6,10,.46);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  backdrop-filter: blur(22px) saturate(120%);
+  transition:
+    opacity 220ms var(--sz-motion-ease),
+    background-color 220ms var(--sz-motion-ease),
+    visibility 0s linear 220ms;
+}
+
+.public-page-refresh .profile-entry-overlay > span {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 8px;
+  background: rgba(17,22,27,.56);
+  color: rgba(255,255,255,.94);
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .045em;
+  text-transform: lowercase;
+  box-shadow: 0 12px 40px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.08);
+}
+
+.public-page-refresh .profile-entry-overlay > small {
+  color: rgba(255,255,255,.62);
+  font-size: .74rem;
+  letter-spacing: .025em;
+}
+
+.public-page-refresh .profile-entry-overlay:focus-visible {
+  outline: 3px solid var(--sz-focus-colour);
+  outline-offset: -7px;
+}
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .public-page-refresh .profile-entry-overlay:hover > span {
+    border-color: rgba(216,251,134,.34);
+    background: rgba(24,32,28,.7);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Social actions, profile links, badges and creator content
+   ----------------------------------------------------------------------- */
+
+.public-page-refresh .profile-social-links {
+  gap: 9px;
+  padding-block: 3px;
+}
+
+.public-page-refresh .profile-social-link {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 10px;
+  background: rgba(255,255,255,.075);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0,0,0,.12);
+  transition:
+    border-color var(--sz-motion-fast) var(--sz-motion-ease),
+    background-color var(--sz-motion-fast) var(--sz-motion-ease),
+    color var(--sz-motion-fast) var(--sz-motion-ease);
+}
+
+.public-page-refresh .profile-social-link:hover {
+  border-color: rgba(255,255,255,.36);
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  transform: none;
+}
+
+.public-page-refresh .profile-social-link:focus-visible,
+.public-page-refresh .profile-links a:focus-visible,
+.public-page-refresh .profile-block-action:focus-visible,
+.public-page-refresh .profile-widget a:focus-visible,
+.public-page-refresh .profile-volume-control button:focus-visible,
+.public-page-refresh .profile-badge-more:focus-visible {
+  outline: 2px solid var(--sz-focus-colour);
+  outline-offset: 3px;
+}
+
+.public-page-refresh .profile-links {
+  gap: 9px;
+  min-width: 0;
+}
+
+.public-page-refresh .profile-links > li {
+  min-width: 0;
+}
+
+.public-page-refresh .profile-links a {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 11px 15px;
+  border: 1px solid color-mix(in srgb,var(--detail) 25%,transparent);
+  border-radius: 9px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  transition:
+    border-color var(--sz-motion-fast) var(--sz-motion-ease),
+    filter var(--sz-motion-fast) var(--sz-motion-ease);
+}
+
+.public-page-refresh .profile-links a > span {
+  flex: 0 0 auto;
+  opacity: .72;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-text-section,
+.public-page-refresh .profile-card--bio-experience .profile-content-block {
+  min-width: 0;
+  border-color: rgba(255,255,255,.13);
+  overflow-wrap: anywhere;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-text-section {
+  padding: 14px 15px;
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 10px;
+  background: rgba(5,9,14,.22);
+  text-align: start;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-text-section h2,
+.public-page-refresh .profile-card--bio-experience .profile-text-section h3 {
+  color: rgba(255,255,255,.94);
+  font-size: .91rem;
+  letter-spacing: -.015em;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-text-section p {
+  color: rgba(255,255,255,.74);
+  font-size: .82rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-layout,
+.public-page-refresh .profile-card--bio-experience .profile-layout-block,
+.public-page-refresh .profile-card--bio-experience .profile-content-block {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-layout {
+  gap: 12px;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-widgets {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-widget {
+  min-width: 0;
+  max-width: 100%;
+  border-color: rgba(255,255,255,.14);
+  border-radius: 10px;
+  background: rgba(5,9,14,.24);
+  overflow-wrap: anywhere;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-widget h2,
+.public-page-refresh .profile-card--bio-experience .profile-widget h3 {
+  color: rgba(255,255,255,.92);
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-widget p,
+.public-page-refresh .profile-card--bio-experience .profile-widget small {
+  overflow-wrap: anywhere;
+}
+
+.public-page-refresh .profile-card--bio-experience :is(h2,h3,h4,p,li,dt,dd,figcaption,blockquote) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-badge-group {
+  max-width: 100%;
+  justify-content: center;
+  gap: 6px;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-badge-chip,
+.public-page-refresh .profile-card--bio-experience .profile-badge-more {
+  min-width: 30px;
+  min-height: 30px;
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 8px;
+  background: rgba(255,255,255,.075);
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-badge-more {
+  padding-inline: 7px;
+  color: rgba(255,255,255,.9);
+  font-size: .7rem;
+  font-weight: 750;
+}
+
+/* --------------------------------------------------------------------------
+   Native audio player and volume control
+   ----------------------------------------------------------------------- */
+
+.public-page-refresh .profile-audio-player {
+  width: 100%;
+  min-width: 0;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 11px;
+  background: rgba(4,8,13,.43);
+  box-shadow: inset 0 1px rgba(255,255,255,.045);
+}
+
+.public-page-refresh .profile-audio-main {
+  grid-template-columns: 54px minmax(0,1fr);
+  gap: 11px;
+  min-width: 0;
+}
+
+.public-page-refresh .profile-audio-cover {
+  width: 54px;
+  height: 54px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 7px;
+}
+
+.public-page-refresh .profile-audio-details {
+  min-width: 0;
+}
+
+.public-page-refresh .profile-audio-details strong,
+.public-page-refresh .profile-audio-details > span:not(.profile-audio-kicker) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.public-page-refresh .profile-audio-transport {
+  gap: 9px;
+  min-width: 0;
+}
+
+.public-page-refresh .profile-audio-toggle,
+.public-page-refresh .profile-audio-step {
+  flex: 0 0 auto;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+}
+
+.public-page-refresh .profile-audio-toggle {
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(216,251,134,.3);
+  background: rgba(216,251,134,.12);
+  color: #e5ffb3;
+}
+
+.public-page-refresh .profile-volume-control {
+  top: max(14px,env(safe-area-inset-top));
+  left: max(14px,env(safe-area-inset-left));
+  width: min(12rem,calc(100vw - 28px));
+  padding: 6px 9px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 9px;
+  background: rgba(8,12,17,.72);
+  box-shadow: 0 8px 30px rgba(0,0,0,.2);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* --------------------------------------------------------------------------
+   Privacy and reporting controls — visible but deliberately secondary
+   ----------------------------------------------------------------------- */
+
+.public-profile-stage .analytics-preference {
+  display: grid;
+  gap: 9px;
+  width: min(100%, 37rem);
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(255,255,255,.105);
+  border-radius: 9px;
+  background: rgba(9,13,18,.5);
+  color: rgba(255,255,255,.64);
+  font-size: .73rem;
+  line-height: 1.55;
+}
+
+.public-profile-stage .analytics-preference summary {
+  width: fit-content;
+  min-height: 28px;
+  color: rgba(255,255,255,.76);
+  font-size: .72rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.public-profile-stage .analytics-preference summary:focus-visible,
+.public-profile-stage .analytics-preference button:focus-visible,
+.public-profile-stage .public-report-link:focus-visible {
+  outline: 2px solid var(--sz-focus-colour);
+  outline-offset: 3px;
+}
+
+.public-profile-stage .analytics-preference p {
+  margin: 0;
+  color: rgba(255,255,255,.62);
+  font-size: .72rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.public-profile-stage .analytics-preference .button {
+  justify-self: start;
+  min-height: 36px;
+  padding-inline: 11px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 7px;
+  background: rgba(255,255,255,.055);
+  color: rgba(255,255,255,.84);
+  font-size: .7rem;
+}
+
+.public-profile-stage .public-report-link {
+  position: static;
+  justify-self: end;
+  min-height: 32px;
+  padding: 6px 2px;
+  color: rgba(255,255,255,.48);
+  font-size: .69rem;
+  line-height: 1.4;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.public-profile-stage .public-report-link:hover {
+  color: rgba(255,255,255,.86);
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   Related creators — a deliberate continuation below the profile
+   ----------------------------------------------------------------------- */
+
+.public-related-stage {
+  width: min(calc(100% - 36px),80rem);
+  min-width: 0;
+  margin: 0 auto;
+  padding-block: 24px max(52px,env(safe-area-inset-bottom));
+}
+
+.public-related-stage .related-creators {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding-block: 24px 8px;
+  border-block-start: 1px solid rgba(255,255,255,.1);
+}
+
+.public-related-stage .discovery-section-heading {
+  align-items: end;
+  gap: 14px;
+}
+
+.public-related-stage .discovery-section-heading h2 {
+  margin: 4px 0 0;
+  color: #f1f3ef;
+  font-size: clamp(1.25rem,2.5vw,1.7rem);
+  letter-spacing: -.04em;
+}
+
+.public-related-stage .related-creators .eyebrow {
+  color: #98a29a;
+}
+
+.public-related-stage .discovery-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.public-related-stage .discovery-profile-card {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  background: #12171b;
+  transition: border-color var(--sz-motion-standard) var(--sz-motion-ease), background-color var(--sz-motion-standard) var(--sz-motion-ease);
+}
+
+.public-related-stage .discovery-profile-card:hover {
+  border-color: rgba(255,255,255,.24);
+  background: #171e22;
+  transform: none;
+}
+
+.public-related-stage .discovery-profile-name-row strong,
+.public-related-stage .discovery-profile-bio {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.public-related-stage .discovery-profile-open {
+  color: var(--sz-color-accent);
+}
+
+.public-related-stage .discovery-profile-report {
+  min-height: 30px;
+  color: rgba(255,255,255,.44);
+  font-size: .69rem;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive fit and reduced-motion behaviour
+   ----------------------------------------------------------------------- */
+
+@media (max-width: 58rem) {
+  .public-related-stage .discovery-profile-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .public-page-refresh {
+    align-content: center;
+    min-height: 100svh;
+    padding-block:
+      max(64px,calc(env(safe-area-inset-top) + 46px))
+      max(58px,calc(env(safe-area-inset-bottom) + 28px));
+    padding-inline:
+      max(12px,env(safe-area-inset-left))
+      max(12px,env(safe-area-inset-right));
+  }
+
+  .public-profile-stage {
+    gap: 10px;
+  }
+
+  .public-page-refresh .profile-card--bio-experience {
+    width: 100%;
+    border-radius: 14px;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-inner {
+    padding: 20px 16px;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity .avatar {
+    width: 86px;
+    height: 86px;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-name-heading {
+    font-size: clamp(1.65rem,8vw,2.25rem);
+  }
+
+  .public-page-refresh .profile-social-links {
+    gap: 7px;
+  }
+
+  .public-page-refresh .profile-social-link {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+  }
+
+  .public-profile-stage .analytics-preference {
+    padding: 11px 12px;
+  }
+
+  .public-related-stage {
+    width: min(calc(100% - 24px),80rem);
+  }
+
+  .public-related-stage .discovery-profile-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+@media (max-width: 22rem) {
+  .public-page-refresh .profile-card--bio-experience .profile-inner {
+    padding: 17px 12px;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-name-heading {
+    font-size: 1.55rem;
+  }
+
+  .public-page-refresh .profile-audio-player {
+    padding: 9px;
+  }
+
+  .public-page-refresh .profile-audio-main {
+    grid-template-columns: 44px minmax(0,1fr);
+    gap: 8px;
+  }
+
+  .public-page-refresh .profile-audio-cover {
+    width: 44px;
+    height: 44px;
+  }
+
+  .public-related-stage .discovery-profile-card {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-page-refresh *,
+  .public-related-stage * {
+    scroll-behavior: auto;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

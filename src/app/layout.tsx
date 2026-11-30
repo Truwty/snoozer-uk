@@ -7,9 +7,14 @@ import { accountLocale } from "@/lib/account-locale";
 import { cookies } from "next/headers";
 import { supabaseUrl, supabaseKey } from "@/lib/env";
 import "./styles.css";
+import "./design-system.css";
 import "./launch-offer.css";
 import "./badge-restored.css";
 import "./profile-designer.css";
+import "./public-refresh.css";
+import "./public-profile-refresh.css";
+import "./auth-experience.css";
+import "./utility-pages.css";
 
 export const dynamic = "force-dynamic";
 

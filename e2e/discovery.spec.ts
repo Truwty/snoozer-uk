@@ -8,8 +8,13 @@ for (const width of [320, 375, 768, 1440]) {
 
     await page.goto("/discover");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Discover your next favourite creator");
-    await expect(page.getByRole("navigation", { name: "Primary navigation" })
-      .getByRole("link", { name: "Discover", exact: true })).toBeVisible();
+    const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+    const menuTrigger = page.locator(".snoozer-mobile-menu-trigger");
+    if (await menuTrigger.isVisible()) {
+      await menuTrigger.click();
+      await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
+    }
+    await expect(navigation.getByRole("link", { name: "Discover", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Developers", exact: true })).toHaveAttribute(
       "href", "/discover/category/developers",
     );

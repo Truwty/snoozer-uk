@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { countdownDate, countdownTarget } from "@/lib/countdown";
 import { Countdown } from "./countdown";
 import { linkAccentColours } from "@/lib/link-accent";
@@ -406,9 +406,18 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const [entered, setEntered] = useState(!entryExperience);
   const entryDetailsRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    // A native <details> disclosure can open before React hydrates. Sync the
-    // typewriter state after hydration so an early click is never discarded.
-    if (entryExperience && entryDetailsRef.current?.open) setEntered(true);
+    if (!entryExperience) return;
+    const details = entryDetailsRef.current;
+    if (!details) return;
+
+    // Read a disclosure that opened before hydration, then observe native
+    // toggles that happen after this effect has attached.
+    const syncEntryFromNativeDisclosure = () => {
+      if (details.open) setEntered(true);
+    };
+    syncEntryFromNativeDisclosure();
+    details.addEventListener("toggle", syncEntryFromNativeDisclosure);
+    return () => details.removeEventListener("toggle", syncEntryFromNativeDisclosure);
   }, [entryExperience]);
   const [musicVolume, setMusicVolume] = useState(0.72);
   const [musicMuted, setMusicMuted] = useState(false);
@@ -691,16 +700,13 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
 
   const hasNativeAudio = entryExperience && profile.links.some((item) => !item.hidden && safeProfileLink(item.url) && Boolean(directAudioSource(item.url)));
 
-  function enterProfile() {
-    // Reveal the profile immediately in the same click that opens the native
-    // disclosure. The hydration effect below covers clicks before React loads.
+  function enterProfile(event: MouseEvent<HTMLElement>) {
+    // Keep the native disclosure controlled by React. Preventing the browser's
+    // default toggle avoids racing the controlled open prop during hydration.
+    event.preventDefault();
     setEntered(true);
     const audio = profileAudioRef.current;
     if (audio) void audio.play().catch(() => undefined);
-  }
-
-  function handleEntryToggle(event: SyntheticEvent<HTMLDetailsElement>) {
-    if (event.currentTarget.open) setEntered(true);
   }
 
   const profileCard = <section className={`profile-card theme-${profile.theme}${entryExperience ? " profile-card--bio-experience" : ""}`} aria-label={preview ? previewLabel : undefined}
@@ -745,7 +751,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
       <video className="profile-background-video profile-background-video--viewport" src={backgroundVideoSrc}
         muted autoPlay loop playsInline preload="auto" tabIndex={-1} />
     </div>}
-    {entryExperience ? <details ref={entryDetailsRef} className="profile-entry-shell" onToggle={handleEntryToggle}>
+    {entryExperience ? <details ref={entryDetailsRef} className="profile-entry-shell" open={entered ? true : undefined}>
       <summary className="profile-entry-overlay" role="button"
         onClick={enterProfile} aria-label={"click to enter... @" + profile.username}>
         <span>click to enter...</span>

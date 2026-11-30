@@ -14,6 +14,8 @@ import "./studio-video-fidelity.css";
 import "./studio-video-screens.css";
 import "./studio-command-palette.css";
 import "./audio/audio-library.css";
+import "./studio-refresh.css";
+import "./studio-security-refresh.css";
 
 export default async function StudioLayout({ children }: { children: ReactNode }) {
   const draft = await readStudioDraft(undefined);

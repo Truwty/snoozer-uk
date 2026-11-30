@@ -1,14 +1,151 @@
 :root {
   color-scheme: dark;
+
+  /* -------------------------------------------------------------------------
+     Snoozer V2 design tokens
+     Dark-first, quiet surfaces, sharp controls and a restrained lime accent.
+     Keep legacy aliases below until individual routes are migrated.
+     ---------------------------------------------------------------------- */
+
+  /* Core colours */
+  --bg: #0b0d10;
+  --surface: #14171b;
+  --surface-2: #20252b;
+  --text: #f3f5f0;
+  --text-muted: #a4a9a4;
+  --text-subtle: #929ba5;
+  --border: rgba(255,255,255,.12);
+  --ok: #5eeaa0;
+  --danger: #ff8a8a;
+
+  /* Semantic colour names for all new and migrated components */
+  --sz-color-canvas: var(--bg);
+  --sz-color-surface: var(--surface);
+  --sz-color-surface-raised: var(--surface-2);
+  --sz-color-surface-subtle: #11151a;
+  --sz-color-text: var(--text);
+  --sz-color-text-muted: var(--text-muted);
+  --sz-color-text-subtle: var(--text-subtle);
+  --sz-color-border: var(--border);
+  --sz-color-border-strong: rgba(255,255,255,.19);
+  --sz-color-accent: #d8fb86;
+  --sz-color-accent-hover: #e8ffb9;
+  --sz-color-accent-foreground: #182105;
+  --sz-color-success: var(--ok);
+  --sz-color-warning: #f0c36b;
+  --sz-color-danger: var(--danger);
+  --sz-color-danger-soft: rgba(255,138,138,.12);
+  --sz-color-info: #8fc6f0;
+
+  /* Typography: system fonts only; no remote font dependency */
+  --sz-font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sz-font-family-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sz-font-xs: .75rem;
+  --sz-font-sm: .875rem;
+  --sz-font-md: 1rem;
+  --sz-font-lg: 1.125rem;
+  --sz-font-xl: 1.25rem;
+  --sz-font-2xl: 1.5rem;
+  --sz-font-3xl: 1.875rem;
+  --sz-font-display: clamp(2.35rem, 5.5vw, 4.25rem);
+  --sz-line-tight: 1.08;
+  --sz-line-heading: 1.18;
+  --sz-line-body: 1.55;
+  --sz-line-relaxed: 1.7;
+  --sz-weight-regular: 400;
+  --sz-weight-medium: 500;
+  --sz-weight-semibold: 650;
+  --sz-weight-bold: 750;
+  --sz-tracking-tight: -.045em;
+  --sz-tracking-normal: 0;
+  --sz-tracking-label: .12em;
+
+  /* Spacing scale: multiples of four, with larger section steps */
+  --sz-space-1: 4px;
+  --sz-space-2: 8px;
+  --sz-space-3: 12px;
+  --sz-space-4: 16px;
+  --sz-space-5: 20px;
+  --sz-space-6: 24px;
+  --sz-space-8: 32px;
+  --sz-space-10: 40px;
+  --sz-space-12: 48px;
+  --sz-space-16: 64px;
+  --sz-space-20: 80px;
+
+  /* Shape */
+  --sz-radius-xs: 4px;
+  --sz-radius-sm: 6px;
+  --sz-radius-control: 8px;
+  --sz-radius-card: 12px;
+  --sz-radius-floating: 16px;
+  --sz-radius-pill: 999px;
+
+  /* Elevation */
+  --sz-shadow-card: 0 10px 30px rgba(0,0,0,.18);
+  --sz-shadow-floating: 0 18px 54px rgba(0,0,0,.34);
+  --sz-shadow-focus: 0 0 0 3px rgba(216,251,134,.18);
+
+  /* Interaction */
+  --sz-control-height-sm: 36px;
+  --sz-control-height-md: 44px;
+  --sz-control-height-lg: 48px;
+  --sz-focus-colour: #d8fb86;
+  --sz-focus-width: 2px;
+  --sz-motion-fast: 120ms;
+  --sz-motion-standard: 180ms;
+  --sz-motion-slow: 240ms;
+  --sz-motion-ease: cubic-bezier(.2,.8,.2,1);
+
+  /* Layout */
+  --sz-page-width: 80rem;
+  --sz-reading-width: 72ch;
+  --sz-sidebar-width: 256px;
+  --sz-sidebar-collapsed-width: 72px;
+  --sz-content-gutter: clamp(16px, 3vw, 32px);
+
+  /* Status and component aliases */
+  --accent: #d8fb86;
+  --accent-hover: #e8ffb9;
+  --accent-ink: #182105;
+  --old-danger: #ffb1b3;
+  --field-border: #777088;
+  --ink: var(--text);
+  --muted: var(--text-muted);
+  --edge: var(--border);
+  --ground: var(--bg);
+  --radius: var(--r-card);
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-chip: 6px;
+  --r-control: 8px;
+  --r-input: 8px;
+  --r-card: 12px;
+  --r-pill: 999px;
+
+  /* Legacy spacing aliases retained for existing route styles */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 72px;
+  --s9: 112px;
+  --ease: cubic-bezier(.2,.8,.2,1);
+
+  /* Existing profile themes and specialist surfaces — intentionally preserved */
   --print-black: #000;
   --mask-start: #0005;
   --profile-shadow: #07060b60;
   --preview-shadow: #08051080;
   --lagoon-page: #0e292e;
-  --bg: #111116;
   --hero-surface: #15131e;
   --preview-surface: #181520;
-  --accent-ink: #182105;
   --old-surface: #191920;
   --lagoon-chip: #20464b;
   --midnight-page: #222033;
@@ -37,27 +174,26 @@
   --control-legend: #c9c2d5;
   --chart-view: #d1d5db;
   --midnight-detail: #d7d0ed;
-  --accent: #d8fb86;
   --preview-text: #dcd7e8;
-  --accent-hover: #e8ffb9;
   --print-chip: #eee;
   --daybreak-swatch: #efbc85;
   --lagoon-text: #f0fffc;
   --daybreak-chip: #f3d9b4;
   --old-text: #f6f4f5;
   --midnight-text: #f8f7ff;
-  --old-danger: #ffb1b3;
   --daybreak-wash: #ffd39c;
   --daybreak-page: #fff4dc;
   --swatch-border: #ffffff75;
+}
 
-  --surface: #17171e; --surface-2: #1e1e27; --border: rgba(255,255,255,.12);
-  --text: #f7f5fa; --text-muted: #b4b2c0; --text-subtle: #9a98a8;
-  --ok: #5eeaa0; --danger: #ff8a8a;
-  --field-border: var(--preview-border);
-  --ink: var(--text); --muted: var(--text-muted); --edge: var(--border); --ground: var(--bg);
-  --radius: var(--r-card);
-  --r-chip: 10px; --r-input: 12px; --r-card: 20px; --r-pill: 999px;
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
-  --ease: cubic-bezier(.2,.8,.2,1);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sz-motion-fast: 0ms;
+    --sz-motion-standard: 0ms;
+    --sz-motion-slow: 0ms;
+  }
 }

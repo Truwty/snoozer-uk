@@ -19,7 +19,7 @@ export async function checkLighthouse(page: Page, path: string) {
     execFileSync(process.execPath, [process.env.npm_execpath, "exec", "--yes", "--package=lighthouse@13.6.0", "--",
       "lighthouse", url.href, "--only-categories=accessibility", "--output=json", "--output-path=" + report,
       "--extra-headers=" + headers, "--disable-storage-reset", "--quiet", "--chrome-flags=--headless --no-sandbox"],
-    { timeout: 120000, stdio: "pipe" });
+    { cwd: folder, timeout: 120000, stdio: "pipe" });
     const result = JSON.parse(await readFile(report, "utf8"));
     expect(new URL(result.finalDisplayedUrl).pathname).toBe(url.pathname);
     const score = result.categories.accessibility.score * 100;

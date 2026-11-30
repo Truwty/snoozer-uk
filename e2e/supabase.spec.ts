@@ -24,6 +24,39 @@ async function enterPublicBio(page: Page, openMore = true) {
   await expect(entrance).toHaveAttribute("aria-label", /^click to enter/i);
   await entrance.click();
   await expect(disclosure).toHaveJSProperty("open", true);
+  const diagnostic = await disclosure.evaluate((details) => {
+    const card = details.querySelector<HTMLElement>(".profile-card");
+    const heading = card?.querySelector<HTMLElement>(".profile-name-heading");
+    const identity = card?.querySelector<HTMLElement>(".profile-identity");
+    const social = card?.querySelector<HTMLElement>(".profile-social-links");
+    const inspect = (element: Element | null | undefined) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        display: style.display, visibility: style.visibility, opacity: style.opacity,
+        position: style.position, width: style.width, minWidth: style.minWidth,
+        transform: style.transform, overflow: style.overflow, flex: style.flex,
+      };
+    };
+    return {
+      disclosureOpen: (details as HTMLDetailsElement).open,
+      disclosure: inspect(details as HTMLElement),
+      card: inspect(card),
+      identity: inspect(identity),
+      heading: inspect(heading),
+      social: inspect(social),
+      stage: inspect(details.closest(".public-profile-stage")),
+      main: inspect(details.closest("main")),
+    };
+  });
+  const minimumProfileWidth = await page.evaluate(() => Math.min(500, window.innerWidth - 32));
+  expect(diagnostic.disclosureOpen).toBe(true);
+  expect(diagnostic.stage?.rect.width).toBeGreaterThanOrEqual(minimumProfileWidth);
+  expect(diagnostic.card?.rect.width).toBeGreaterThanOrEqual(minimumProfileWidth);
+  expect(diagnostic.heading?.rect.width).toBeGreaterThan(0);
+
   await expect(page.locator(".profile-card")).toBeVisible();
   await expect(page.locator(".profile-card")).not.toHaveAttribute("aria-hidden", "true");
   await expect(entrance).toBeHidden();
@@ -127,7 +160,15 @@ test("profile analytics records automatically, counts link clicks and exports on
         backgroundColor: style.backgroundColor,
         borderWidth: style.borderTopWidth,
         paddingBlockStart: style.paddingBlockStart,
+        width: node.getBoundingClientRect().width,
         height: node.getBoundingClientRect().height,
+        linkCount: node.querySelectorAll("a").length,
+        linkRects: Array.from(node.querySelectorAll("a")).map((link) => {
+          const rect = link.getBoundingClientRect();
+          return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        }),
+        parentWidth: node.parentElement?.getBoundingClientRect().width ?? 0,
+        layoutWidth: node.closest(".profile-layout")?.getBoundingClientRect().width ?? 0,
       };
     });
     expect(socialLayout).toMatchObject({
@@ -135,12 +176,12 @@ test("profile analytics records automatically, counts link clicks and exports on
       justifyContent: "center",
       alignItems: "center",
       flexWrap: "wrap",
-      gap: "8.8px",
+      gap: "9px",
       backgroundColor: "rgba(0, 0, 0, 0)",
       borderWidth: "0px",
-      paddingBlockStart: "2.4px",
+      paddingBlockStart: "3px",
     });
-    expect(socialLayout.height).toBeLessThan(52);
+    expect(socialLayout.height, `Social link layout metrics: ${JSON.stringify(socialLayout)}`).toBeLessThan(52);
     await expect.poll(read).toEqual([{ day: expect.any(String), views: 1, clicks: 0 }]);
     await expect.poll(() => events.length).toBe(1);
     expect(JSON.parse(events[0])).toMatchObject({ kind: "view", username: name });

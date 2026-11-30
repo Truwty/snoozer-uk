@@ -10,7 +10,7 @@ type HelpShellProps = {
 
 export function HelpShell({ children, activeCategory }: HelpShellProps) {
   return (
-    <main className="hc-page">
+    <main className="hc-page shell">
       <SiteHeader />
       <div className="hc-layout">
         <aside className="hc-sidebar" aria-label="Help centre">
