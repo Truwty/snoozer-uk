@@ -42,7 +42,7 @@ The existing Move up / Move down controls remain the only ordering mechanism. Th
 
 ### Guestbook visibility and moderation note
 
-The existing public renderer hides the Guestbook while a profile is at its click-to-enter screen. Once the visitor enters, an enabled Guestbook is rendered and its submissions go through owner moderation. The editor and moderation page now explain this distinction so a creator is not led to expect the form before entering the profile.
+The existing public renderer shows widgets only when the profile layout includes its Widgets item. During the click-to-enter screen it hides the widget area; after the visitor enters, the configured widgets render and Guestbook submissions go through owner moderation. The editor and moderation page now explain these conditions.
 
 ## 3. Guestbook moderation queue
 
@@ -92,13 +92,14 @@ The layout adapts to narrow screens and includes a reduced-motion rule.
 | `tests/studio-widget-manager-phase7.test.ts` | Adds source-regression assertions for tabs, readiness, preserved data contracts and moderation filters |
 | `docs/studio-2.0-phase7-implementation.md` | This implementation and acceptance record |
 | `docs/README.md` | Adds the Phase 7 guide to the documentation index |
+| `docs/studio-2.0-preservation-matrix.md` | Corrects the Guestbook preservation note to match the existing public renderer and layout gate |
 
 ## 7. Explicitly unchanged
 
 - No Supabase migration, SQL, table, view, function, trigger, RLS policy, grant, Auth setting or Storage policy changed.
 - No production Supabase user/profile data was read or written for this phase.
 - No new RPC, database schema, widget type, Server Action or entitlement rule was introduced.
-- No change to the widget Zod schema, public renderer, Guestbook visibility gate, poll voting identity or moderation ownership checks.
+- No change to the widget Zod schema, public renderer, Guestbook visibility gate, poll voting identity or moderation ownership checks. The preservation matrix wording was corrected to describe the existing Widgets layout item and click-to-enter gate.
 - No change to profile autosave, revision conflict handling, undo/redo, publication snapshots or live publishing.
 - No change to Stripe products, prices, checkout, webhooks or billing.
 - No merge into `main`, pull request creation or Render deployment.
@@ -133,7 +134,8 @@ Required validation before acceptance:
 - [x] Add accessible tab navigation and keyboard shortcuts.
 - [x] Add readiness and item-count summaries for the existing widget data.
 - [x] Retain the existing four-widget display-order controls.
-- [x] Explain the existing Guestbook click-to-enter visibility behaviour accurately.
+- [x] Explain the existing Guestbook Widgets-layout and click-to-enter visibility behaviour accurately.
+- [x] Correct the preservation matrix wording to match the current source renderer.
 - [x] Add Guestbook queue status filters and sender/message search.
 - [x] Label summary counts as based on the latest 100 loaded entries.
 - [x] Preserve the owner queue RPC and existing moderation actions.
