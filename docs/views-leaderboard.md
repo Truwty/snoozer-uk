@@ -26,7 +26,7 @@ The leaderboard is built from automatic first-party `profile_view_days` updates.
 
 ## Deployment order
 
-1. Apply `supabase/migrations/20261130071000_automatic_profile_analytics_leaderboard.sql` to the intended hosted Supabase project using the normal backed-up migration process; never reset the hosted database.
+1. Apply `supabase/migrations/20261130074852_automatic_profile_analytics_leaderboard.sql` to the intended hosted Supabase project using the normal backed-up migration process; never reset the hosted database.
 2. Deploy the matching web commit.
 3. Open `/leaderboard` and switch between All Time Views and Monthly Top Views.
 4. Confirm any published, activated, unrestricted profile with an eligible view appears, including profiles that are not indexable and profiles not listed in Discover. An unpublished or restricted profile stays hidden.
