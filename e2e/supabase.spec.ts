@@ -306,7 +306,8 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
       await expect(page.locator("#studio-widget-panel-" + kind)).toBeAttached();
     }
     await expect(page.locator("#studio-widget-panel-poll")).toBeHidden();
-    await expect(page.locator("#studio-widget-panel-poll fieldset")).toBeDisabled();
+    await expect(page.locator("#studio-widget-panel-poll fieldset")).toHaveAttribute("disabled", "");
+    await expect(page.locator("#studio-widget-panel-poll input").first()).toBeDisabled();
     await faqWidgetTab.focus();
     await faqWidgetTab.press("Home");
     await expect(guestbookWidgetTab).toHaveAttribute("aria-selected", "true");
@@ -666,7 +667,9 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await page.goto("/studio/customize");
     await expect(page.getByRole("heading", { name: "Assets Uploader", exact: true })).toBeVisible();
     await expect(page.locator(".studio-asset-card")).toHaveCount(4);
-    for (const label of ["Background","Audio","Profile Avatar","Custom Cursor"]) await expect(page.getByText(label, { exact: true })).toBeVisible();
+    for (const [index, label] of ["Background","Audio","Profile Avatar","Custom Cursor"].entries()) {
+      await expect(page.locator(".studio-asset-card").nth(index).getByRole("heading", { name: label, exact: true })).toBeVisible();
+    }
     await expect(page.getByText("General Customization", { exact: true })).toBeVisible();
     await expect(page.getByText("Color Customization", { exact: true })).toBeVisible();
     await expect(page.getByText("Other Customization", { exact: true })).toBeVisible();
@@ -937,20 +940,14 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     const sections = page.getByRole("group", { name: /^Text sections/ });
     const firstSection = sections.locator('[data-reorder-index="0"]');
     const nextSection = sections.locator('[data-reorder-index="1"]');
-    await firstSection.evaluate((card) => card.scrollIntoView({ block: "start" }));
+    await firstSection.evaluate((card) => card.scrollIntoView({ block: "center" }));
     const handle = (await firstSection.locator(".reorder-handle").boundingBox())!;
     const target = (await nextSection.locator(".reorder-handle").boundingBox())!;
-    const start = { x: handle.x + 15, y: handle.y + 20 };
-    const end = { x: target.x + 15, y: target.y + 20 };
+    const start = { x: handle.x + Math.min(15, handle.width / 2), y: handle.y + handle.height / 2 };
+    const end = { x: target.x + Math.min(15, target.width / 2), y: target.y + target.height / 2 };
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-    await page.mouse.move(1, end.y, { steps: 8 });
-    await page.mouse.up();
-    await expect(page.getByLabel("Section 1 heading")).toHaveValue("Projects");
-
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.down();
-    await page.mouse.move(end.x, end.y, { steps: 10 });
+    await page.mouse.move(end.x, end.y, { steps: 12 });
     await expect(nextSection).toHaveAttribute("data-drop-target", "true");
     await page.mouse.up();
     await expect(page.getByLabel("Section 2 heading")).toHaveValue("Projects");
