@@ -16,6 +16,7 @@ const topbar = read("../src/components/studio-topbar.tsx");
 const commandPalette = read("../src/components/studio-command-palette.tsx");
 const profileCard = read("../src/components/profile-card.tsx");
 const e2e = read("../e2e/supabase.spec.ts");
+const builderStyles = read("../src/app/studio/studio-builder-phase3.css");
 
 describe("Studio 2.0 final cross-phase integration", () => {
   it("keeps the five workspaces and every migrated Studio destination discoverable", () => {
@@ -89,6 +90,20 @@ describe("Studio 2.0 final cross-phase integration", () => {
     expect(trigger).toContain("<span>Search Studio</span>");
     expect(trigger).toContain("<kbd>Ctrl K</kbd>");
     expect(topbar).toContain('aria-label="View live page"');
+  });
+
+  it("keeps the responsive Builder inspector and preview in separate, explicit grid rows", () => {
+    const tablet = builderStyles.slice(
+      builderStyles.indexOf("@media (max-width: 92rem)"),
+      builderStyles.indexOf("@media (max-width: 56rem)"),
+    );
+    const phone = builderStyles.slice(builderStyles.indexOf("@media (max-width: 56rem)"));
+    expect(tablet).toContain("> .editor-sidebar {\n    grid-column: 1;\n    grid-row: 1;");
+    expect(tablet).toContain("> .editor-column {\n    grid-column: 2;\n    grid-row: 1;");
+    expect(tablet).toContain("> .preview {\n    position: static;\n    grid-column: 1 / -1;\n    grid-row: 2;");
+    expect(phone).toContain("> .editor-sidebar {\n    position: static;\n    top: auto;\n    grid-column: 1;\n    grid-row: 1;");
+    expect(phone).toContain("> .editor-column {\n    grid-column: 1;\n    grid-row: 2;");
+    expect(phone).toContain("> .preview {\n    grid-column: 1;\n    grid-row: 3;");
   });
 
   it("includes end-to-end coverage for link filters, widget keyboard tabs and moderation search", () => {
