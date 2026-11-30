@@ -6,13 +6,13 @@
 
 Public pages render normal links and readable content without JavaScript. No analytics event is sent until the visitor explicitly allows analytics. The choice is stored as `snoozer-analytics-consent-v2` in this browser's localStorage and applies across Snoozer profiles. The original view-only choice is not automatically upgraded to the expanded scope. See [campaigns](analytics-campaigns.md). Storage failure keeps the choice only in memory. The preference is available on every public page, can be withdrawn, and syncs across tabs. GPC and Do Not Track disable collection. Withdrawing stops future collection; aggregate counts already recorded cannot identify the visitor.
 
-The application stores profile ID, UTC day, integer view/click totals and random per-event UUIDs for daily replay prevention. It stores no IP address, full user agent, full referrer or cross-profile visitor identifier. Fresh V3 consent adds profile/day-scoped hashed browser observations; see analytics-browsers.md. Context reports store fixed source/device categories and registered creator campaign codes. Per-link reporting also stores the creator's published label, destination, revision and position; visitor-supplied URLs must exactly match that publication. Request logs at Render/Supabase have separate provider retention; this is not a claim about all infrastructure logs. The account ID used to exclude signed-in owners comes from server-validated Supabase Auth, is passed only through the trusted service RPC, and is not retained in analytics.
+The application stores profile ID, UTC day, integer view/click totals and random per-event UUID receipts for same-day replay prevention. A receipt is not reused across page loads and does not identify a visitor. Context reports store only fixed source/device categories and registered creator campaign codes; raw referrer URLs, full user-agent strings, IP addresses and cross-profile visitor identifiers are not stored in the profile analytics tables. Per-link reporting stores the creator's published label, destination, revision and position; visitor-supplied URLs must exactly match that publication. Approximate country reporting is separate and requires an explicit opt-in. Request logs at Render/Supabase have separate provider retention; this is not a claim about all infrastructure logs. The account ID used to exclude signed-in owners comes from server-validated Supabase Auth, is passed only through the trusted service RPC, and is not retained in analytics.
 
 `POST /api/v1/analytics/view` accepts a strict JSON event (`kind: view | click`, username, UUID id, consent:true; click also includes one-based position and published URL). The server checks the exact configured origin, body/content-type limits, known crawler user agents, privacy headers and schema. Cross-origin calls cannot write via a browser. Origin and user agent checks do not prove a human visitor; raw HTTP clients can spoof them.
 
 Only published profiles count. A click must match the current immutable publication's position and URL; draft links, stale publication links and forged destinations do not count. A changed publication may therefore drop a late click from an older open page. Links always navigate directly, even when the analytics service fails. This increment does not yet introduce opaque link redirects.
 
-Views count once per rendered page instance. Reloads may count again. Clicks count primary and middle-button activations, not keyboard context-menu navigation. The client does not retry failed sends or block navigation. Counts are approximate event totals, never unique people or financial attribution. The separate browser report now computes daily browser CTR under fresh V3 consent.
+Views count once per rendered page instance. Reloads may count again. Clicks count primary and middle-button activations, not keyboard context-menu navigation. The client does not retry failed sends or block navigation. Counts are approximate event totals, never unique people or financial attribution. Browser-level unique counts are no longer collected; historic browser observations are described in [the archived browser methodology](analytics-browsers.md).
 
 ## Storage boundaries and retention
 
@@ -26,7 +26,7 @@ Plan catalogue retention controls visible and retained daily totals: Free 30, Pl
 
 Daily bar charts and a semantic data table show the same validated totals. Silver and green have accompanying text labels; exact values and UTC dates remain available in the table. Days without activity are omitted, explicitly labelled. The authenticated CSV contains only dates and integers, has no-store caching, attachment disposition and nosniff. An unauthenticated request returns 401; a different owner's profile returns no data (404 export, empty owner RPC result).
 
-## Verification and remaining work
+## Verification and operational notes
 
 ### Per-link increment
 
