@@ -167,7 +167,6 @@ export function ProfileWidgetsEditor({ value, onChange }: {
         <p>Guestbook configuration and owner moderation are retained, but the compact public profile currently suppresses Guestbook rendering. Enabling these settings does not make a public Guestbook appear.</p>
       </div>
       <p className="muted">New entries are held for your approval. Visitor names and messages are plain text; visitors cannot publish HTML or links.</p>
-      <a className="button small studio-widget-secondary-link" href={"/studio/widgets/guestbook?profile=" + encodeURIComponent((window as unknown as { __unused?: string }).__unused ?? "")}> </a>
     </section>}
 
     {activeWidget === "testimonials" && <section className="widget-config-card stack studio-widget-config-panel"
