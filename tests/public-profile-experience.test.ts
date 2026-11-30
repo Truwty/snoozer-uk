@@ -10,6 +10,7 @@ describe("Snoozer V2 published profile experience", () => {
     expect(css).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(css).toContain(".public-profile-stage {");
     expect(css).toContain("width: 100%;\n  max-width: var(--profile-stage-width);");
+    expect(css).toContain(".public-page-refresh .profile-entry-shell {\n  display: block;\n  width: 100%;");
     expect(css).toContain(".public-page-refresh .profile-entry-shell > .profile-card--bio-experience");
     expect(css).toContain("flex: 0 0 auto;");
   });

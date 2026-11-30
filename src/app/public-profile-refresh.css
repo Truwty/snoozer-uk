@@ -53,6 +53,7 @@
 }
 
 .public-page-refresh .profile-entry-shell {
+  display: block;
   width: 100%;
   min-width: 0;
 }
