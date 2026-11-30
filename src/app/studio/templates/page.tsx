@@ -213,7 +213,7 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
 
     {tab!=="uploads"&&tab!=="create"&&communityForTab.length>0&&<section className="template-community-section stack">
       <div className="template-results-heading"><div><h2>Community Templates</h2><p className="muted">Approved profile designs shared by Snoozer creators.</p></div>
-        <span className="muted">{tab==="library"?(communityParsed.success?communityParsed.data.total:0):communityForTab.length} approved designs</span></div>
+        <span className="muted">Showing {communityForTab.length} community designs</span></div>
       <ul className="template-grid" aria-label="Community templates">
         {communityForTab.map(template=>{
           const metric=metrics.get(template.id);
