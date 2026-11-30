@@ -3,7 +3,7 @@
 **Introduced:** 29 November 2026  
 **Scope:** Avatar frames, background adjustments, per-link presentation, entrance animations and account-owned appearance themes.
 
-This guide describes the feature implementation on the `feature/advanced-profile-designer` branch. It is not evidence of hosted acceptance or a production release. Confirm the latest-head CI and apply the migration through the normal release process before describing the feature as live.
+The designer source, entitlement helpers, saved-theme actions, automated tests and migration are present in the main baseline and in the Studio 2.0 feature branch. This records implementation in the repository; it does **not** establish that a particular hosted Supabase project has applied the migration or that the full feature has passed hosted acceptance. Verify the current release, CI and project migration history before describing it as live.
 
 ## Studio entry point
 
@@ -73,7 +73,7 @@ Existing Advanced Effects tier rules continue to be enforced by the existing eff
 
 ## Database and privacy
 
-Migration `20261129020000_profile_designer.sql` adds a version-two appearance validator that delegates unchanged legacy fields to the existing `snoozer.valid_profile_appearance` function, then validates the four new appearance keys. It replaces the draft and publication appearance constraints with the version-two validator.
+Migration `20261129040027_profile_designer.sql` adds a version-two appearance validator that delegates unchanged legacy fields to the existing `snoozer.valid_profile_appearance` function, then validates the four new appearance keys. It replaces the draft and publication appearance constraints with the version-two validator.
 
 Saved themes are stored in `snoozer.profile_themes`. Row-level security is enabled and direct table access is revoked. Authenticated security-definer RPCs resolve the verified user on the server, apply the account's current entitlement and restrict list/update/delete operations to that owner. Saved themes exclude background image/video and cursor identifiers.
 
@@ -81,7 +81,7 @@ No user-supplied CSS, HTML, JavaScript or executable animation payloads are acce
 
 ## Verification
 
-Automated coverage added in this branch:
+Automated coverage present in the repository:
 
 - `tests/profile-designer.test.ts`: subscription-tier rules and saved-theme slot limits.
 - `tests/appearance-transfer.test.ts`: v2 export, v1 compatibility, private media exclusion and invalid codes.
