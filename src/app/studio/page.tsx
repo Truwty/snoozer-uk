@@ -171,7 +171,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           <div className="studio-dashboard-profile-copy">
             <p className="eyebrow">ACTIVE PROFILE</p>
             <h2 id="studio-active-profile-title">@{draft.username}</h2>
-            <Link href={pageHref} className="studio-dashboard-profile-url">{`snoozer.uk/${draft.username}`}</Link>
+            {draft.published_revision !== null
+              ? <Link href={pageHref} className="studio-dashboard-profile-url">{`snoozer.uk/${draft.username}`}</Link>
+              : <span className="studio-dashboard-profile-url">{`snoozer.uk/${draft.username}`}</span>}
             <div className="studio-dashboard-profile-meta">
               <span className={"studio-dashboard-profile-status " + statusClass}><i aria-hidden="true"/>{status}</span>
               <span className="studio-dashboard-profile-uid">UID {uid}</span>
