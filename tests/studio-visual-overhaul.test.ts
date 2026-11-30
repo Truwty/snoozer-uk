@@ -189,4 +189,42 @@ describe("Snoozer Studio 2.0 shell", () => {
     expect(css).toContain("@media (max-width: 38rem)");
     expect(css).toContain("prefers-reduced-motion: reduce");
   });
+  it("organises the existing advanced designer into accessible appearance panels", async () => {
+    const [designer, actions, css] = await Promise.all([
+      read("src/components/advanced-profile-designer.tsx"),
+      read("src/app/studio/profile-theme-actions.ts"),
+      read("src/app/studio/studio-design-phase4.css"),
+    ]);
+    expect(designer).toContain('role="tablist" aria-label="Advanced appearance settings"');
+    expect(designer).toContain('role="tabpanel" aria-labelledby="profile-designer-tab-avatar"');
+    expect(designer).toContain('role="tabpanel" aria-labelledby="profile-designer-tab-background"');
+    expect(designer).toContain('role="tabpanel" aria-labelledby="profile-designer-tab-links"');
+    expect(designer).toContain('role="tabpanel" aria-labelledby="profile-designer-tab-motion"');
+    expect(designer).toContain('role="tabpanel" aria-labelledby="profile-designer-tab-themes"');
+    expect(designer).toContain('event.key === "ArrowRight"');
+    expect(designer).toContain('event.key === "Home"');
+    expect(designer).toContain("profileDesignerFeaturesAllowed(appearance, tier)");
+    expect(designer).toContain("resetLockedProfileDesignerOptions(appearance, tier)");
+    expect(designer).toContain("Loading saved themes");
+    expect(designer).toContain("listMyProfileThemes()");
+    expect(designer).toContain("saveMyProfileTheme(");
+    expect(designer).toContain("exportAppearance(");
+    expect(designer).toContain("importAppearance(");
+    expect(actions).toContain("profileDesignerFeaturesAllowed(request.data.appearance, tier)");
+    expect(actions).toContain("profileDesignerThemeLimit(");
+    expect(actions).toContain("portableProfileAppearance(request.data.appearance)");
+    expect(css).toContain(".profile-designer-nav");
+    expect(css).toContain(".profile-designer-nav button[aria-selected=true]");
+    expect(css).toContain(".profile-designer-tab-panel[hidden]");
+    expect(css).toContain("@media (max-width: 70rem)");
+    expect(css).toContain("@media (max-width: 42rem)");
+    expect(css).toContain("@media (max-width: 25rem)");
+    expect(css).toContain("prefers-reduced-motion: reduce");
+  });
+
+  it("loads Phase 4 Design styling additively after the Page Builder layer", async () => {
+    const layout = await read("src/app/studio/layout.tsx");
+    expect(layout.indexOf('import "./studio-design-phase4.css"'))
+      .toBeGreaterThan(layout.indexOf('import "./studio-builder-phase3.css"'));
+  });
 });
