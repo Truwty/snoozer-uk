@@ -9,7 +9,6 @@ import { sessionClient } from "@/lib/supabase";
 
 export const metadata = { title: "Analytics", robots: { index: false, follow: false } };
 
-type Range = "3d" | "7d" | "30d" | "all";
 type Query = StudioProfileQuery & { range?: string | string[] };
 
 function compact(value:number){
