@@ -251,7 +251,7 @@ describe("Snoozer Studio 2.0 shell", () => {
     expect(preview).toContain('className="studio-template-preview-apply"');
     expect(preview).toContain('action={useStudioTemplate}');
     expect(preview).toContain('value={draft.profile_id}');
-    expect(preview).toContain("Publish separately when you are ready.");
+    expect(preview).toContain("choose Apply template design, then publish when you are ready.");
     expect(actions).toContain("export async function useStudioTemplate(form: FormData)");
     expect(actions).toContain("const result=await save({profileId:draft.profile_id");
     expect(css).toContain(".studio-template-profile-context");
