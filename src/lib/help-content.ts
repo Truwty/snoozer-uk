@@ -422,7 +422,6 @@ export const helpArticles: HelpArticle[] = [
       {
         heading: "How to read the numbers",
         paragraphs: [
-          "Views and link clicks describe recorded activity, not a guaranteed count of unique people. Automated traffic and owner activity may be filtered.",
           "Profile views and link clicks are recorded automatically as aggregate event totals. They are not unique-visitor counts, and reloads may add another view. Known automated traffic, owner visits and requests carrying browser privacy signals may be filtered.",
         ],
       },
