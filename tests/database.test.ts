@@ -2586,33 +2586,29 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [aliceId],
     );
 
-    // Create another public profile for Alice without any views. It must still
-    // appear in both rankings with a zero count.
+    // A separate owner with no view totals must still be ranked at zero.
     await db.exec("reset role");
-    await db.query(`insert into snoozer.entitlement_grants(owner_id,plan,plan_version,source,source_ref,starts_at,expires_at)
-      values($1,'plus',1,'staff','leaderboard-alice-extra',now()-interval '1 minute',now()+interval '1 day')`, [alice]);
-    await act("authenticated", alice);
-    const aliceZeroId = await result<string>("select public.claim_additional_profile($1) as value", ["board-alice-zero"]);
-    await db.query(
-      "select public.save_profile($1,0,'Alice zero view','Bio','lagoon',false,'[]'::jsonb,true,false)",
-      [aliceZeroId],
-    );
+    const zeroOwner = randomUUID();
+    await db.query("insert into auth.users(id,email_confirmed_at) values($1,now())", [zeroOwner]);
+    await act("authenticated", zeroOwner);
+    await claim("board-zero");
+    await db.query("select public.save_profile(0,'Zero view profile','Bio','lagoon',false,'[]'::jsonb,true,false)");
 
     await act("authenticated", bob);
     await claim("board-bob");
     await db.query("select public.save_profile(0,'Bob hidden','Bio','lagoon',false,'[]'::jsonb,true,false)");
-    await draft();
+    const bobId = (await draft() as { profile_id: string }).profile_id;
 
-    // The exclusion is owner-scoped, so it also removes this account's second
-    // public profile even though that profile is not in the counter table.
+    // An excluded owner may own several published profiles. All of them must
+    // be omitted, including the second profile with its own recorded views.
     await db.exec("reset role");
     await db.query(`insert into snoozer.entitlement_grants(owner_id,plan,plan_version,source,source_ref,starts_at,expires_at)
       values($1,'plus',1,'staff','leaderboard-bob-extra',now()-interval '1 minute',now()+interval '1 day')`, [bob]);
     await act("authenticated", bob);
     const bobExtraId = await result<string>("select public.claim_additional_profile($1) as value", ["board-bob-extra"]);
     await db.query(
-      "select public.save_profile($1,0,'Bob extra','Bio','lagoon',false,'[]'::jsonb,true,false)",
-      [bobExtraId],
+      "select public.save_profile($1,0,$2,'Bio','lagoon',false,$3,true,false) as value",
+      [bobExtraId, "Bob extra", "[]"],
     );
 
     await db.exec("reset role");
@@ -2632,7 +2628,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await act("anon");
     const ranking = (period: "all" | "month") =>
       db.query<{ username: string; views: string | number }>("select username, views from public.get_views_leaderboard($1)", [period]);
-    const expected = [["board-alice", "3"], ["board-alice-zero", "0"]];
+    const expected = [["board-alice", "3"], ["board-zero", "0"]];
     expect((await ranking("all")).rows.map((row) => [row.username, String(row.views)])).toEqual(expected);
     expect((await ranking("month")).rows.map((row) => [row.username, String(row.views)])).toEqual(expected);
     await expect(db.query("select * from snoozer.profile_view_leaderboard")).rejects.toMatchObject({ code: "42501" });
@@ -2653,14 +2649,13 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5", "0"]);
 
     // Neither the legacy opt-out flag nor search-engine indexing controls ranking.
-    expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-alice", "board-alice-zero"]);
+    expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-alice", "board-zero"]);
 
-    // Unpublishing removes one profile without deleting its counters or hiding
-    // another published profile owned by the same account.
+    // Unpublishing removes the profile immediately without deleting its totals.
     await act("authenticated", alice);
-    await db.query("select public.unpublish_profile(1)");
+    await db.query("select public.unpublish_profile($1,1)", [aliceId]);
     await act("anon");
-    expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-alice-zero"]);
+    expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-zero"]);
   });
 
 
