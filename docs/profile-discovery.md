@@ -68,7 +68,7 @@ Directory and collection reads are called from server-only code using the servic
 
 The Privacy Policy describes the fields displayed after opt-in and the short-lived abuse-prevention fingerprint. Terms explain opt-in, accuracy, reporting, no paid placements, no fake traffic and the limited meaning of verified-domain status. The Help Centre explains how to list or remove a profile.
 
-Turning off Discover does not change SEO indexing, the public profile URL or consent-based analytics. The Views Leaderboard preference is independent from directory membership.
+Turning off Discover does not change SEO indexing, the public profile URL or automatic profile analytics. Leaderboard participation is automatic for eligible published profiles and is independent from directory membership.
 
 ## Operational notes
 
