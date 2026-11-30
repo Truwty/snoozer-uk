@@ -23,7 +23,7 @@ export async function saveDiscoverySettings(form: FormData) {
   const { error } = await client.rpc("set_profile_discovery_settings", {
     p_profile: profileId.data,
     p_directory_enabled: form.get("directory_enabled") === "on",
-    p_leaderboard_enabled: form.get("leaderboard_enabled") === "on",
+    p_leaderboard_enabled: true,
     p_recommendations_enabled: form.get("recommendations_enabled") === "on",
     p_category: selectedCategory.data,
     p_tags: tags.data,
