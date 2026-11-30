@@ -164,7 +164,7 @@ export function ProfileWidgetsEditor({ value, onChange }: {
         onChange={(event) => updateGuestbook({ submissionsOpen: event.target.checked })}/> Accept new visitor messages</label>
       <div className="studio-widget-notice" role="note">
         <strong>Public display limitation</strong>
-        <p>Guestbook configuration and owner moderation are retained, but the compact public profile currently suppresses Guestbook rendering. Enabling these settings does not make a public Guestbook appear.</p>
+        <p>The Guestbook is hidden while the public profile is at its click-to-enter screen. Once a visitor enters, enabled Guestbook settings are rendered. Messages still go through owner moderation.</p>
       </div>
       <p className="muted">New entries are held for your approval. Visitor names and messages are plain text; visitors cannot publish HTML or links.</p>
     </section>}
