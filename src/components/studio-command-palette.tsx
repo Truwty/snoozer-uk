@@ -5,6 +5,15 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { studioNavigationGroups, withStudioProfile } from "@/lib/studio-navigation";
 
+type StudioCommandItem = {
+  label: string;
+  href: string;
+  icon: string;
+  keywords: string;
+  description: string;
+  group: string;
+};
+
 const accountActions = [
   { label: "Change display name", href: "/studio/builder", icon: "✎", keywords: "profile name edit", description: "Change the display name shown on your profile.", group: "Profile" },
   { label: "Open Alias Manager", href: "/studio/account#account-aliases", icon: "⌁", keywords: "alias manager username alternate names", description: "Manage alternate profile aliases.", group: "Account" },
@@ -33,12 +42,13 @@ export function StudioCommandPalette() {
     setActive(0);
   }
 
-  const items = useMemo(() => {
+  const items = useMemo<StudioCommandItem[]>(() => {
     const words = query.trim().toLocaleLowerCase("en-GB").split(/\s+/).filter(Boolean);
-    const destinations = studioNavigationGroups.flatMap((group) =>
+    const destinations: StudioCommandItem[] = studioNavigationGroups.flatMap((group) =>
       group.items.map((item) => ({ ...item, group: group.label }))
     );
-    return [...destinations, ...accountActions].filter((item) => {
+    const actions: StudioCommandItem[] = accountActions.map((item) => ({ ...item }));
+    return [...destinations, ...actions].filter((item) => {
       const content = `${item.label} ${item.href} ${item.keywords} ${item.group}`.toLocaleLowerCase("en-GB");
       return words.every((word) => content.includes(word));
     });
@@ -152,7 +162,7 @@ export function StudioCommandPalette() {
               <span className="studio-command-icon" aria-hidden="true">{item.icon}</span>
               <span>
                 <strong>{item.label}</strong>
-                <small>{"description" in item ? item.description : `${item.group} · ${item.href === pathname ? "Current page" : item.href}`}</small>
+                <small>{item.description}</small>
               </span>
               <kbd>↵</kbd>
             </Link>
