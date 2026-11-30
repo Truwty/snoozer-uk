@@ -2597,7 +2597,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
     await act("service_role");
     const record = (name: string, actor: string | null = null) =>
-      db.query("select public.record_profile_event_with_browser($1,gen_random_uuid(),'view',$2,null,null,'direct',null,'desktop',null)", [name, actor]);
+      db.query("select public.record_profile_event($1,gen_random_uuid(),'view',$2,null,null)", [name, actor]);
     for (let i = 0; i < 3; i++) await record("board-alice");
     await record("board-alice", alice); // Owner views never count.
     await record("board-bob");
