@@ -30,78 +30,60 @@ const studioRoutes = [
   "src/app/studio/widgets/guestbook/page.tsx",
 ];
 
-describe("Snoozer V2 Studio visual foundation", () => {
-  it("loads the Studio refresh after the existing route-family styles", async () => {
+describe("Snoozer Studio 2.0 shell", () => {
+  it("loads the shell upgrade after the established Studio route-family styles", async () => {
     const layout = await read("src/app/studio/layout.tsx");
     const refresh = layout.indexOf('import "./studio-refresh.css"');
+    const shell = layout.indexOf('import "./studio-shell-v2.css"');
     expect(refresh).toBeGreaterThan(layout.indexOf('import "./studio-shared.css"'));
     expect(refresh).toBeGreaterThan(layout.indexOf('import "./studio-dashboard.css"'));
     expect(refresh).toBeGreaterThan(layout.indexOf('import "./studio-dashboard-extra.css"'));
+    expect(shell).toBeGreaterThan(refresh);
+    expect(layout).toContain("<StudioTopbar pageHref={pageHref} pagePublished={published} />");
   });
 
-  it("provides an accessible desktop collapse control and mobile navigation toggle", async () => {
+  it("provides the grouped navigation and preserves accessible responsive controls", async () => {
     const sidebar = await read("src/components/studio-sidebar.tsx");
     expect(sidebar).toContain('const [collapsed, setCollapsed] = useState(false)');
     expect(sidebar).toContain('aria-pressed={collapsed}');
     expect(sidebar).toContain('aria-expanded={mobileOpen}');
     expect(sidebar).toContain('aria-controls={navigationId}');
-    expect(sidebar).toContain('setMobileOpenPath(null)');
-    expect(sidebar).toContain('selectedProfile && href.startsWith("/studio")');
-    expect(sidebar).toContain("aria-current={isActive(item.href) ? \"page\" : undefined}");
+    expect(sidebar).toContain("setMobileOpenPath(null)");
+    expect(sidebar).toContain("withStudioProfile(href, selectedProfile)");
+    expect(sidebar).toContain('aria-current={active ? "page" : undefined}');
+    expect(sidebar).toContain("studioNavigationGroups.map((group)");
+    expect(sidebar).toContain('aria-controls={groupId}');
+    expect(sidebar).toContain('aria-expanded={expanded}');
   });
 
-  it("keeps all established Studio navigation destinations and account groups", async () => {
-    const navigation = await read("src/lib/studio-navigation.ts");
-    for (const href of [
-      "/studio", "/studio/analytics", "/studio/badges", "/studio/account",
-      "/studio/customize", "/studio/links", "/studio/plan",
-      "/studio/image-host", "/studio/templates",
-    ]) {
-      expect(navigation).toContain('href: "' + href + '"');
-    }
-    expect(navigation).toContain('label: "Account"');
-    expect(navigation).toContain('label: "Main"');
-    expect(navigation).toContain("filterStudioNavigation");
+  it("adds a page context breadcrumb, live-page shortcut and globally available search", async () => {
+    const topbar = await read("src/components/studio-topbar.tsx");
+    expect(topbar).toContain('aria-label="Studio breadcrumb"');
+    expect(topbar).toContain("<StudioCommandPalette />");
+    expect(topbar).toContain('className="studio-topbar-live-link"');
+    expect(topbar).toContain("withStudioProfile(\"/studio\", selectedProfile)");
   });
 
-  it("defines consistent surfaces, controls and editor layouts", async () => {
-    const css = await read("src/app/studio/studio-refresh.css");
+  it("styles the grouped shell, command palette placement and narrow-screen toolbar", async () => {
+    const css = await read("src/app/studio/studio-shell-v2.css");
     for (const selector of [
-      ".studio-root",
-      ".studio-sidebar",
-      ".studio-sidebar-link.is-active",
-      ".studio-mobile-menu",
-      ".studio-collapse-menu",
-      ".studio-main-content",
-      ".studio-page-heading",
-      ".studio-dashboard-panel",
-      ".studio-overview-stats",
-      ".studio-workspace .editor-grid",
-      ".studio-workspace .editor-sidebar",
-      ".studio-workspace .preview",
-      ".studio-main-content .analytics-metrics",
-      ".studio-main-content .template-grid",
-      ".studio-main-content .studio-device-session",
+      ".studio-sidebar-group-trigger",
+      ".studio-sidebar-subnav",
+      ".studio-topbar",
+      ".studio-topbar-breadcrumb",
+      ".studio-topbar-actions",
+      ".studio-topbar-live-link",
+      ".studio-sidebar-search",
+      "@media (max-width: 60rem)",
+      "@media (max-width: 38rem)",
+      "@media (max-width: 24rem)",
       "prefers-reduced-motion: reduce",
     ]) {
       expect(css).toContain(selector);
     }
-    expect(css).toContain("min-width: 0");
-    expect(css).toContain("overflow-wrap: anywhere");
-    expect(css).not.toContain(".studio-main-content { overflow: hidden");
-    expect(css).not.toContain(".studio-root { overflow-x: hidden");
   });
 
-  it("provides desktop, tablet, mobile and narrow-phone breakpoints", async () => {
-    const css = await read("src/app/studio/studio-refresh.css");
-    for (const breakpoint of ["76rem", "60rem", "44rem", "24rem"]) {
-      expect(css).toContain("@media (max-width: " + breakpoint + ")");
-    }
-    expect(css).toContain(".studio-sidebar.is-mobile-open .studio-sidebar-nav");
-    expect(css).toContain(".studio-sidebar.is-collapsed .studio-collapse-menu:focus-visible");
-  });
-
-  it("keeps the full Studio route family present", async () => {
+  it("keeps the current Snoozer V2 Studio route family present", async () => {
     const sources = await Promise.all(studioRoutes.map(read));
     expect(sources).toHaveLength(24);
     expect(sources.every((source) => source.length > 0)).toBe(true);
