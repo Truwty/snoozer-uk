@@ -42,7 +42,7 @@ describe("Studio 2.0 Phase 7 Widget Manager", () => {
     expect(widgets).toContain('`${value.poll.options.length}/6 choices`');
     expect(widgets).toContain('`${items.length}/10 questions`');
     expect(widgets).toContain("The Guestbook is hidden while the public profile is at its click-to-enter screen.");
-    expect(publicWidgets).toContain("hideGuestbook={entryExperience && !entered}");
+    expect(profileCard).toContain("hideGuestbook={entryExperience && !entered}");
     expect(publicWidgets).toContain("<GuestbookWidget");
     expect(profileCard).toContain("else if (item.type === \"widgets\") child = renderWidgets()");
     expect(profileCard).toContain("entryExperience && !entered ? renderLinks() : layout.items.map((item, index) => renderItem(item, index))");
