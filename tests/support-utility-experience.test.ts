@@ -91,7 +91,9 @@ describe("Snoozer Phase 8 support and account utility experience", () => {
     const css = await read("src/app/help-centre.css");
     expect(shell).toContain('className="hc-page shell"');
     expect(shell).toContain("<SiteHeader />");
-    expect(shell).toContain("<SiteFooter />");
+    expect(shell).toContain('<footer className="hc-footer">');
+    expect(shell).toContain('aria-label="Help centre footer links"');
+    expect(shell).not.toContain("<SiteFooter");
     expect(css).toContain(".hc-page.shell");
     expect(css).not.toContain(".snoozer-topbar {");
     expect(css).not.toContain(".snoozer-header-links {");
