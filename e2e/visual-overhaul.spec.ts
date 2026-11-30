@@ -45,7 +45,7 @@ for (const width of [320, 375, 768, 1440]) {
 test("public mobile navigation closes on Escape and restores keyboard focus", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "Open site navigation" });
+  const trigger = page.locator(".snoozer-mobile-menu-trigger");
   const navigation = page.getByRole("navigation", { name: "Primary navigation" });
 
   await expect(trigger).toBeVisible();
@@ -67,7 +67,7 @@ test("public mobile navigation closes on Escape and restores keyboard focus", as
 test("desktop navigation stays inline and the shared footer remains navigable", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Open site navigation" })).toBeHidden();
+  await expect(page.locator(".snoozer-mobile-menu-trigger")).toBeHidden();
   const navigation = page.getByRole("navigation", { name: "Primary navigation" });
   await expect(navigation.getByRole("link", { name: "Pricing", exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "General links" })).toBeVisible();

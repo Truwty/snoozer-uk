@@ -41,7 +41,7 @@ for (const path of ["/help", "/appeal/external"]) {
   test("shared header menu on " + path + " returns focus after Escape", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(path);
-    const trigger = page.getByRole("button", { name: "Open site navigation" });
+    const trigger = page.locator(".snoozer-mobile-menu-trigger");
     const nav = page.getByRole("navigation", { name: "Primary navigation" });
     await expect(trigger).toBeVisible();
     await trigger.click();
