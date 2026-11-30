@@ -53,6 +53,6 @@ export function CountryAnalyticsMap({ countries }: { countries: CountryRow[] }) 
         </circle>
       </g>)}
     </svg>
-    <p className="analytics-map-caption">Marker size reflects consented views. The map uses approximate country centres, not visitor coordinates. Countries without a mapped centre remain in the table below.</p>
+    <p className="analytics-map-caption">Marker size reflects views from visitors who separately opted into approximate country reporting. The map uses approximate country centres, not visitor coordinates. Countries without a mapped centre remain in the table below.</p>
   </div>;
 }
