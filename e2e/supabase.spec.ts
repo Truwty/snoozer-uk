@@ -772,7 +772,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     expect(profileHref).toMatch(/^\/studio\/customize\?profile=[a-f0-9-]{36}$/);
     await editProfile.click();
     await expect(page).toHaveURL(/\/studio\/customize\?profile=/);
-    await expect(page.getByRole("link", { name: "Image Host", exact: true })).toHaveAttribute("href", profileHref.replace("/studio/customize?", "/studio/image-host?"));
+    await expect(page.getByRole("link", { name: "Media Library", exact: true })).toHaveAttribute("href", profileHref.replace("/studio/customize?", "/studio/image-host?"));
     await page.getByRole("link", { name: "Plan & Usage", exact: true }).click();
     const giftAdmin = createClient(project!, adminKey!, { auth: { persistSession: false } });
     const gift = await giftAdmin.rpc("issue_gift_code", {
@@ -1353,7 +1353,7 @@ test("background images upload through the direct button and publish without a p
   // Wait for that completed state before navigating directly to the editor;
   // otherwise CI can race the server action and be redirected back to Overview.
   await expect(page).toHaveURL(/\/studio\/?$/);
-  await expect(page.getByRole("heading", { name: "Account Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
   await expect(page.getByText("@" + name, { exact: true })).toBeVisible();
 
   await page.goto("/studio/customize");
