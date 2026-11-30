@@ -508,7 +508,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
             <span>{layerItems.length} items</span>
           </div>
           <p className="muted studio-builder-layers-help">Select an element to edit it. Reorder or hide sections and blocks here.</p>
-          <div className="studio-builder-layer-list" role="list" aria-label="Page layers">
+          <div className="studio-builder-layer-list" role={layerItems.length ? "list" : undefined} aria-label={layerItems.length ? "Page layers" : undefined}>
             {layerItems.length === 0
               ? <p className="studio-builder-layer-empty">Your page is empty. Add a block to get started.</p>
               : layerItems.map((item) => {
