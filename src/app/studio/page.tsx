@@ -194,7 +194,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           <div>
             <span className="studio-stat-label">Recorded profile views</span>
             <strong>{viewTotal.toLocaleString("en-GB")}</strong>
-            <small>Within your plan's analytics retention</small>
+            <small>Within your plan&apos;s analytics retention</small>
           </div>
         </article>
         <article className="studio-stat-card">
@@ -202,7 +202,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           <div>
             <span className="studio-stat-label">Link clicks</span>
             <strong>{clickTotal.toLocaleString("en-GB")}</strong>
-            <small>Within your plan's analytics retention</small>
+            <small>Within your plan&apos;s analytics retention</small>
           </div>
         </article>
         <article className="studio-stat-card">
