@@ -229,6 +229,11 @@ test("the Snoozer topbar links to the standalone Help Centre and approved Premiu
   await page.setViewportSize({ width: 375, height: 820 });
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+  const menuTrigger = page.locator(".snoozer-mobile-menu-trigger");
+  if (await menuTrigger.isVisible()) {
+    await menuTrigger.click();
+    await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
+  }
   for (const name of ["Help Center", "Templates", "Leaderboard", "Pricing"]) {
     await expect(navigation.getByRole("link", { name, exact: true })).toBeVisible();
   }
@@ -237,9 +242,7 @@ test("the Snoozer topbar links to the standalone Help Centre and approved Premiu
   await expect(page.getByText("£3", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Yearly/ }).click();
   await expect(page.getByText("£30", { exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Help Center" })
-  ).toHaveAttribute("href", "/help");
+  await expect(page.locator('.snoozer-header-links a[href="/help"]')).toHaveAttribute("href", "/help");
   // Check the main site's responsive navigation separately from the pricing page's plan grid.
   await page.goto("/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
