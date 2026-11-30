@@ -100,7 +100,7 @@ The Render service currently reports the URL `https://snoozer-uk-staging.onrende
 
 | File | Change |
 |---|---|
-| `e2e/supabase.spec.ts` | Extends the multi-profile local-Supabase journey with Link Manager filters, Widget Manager keyboard/tabpanel behaviour and Guestbook moderation filtering |\n| `src/app/studio/studio-builder-phase3.css` | Ensures the responsive Page Builder preview moves to its own grid row instead of overlapping and blocking editor controls |\n| `src/app/studio/widgets/guestbook/page.tsx` | Gives the moderation status filter an explicit accessible label for assistive technology and browser automation |
+| `e2e/supabase.spec.ts` | Extends the multi-profile local-Supabase journey with Link Manager filters, Widget Manager keyboard/tabpanel behaviour and Guestbook moderation filtering |\n| `src/app/studio/studio-builder-phase3.css` | Assigns explicit responsive grid rows/columns to the Page Builder sidebar, inspector and preview so the preview cannot overlap or block editor controls |\n| `src/app/studio/widgets/guestbook/page.tsx` | Gives the moderation status filter an explicit accessible label for assistive technology and browser automation |
 | `tests/studio-2.0-final-integration.test.ts` | Adds cross-phase navigation, profile-context, shared-editor, renderer and CSS-order regression checks |
 | `docs/studio-2.0-phase8-final-acceptance.md` | This final-phase release and validation record |
 | `docs/README.md` | Adds the Phase 8 guide to the Studio 2.0 documentation index |
