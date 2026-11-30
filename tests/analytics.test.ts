@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { analyticsCsv, analyticsRangeStart, dailyAnalytics, linkAnalytics, linkAnalyticsCsv, parseAnalyticsRange, receiveAnalytics } from "../src/lib/analytics";
 
 const origin = "https://snoozer.uk";
-const event = { username: "creator", kind: "view", consent: true, id: "00000000-0000-4000-8000-000000000011" };
+const event = { username: "creator", kind: "view", id: "00000000-0000-4000-8000-000000000011" };
 function request(body: unknown = event, headers: Record<string, string> = {}) {
   return new Request(origin + "/api/v1/analytics/view", { method: "POST", body: JSON.stringify(body),
     headers: { origin, "content-type": "application/json", "user-agent": "Mozilla/5.0", ...headers } });
 }
 
-describe("consent-aware analytics boundary", () => {
+describe("automatic analytics intake boundary", () => {
   it("parses supported dashboard ranges and uses inclusive UTC date windows", () => {
     expect(parseAnalyticsRange(["3d", "all"])).toBe("3d");
     expect(parseAnalyticsRange("unsupported")).toBe("7d");
@@ -48,7 +48,7 @@ describe("consent-aware analytics boundary", () => {
     expect(record).not.toHaveBeenCalled();
   });
   it.each([
-    { ...event, consent: false }, { ...event, consent: undefined }, { ...event, actor: "spoofed" },
+    { ...event, consent: false }, { ...event, consent: true }, { ...event, actor: "spoofed" },
     { ...event, id: "bad" }, { ...event, kind: "click", position: 0, url: "https://example.com" },
     { ...event, kind: "click", position: 1, url: "javascript:alert(1)" },
     { ...event, referrer: "https://example.com/private" }, { ...event, version: 1 },
