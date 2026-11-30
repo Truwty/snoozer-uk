@@ -23,7 +23,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       create role authenticated;
       create role service_role;
       create schema auth;
-      create table auth.users(id uuid primary key, email_confirmed_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb default '{}');
+      create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb default '{}');
       create table auth.sessions(id uuid primary key, user_id uuid not null references auth.users(id), created_at timestamptz default now(), not_after timestamptz);
       create table auth.identities(id uuid primary key, user_id uuid not null references auth.users(id), provider text not null, provider_id text not null, identity_data jsonb not null default '{}', created_at timestamptz default now());
       create function auth.uid() returns uuid language sql stable
@@ -71,7 +71,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
   afterAll(async () => { await db?.close(); });
 
   beforeEach(async () => {
-    await db.exec("reset role; truncate auth.sessions cascade; truncate snoozer.account_marketing_preferences, snoozer.account_mfa_recovery_codes, snoozer.account_mfa_recovery_attempts, snoozer.discovery_collections, snoozer.discovery_request_windows cascade; truncate snoozer.public_widget_cache, snoozer.public_widget_limits, snoozer.stripe_sandbox_won_disputes, snoozer.stripe_sandbox_gift_payment_holds, snoozer.stripe_sandbox_gift_orders, snoozer.stripe_sandbox_gift_offers, snoozer.billing_diagnostics_access, snoozer.staff_roles, snoozer.gift_codes, snoozer.kofi_donation_reviews, snoozer.kofi_donation_receipts, snoozer.stripe_sandbox_ended_subscriptions, snoozer.stripe_sandbox_expired_checkouts, snoozer.stripe_sandbox_invoice_holds, snoozer.stripe_webhook_receipts, snoozer.stripe_sandbox_checkout_attempts, snoozer.stripe_sandbox_prices, snoozer.image_host_purchases, snoozer.image_host_payment_holds, snoozer.entitlement_grants, snoozer.profiles, snoozer.profile_revision_floor, snoozer.avatar_cleanup, snoozer.gallery_takedowns, snoozer.discord_presence_events, snoozer.discord_presence_cache, snoozer.discord_presence_settings, snoozer.discord_presence_links, snoozer.discord_presence_worker_state, auth.identities, storage.objects cascade;");
+    await db.exec("reset role; truncate auth.sessions cascade; truncate snoozer.profile_leaderboard_exclusions; truncate snoozer.account_marketing_preferences, snoozer.account_mfa_recovery_codes, snoozer.account_mfa_recovery_attempts, snoozer.discovery_collections, snoozer.discovery_request_windows cascade; truncate snoozer.public_widget_cache, snoozer.public_widget_limits, snoozer.stripe_sandbox_won_disputes, snoozer.stripe_sandbox_gift_payment_holds, snoozer.stripe_sandbox_gift_orders, snoozer.stripe_sandbox_gift_offers, snoozer.billing_diagnostics_access, snoozer.staff_roles, snoozer.gift_codes, snoozer.kofi_donation_reviews, snoozer.kofi_donation_receipts, snoozer.stripe_sandbox_ended_subscriptions, snoozer.stripe_sandbox_expired_checkouts, snoozer.stripe_sandbox_invoice_holds, snoozer.stripe_webhook_receipts, snoozer.stripe_sandbox_checkout_attempts, snoozer.stripe_sandbox_prices, snoozer.image_host_purchases, snoozer.image_host_payment_holds, snoozer.entitlement_grants, snoozer.profiles, snoozer.profile_revision_floor, snoozer.avatar_cleanup, snoozer.gallery_takedowns, snoozer.discord_presence_events, snoozer.discord_presence_cache, snoozer.discord_presence_settings, snoozer.discord_presence_links, snoozer.discord_presence_worker_state, auth.identities, storage.objects cascade;");
     await db.exec("truncate snoozer.referral_attributions, snoozer.referral_codes; update auth.users set created_at=now(),raw_user_meta_data='{}'; update snoozer.launch_offer_campaigns set claimed_count=0,closed_at=null;");
     await db.exec("truncate snoozer.public_names; insert into snoozer.public_names select name from snoozer.reserved_names;");
   });
@@ -2575,7 +2575,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(await result("select count(*)::integer as value from snoozer.publication_schedules where state='blocked' and reason='quota'")).toBe(1);
   });
 
-  it("ranks all published profiles from automatically recorded views and persists totals past retention", async () => {
+  it("lists all eligible published profiles, excludes complete owners and persists view totals", async () => {
     await act("authenticated", alice);
     await expect(claim("leaderboard")).rejects.toMatchObject({ code: "23505" });
     await claim("board-alice");
@@ -2586,13 +2586,35 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [aliceId],
     );
 
+    // A separate owner with no view totals must still be ranked at zero.
+    await db.exec("reset role");
+    const zeroOwner = randomUUID();
+    await db.query("insert into auth.users(id,email_confirmed_at) values($1,now())", [zeroOwner]);
+    await act("authenticated", zeroOwner);
+    await claim("board-zero");
+    await db.query("select public.save_profile(0,'Zero view profile','Bio','lagoon',false,'[]'::jsonb,true,false)");
+
     await act("authenticated", bob);
     await claim("board-bob");
     await db.query("select public.save_profile(0,'Bob hidden','Bio','lagoon',false,'[]'::jsonb,true,false)");
     const bobId = (await draft() as { profile_id: string }).profile_id;
-    await result(
-      "select public.set_profile_discovery_settings($1,false,false,false,'other',array[]::text[]) as value",
-      [bobId],
+
+    // An excluded owner may own several published profiles. All of them must
+    // be omitted, including the second profile with its own recorded views.
+    await db.exec("reset role");
+    await db.query(`insert into snoozer.entitlement_grants(owner_id,plan,plan_version,source,source_ref,starts_at,expires_at)
+      values($1,'plus',1,'staff','leaderboard-bob-extra',now()-interval '1 minute',now()+interval '1 day')`, [bob]);
+    await act("authenticated", bob);
+    const bobExtraId = await result<string>("select public.claim_additional_profile($1) as value", ["board-bob-extra"]);
+    await db.query(
+      "select public.save_profile($1,0,$2,'Bio','lagoon',false,$3,true,false) as value",
+      [bobExtraId, "Bob extra", "[]"],
+    );
+
+    await db.exec("reset role");
+    await db.query(
+      "insert into snoozer.profile_leaderboard_exclusions(owner_id,reason) values($1,'QA fixture')",
+      [bob],
     );
 
     await act("service_role");
@@ -2601,37 +2623,39 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     for (let i = 0; i < 3; i++) await record("board-alice");
     await record("board-alice", alice); // Owner views never count.
     await record("board-bob");
+    await record("board-bob-extra");
 
     await act("anon");
     const ranking = (period: "all" | "month") =>
       db.query<{ username: string; views: string | number }>("select username, views from public.get_views_leaderboard($1)", [period]);
-    expect((await ranking("all")).rows.map((row) => [row.username, String(row.views)])).toEqual([["board-alice", "3"], ["board-bob", "1"]]);
-    expect((await ranking("month")).rows.map((row) => [row.username, String(row.views)])).toEqual([["board-alice", "3"], ["board-bob", "1"]]);
+    const expected = [["board-alice", "3"], ["board-zero", "0"]];
+    expect((await ranking("all")).rows.map((row) => [row.username, String(row.views)])).toEqual(expected);
+    expect((await ranking("month")).rows.map((row) => [row.username, String(row.views)])).toEqual(expected);
     await expect(db.query("select * from snoozer.profile_view_leaderboard")).rejects.toMatchObject({ code: "42501" });
+    await expect(db.query("select * from snoozer.profile_leaderboard_exclusions")).rejects.toMatchObject({ code: "42501" });
     await expect(ranking("yesterday" as "all")).rejects.toMatchObject({ code: "22023" });
 
     // Rows from the previous UTC month add to lifetime totals, not this month.
     await db.exec("reset role");
     await db.query("insert into snoozer.profile_view_days(profile_id,day,views) values ($1,(date_trunc('month',now() at time zone 'UTC')::date - 1),2)", [aliceId]);
     await act("anon");
-    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5", "1"]);
-    expect((await ranking("month")).rows.map((row) => String(row.views))).toEqual(["3", "1"]);
+    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5", "0"]);
+    expect((await ranking("month")).rows.map((row) => String(row.views))).toEqual(["3", "0"]);
 
     // Daily analytics expiry must not delete cumulative leaderboard totals.
     await db.exec("reset role");
     await db.query("delete from snoozer.profile_view_days where profile_id=$1", [aliceId]);
     await act("anon");
-    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5", "1"]);
+    expect((await ranking("all")).rows.map((row) => String(row.views))).toEqual(["5", "0"]);
 
     // Neither the legacy opt-out flag nor search-engine indexing controls ranking.
-    await act("anon");
-    expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-alice", "board-bob"]);
+    expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-alice", "board-zero"]);
 
-    // Unpublishing removes the profile immediately, without deleting its counters.
+    // Unpublishing removes the profile immediately without deleting its totals.
     await act("authenticated", alice);
-    await db.query("select public.unpublish_profile(1)");
+    await db.query("select public.unpublish_profile($1,1)", [aliceId]);
     await act("anon");
-    expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-bob"]);
+    expect((await ranking("all")).rows.map((row) => row.username)).toEqual(["board-zero"]);
   });
 
 
