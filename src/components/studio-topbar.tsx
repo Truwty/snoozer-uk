@@ -39,7 +39,7 @@ export function StudioTopbar({ pageHref, pagePublished, profiles = [], defaultPr
         <StudioProfileSwitcher profiles={profiles} defaultProfileId={defaultProfileId} />
         <div className="studio-topbar-search"><StudioCommandPalette /></div>
         {resolvedPageHref && resolvedPagePublished && (
-          <Link className="studio-topbar-live-link" href={resolvedPageHref} target="_blank" rel="noreferrer">
+          <Link className="studio-topbar-live-link" href={resolvedPageHref} target="_blank" rel="noreferrer" aria-label="View live page">
             <span>View live page</span>
             <span aria-hidden="true">↗</span>
           </Link>
