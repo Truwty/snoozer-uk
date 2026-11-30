@@ -49,8 +49,10 @@ test("public navigation stays closed when browser history returns to the route i
   await trigger.click();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
 
-  await page.getByRole("link", { name: "Developers", exact: true }).click();
-  await expect(page).toHaveURL(/\/discover\/category\/developers\/?$/);
+  await page.getByRole("navigation", { name: "Primary navigation" })
+    .getByRole("link", { name: "Templates", exact: true }).click();
+  await expect(page).toHaveURL(/\/templates\/?$/);
+  await expect(page.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/discover\/?$/);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
