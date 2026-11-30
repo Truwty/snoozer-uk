@@ -227,4 +227,41 @@ describe("Snoozer Studio 2.0 shell", () => {
     expect(layout.indexOf('import "./studio-design-phase4.css"'))
       .toBeGreaterThan(layout.indexOf('import "./studio-builder-phase3.css"'));
   });
+  it("keeps template discovery profile-aware, filterable and connected to draft application", async () => {
+    const [library, preview, actions, css, layout] = await Promise.all([
+      read("src/app/studio/templates/page.tsx"),
+      read("src/app/studio/templates/preview/page.tsx"),
+      read("src/app/studio/templates/actions.ts"),
+      read("src/app/studio/studio-templates-phase5.css"),
+      read("src/app/studio/layout.tsx"),
+    ]);
+    expect(library).toContain('name="theme"');
+    expect(library).toContain('name="category"');
+    expect(library).toContain('name="palette"');
+    expect(library).toContain('name="layout"');
+    expect(library).toContain('name="sort"');
+    expect(library).toContain('query.set("sort","newest")');
+    expect(library).toContain("communityForTab=tab===\"favorites\"");
+    expect(library).toContain('communityForTab=tab==="favorites"?community.filter((item)=>favorites.includes(item.id))');
+    expect(library).toContain('tab==="recent"?recent.flatMap');
+    expect(library).toContain('className="studio-template-profile-context"');
+    expect(library).toContain('profile="+encodeURIComponent(selected)');
+    expect(library).toContain('aria-label="Template library summary"');
+    expect(preview).toContain("readStudioDraft(params.profile)");
+    expect(preview).toContain('className="studio-template-preview-apply"');
+    expect(preview).toContain('action={useStudioTemplate}');
+    expect(preview).toContain('value={draft.profile_id}');
+    expect(preview).toContain("Publish separately when you are ready.");
+    expect(actions).toContain("export async function useStudioTemplate(form: FormData)");
+    expect(actions).toContain("const result=await save({profileId:draft.profile_id");
+    expect(css).toContain(".studio-template-profile-context");
+    expect(css).toContain(".template-filters");
+    expect(css).toContain(".template-grid");
+    expect(css).toContain(".studio-template-preview-canvas");
+    expect(css).toContain("@media (max-width: 82rem)");
+    expect(css).toContain("@media (max-width: 42rem)");
+    expect(css).toContain("prefers-reduced-motion: reduce");
+    expect(layout.indexOf('import "./studio-templates-phase5.css"'))
+      .toBeGreaterThan(layout.indexOf('import "./studio-design-phase4.css"'));
+  });
 });
