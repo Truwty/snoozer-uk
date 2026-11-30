@@ -24,6 +24,12 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
   const t=(key:string)=>accountLabel(locale,key);
 
   useEffect(() => {
+    const closeOnHistoryNavigation = () => setMobileOpenPath(null);
+    window.addEventListener("popstate", closeOnHistoryNavigation);
+    return () => window.removeEventListener("popstate", closeOnHistoryNavigation);
+  }, []);
+
+  useEffect(() => {
     if (!mobileOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {

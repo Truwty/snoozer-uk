@@ -11,6 +11,7 @@ describe("Snoozer visual-overhaul responsive and interaction regression checks",
     expect(navigation).toContain('event.key === "Escape"');
     expect(navigation).toContain("setOpenPath(null);");
     expect(navigation).toContain("const open = openPath === pathname;");
+    expect(navigation).toContain('window.addEventListener("popstate", closeOnHistoryNavigation)');
     expect(navigation).not.toContain("setOpen(false)");
     expect(navigation).toContain("triggerRef.current?.focus();");
     expect(navigation).toContain("ref={triggerRef}");
@@ -25,6 +26,7 @@ describe("Snoozer visual-overhaul responsive and interaction regression checks",
     expect(sidebar).toContain('event.key === "Escape"');
     expect(sidebar).toContain("setMobileOpenPath(null);");
     expect(sidebar).toContain("const mobileOpen = mobileOpenPath === pathname;");
+    expect(sidebar).toContain('window.addEventListener("popstate", closeOnHistoryNavigation)');
     expect(sidebar).not.toContain("setMobileOpen(false)");
     expect(sidebar).toContain("mobileTriggerRef.current?.focus();");
     expect(sidebar).toContain("ref={mobileTriggerRef}");

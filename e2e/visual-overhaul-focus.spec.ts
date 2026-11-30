@@ -41,3 +41,18 @@ test("Help Centre search retains a visible keyboard focus ring", async ({ page }
   await tabTo(page, search);
   await expectVisibleFocusRing(search);
 });
+
+test("public navigation stays closed when browser history returns to the route it was opened on", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/discover");
+  const trigger = page.getByRole("button", { name: "Open site navigation" });
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+  await page.getByRole("link", { name: "Developers", exact: true }).click();
+  await expect(page).toHaveURL(/\/discover\/category\/developers\/?$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/discover\/?$/);
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("navigation", { name: "Primary navigation" })).toHaveAttribute("data-open", "false");
+});

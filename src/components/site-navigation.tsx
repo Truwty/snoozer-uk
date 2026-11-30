@@ -28,6 +28,12 @@ export function SiteNavigation({ labels }: { labels: Labels }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const closeOnHistoryNavigation = () => setOpenPath(null);
+    window.addEventListener("popstate", closeOnHistoryNavigation);
+    return () => window.removeEventListener("popstate", closeOnHistoryNavigation);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
