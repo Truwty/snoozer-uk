@@ -8,10 +8,7 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "retain-on-failure",
-    storageState: {
-      cookies: [],
-      origins: [{ origin: baseURL, localStorage: [{ name: "snoozer-analytics-consent-v3", value: "no" }] }],
-    },
+    storageState: { cookies: [], origins: [] },
   },
   projects: [{ name: "chromium", use: {
     ...devices["Desktop Chrome"], channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
