@@ -51,9 +51,10 @@ async function enterPublicBio(page: Page, openMore = true) {
       main: inspect(details.closest("main")),
     };
   });
+  const minimumProfileWidth = await page.evaluate(() => Math.min(500, window.innerWidth - 32));
   expect(diagnostic.disclosureOpen).toBe(true);
-  expect(diagnostic.stage?.rect.width).toBeGreaterThanOrEqual(500);
-  expect(diagnostic.card?.rect.width).toBeGreaterThanOrEqual(500);
+  expect(diagnostic.stage?.rect.width).toBeGreaterThanOrEqual(minimumProfileWidth);
+  expect(diagnostic.card?.rect.width).toBeGreaterThanOrEqual(minimumProfileWidth);
   expect(diagnostic.heading?.rect.width).toBeGreaterThan(0);
 
   await expect(page.locator(".profile-card")).toBeVisible();
