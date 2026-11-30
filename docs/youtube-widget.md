@@ -14,7 +14,7 @@ The original external link is always present, including without JavaScript or wh
 
 ## Privacy and provider limits
 
-The per-player consent action is separate from Snoozer's first-party analytics preference. Loading the player causes the visitor's browser to contact Google/YouTube; it may disclose IP address, browser/device information and the site origin. Do not describe this embed as privacy-neutral or imply that hiding it erases data already transmitted. Review current Google/YouTube terms and regional requirements before changing the consent flow.
+The per-player consent action is separate from Snoozer's automatic aggregate profile view/click recording. This embed choice does not control profile analytics. Loading the player causes the visitor's browser to contact Google/YouTube; it may disclose IP address, browser/device information and the site origin. Do not describe this embed as privacy-neutral or imply that hiding it erases data already transmitted. Review current Google/YouTube terms and regional requirements before changing the consent flow.
 
 ## Verification
 
