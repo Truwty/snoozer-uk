@@ -15,6 +15,7 @@ This directory contains the maintained product, engineering and operations guide
 | [Threat model](threat-model.md) | Assets, trust boundaries and threat controls |
 | [Security audit](security-audit.md) | Verified findings, residual risks and operator actions |
 | [Studio 2.0 Phase 0 audit](studio-2.0-phase0-audit.md) | Current Studio route, architecture, Supabase and test baseline |
+| [Studio 2.0 Phase 1 implementation](studio-2.0-phase1-implementation.md) | Five-workspace navigation, context toolbar and regression coverage |
 | [Studio 2.0 preservation matrix](studio-2.0-preservation-matrix.md) | Feature-by-feature preservation and regression requirements |
 
 ## Operations
@@ -42,7 +43,7 @@ This directory contains the maintained product, engineering and operations guide
 | Area | Documents |
 | --- | --- |
 | Account security and rewards | [Account security](account-security-and-rewards.md), [Google OAuth](google-oauth-setup.md), [referrals](referrals.md) |
-| Profiles and Studio | [Studio 2.0 Phase 0 audit](studio-2.0-phase0-audit.md), [preservation matrix](studio-2.0-preservation-matrix.md), [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [profile templates](profile-templates.md), [profile widgets](profile-widgets.md), [Advanced Profile Designer](profile-designer.md), [compact public bio](compact-public-bio.md) |
+| Profiles and Studio | [Studio 2.0 Phase 0 audit](studio-2.0-phase0-audit.md), [Phase 1 implementation](studio-2.0-phase1-implementation.md), [preservation matrix](studio-2.0-preservation-matrix.md), [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [profile templates](profile-templates.md), [profile widgets](profile-widgets.md), [Advanced Profile Designer](profile-designer.md), [compact public bio](compact-public-bio.md) |
 | Discovery and analytics | [Discovery](profile-discovery.md), [analytics](analytics.md), [analytics API](analytics-api.md), [browser methodology](analytics-browsers.md), [campaigns](analytics-campaigns.md), [views leaderboard](views-leaderboard.md) |
 | Media and domains | [Custom domains](custom-domains.md), [scheduled publications](scheduled-publications.md), [public widgets](public-widgets.md) |
 | Integrations | [Discord presence](discord-presence.md), [Spotify embeds](spotify-integration.md), [YouTube widget](youtube-widget.md), [Ko-fi webhook](kofi-webhook.md), [Stripe sandbox](stripe-sandbox.md) |
