@@ -24,6 +24,18 @@ describe("automatic analytics intake boundary", () => {
     expect(record).toHaveBeenCalledWith(countryEvent);
     expect((await receiveAnalytics(request({...countryEvent,version:4}),origin,record)).status).toBe(400);
   });
+  it("accepts only coarse source categories and registered campaign UUIDs", async () => {
+    const record = vi.fn();
+    const tagged = {
+      ...event,
+      source: "search",
+      campaign: "00000000-0000-4000-8000-000000000012",
+    };
+    expect((await receiveAnalytics(request(tagged), origin, record)).status).toBe(204);
+    expect(record).toHaveBeenCalledWith(tagged);
+    expect((await receiveAnalytics(request({ ...event, source: "private-referrer.example/path" }), origin, record)).status).toBe(400);
+    expect((await receiveAnalytics(request({ ...event, campaign: "not-a-campaign" }), origin, record)).status).toBe(400);
+  });
   it("binds creator-host events to the profile served on that host", async () => {
     const record = vi.fn();
     expect((await receiveAnalytics(request(), origin, record, "another-creator")).status).toBe(403);
