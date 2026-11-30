@@ -34,7 +34,7 @@ export function StudioCommandPalette() {
   }
 
   const items = useMemo(() => {
-    const words = query.trim().toLocaleLowerCase("en-GB").split(/\\s+/).filter(Boolean);
+    const words = query.trim().toLocaleLowerCase("en-GB").split(/\s+/).filter(Boolean);
     const destinations = studioNavigationGroups.flatMap((group) =>
       group.items.map((item) => ({ ...item, group: group.label }))
     );
