@@ -1,42 +1,52 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { readCountryAnalyticsConsent, saveCountryAnalyticsConsent } from "@/lib/analytics-consent";
+
+const countryPreferenceChanged = "snoozer-country-analytics-consent-change";
+
+function hasPrivacySignal() {
+  return typeof navigator !== "undefined" && (
+    navigator.doNotTrack === "1"
+    || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+  );
+}
+
+function countryPreference() {
+  try {
+    return typeof localStorage !== "undefined" && readCountryAnalyticsConsent(localStorage) === true;
+  } catch {
+    return false;
+  }
+}
+
+function subscribeCountryPreference(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(countryPreferenceChanged, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(countryPreferenceChanged, callback);
+  };
+}
+
+function subscribeNever() {
+  return () => {};
+}
 
 export function ProfileAnalyticsConsent({ username }: { username: string }) {
   const counted = useRef<string | null>(null);
-  const [countryAllowed, setCountryAllowed] = useState(false);
-  const [privacySignal, setPrivacySignal] = useState(false);
-  const [ready, setReady] = useState(false);
+  const countryAllowed = useSyncExternalStore(subscribeCountryPreference, countryPreference, () => false);
+  const privacySignal = useSyncExternalStore(subscribeNever, hasPrivacySignal, () => false);
   const [preferenceError, setPreferenceError] = useState("");
-
-  useEffect(() => {
-    const signal = navigator.doNotTrack === "1"
-      || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
-    setPrivacySignal(signal);
-    try {
-      const saved = readCountryAnalyticsConsent(localStorage) === true;
-      if (signal && saved) saveCountryAnalyticsConsent(localStorage, false);
-      setCountryAllowed(!signal && saved);
-      setPreferenceError("");
-    } catch {
-      // Core aggregate analytics do not depend on browser storage.
-      setCountryAllowed(false);
-      setPreferenceError("Your browser could not save the country-reporting preference. Country reporting remains off.");
-    } finally {
-      setReady(true);
-    }
-  }, []);
 
   useEffect(() => {
     // Respect browser privacy signals. Normal analytics do not read or write
     // analytics cookies, local storage or persistent visitor identifiers.
-    if (!ready || privacySignal) return;
+    if (hasPrivacySignal()) return;
 
     function eventId(): string | null {
       try {
-        if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
-        return null;
+        return typeof crypto.randomUUID === "function" ? crypto.randomUUID() : null;
       } catch {
         return null;
       }
@@ -45,11 +55,12 @@ export function ProfileAnalyticsConsent({ username }: { username: string }) {
     function send(payload: { kind: "view" | "click"; position?: number; url?: string | null }) {
       const id = eventId();
       if (!id) return;
+      const countryOptIn = countryPreference();
       void fetch("/api/v1/analytics/view", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...(countryAllowed ? { countryConsent: true } : {}),
+          ...(countryOptIn ? { countryConsent: true } : {}),
           username,
           id,
           ...payload,
@@ -80,15 +91,14 @@ export function ProfileAnalyticsConsent({ username }: { username: string }) {
       document.removeEventListener("click", clicked);
       document.removeEventListener("auxclick", clicked);
     };
-  }, [countryAllowed, privacySignal, ready, username]);
+  }, [username]);
 
   function changeCountryPreference(next: boolean) {
     try {
       saveCountryAnalyticsConsent(localStorage, next);
-      setCountryAllowed(next);
+      window.dispatchEvent(new Event(countryPreferenceChanged));
       setPreferenceError("");
     } catch {
-      setCountryAllowed(false);
       setPreferenceError("Your browser could not save the country-reporting preference. Country reporting remains off.");
     }
   }
