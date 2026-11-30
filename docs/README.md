@@ -20,6 +20,7 @@ This directory contains the maintained product, engineering and operations guide
 | [Studio 2.0 Phase 3 implementation](studio-2.0-phase3-implementation.md) | Three-panel Page Builder, page layers, preview selection and responsive editor workspace |
 | [Studio 2.0 Phase 4 implementation](studio-2.0-phase4-implementation.md) | Advanced appearance panels, keyboard navigation, tier-safe designer and responsive styling |
 | [Studio 2.0 Phase 5 implementation](studio-2.0-phase5-implementation.md) | Template discovery, profile-aware preview, filter persistence and editor handoff |
+| [Studio 2.0 Phase 6 implementation](studio-2.0-phase6-implementation.md) | Link Manager summaries, search, visibility filters and safe ordering |
 | [Studio 2.0 preservation matrix](studio-2.0-preservation-matrix.md) | Feature-by-feature preservation and regression requirements |
 
 ## Operations
