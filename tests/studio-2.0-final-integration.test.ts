@@ -52,9 +52,10 @@ describe("Studio 2.0 final cross-phase integration", () => {
     expect(studioEditorPage).toContain("readStudioDraft(params.profile)");
     expect(studioEditorPage).toContain("const selected = params.profile === undefined ? undefined : draft.profile_id");
     expect(studioEditorPage).toContain('<Editor key={draft.profile_id + ":" + mode}');
-    for (const mode of ['mode: "builder"', 'mode: "customize"', 'mode: "links"', 'mode: "widgets"']) {
-      expect(studioEditorPage).toContain(mode);
-    }
+    expect(studioEditorPage).toContain('builder: { title: "Page Builder"');
+    expect(studioEditorPage).toContain('customize: { title: "Customize"');
+    expect(studioEditorPage).toContain('links: { title: "Links"');
+    expect(studioEditorPage).toContain('widgets: { title: "Widgets"');
     expect(editor).toContain("useDraftEditor(draft)");
     expect(editor).toContain("<AdvancedProfileDesigner");
     expect(editor).toContain("<ProfileWidgetsEditor");
