@@ -236,7 +236,7 @@
     display: none;
   }
 
-  .studio-topbar-breadcrumb > span[aria-hidden="true"]:nth-of-type(2) {
+  .studio-topbar-breadcrumb > span[aria-hidden="true"] {
     display: none;
   }
 
