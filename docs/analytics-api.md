@@ -8,7 +8,7 @@ These first-party routes are implemented. No browser receives service-role crede
 
 Require the exact configured site Origin, application/json and a body up to 4,096 bytes. The strict event has username, a random per-event UUID id and kind:view or kind:click. A click also has one-based position (1–2,000) and the exact published HTTP(S) URL (up to 2,048 characters). No visitor consent flag or visitor identifier is required. Client-supplied actor or arbitrary extra fields are rejected.
 
-The only optional field is countryConsent:true, sent only when the visitor separately enabled approximate country reporting. New events do not include referrer, campaign, source, device or browser identifiers. The server validates Supabase Auth to exclude the signed-in owner; the browser cannot choose that account ID.
+Optional metadata includes source (one of direct/search/social/video/developer/email/other), campaign (a generated UUID) and countryConsent:true when the visitor separately enabled approximate country reporting. The browser reduces referrers to fixed categories and only passes a syntactically valid campaign UUID; the server derives a broad device group from the request user-agent. Only an active campaign belonging to this profile is counted. Full referrer URLs, full user-agent strings, arbitrary query text and browser identifiers are not stored. The server validates Supabase Auth to exclude the signed-in owner; the browser cannot choose that account ID.
 
 Responses have no body and no-store caching:
 
