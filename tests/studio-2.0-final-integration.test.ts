@@ -85,9 +85,9 @@ describe("Studio 2.0 final cross-phase integration", () => {
     const triggerStart = commandPalette.indexOf('className="studio-command-trigger"');
     const triggerEnd = commandPalette.indexOf("</button>", triggerStart);
     const trigger = commandPalette.slice(commandPalette.lastIndexOf("<button", triggerStart), triggerEnd);
-    expect(trigger).toContain('aria-label="Search Studio Ctrl K"');
+    expect(trigger).toContain('aria-label="Search Studio"');
     expect(trigger).toContain("<span>Search Studio</span>");
-    expect(trigger).toContain("<kbd>Ctrl K</kbd>");
+    expect(trigger).toContain('<kbd aria-hidden="true">Ctrl K</kbd>');
   });
 
   it("includes end-to-end coverage for link filters, widget keyboard tabs and moderation search", () => {
