@@ -23,7 +23,7 @@ The previous long stacked form is now organised into four selectable panels:
 - **Poll** — question, options, close time, voting state and result visibility.
 - **FAQ** — question and answer pairs.
 
-The tab strip follows the existing configured display order. It uses the accessible tab pattern with roving tab focus, Left/Right Arrow navigation and Home/End shortcuts. Switching panels does not discard changes because each panel remains controlled by the current `ProfileWidgets` value owned by the existing editor.
+The tab strip follows the existing configured display order. It uses the accessible tab pattern with roving tab focus, Left/Right Arrow navigation and Home/End shortcuts. All four tabpanel targets remain mounted so each tab's `aria-controls` target is present; inactive fieldsets are hidden and disabled so their required controls do not block form submission. Switching panels does not discard changes because each panel remains controlled by the current `ProfileWidgets` value owned by the existing editor.
 
 ### Readiness and item summaries
 
