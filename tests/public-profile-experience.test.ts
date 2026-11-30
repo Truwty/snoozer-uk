@@ -4,6 +4,14 @@ import { describe, expect, it } from "vitest";
 const read = (path: string) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 describe("Snoozer V2 published profile experience", () => {
+  it("gives public profile stages and entry cards a definite responsive width", async () => {
+    const css = await read("src/app/public-profile-refresh.css");
+    expect(css).toContain(".public-profile-stage {");
+    expect(css).toContain("width: 100%;\n  max-width: var(--profile-stage-width);");
+    expect(css).toContain(".public-page-refresh .profile-entry-shell > .profile-card--bio-experience");
+    expect(css).toContain("flex: 0 0 auto;");
+  });
+
   it("keeps publication, canonical redirects, owner checks and live presence in the existing route", async () => {
     const source = await read("src/app/[username]/page.tsx");
     expect(source).toContain("readPublished(name)");

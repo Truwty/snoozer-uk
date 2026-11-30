@@ -40,7 +40,8 @@
   align-content: center;
   justify-items: center;
   gap: 14px;
-  width: min(100%, var(--profile-stage-width));
+  width: 100%;
+  max-width: var(--profile-stage-width);
   min-width: 0;
   margin-inline: auto;
 }
@@ -52,6 +53,13 @@
 
 .public-page-refresh .profile-entry-shell {
   width: 100%;
+  min-width: 0;
+}
+
+.public-page-refresh .profile-entry-shell > .profile-card--bio-experience {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: var(--profile-stage-width);
   min-width: 0;
 }
 

@@ -51,7 +51,11 @@ async function enterPublicBio(page: Page, openMore = true) {
       main: inspect(details.closest("main")),
     };
   });
-  console.log("SNOOZER_PROFILE_ENTRY_LAYOUT", JSON.stringify(diagnostic));
+  expect(diagnostic.disclosureOpen).toBe(true);
+  expect(diagnostic.stage?.rect.width).toBeGreaterThanOrEqual(500);
+  expect(diagnostic.card?.rect.width).toBeGreaterThanOrEqual(500);
+  expect(diagnostic.heading?.rect.width).toBeGreaterThan(0);
+
   await expect(page.locator(".profile-card")).toBeVisible();
   await expect(page.locator(".profile-card")).not.toHaveAttribute("aria-hidden", "true");
   await expect(entrance).toBeHidden();
