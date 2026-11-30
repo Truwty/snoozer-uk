@@ -5,6 +5,7 @@ const widgets = readFileSync(new URL("../src/components/profile-widgets-editor.t
 const moderation = readFileSync(new URL("../src/app/studio/widgets/guestbook/page.tsx", import.meta.url), "utf8");
 const actions = readFileSync(new URL("../src/app/studio/widgets/guestbook/actions.ts", import.meta.url), "utf8");
 const publicWidgets = readFileSync(new URL("../src/components/interactive-profile-widgets.tsx", import.meta.url), "utf8");
+const profileCard = readFileSync(new URL("../src/components/profile-card.tsx", import.meta.url), "utf8");
 const layout = readFileSync(new URL("../src/app/studio/layout.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/app/studio/studio-widgets-phase7.css", import.meta.url), "utf8");
 
@@ -35,6 +36,8 @@ describe("Studio 2.0 Phase 7 Widget Manager", () => {
     expect(widgets).toContain("The Guestbook is hidden while the public profile is at its click-to-enter screen.");
     expect(publicWidgets).toContain("hideGuestbook={entryExperience && !entered}");
     expect(publicWidgets).toContain("<GuestbookWidget");
+    expect(profileCard).toContain("if (item.type === \"widgets\") child = renderWidgets()");
+    expect(profileCard).toContain("entryExperience && !entered ? renderLinks() : layout.items.map((item, index) => renderItem(item, index))");
   });
 
   it("preserves the existing widget content, poll identity and display ordering contracts", () => {
