@@ -274,10 +274,10 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await expect(page.locator(".preview")).toBeVisible();
     await editorTab(page, "Design");
     const livePreviewCard = page.locator(".preview .profile-card");
-    const originalTheme = await page.getByLabel("Theme").inputValue();
-    await page.getByLabel("Theme").selectOption("daybreak");
+    const originalTheme = await page.locator(".studio-profile-style-controls").getByLabel("Theme", { exact: true }).inputValue();
+    await page.locator(".studio-profile-style-controls").getByLabel("Theme", { exact: true }).selectOption("daybreak");
     await expect(livePreviewCard).toHaveClass(/theme-daybreak/);
-    await page.getByLabel("Theme").selectOption(originalTheme);
+    await page.locator(".studio-profile-style-controls").getByLabel("Theme", { exact: true }).selectOption(originalTheme);
     await expect(livePreviewCard).toHaveClass(new RegExp("theme-" + originalTheme));
     const originalLayout = await page.getByLabel("Profile layout").inputValue();
     await page.getByLabel("Profile layout").selectOption("editorial");
@@ -600,7 +600,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.getByRole("link", { name: "Purchase", exact: true })).toHaveAttribute("href", /\/studio\/plan/);
     await expect(page.getByRole("button", { name: "Preview Custom Badge", exact: true })).toBeVisible();
 
-    await page.getByRole("link", { name: "Account Settings", exact: true }).click();
+    await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Account Settings", exact: true }).click();
     for (const heading of ["General Information","Language Settings","Security Settings","Connections","Gift Links","Email Marketing","Account Actions"]) {
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     }
@@ -873,7 +873,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await expect(page.getByLabel("Accent Color")).toBeVisible();
     await expect(page.getByLabel("Background Color")).toBeVisible();
     await editorTab(page, "Design");
-    await page.getByLabel("Theme").selectOption("daybreak");
+    await page.locator(".studio-profile-style-controls").getByLabel("Theme", { exact: true }).selectOption("daybreak");
     await expect(designPreview).toHaveClass(/theme-daybreak/);
     await page.getByLabel("Link colour").selectOption("mint");
     const minimalMp4 = Buffer.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]);
