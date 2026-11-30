@@ -269,7 +269,7 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     const selectedProfile = new URL(page.url()).searchParams.get("profile");
     expect(selectedProfile).toMatch(/^[0-9a-f-]{36}$/);
     await page.getByRole("link", { name: "Customize", exact: true }).click();
-    await expect(page).toHaveURL(new RegExp("/studio/customize\\?profile=" + selectedProfile));
+    await expect(page).toHaveURL(new RegExp("/studio/customize\\?.*profile=" + selectedProfile));
     await expect(page.locator(".editor-grid")).not.toHaveClass(/panel-only/);
     await expect(page.locator(".preview")).toBeVisible();
     await editorTab(page, "Design");
@@ -307,11 +307,13 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await expect(page).toHaveURL(/page=2/);
     await expect(page).toHaveURL(/sort=newest/);
     await page.getByRole("link", { name: /^Preview / }).first().click();
-    await expect(page.getByRole("button", { name: "Use this design", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue to customise", exact: true })).toBeVisible();
     await expect(page.locator(".studio-template-preview-note")).toContainText("@" + second);
-    await page.getByRole("button", { name: "Use this design", exact: true }).click();
-    await expect(page).toHaveURL(new RegExp("/studio/customize\\?profile=" + selectedProfile));
+    await page.getByRole("button", { name: "Continue to customise", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp("/studio/customize\\?.*profile=" + selectedProfile));
     await expect(page.locator(".editor-topbar strong")).toHaveText("@" + second);
+    await expect(page.getByRole("button", { name: "Apply template design", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Apply template design", exact: true }).click();
     await page.goto("/studio/customize?profile=" + selectedProfile);
     await page.getByRole("button", { name: "Publish page" }).click();
     await expect(page.getByRole("link", { name: "View live page" })).toHaveAttribute("href", `/${second}`);
