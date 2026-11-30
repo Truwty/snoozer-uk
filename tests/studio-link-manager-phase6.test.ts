@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const editor = readFileSync(new URL("../src/components/editor.tsx", import.meta.url), "utf8");
-const compactEditor = editor.replace(/\\s+/g, " ");
+const compactEditor = editor.replace(/\s+/g, " ");
 const layout = readFileSync(new URL("../src/app/studio/layout.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/app/studio/studio-links-phase6.css", import.meta.url), "utf8");
 
@@ -51,7 +51,7 @@ describe("Studio 2.0 Phase 6 Link Manager", () => {
     expect(compactEditor).toContain('onAddTrack={(track, revisionOverride) => { let limitReached = false; setLinkSearch("");');
     expect(compactEditor).toContain('onClick={() => { setLinkSearch(""); setLinkVisibility("all"); set("links",');
   });
-    it("keeps the existing editor save, quota, custom URL and reorder mechanisms", () => {
+  it("keeps the existing editor save, quota, custom URL and reorder mechanisms", () => {
     expect(editor).toContain("useDraftEditor(draft)");
     expect(editor).toContain("function move(from: number, to: number)");
     expect(editor).toContain("usePointerReorder(content.links, move)");
