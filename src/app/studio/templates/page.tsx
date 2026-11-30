@@ -172,7 +172,7 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
       <p className="muted" role="status">Showing {templates.length?start+1:0}–{Math.min(start+templatePageSize,templates.length)} of {templates.length} matching designs</p>
       <p className="muted">Page {page} of {pageCount}</p>
     </div>
-    {templates.length===0&&community.length===0&&<EmptyState
+    {templates.length===0&&communityForTab.length===0&&<EmptyState
       title={tab==="favorites"?"No favourite templates yet":tab==="recent"?"No recently used templates":"No matching designs"}
       description={tab==="library"?"Try another search or remove one of your filters.":"Save or use a design to see it here."}>
       <Link className="button" href={clearHref}>Browse designs</Link>
