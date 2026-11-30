@@ -74,7 +74,7 @@ export default async function Page({ searchParams }: {
       </div> : rows.length === 0 ? <div className="leaderboard-empty">
         <span className="leaderboard-empty-mark" aria-hidden="true">↗</span>
         <h2>No rankings yet</h2>
-        <p>The first eligible profile views for this period will appear here. Published profiles need Views Leaderboard visibility enabled to be listed.</p>
+        <p>The first eligible profile views for this period will appear here. Every published and unrestricted profile can be listed automatically.</p>
       </div> : <>
         <section className="leaderboard-podium-section" aria-labelledby="leaderboard-podium-title">
           <div className="leaderboard-section-heading">
@@ -154,7 +154,7 @@ export default async function Page({ searchParams }: {
       <summary>How views are counted</summary>
       <div>
         <p>Rankings use eligible analytics events, not unique people. A repeat visit can count again. Owner views and known bots are excluded.</p>
-        <p>Monthly rankings follow the UTC calendar month. Only published profiles with Views Leaderboard visibility enabled appear. This preference is separate from Discover directory listing and search-engine indexing.</p>
+        <p>Monthly rankings follow the UTC calendar month. Every published, activated and unrestricted profile can appear after receiving eligible views. Discover directory listing and search-engine indexing do not affect leaderboard participation.</p>
         <p>All-time totals begin with historical daily views still retained when the leaderboard launched. Older history already removed by analytics retention cannot be reconstructed.</p>
       </div>
     </details>
