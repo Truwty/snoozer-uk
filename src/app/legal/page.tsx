@@ -68,7 +68,7 @@ const sections = [
     title: "07. Personal data, storage and privacy",
     paragraphs: [
       "Authentication, account profiles, customer support and other service operations require processing information relevant to the requested functionality. Our Privacy Policy describes the categories of information involved, service providers, retention practices and your choices.",
-      "Profile analytics are optional where the service requires visitor consent. Declining optional analytics should not prevent visitors from using ordinary public links. Cookies or equivalent storage needed for secure sign-in and core functionality may still be used.",
+      "Profile analytics automatically record aggregate profile views and link clicks, with limited grouped traffic categories, to provide creator reports and power the public Views Leaderboard. Core profile analytics do not use analytics cookies, browser local storage or persistent visitor identifiers. Approximate country reporting is separate and requires an explicit opt-in.",
       "For data-access, correction or deletion questions, send your request from the relevant account email where possible so the request can be checked without exposing another person's information.",
     ],
   },
