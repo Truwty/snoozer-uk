@@ -1,0 +1,311 @@
+/*
+ * Studio 2.0 Phase 1 — workspace shell.
+ * This layer is additive: existing Studio route and editor styles remain in
+ * place while the shared navigation and context toolbar are upgraded.
+ */
+
+.studio-sidebar-nav {
+  gap: 13px;
+  padding-block: 2px 8px;
+}
+
+.studio-sidebar-group {
+  gap: 4px;
+}
+
+.studio-sidebar-group-trigger {
+  min-height: 36px;
+  padding: 6px 9px;
+  color: var(--studio-dim);
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .095em;
+  text-transform: uppercase;
+}
+
+.studio-sidebar-group-trigger.is-open {
+  color: var(--studio-muted);
+}
+
+.studio-sidebar-group-trigger .studio-sidebar-icon {
+  color: var(--studio-dim);
+  font-size: 13px;
+}
+
+.studio-sidebar-group-trigger:hover {
+  border-color: transparent;
+  background: rgba(255,255,255,.025);
+  color: var(--studio-copy);
+}
+
+.studio-sidebar-subnav {
+  gap: 2px;
+  margin-inline-start: 7px;
+  padding-inline-start: 8px;
+  border-inline-start-color: rgba(255,255,255,.065);
+}
+
+.studio-sidebar-subnav .studio-sidebar-link {
+  min-height: 39px;
+  padding-inline: 9px;
+  font-size: 11px;
+  font-weight: 620;
+}
+
+.studio-sidebar-subnav .studio-sidebar-link .studio-sidebar-icon {
+  color: #78847d;
+  font-size: 14px;
+}
+
+.studio-sidebar-subnav .studio-sidebar-link.is-active {
+  border-color: rgba(216,251,134,.18);
+  background: linear-gradient(100deg,rgba(216,251,134,.105),rgba(216,251,134,.025));
+  color: #eef6df;
+}
+
+.studio-sidebar-subnav .studio-sidebar-link.is-active .studio-sidebar-icon {
+  color: var(--studio-lime);
+}
+
+.studio-sidebar-group + .studio-sidebar-group {
+  margin-block-start: 1px;
+}
+
+.studio-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.studio-topbar {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  min-height: 66px;
+  padding: 10px clamp(18px,2.4vw,36px);
+  border-block-end: 1px solid rgba(255,255,255,.075);
+  background: rgba(10,12,15,.88);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.studio-topbar-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: #78847d;
+  font-size: 11px;
+  font-weight: 620;
+}
+
+.studio-topbar-breadcrumb a {
+  flex: 0 0 auto;
+  color: #aeb8af;
+  text-decoration: none;
+}
+
+.studio-topbar-breadcrumb a:hover {
+  color: var(--studio-lime);
+}
+
+.studio-topbar-breadcrumb > span[aria-hidden="true"] {
+  color: #4e5851;
+}
+
+.studio-topbar-group {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-topbar-breadcrumb strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--studio-copy);
+  font-size: 12px;
+  font-weight: 720;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-topbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  min-width: 0;
+}
+
+.studio-topbar-search {
+  min-width: 0;
+}
+
+.studio-topbar .studio-command-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 7px 11px;
+  border: 1px solid var(--studio-line-strong);
+  border-radius: 8px;
+  background: rgba(255,255,255,.025);
+  color: var(--studio-muted);
+  font-size: 11px;
+  font-weight: 610;
+  white-space: nowrap;
+}
+
+.studio-topbar .studio-command-trigger:hover {
+  border-color: rgba(216,251,134,.25);
+  background: rgba(216,251,134,.045);
+  color: var(--studio-copy);
+}
+
+.studio-topbar .studio-command-trigger > span:first-child {
+  color: var(--studio-lime);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.studio-topbar .studio-command-trigger kbd {
+  margin-inline-start: 7px;
+  border-color: rgba(255,255,255,.13);
+  color: #858f87;
+  font-size: 9px;
+}
+
+.studio-topbar-live-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid rgba(216,251,134,.22);
+  border-radius: 8px;
+  background: rgba(216,251,134,.075);
+  color: #e2f6b9;
+  font-size: 11px;
+  font-weight: 690;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.studio-topbar-live-link:hover {
+  border-color: rgba(216,251,134,.42);
+  background: rgba(216,251,134,.12);
+  color: #f1ffd7;
+}
+
+.studio-topbar-live-link span:last-child {
+  color: var(--studio-lime);
+}
+
+.studio-topbar a:focus-visible,
+.studio-topbar button:focus-visible {
+  outline: 2px solid var(--studio-lime);
+  outline-offset: 3px;
+}
+
+/* The command palette is now in the always-visible context bar, not the drawer. */
+.studio-sidebar-search {
+  display: none;
+}
+
+@media (max-width: 60rem) {
+  .studio-topbar {
+    min-height: 58px;
+    gap: 12px;
+    padding: 8px 14px;
+  }
+
+  .studio-topbar-breadcrumb {
+    gap: 7px;
+  }
+
+  .studio-topbar-group {
+    display: none;
+  }
+
+  .studio-topbar-breadcrumb > span[aria-hidden="true"]:nth-of-type(2) {
+    display: none;
+  }
+
+  .studio-topbar .studio-command-trigger {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 38rem) {
+  .studio-topbar {
+    align-items: center;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .studio-topbar-breadcrumb {
+    flex: 1 1 auto;
+    gap: 6px;
+    font-size: 10px;
+  }
+
+  .studio-topbar-breadcrumb strong {
+    font-size: 11px;
+  }
+
+  .studio-topbar-actions {
+    gap: 6px;
+  }
+
+  .studio-topbar .studio-command-trigger {
+    width: 40px;
+    min-width: 40px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .studio-topbar .studio-command-trigger > span:nth-child(2),
+  .studio-topbar .studio-command-trigger kbd {
+    display: none;
+  }
+
+  .studio-topbar-live-link {
+    width: 40px;
+    min-width: 40px;
+    padding-inline: 0;
+    gap: 0;
+  }
+
+  .studio-topbar-live-link span:first-child {
+    display: none;
+  }
+}
+
+@media (max-width: 24rem) {
+  .studio-topbar {
+    padding-inline: 9px;
+  }
+
+  .studio-topbar-breadcrumb {
+    gap: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-topbar,
+  .studio-topbar * {
+    scroll-behavior: auto;
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
