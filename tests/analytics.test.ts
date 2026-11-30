@@ -17,12 +17,12 @@ describe("automatic analytics intake boundary", () => {
     expect(analyticsRangeStart("7d", now)).toBe("2026-11-20");
     expect(analyticsRangeStart("30d", now)).toBe("2026-10-28");
   });
-  it("accepts separately consented country analytics only on version 4", async () => {
+  it("accepts approximate country analytics only when separately opted in", async () => {
     const record=vi.fn();
-    const v4={...event,version:4,countryConsent:true};
-    expect((await receiveAnalytics(request(v4),origin,record)).status).toBe(204);
-    expect(record).toHaveBeenCalledWith(v4);
-    expect((await receiveAnalytics(request({...v4,version:3}),origin,record)).status).toBe(400);
+    const countryEvent={...event,countryConsent:true};
+    expect((await receiveAnalytics(request(countryEvent),origin,record)).status).toBe(204);
+    expect(record).toHaveBeenCalledWith(countryEvent);
+    expect((await receiveAnalytics(request({...countryEvent,version:4}),origin,record)).status).toBe(400);
   });
   it("binds creator-host events to the profile served on that host", async () => {
     const record = vi.fn();
