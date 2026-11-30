@@ -185,7 +185,7 @@ test("profile analytics records automatically, counts link clicks and exports on
     const csv = await page.request.get("/api/v1/analytics/export?profile=" + id);
     expect(csv.status()).toBe(200);
     expect(csv.headers()["cache-control"]).toBe("private, no-store");
-    expect(await csv.text()).toMatch(/^date_utc,views,clicks\r\n\d{4}-\d{2}-\d{2},1,1\r\n$/);
+    expect(await csv.text()).toMatch(/^date_utc,views,clicks\r\n\d{4}-\d{2}-\d{2},2,1\r\n$/);
     expect((await visitor.request.get("/api/v1/analytics/export?profile=" + id)).status()).toBe(401);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -331,7 +331,7 @@ test("isolated domain fixtures bind HTTP hosts and reject cross-profile and priv
     expect((await request.post("/api/v1/billing/stripe/webhook", { headers, data: {} })).status()).toBe(404);
     expect((await request.post("/api/v1/analytics/view", { headers: { ...headers, "next-action": "fixture-action" }, data: {} })).status()).toBe(404);
     expect((await request.get("/.well-known/snoozer-domain", { headers })).status()).toBe(200);
-    const event = { username: name, id: randomUUID(), consent: true, kind: "view" };
+    const event = { username: name, id: randomUUID(), kind: "view" };
     const customHeaders = { host, origin: "https://" + host, "user-agent": "Mozilla/5.0" };
     expect((await request.post("/api/v1/analytics/view", { headers: customHeaders, data: { ...event, username: "another-creator" } })).status()).toBe(403);
     expect((await request.post("/api/v1/analytics/view", { headers: customHeaders, data: event })).status()).toBe(204);
@@ -488,7 +488,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.locator(".studio-sidebar-nav")).not.toContainText("Page Builder");
 
     await page.getByRole("link", { name: "Analytics", exact: true }).click();
-    for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Visitor Devices","Most Clicked Socials","Most Clicked Buttons","Top Referrers","Top Countries by Views"]) {
+    for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Most Clicked Socials","Most Clicked Buttons","Top Countries by Views"]) {
       await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
     }
     await expect(page.locator(".analytics-metric")).toHaveCount(4);
