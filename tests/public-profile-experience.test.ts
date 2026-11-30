@@ -76,7 +76,8 @@ describe("Snoozer V2 published profile experience", () => {
     expect(renderer).toContain('className="profile-entry-shell"');
     expect(renderer).toContain("open={entered ? true : undefined}");
     expect(renderer).toContain("event.preventDefault();");
-    expect(renderer).toContain("handleEntryToggle");
+    expect(renderer).toContain('details.addEventListener("toggle", syncEntryFromNativeDisclosure);');
+    expect(renderer).toContain("syncEntryFromNativeDisclosure();");
     expect(renderer).toContain("function enterProfile(event: MouseEvent<HTMLElement>)");
     expect(renderer).toContain("ProfileAudioPlayer");
     expect(renderer).toContain("ProfileBadgeList");
