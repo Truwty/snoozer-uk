@@ -39,7 +39,9 @@ describe("Snoozer Studio 2.0 shell", () => {
     expect(refresh).toBeGreaterThan(layout.indexOf('import "./studio-dashboard.css"'));
     expect(refresh).toBeGreaterThan(layout.indexOf('import "./studio-dashboard-extra.css"'));
     expect(shell).toBeGreaterThan(refresh);
-    expect(layout).toContain("<StudioTopbar pageHref={pageHref} pagePublished={published} />");
+    expect(layout).toContain("<StudioTopbar");
+    expect(layout).toContain("profiles={profiles}");
+    expect(layout).toContain("defaultProfileId={defaultProfileId}");
   });
 
   it("provides the grouped navigation and preserves accessible responsive controls", async () => {
@@ -156,5 +158,35 @@ describe("Snoozer Studio 2.0 shell", () => {
     expect(imageHost).toContain("MediaFolderEditor");
     expect(account).toContain("AccountSecurityMfa");
     expect(account).toContain("AccountRecoveryCodes");
+  });
+  it("provides a three-panel Page Builder with selectable, reorderable layers", async () => {
+    const [editor, profileCard, css] = await Promise.all([
+      read("src/components/editor.tsx"),
+      read("src/components/profile-card.tsx"),
+      read("src/app/studio/studio-builder-phase3.css"),
+    ]);
+    expect(editor).toContain('className="studio-workspace studio-builder-v2"');
+    expect(editor).toContain('aria-labelledby="studio-builder-layers-title"');
+    expect(editor).toContain('aria-label="Page layers"');
+    expect(editor).toContain("function moveLayer(");
+    expect(editor).toContain("function toggleLayerVisibility(");
+    expect(editor).toContain("moveProfilePageElement(pageLayout");
+    expect(editor).toContain('className="studio-builder-inspector-heading"');
+    expect(editor).toContain('selectedLayoutKey={selectedLayerKey ?? undefined}');
+    expect(editor).toContain("useDraftEditor(draft)");
+    expect(editor).toContain('travel("undo")');
+    expect(editor).toContain('travel("redo")');
+    expect(editor).toContain("void commit(button instanceof HTMLButtonElement");
+    expect(editor).toContain("void discardAndReload()");
+    expect(profileCard).toContain("selectedLayoutKey?: string");
+    expect(profileCard).toContain('data-editor-selected={preview && selected ? "true" : undefined}');
+    expect(css).toContain("grid-template-columns: minmax(13rem, 15rem) minmax(20rem, .96fr) minmax(22rem, 1.08fr)");
+    expect(css).toContain(".studio-builder-layer-row.is-selected");
+    expect(css).toContain(".profile-layout-block[data-editor-selected=true]");
+    expect(css).toContain(":not(.panel-only)");
+    expect(css).toContain("@media (max-width: 92rem)");
+    expect(css).toContain("@media (max-width: 56rem)");
+    expect(css).toContain("@media (max-width: 38rem)");
+    expect(css).toContain("prefers-reduced-motion: reduce");
   });
 });
