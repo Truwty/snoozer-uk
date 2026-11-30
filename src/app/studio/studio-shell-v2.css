@@ -221,6 +221,10 @@
   display: none;
 }
 
+.studio-sidebar-subnav[hidden] {
+  display: none !important;
+}
+
 @media (max-width: 60rem) {
   .studio-topbar {
     min-height: 58px;
@@ -243,10 +247,6 @@
   .studio-sidebar.is-collapsed .studio-nav-copy,
   .studio-sidebar.is-collapsed .studio-sidebar-chevron {
     display: revert;
-  }
-
-  .studio-sidebar-subnav[hidden] {
-    display: none !important;
   }
 
   .studio-topbar .studio-command-trigger {
