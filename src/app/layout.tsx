@@ -12,6 +12,7 @@ import "./launch-offer.css";
 import "./badge-restored.css";
 import "./profile-designer.css";
 import "./public-refresh.css";
+import "./public-profile-refresh.css";
 
 export const dynamic = "force-dynamic";
 
