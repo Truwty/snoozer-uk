@@ -44,7 +44,7 @@ describe("Studio 2.0 final cross-phase integration", () => {
     expect(withStudioProfile("/help", profile)).toBe("/help");
     expect(sidebar).toContain("withStudioProfile(href, selectedProfile)");
     expect(topbar).toContain("withStudioProfile(\"/studio\", selectedProfile)");
-    expect(commandPalette).toContain("withStudioProfile(item.href, profile)");
+    expect(commandPalette).toContain("const hrefFor = (href: string) => withStudioProfile(href, profile)");
     expect(commandPalette).toContain('const profile = searchParams.get("profile")');
   });
 
