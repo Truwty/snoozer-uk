@@ -239,6 +239,16 @@ jobs:
             printf 'SNOOZER_TEST_LOCAL_SUPABASE=1\n'
           } >> "$GITHUB_ENV"
 
+      # The launch offer is tested independently in tests/database.test.ts.
+      # Browser journeys must retain their historical Free-plan assumptions, so
+      # exhaust the campaign only in this disposable Supabase instance.
+      - name: Disable launch offer in disposable E2E database
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec supabase_db_snoozer-uk psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c \
+            "UPDATE snoozer.launch_offer_campaigns SET claimed_count = max_claims, closed_at = COALESCE(closed_at, now()) WHERE campaign_key = 'first50-studio-month';"
+
       - name: Build production application
         run: npm run build
 
