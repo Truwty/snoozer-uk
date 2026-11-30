@@ -16,7 +16,11 @@ export function analyticsRangeStart(range: Exclude<AnalyticsRange, "all">, now =
   return start.toISOString().slice(0, 10);
 }
 
-const attribution = { countryConsent: z.literal(true).optional() };
+const attribution = {
+  source: z.enum(trafficSources).optional(),
+  campaign: z.uuid().optional(),
+  countryConsent: z.literal(true).optional(),
+};
 
 export const analyticsEvent = z.discriminatedUnion("kind", [
   z.object({ username, id: z.uuid(), kind: z.literal("view"), ...attribution }).strict(),
