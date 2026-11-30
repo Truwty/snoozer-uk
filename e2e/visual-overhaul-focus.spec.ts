@@ -52,9 +52,10 @@ test("public navigation stays closed when browser history returns to the route i
   await page.getByRole("navigation", { name: "Primary navigation" })
     .getByRole("link", { name: "Templates", exact: true }).click();
   await expect(page).toHaveURL(/\/templates\/?$/);
-  await expect(page.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
+  const navigation = page.locator(".snoozer-header-links");
+  await expect(navigation).toHaveAttribute("data-open", "false");
   await page.goBack();
   await expect(page).toHaveURL(/\/discover\/?$/);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("navigation", { name: "Primary navigation" })).toHaveAttribute("data-open", "false");
+  await expect(navigation).toHaveAttribute("data-open", "false");
 });
