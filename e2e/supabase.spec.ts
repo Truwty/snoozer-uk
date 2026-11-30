@@ -135,10 +135,10 @@ test("profile analytics records automatically, counts link clicks and exports on
       justifyContent: "center",
       alignItems: "center",
       flexWrap: "wrap",
-      gap: "8.8px",
+      gap: "9px",
       backgroundColor: "rgba(0, 0, 0, 0)",
       borderWidth: "0px",
-      paddingBlockStart: "2.4px",
+      paddingBlockStart: "3px",
     });
     expect(socialLayout.height).toBeLessThan(52);
     await expect.poll(read).toEqual([{ day: expect.any(String), views: 1, clicks: 0 }]);
