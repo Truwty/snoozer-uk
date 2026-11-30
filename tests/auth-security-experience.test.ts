@@ -100,4 +100,24 @@ describe("Snoozer Phase 5 authentication and account security experience", () =>
     expect(studio).toContain("@media (max-width: 44rem)");
     expect(studio).not.toContain(".studio-main-content { overflow: hidden");
   });
+
+  it("keeps Google, Discord, Yapper and email sign-in entry points wired", async () => {
+    const signIn = await read("src/app/sign-in/page.tsx");
+    const signUp = await read("src/app/sign-up/page.tsx");
+    const actions = await read("src/app/auth/actions.ts");
+    const callback = await read("src/app/auth/callback/route.ts");
+    expect(signIn).toContain("signInWithGoogle");
+    expect(signIn).toContain("signInWithDiscord");
+    expect(signIn).toContain("signInWithYapper");
+    expect(signIn).toContain("add_account");
+    expect(signUp).toContain("register");
+    expect(signUp).toContain("signInWithDiscord");
+    expect(signUp).toContain("signInWithYapper");
+    expect(actions).toContain("safeNextPath");
+    expect(actions).toContain("sessionClientForSlot");
+    expect(actions).toContain("signInWithGoogle");
+    expect(actions).toContain("signInWithDiscord");
+    expect(actions).toContain("signInWithYapper");
+    expect(callback).toContain("google-login");
+  });
 });
