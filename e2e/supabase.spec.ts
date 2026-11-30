@@ -314,7 +314,7 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await expect(page.locator(".editor-topbar strong")).toHaveText("@" + second);
     await expect(page.getByRole("button", { name: "Apply template design", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Apply template design", exact: true }).click();
-    await page.goto("/studio/customize?profile=" + selectedProfile);
+    await expect(page.getByRole("button", { name: "Publish page" })).toBeEnabled();
     await page.getByRole("button", { name: "Publish page" }).click();
     await expect(page.getByRole("link", { name: "View live page" })).toHaveAttribute("href", `/${second}`);
     expect((await request.get(`/${name}`)).status()).toBe(404);
