@@ -3,7 +3,7 @@ import { z } from "zod";
 import { AnalyticsChart } from "@/components/analytics-chart";
 import { CountryAnalyticsMap } from "@/components/country-analytics-map";
 import { socialProviderForUrl } from "@/lib/social-providers";
-import { dailyAnalytics, linkAnalytics, trafficAnalytics, parseAnalyticsRange, analyticsRangeStart } from "@/lib/analytics";
+import { dailyAnalytics, linkAnalytics, parseAnalyticsRange, analyticsRangeStart } from "@/lib/analytics";
 import { readStudioDraft, type StudioProfileQuery } from "@/lib/profiles-server";
 import { sessionClient } from "@/lib/supabase";
 
@@ -36,16 +36,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
   const range=parseAnalyticsRange(params.range);
   const draft=await readStudioDraft(params.profile);
   const client=await sessionClient();
-  const [viewsResponse,linksResponse,trafficResponse,countryResponse]=draft?await Promise.all([
+  const [viewsResponse,linksResponse,countryResponse]=draft?await Promise.all([
     client.rpc("get_my_profile_view_days",{p_profile:draft.profile_id}),
     client.rpc("get_my_profile_link_totals",{p_profile:draft.profile_id}),
-    client.rpc("get_my_profile_traffic_totals",{p_profile:draft.profile_id}),
     client.rpc("get_my_profile_country_totals",{p_profile:draft.profile_id,p_since:range==="all"?null:analyticsRangeStart(range)})
   ]):[];
 
   const parsedDays=dailyAnalytics.safeParse(viewsResponse?.data);
   const parsedLinks=linkAnalytics.safeParse(linksResponse?.data);
-  const parsedTraffic=trafficAnalytics.safeParse(trafficResponse?.data);
   const parsedCountries=z.array(z.object({
     country_code:z.string().regex(/^[A-Z]{2}$/),
     views:z.number().int().nonnegative().safe(),
@@ -56,7 +54,6 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
     ? range==="all"?parsedDays.data:parsedDays.data.filter(row=>row.day>=analyticsRangeStart(range))
     : [];
   const links=parsedLinks.success?parsedLinks.data:[];
-  const traffic=parsedTraffic.success?parsedTraffic.data:[];
   const countries=parsedCountries.success?parsedCountries.data.map(row=>({
     ...row,name:new Intl.DisplayNames(["en-GB"],{type:"region"}).of(row.country_code)??row.country_code
   })):[];
@@ -72,20 +69,6 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
   const buttonLinks=links.filter(row=>socialProviderForUrl(row.url)===null&&row.clicks>0)
     .sort((a,b)=>b.clicks-a.clicks).slice(0,6);
 
-  const devices=traffic.reduce<Record<string,number>>((result,row)=>{
-    result[row.device]=(result[row.device]??0)+row.views;
-    return result;
-  },{});
-  const deviceColours:Record<string,string>={desktop:"#d8fb86",mobile:"#8cbd9b",tablet:"#6e8a78",unknown:"#59645b"};
-  const deviceRows=["desktop","mobile","tablet","unknown"].filter(key=>(devices[key]??0)>0)
-    .map(key=>({label:key[0].toUpperCase()+key.slice(1),count:devices[key]??0,color:deviceColours[key]}));
-  const deviceTotal=deviceRows.reduce((sum,row)=>sum+row.count,0);
-  const sources=traffic.reduce<Record<string,number>>((result,row)=>{
-    result[row.source]=(result[row.source]??0)+row.views;
-    return result;
-  },{});
-  const topReferrers=Object.entries(sources).filter(([,count])=>count>0)
-    .sort((a,b)=>b[1]-a[1]).slice(0,6);
   const periodHint=range==="all"?"Within your plan’s analytics retention window":"In the "+rangeLabel.toLowerCase();
 
   return <main className="shell studio-shell analytics-page analytics-reference-page">
@@ -124,20 +107,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
           <div className="analytics-card-heading"><div><h2>Profile Views</h2><p>{rangeLabel} · UTC dates</p></div></div>
           {rows.length?<AnalyticsChart rows={rows}/>:<Empty title="No profile views yet" description="Views are recorded automatically when eligible visitors open your published Snoozer page."/>}
         </article>
-        <article className="analytics-card analytics-reference-devices">
-          <div className="analytics-card-heading"><div><h2>Visitor Devices</h2><p>{rangeLabel}</p></div></div>
-          {deviceTotal>0?<>
-            <div className="analytics-reference-donut" role="img"
-              aria-label={deviceRows.map(row=>row.label+" "+row.count).join(", ")}
-              style={{background:donutGradient(deviceRows,deviceTotal)}}>
-              <div><strong>{compact(deviceTotal)}</strong><span>Recorded views</span></div>
-            </div>
-            <ul className="analytics-reference-device-legend">
-              {deviceRows.map(row=><li key={row.label}><span><i style={{background:row.color}}/>{row.label}</span><strong>{compact(row.count)}</strong></li>)}
-            </ul>
-          </>:<Empty title="No device data yet" description="Share your profile to build an aggregated device breakdown."/>}
-          <p className="muted">Device categories are approximate and do not identify individual visitors.</p>
-        </article>
+
       </section>
 
       <section className="analytics-reference-breakdowns">
@@ -153,13 +123,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
             {buttonLinks.map(row=><li key={row.url+row.label}><span>{row.label}</span><strong>{compact(row.clicks)}</strong></li>)}
           </ol>:<Empty title="No button clicks yet" description="Clicks on custom profile buttons will appear here."/>}
         </article>
-        <article className="analytics-card">
-          <div className="analytics-card-heading"><div><h2>Top Referrers</h2><p>Broad incoming traffic channels</p></div></div>
-          {topReferrers.length?<ol className="analytics-reference-ranking">
-            {topReferrers.map(([source,count])=><li key={source}><span>{sourceLabel(source)}</span><strong>{compact(count)}</strong></li>)}
-          </ol>:<Empty title="No referrers yet" description="Approximate traffic channels appear here as aggregated categories."/>}
-          <p className="muted">Only broad source categories are kept. Full referrer URLs are not stored.</p>
-        </article>
+
       </section>
 
       <section className="analytics-card analytics-reference-countries">
