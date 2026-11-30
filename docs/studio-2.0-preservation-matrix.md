@@ -84,7 +84,7 @@ This matrix defines the minimum behaviour that the redesign must preserve. It is
 | FAQ | Up to ten validated question/answer pairs | Save and render disclosure |
 | Testimonials | Up to six creator-supplied quotes | Save order and public visibility |
 | Poll | Two to six options, unique poll identity on changed question/options, close rules | Vote, close and changed poll isolation |
-| Guestbook | Configuration and owner moderation; public compact-profile rendering currently suppressed | Moderate, report and delete; do not advertise inactive public display |
+| Guestbook | Existing public renderer is gated by the click-to-enter experience and the profile Widgets layout item; owner moderation remains separate | Verify hidden before entry, rendered only when the Widgets layout item is present, and owner-approved messages remain moderated |
 | YouTube | Existing validated official embed path | Valid and invalid URLs |
 | Twitch | Existing validated official embed path | Valid and invalid URLs |
 | Spotify | Official embed only; playback controlled by Spotify | Song/album/playlist/artist/show/episode URLs |
