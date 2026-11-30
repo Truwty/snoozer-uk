@@ -348,7 +348,7 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
 
     await page.goto("/studio/widgets/guestbook?profile=" + selectedProfile);
     await expect(page.getByRole("heading", { name: "Guestbook moderation", exact: true })).toBeVisible();
-    await expect(page.locator(".studio-guestbook-notice")).toContainText("Widgets layout");
+    await expect(page.locator(".studio-guestbook-notice")).toContainText("profile layout contains its Widgets section");
     await expect(page.getByLabel("Search sender or message", { exact: true })).toBeVisible();
     await page.getByLabel("Status", { exact: true }).selectOption("pending");
     await page.getByLabel("Search sender or message", { exact: true }).fill("phase-eight-empty-fixture");
