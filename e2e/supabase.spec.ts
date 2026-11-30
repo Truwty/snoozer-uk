@@ -24,6 +24,34 @@ async function enterPublicBio(page: Page, openMore = true) {
   await expect(entrance).toHaveAttribute("aria-label", /^click to enter/i);
   await entrance.click();
   await expect(disclosure).toHaveJSProperty("open", true);
+  const diagnostic = await disclosure.evaluate((details) => {
+    const card = details.querySelector<HTMLElement>(".profile-card");
+    const heading = card?.querySelector<HTMLElement>(".profile-name-heading");
+    const identity = card?.querySelector<HTMLElement>(".profile-identity");
+    const social = card?.querySelector<HTMLElement>(".profile-social-links");
+    const inspect = (element: HTMLElement | null | undefined) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        display: style.display, visibility: style.visibility, opacity: style.opacity,
+        position: style.position, width: style.width, minWidth: style.minWidth,
+        transform: style.transform, overflow: style.overflow, flex: style.flex,
+      };
+    };
+    return {
+      disclosureOpen: (details as HTMLDetailsElement).open,
+      disclosure: inspect(details),
+      card: inspect(card),
+      identity: inspect(identity),
+      heading: inspect(heading),
+      social: inspect(social),
+      stage: inspect(details.closest(".public-profile-stage") as HTMLElement | null),
+      main: inspect(details.closest("main") as HTMLElement | null),
+    };
+  });
+  console.log("SNOOZER_PROFILE_ENTRY_LAYOUT", JSON.stringify(diagnostic));
   await expect(page.locator(".profile-card")).toBeVisible();
   await expect(page.locator(".profile-card")).not.toHaveAttribute("aria-hidden", "true");
   await expect(entrance).toBeHidden();
