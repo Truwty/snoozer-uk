@@ -146,7 +146,7 @@ test("profile analytics records automatically, counts link clicks and exports on
     expect(JSON.parse(events[0])).toMatchObject({ kind: "view", username: name });
     expect(JSON.parse(events[0])).not.toHaveProperty("consent");
     expect(JSON.parse(events[0])).not.toHaveProperty("browser");
-    expect(JSON.parse(events[0])).not.toHaveProperty("source");
+    expect(JSON.parse(events[0])).toHaveProperty("source", "direct");
     expect(JSON.parse(events[0])).not.toHaveProperty("campaign");
     expect(JSON.parse(events[0])).not.toHaveProperty("version");
 
@@ -488,7 +488,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.locator(".studio-sidebar-nav")).not.toContainText("Page Builder");
 
     await page.getByRole("link", { name: "Analytics", exact: true }).click();
-    for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Most Clicked Socials","Most Clicked Buttons","Top Countries by Views"]) {
+    for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Visitor Devices","Most Clicked Socials","Most Clicked Buttons","Top Referrers","Top Countries by Views"]) {
       await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
     }
     await expect(page.locator(".analytics-metric")).toHaveCount(4);
