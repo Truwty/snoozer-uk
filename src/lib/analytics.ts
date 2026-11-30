@@ -16,13 +16,13 @@ export function analyticsRangeStart(range: Exclude<AnalyticsRange, "all">, now =
   return start.toISOString().slice(0, 10);
 }
 
-const attribution = { version: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(), countryConsent: z.literal(true).optional(), source: z.enum(trafficSources).optional(), campaign: z.uuid().optional() };
+const attribution = { countryConsent: z.literal(true).optional() };
 
 export const analyticsEvent = z.discriminatedUnion("kind", [
   z.object({ username, id: z.uuid(), kind: z.literal("view"), ...attribution }).strict(),
   z.object({ username, id: z.uuid(), kind: z.literal("click"),
     position: z.number().int().min(1).max(2000), url: z.string().max(2048).refine(safeLink), ...attribution }).strict(),
-]).refine((event) => event.countryConsent !== true || event.version === 4);
+]);
 export type AnalyticsEvent = z.infer<typeof analyticsEvent>;
 export const dailyAnalytics = z.array(z.object({
   day: z.iso.date(), views: z.number().int().min(0).max(10000), clicks: z.number().int().min(0).max(10000),
