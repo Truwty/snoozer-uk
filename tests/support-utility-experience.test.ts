@@ -49,8 +49,11 @@ describe("Snoozer Phase 8 support and account utility experience", () => {
     expect(external).toContain("zohoMailReady()");
     expect(external).toContain("action={requestExternalAppeal}");
     expect(external).toContain("action={submitExternalAppeal}");
-    expect(externalActions).toContain("token_hash");
-    expect(externalActions).toContain("expires_at");
+    expect(externalActions).toContain('randomBytes(32).toString("hex")');
+    expect(externalActions).toContain("p_hash:hash(token)");
+    expect(externalActions).toContain("within 15 minutes");
+    expect(externalActions).toContain("service_cancel_external_appeal");
+    expect(externalActions).toContain("service_submit_external_appeal");
   });
 
   it("retains report validation, Guestbook reporting and verified-account submission", async () => {
