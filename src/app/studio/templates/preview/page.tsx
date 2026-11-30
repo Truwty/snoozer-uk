@@ -5,14 +5,16 @@ import { CopyLink } from "@/components/copy-link";
 import { defaultProfileWidgets } from "@/lib/profile-widgets";
 import { defaultAppearance, profileAppearance, themes, textSections } from "@/lib/profile";
 import { studioTemplates } from "@/lib/studio-templates";
-import { requireAccount } from "@/lib/profiles-server";
+import { readStudioDraft, requireAccount, type StudioProfileQuery } from "@/lib/profiles-server";
+import { useStudioTemplate } from "@/app/studio/templates/actions";
 import { z } from "zod";
 
 export const metadata={title:"Template preview",robots:{index:false,follow:false}};
 const idSchema=z.string().min(1).max(120);
 
-export default async function TemplatePreview({searchParams}:{searchParams:Promise<{template?:string}>}){
+export default async function TemplatePreview({searchParams}:{searchParams:Promise<StudioProfileQuery & {template?:string}>}){
  const params=await searchParams;
+ const draft=await readStudioDraft(params.profile);
  const id=idSchema.safeParse(params.template);
  if(!id.success)notFound();
  const builtin=studioTemplates.find(item=>item.id===id.data);
@@ -39,12 +41,22 @@ export default async function TemplatePreview({searchParams}:{searchParams:Promi
   bio:"A preview of this Snoozer profile design.",theme:preview.theme,indexable:false,avatar:null,
   appearance:preview.appearance,blocks:[],pageLayout:{version:1 as const,items:[]},gallery:[],badges:[],
   widgets:defaultProfileWidgets,links:[{label:"Your website",url:"https://example.com/"}],sections:preview.sections};
- const sharePath="/studio/templates/preview?template="+encodeURIComponent(preview.id);
+ const profileQuery=typeof params.profile==="string"?"&profile="+encodeURIComponent(params.profile):"";
+ const sharePath="/studio/templates/preview?template="+encodeURIComponent(preview.id)+profileQuery;
  return <main className="shell studio-shell studio-template-preview-page stack">
   <header className="studio-page-heading"><div><p className="eyebrow">TEMPLATE LIBRARY / PREVIEW</p>
    <h1>{preview.name}</h1><p className="muted">{preview.description}</p></div>
-   <div className="actions"><CopyLink path={sharePath} label="Copy template link"/><Link className="button small" href="/studio/templates">Back to templates</Link></div>
+   <div className="actions">
+    {draft&&<form action={useStudioTemplate} className="studio-template-preview-apply">
+     <input type="hidden" name="template" value={preview.id}/>
+     <input type="hidden" name="profile" value={draft.profile_id}/>
+     <button className="button primary" type="submit">Use this design</button>
+    </form>}
+    <CopyLink path={sharePath} label="Copy template link"/>
+    <Link className="button small" href={"/studio/templates"+(profileQuery?"?profile="+encodeURIComponent(params.profile as string):"")}>Back to templates</Link>
+   </div>
   </header>
   <div className="studio-template-preview-canvas"><ProfileCard profile={profile} preview previewLabel={preview.name+" preview"} avatarSrc="/icon.svg"/></div>
+  {draft&&<p className="studio-template-preview-note">Applying this design updates @{draft.username}’s private draft. Publish separately when you are ready.</p>}
  </main>;
 }
