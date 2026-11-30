@@ -29,7 +29,7 @@ async function enterPublicBio(page: Page, openMore = true) {
     const heading = card?.querySelector<HTMLElement>(".profile-name-heading");
     const identity = card?.querySelector<HTMLElement>(".profile-identity");
     const social = card?.querySelector<HTMLElement>(".profile-social-links");
-    const inspect = (element: HTMLElement | null | undefined) => {
+    const inspect = (element: Element | null | undefined) => {
       if (!element) return null;
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
@@ -47,8 +47,8 @@ async function enterPublicBio(page: Page, openMore = true) {
       identity: inspect(identity),
       heading: inspect(heading),
       social: inspect(social),
-      stage: inspect(details.closest(".public-profile-stage") as HTMLElement | null),
-      main: inspect(details.closest("main") as HTMLElement | null),
+      stage: inspect(details.closest(".public-profile-stage")),
+      main: inspect(details.closest("main")),
     };
   });
   console.log("SNOOZER_PROFILE_ENTRY_LAYOUT", JSON.stringify(diagnostic));
