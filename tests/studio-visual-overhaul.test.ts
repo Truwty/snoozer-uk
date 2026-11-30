@@ -54,6 +54,7 @@ describe("Snoozer Studio 2.0 shell", () => {
     expect(sidebar).toContain("studioNavigationGroups.map((group)");
     expect(sidebar).toContain('aria-controls={groupId}');
     expect(sidebar).toContain('aria-expanded={expanded}');
+    expect(sidebar).toContain("hidden={!expanded}");
   });
 
   it("adds a page context breadcrumb, live-page shortcut and globally available search", async () => {
@@ -69,6 +70,7 @@ describe("Snoozer Studio 2.0 shell", () => {
     for (const selector of [
       ".studio-sidebar-group-trigger",
       ".studio-sidebar-subnav",
+      ".studio-sidebar-subnav[hidden]",
       ".studio-topbar",
       ".studio-topbar-breadcrumb",
       ".studio-topbar-actions",
