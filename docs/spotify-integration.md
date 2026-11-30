@@ -15,7 +15,7 @@ Spotify owns the embedded player and its play controls, account sign-in and regi
 
 ## Privacy
 
-The current product behaviour loads the official Spotify iframe automatically when the public embed is rendered; there is no per-player opt-in. This causes the visitor's browser to contact Spotify and may disclose the visitor's IP address and browser/device information. The iframe uses `strict-origin-when-cross-origin` so Spotify receives the site origin rather than the profile path/query. Snoozer analytics consent is separate from this provider request.
+The current product behaviour loads the official Spotify iframe automatically when the public embed is rendered; there is no per-player opt-in. This causes the visitor's browser to contact Spotify and may disclose the visitor's IP address and browser/device information. The iframe uses `strict-origin-when-cross-origin` so Spotify receives the site origin rather than the profile path/query. Snoozer's automatic aggregate profile view/click recording is separate from this provider request.
 
 This description is not a legal determination that UK PECR/GDPR consent requirements are satisfied. Review Spotify's current embed terms and the applicable storage/access guidance before materially changing how or when embeds load. Do not claim that the integration is privacy-neutral.
 
