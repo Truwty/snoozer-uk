@@ -42,7 +42,7 @@ async function enterPublicBio(page: Page, openMore = true) {
     };
     return {
       disclosureOpen: (details as HTMLDetailsElement).open,
-      disclosure: inspect(details),
+      disclosure: inspect(details as HTMLElement),
       card: inspect(card),
       identity: inspect(identity),
       heading: inspect(heading),
