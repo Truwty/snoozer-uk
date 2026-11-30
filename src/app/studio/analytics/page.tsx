@@ -15,20 +15,8 @@ type Query = StudioProfileQuery & { range?: string | string[] };
 function compact(value:number){
   return value.toLocaleString("en-GB");
 }
-function sourceLabel(value:string){
-  const labels:Record<string,string>={direct:"Direct",search:"Search engines",social:"Social media",video:"Video platforms",developer:"Developer sites",email:"Email",other:"Other websites"};
-  return labels[value]??value;
-}
 function Empty({title,description}:{title:string;description:string}){
   return <div className="analytics-empty"><strong>{title}</strong><span>{description}</span></div>;
-}
-function donutGradient(rows:Array<{label:string;count:number;color:string}>,total:number){
-  if(!total)return "conic-gradient(#343a35 0deg 360deg)";
-  let cursor=0;
-  return "conic-gradient("+rows.filter(row=>row.count>0).map(row=>{
-    const start=cursor;cursor+=row.count/total*360;
-    return row.color+" "+start.toFixed(2)+"deg "+cursor.toFixed(2)+"deg";
-  }).join(", ")+")";
 }
 
 export default async function Page({searchParams}:{searchParams:Promise<Query>}){
@@ -74,7 +62,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
   return <main className="shell studio-shell analytics-page analytics-reference-page">
     <header className="studio-page-heading">
       <div><p className="eyebrow">ACCOUNT / ANALYTICS</p><h1>Account Analytics</h1>
-        <p className="muted">Track your profile performance and see how many people are visiting your page.</p></div>
+        <p className="muted">See the profile views and link clicks recorded for your published page.</p></div>
       {draft&&<Link className="button small" href={"/"+draft.username} target="_blank" rel="noreferrer">View My Page ↗</Link>}
     </header>
 
@@ -142,7 +130,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
         <p className="muted">Country estimates can be wrong for VPNs, relays or mobile networks. Snoozer stores daily country totals only, not raw IP addresses or precise location.</p>
       </section>
 
-      <p className="muted">Profile views and link clicks are recorded automatically. Counts are events, not guaranteed unique people. Daily views use the selected range; device and referring-channel breakdowns use the analytics retention window of your plan.</p>
+      <p className="muted">Profile views and link clicks are recorded automatically. Counts are events, not guaranteed unique people. Daily views and link clicks use the selected range. Approximate country reporting remains a separate opt-in.</p>
     </>}
   </main>;
 }
