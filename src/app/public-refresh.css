@@ -1873,3 +1873,90 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   Cross-route compatibility refinements
+   ----------------------------------------------------------------------- */
+
+/* The footer is shared by routes that do not load the homepage stylesheet. */
+.snoozer-site-footer {
+  display: grid;
+  gap: 1.4rem;
+}
+
+.snoozer-site-footer .home-footer-brand {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+}
+
+.snoozer-site-footer .home-footer-brand > p {
+  max-width: 34ch;
+  color: var(--sz-color-text-muted);
+  font-size: .84rem;
+  line-height: 1.65;
+}
+
+.snoozer-site-footer .home-footer-column {
+  display: grid;
+  align-content: start;
+}
+
+.snoozer-site-footer .home-footer-column nav {
+  display: grid;
+  justify-items: start;
+}
+
+.snoozer-site-footer .home-footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+/* Raise specificity over the legacy two-row header rules. */
+@media (max-width: 68rem) {
+  main.shell:not(.home-immersive) .snoozer-global-header .snoozer-header-links,
+  .shell.home-immersive .snoozer-global-header .snoozer-header-links {
+    position: absolute;
+    z-index: 40;
+    inset-block-start: calc(100% + 9px);
+    inset-inline-start: auto;
+    inset-inline-end: 8px;
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: stretch;
+    justify-content: stretch;
+    gap: 5px;
+    width: min(28rem, calc(100vw - 28px));
+    min-width: 0;
+    margin: 0;
+    padding: 9px;
+    border: 1px solid var(--sz-color-border-strong);
+    border-radius: 10px;
+    background: #11151a;
+    box-shadow: var(--sz-shadow-floating);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-5px);
+    transition: opacity var(--sz-motion-standard) var(--sz-motion-ease), transform var(--sz-motion-standard) var(--sz-motion-ease), visibility var(--sz-motion-standard);
+  }
+
+  main.shell:not(.home-immersive) .snoozer-global-header .snoozer-header-links.is-open,
+  .shell.home-immersive .snoozer-global-header .snoozer-header-links.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 25rem) {
+  main.shell:not(.home-immersive) .snoozer-global-header .snoozer-header-links,
+  .shell.home-immersive .snoozer-global-header .snoozer-header-links {
+    width: min(19rem, calc(100vw - 18px));
+  }
+}
