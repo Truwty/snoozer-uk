@@ -61,6 +61,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   const tabs = ["Profile", "Design", "Links", "Sections", "Blocks", "Widgets", "Settings"] as const;
   const [tab, setTab] = useState<typeof tabs[number]>(initialTemplateId ? "Design" : initialTab);
   const [previewSize, setPreviewSize] = useState("wide");
+  const [selectedLayerKey, setSelectedLayerKey] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState(initialTemplateId);
   const template = studioTemplates.find(({ id }) => id === templateId);
   const [announcement, setAnnouncement] = useState("");
@@ -84,6 +85,11 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   const customColours = content.appearance.colors ?? {};
   const previewGallery = [...saved.gallery, ...uploadedBackgroundImages.filter((image) => !saved.gallery.some((savedImage) => savedImage.id === image.id))];
   const pageLayout = normalizeProfilePageLayout(content.pageLayout, { ...content, gallery: saved.gallery });
+  const hiddenBlockItems: ProfilePageLayoutItem[] = content.blocks.filter((block) => block.hidden)
+    .map((block) => ({ type: "block", id: block.id }));
+  const layerItems: ProfilePageLayoutItem[] = [...pageLayout.items, ...hiddenBlockItems];
+  const selectedLayerItem = layerItems.find((item) => layoutItemKey(item) === selectedLayerKey);
+  const selectedLayerLabel = selectedLayerItem ? getLayerLabel(selectedLayerItem) : null;
   const { list: linkList, dropIndex: linkDropIndex, handle: linkHandle } = usePointerReorder(content.links, move);
 
   function set<K extends keyof ProfileContent>(field: K, value: ProfileContent[K]) {
@@ -104,6 +110,52 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         },
       };
     });
+  }
+
+  function layoutItemKey(item: ProfilePageLayoutItem): string {
+    return item.type === "section" ? `section:${item.index}`
+      : item.type === "block" ? `block:${item.id}` : item.type;
+  }
+
+  function getLayerLabel(item: ProfilePageLayoutItem): string {
+    if (item.type === "section") {
+      const heading = content.sections[item.index]?.heading;
+      return typeof heading === "string" && heading.trim() ? heading.trim() : `Section ${item.index + 1}`;
+    }
+    if (item.type === "block") {
+      const block = content.blocks.find((entry) => entry.id === item.id);
+      return block ? block.type[0].toUpperCase() + block.type.slice(1) + " block" : "Content block";
+    }
+    if (item.type === "links") {
+      const count = content.links.filter((link) => link.hidden !== true).length;
+      return `Social links · ${count}`;
+    }
+    if (item.type === "widgets") return "Interactive widgets";
+    return "Gallery";
+  }
+
+  function moveLayer(item: ProfilePageLayoutItem, direction: -1 | 1) {
+    const position = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(item));
+    const destination = position + direction;
+    if (position < 0 || destination < 0 || destination >= pageLayout.items.length) return;
+    set("pageLayout", moveProfilePageElement(pageLayout, position, destination, { ...content, gallery: saved.gallery }));
+    setAnnouncement(`${getLayerLabel(item)} moved to position ${destination + 1}.`);
+  }
+
+  function toggleLayerVisibility(item: ProfilePageLayoutItem) {
+    if (item.type === "section") {
+      const section = content.sections[item.index];
+      if (!section) return;
+      const hidden = section.hidden !== true;
+      set("sections", content.sections.map((entry, index) => index === item.index ? { ...entry, hidden } : entry));
+      setAnnouncement(`${getLayerLabel(item)} ${hidden ? "hidden from" : "shown on"} your page.`);
+    } else if (item.type === "block") {
+      const block = content.blocks.find((entry) => entry.id === item.id);
+      if (!block) return;
+      const hidden = block.hidden !== true;
+      set("blocks", content.blocks.map((entry) => entry.id === item.id ? { ...entry, hidden } : entry));
+      setAnnouncement(`${getLayerLabel(item)} ${hidden ? "hidden from" : "shown on"} your page.`);
+    }
   }
 
   function applyTemplate(includeSections: boolean) {
@@ -379,7 +431,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
     setDropActive(false);
   }
 
-  return <div className="studio-workspace" onPointerMove={trackBlockPointerDrag} onPointerUp={finishBlockPointerDrag} onPointerCancel={cancelBlockPointerDrag}>
+  return <div className="studio-workspace studio-builder-v2" onPointerMove={trackBlockPointerDrag} onPointerUp={finishBlockPointerDrag} onPointerCancel={cancelBlockPointerDrag}>
     <header className="editor-topbar">
       <div><strong>@{saved.username}</strong><p className="muted" aria-live="polite">{pending ? "Saving…" : edits ? "Unsaved changes" : saved.published_revision === null ? "Offline · Draft only" : saved.revision === saved.published_revision ? "Live · Up to date" : "Live · Unpublished changes"}</p><p className="editor-publish-hint">Drafts save privately. Publish page to update the profile visitors see.</p></div>
       <div className="actions">
@@ -430,8 +482,62 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
           </div>
           <p className="sr-only" aria-live="polite">{announcement}</p>
           </section>
+        <section className="studio-builder-layers" aria-labelledby="studio-builder-layers-title">
+          <div className="studio-builder-layers-heading">
+            <div><p className="eyebrow">PAGE STRUCTURE</p><h2 id="studio-builder-layers-title">Layers</h2></div>
+            <span>{layerItems.length} items</span>
+          </div>
+          <p className="muted studio-builder-layers-help">Select an element to edit it. Reorder or hide sections and blocks here.</p>
+          <div className="studio-builder-layer-list" role="list" aria-label="Page layers">
+            {layerItems.length === 0
+              ? <p className="studio-builder-layer-empty">Your page is empty. Add a block to get started.</p>
+              : layerItems.map((item) => {
+                const key = layoutItemKey(item);
+                const label = getLayerLabel(item);
+                const position = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === key);
+                const hidden = item.type === "section" ? content.sections[item.index]?.hidden === true
+                  : item.type === "block" ? content.blocks.find((block) => block.id === item.id)?.hidden === true
+                  : false;
+                const selected = selectedLayerKey === key;
+                const canToggle = item.type === "section" || item.type === "block";
+                return <div className={"studio-builder-layer-row" + (selected ? " is-selected" : "")}
+                  key={key} role="listitem" data-layer-hidden={hidden ? "true" : undefined}>
+                  <button type="button" className="studio-builder-layer-select" aria-pressed={selected}
+                    onClick={() => {
+                      setSelectedLayerKey(key);
+                      if (item.type === "section") setTab("Sections");
+                      else if (item.type === "block") setTab("Blocks");
+                      else if (item.type === "links") setTab("Links");
+                      else if (item.type === "widgets") setTab("Widgets");
+                      else setTab("Design");
+                    }}>
+                    <span className="studio-builder-layer-grip" aria-hidden="true">{item.type === "section" ? "▤" : item.type === "block" ? "▦" : item.type === "links" ? "↗" : item.type === "widgets" ? "◉" : "▧"}</span>
+                    <span className="studio-builder-layer-copy"><strong>{label}</strong><small>{hidden ? "Hidden" : "On page"}</small></span>
+                  </button>
+                  <div className="studio-builder-layer-actions" role="group" aria-label={`Actions for ${label}`}>
+                    <button type="button" aria-label={`Move ${label} up`} title="Move up"
+                      disabled={hidden || position <= 0} onClick={() => moveLayer(item, -1)}>↑</button>
+                    <button type="button" aria-label={`Move ${label} down`} title="Move down"
+                      disabled={hidden || position < 0 || position >= pageLayout.items.length - 1}
+                      onClick={() => moveLayer(item, 1)}>↓</button>
+                    {canToggle && <button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${label}`}
+                      title={hidden ? "Show layer" : "Hide layer"} onClick={() => toggleLayerVisibility(item)}>
+                      {hidden ? "◌" : "◉"}
+                    </button>}
+                  </div>
+                </div>;
+              })}
+          </div>
+        </section>
       </aside>
       <div className="editor-column">
+        <div className="studio-builder-inspector-heading">
+          <div><p className="eyebrow">INSPECTOR</p><h2>{tab} settings</h2>
+            <p className="muted">{selectedLayerLabel ? `Selected: ${selectedLayerLabel}` : "Choose a layer or editing area to change your page."}</p></div>
+          <span className="studio-builder-draft-state" data-unsaved={Boolean(edits) || undefined}>
+            {pending ? "Saving" : edits ? "Unsaved draft" : "Draft saved"}
+          </span>
+        </div>
     <form id="profile-editor" className="editor-form stack" onInvalidCapture={(event) => {
       const panel = (event.target as HTMLElement).closest<HTMLElement>("[data-editor-panel]");
       if (panel) {
@@ -916,7 +1022,9 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         } : { ...saved, ...content, gallery: previewGallery }}
           avatarSrc={saved.avatar && !removeAvatar ? `/studio/avatar/${saved.avatar}` : undefined}
           onMoveLayoutItem={(from, to) => set("pageLayout", moveProfilePageElement(pageLayout, from, to, { ...content, gallery: saved.gallery }))}
+          selectedLayoutKey={selectedLayerKey ?? undefined}
           onSelectLayoutItem={(item: ProfilePageLayoutItem) => {
+            setSelectedLayerKey(layoutItemKey(item));
             if (item.type === "section") setTab("Sections");
             else if (item.type === "block") setTab("Blocks");
             else if (item.type === "links") setTab("Links");
