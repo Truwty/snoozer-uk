@@ -1,7 +1,19 @@
-# Historical campaign and coarse traffic reporting
+# Campaign attribution and coarse traffic reporting
 
-**Reviewed:** 30 November 2026. New profile analytics collection now records aggregate profile views and link clicks only. The current browser client no longer reads campaign query parameters or referrer information, and the event writer no longer creates source, device or campaign rows.
+**Reviewed:** 30 November 2026. Profile analytics automatically group published-profile views and link clicks by a small set of traffic categories and approved creator campaigns. There is no analytics consent banner or persistent browser identifier.
 
-The original campaign schema and reports remain in the repository for historical compatibility. Existing campaign definitions and aggregate traffic rows are not visitor identifiers; they remain subject to the profile's existing retention and deletion rules. They are not extended by new events and should not be presented as current live attribution.
+## Source and device categories
 
-No analytics cookie, browser storage, persistent visitor ID, IP address, raw referrer or full user-agent is used for the current automatic view/click counters. Approximate country reporting is separate and requires an explicit opt-in.
+The client reduces the page referrer to one fixed category: direct, search, social, video, developer, email or other. A small allowlist recognises known source names and referrer hosts. Raw referrer URLs, host/path/query strings and arbitrary UTM values are not sent or stored.
+
+The server reduces the request user-agent to mobile, tablet, desktop or unknown. It does not store the full user-agent string. These broad categories are approximate and should not be used to identify an individual visitor.
+
+## Creator campaign attribution
+
+A creator can create and manage campaigns in Studio → Analytics → Campaigns. A share link may include the campaign UUID as its `utm_campaign` value. The client accepts only a syntactically valid generated UUID; the database attributes it only when it belongs to that profile and is active. Arbitrary campaign names, raw query text, `utm_medium`, `utm_content` and `utm_term` are discarded. Unknown, inactive or another creator's campaign codes are grouped into No campaign.
+
+## Privacy and retention
+
+These records are aggregate profile/day/source/device/campaign totals. The system does not use analytics cookies, local storage, browser IDs, fingerprinting, cross-profile visitor IDs or raw IP addresses for these reports. Views and clicks remain event totals, not unique people. Do Not Track, Global Privacy Control, known crawler, owner-view, origin, publication and replay filters continue to apply.
+
+Campaign and traffic aggregates follow the selected profile's analytics retention and are removed when its profile is deleted. Approximate country reporting remains a separate opt-in and stores only a two-letter country code supplied by the hosting edge.
