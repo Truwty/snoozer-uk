@@ -2,7 +2,7 @@
 
 This directory contains the maintained product, engineering and operations guides. Use this index rather than relying on historical task notes or old implementation plans.
 
-**Documentation review date:** 27 November 2026. Feature guides describe intended contracts; the current source, migrations and CI results remain authoritative where a guide and implementation differ.
+**Index updated:** 30 November 2026. Individual feature guides retain their own review dates; the current source, migrations and CI results remain authoritative where a guide and implementation differ.
 
 ## Start here
 
@@ -14,6 +14,8 @@ This directory contains the maintained product, engineering and operations guide
 | [Architecture decisions](architecture-decisions.md) | Cross-cutting engineering decisions |
 | [Threat model](threat-model.md) | Assets, trust boundaries and threat controls |
 | [Security audit](security-audit.md) | Verified findings, residual risks and operator actions |
+| [Studio 2.0 Phase 0 audit](studio-2.0-phase0-audit.md) | Current Studio route, architecture, Supabase and test baseline |
+| [Studio 2.0 preservation matrix](studio-2.0-preservation-matrix.md) | Feature-by-feature preservation and regression requirements |
 
 ## Operations
 
@@ -40,7 +42,7 @@ This directory contains the maintained product, engineering and operations guide
 | Area | Documents |
 | --- | --- |
 | Account security and rewards | [Account security](account-security-and-rewards.md), [Google OAuth](google-oauth-setup.md), [referrals](referrals.md) |
-| Profiles and Studio | [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [profile templates](profile-templates.md), [profile widgets](profile-widgets.md), [Advanced Profile Designer](profile-designer.md), [compact public bio](compact-public-bio.md) |
+| Profiles and Studio | [Studio 2.0 Phase 0 audit](studio-2.0-phase0-audit.md), [preservation matrix](studio-2.0-preservation-matrix.md), [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [profile templates](profile-templates.md), [profile widgets](profile-widgets.md), [Advanced Profile Designer](profile-designer.md), [compact public bio](compact-public-bio.md) |
 | Discovery and analytics | [Discovery](profile-discovery.md), [analytics](analytics.md), [analytics API](analytics-api.md), [browser methodology](analytics-browsers.md), [campaigns](analytics-campaigns.md), [views leaderboard](views-leaderboard.md) |
 | Media and domains | [Custom domains](custom-domains.md), [scheduled publications](scheduled-publications.md), [public widgets](public-widgets.md) |
 | Integrations | [Discord presence](discord-presence.md), [Spotify embeds](spotify-integration.md), [YouTube widget](youtube-widget.md), [Ko-fi webhook](kofi-webhook.md), [Stripe sandbox](stripe-sandbox.md) |
