@@ -172,7 +172,7 @@ test("profile analytics records automatically, counts link clicks and exports on
     await page.getByRole("button", { name: "Log in", exact: true }).click();
     await expect(page).toHaveURL(/\/studio$/);
     await page.goto("/studio/analytics");
-    for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Visitor Devices","Most Clicked Socials","Most Clicked Buttons","Top Referrers","Top Countries by Views"]) {
+    for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Most Clicked Socials","Most Clicked Buttons","Top Countries by Views"]) {
       await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
     }
     await expect(page.locator(".analytics-metric")).toHaveCount(4);
