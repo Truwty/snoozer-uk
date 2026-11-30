@@ -3,20 +3,28 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { StudioCommandPalette } from "@/components/studio-command-palette";
+import { StudioProfileSwitcher } from "@/components/studio-profile-switcher";
+import type { StudioProfileSummary } from "@/lib/studio-profile-list";
 import { matchStudioNavigation, withStudioProfile } from "@/lib/studio-navigation";
 
 type Props = {
   pageHref?: string;
   pagePublished: boolean;
+  profiles?: readonly StudioProfileSummary[];
+  defaultProfileId?: string;
 };
 
-export function StudioTopbar({ pageHref, pagePublished }: Props) {
+export function StudioTopbar({ pageHref, pagePublished, profiles = [], defaultProfileId }: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedProfile = searchParams.get("profile");
   const match = matchStudioNavigation(pathname);
   const groupLabel = match?.group.label ?? "Manage";
   const pageLabel = match?.item.label ?? "Studio tools";
+  const activeProfile = profiles.find((profile) => profile.id === selectedProfile)
+    ?? profiles.find((profile) => profile.id === defaultProfileId);
+  const resolvedPageHref = activeProfile ? "/" + activeProfile.username : pageHref;
+  const resolvedPagePublished = activeProfile ? activeProfile.published : pagePublished;
 
   return (
     <header className="studio-topbar">
@@ -28,9 +36,10 @@ export function StudioTopbar({ pageHref, pagePublished }: Props) {
         <strong aria-current="page">{pageLabel}</strong>
       </nav>
       <div className="studio-topbar-actions">
+        <StudioProfileSwitcher profiles={profiles} defaultProfileId={defaultProfileId} />
         <div className="studio-topbar-search"><StudioCommandPalette /></div>
-        {pageHref && pagePublished && (
-          <Link className="studio-topbar-live-link" href={pageHref} target="_blank" rel="noreferrer">
+        {resolvedPageHref && resolvedPagePublished && (
+          <Link className="studio-topbar-live-link" href={resolvedPageHref} target="_blank" rel="noreferrer">
             <span>View live page</span>
             <span aria-hidden="true">↗</span>
           </Link>
