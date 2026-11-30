@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { readCountryAnalyticsConsent, saveCountryAnalyticsConsent } from "@/lib/analytics-consent";
+import { browserAttribution } from "@/lib/analytics-context";
 
 const countryPreferenceChanged = "snoozer-country-analytics-consent-change";
 
@@ -56,10 +57,12 @@ export function ProfileAnalyticsConsent({ username }: { username: string }) {
       const id = eventId();
       if (!id) return;
       const countryOptIn = countryPreference();
+      const attribution = browserAttribution(window.location.href, document.referrer);
       void fetch("/api/v1/analytics/view", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          ...attribution,
           ...(countryOptIn ? { countryConsent: true } : {}),
           username,
           id,
