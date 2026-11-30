@@ -7,15 +7,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ProfileQrShare } from "@/components/profile-qr-share";
 import { accountLabel, type AccountLocale } from "@/lib/account-locale";
 import { matchStudioNavigation, studioNavigationGroups, withStudioProfile } from "@/lib/studio-navigation";
+import type { StudioProfileSummary } from "@/lib/studio-profile-list";
 
 type Props = {
   pageHref?: string;
   pagePublished: boolean;
   accountFooter?: ReactNode;
   locale?: AccountLocale;
+  profiles?: readonly StudioProfileSummary[];
+  defaultProfileId?: string;
 };
 
-export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale = "en-US" }: Props) {
+export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale = "en-US", profiles = [], defaultProfileId }: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedProfile = searchParams.get("profile");
@@ -26,6 +29,10 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
   const [collapsed, setCollapsed] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const activeMatch = matchStudioNavigation(pathname);
+  const activeProfile = profiles.find((profile) => profile.id === selectedProfile)
+    ?? profiles.find((profile) => profile.id === defaultProfileId);
+  const resolvedPageHref = activeProfile ? "/" + activeProfile.username : pageHref;
+  const resolvedPagePublished = activeProfile ? activeProfile.published : pagePublished;
   const t = (key: string) => accountLabel(locale, key);
 
   useEffect(() => {
@@ -144,9 +151,9 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
         </div>
         <div className="studio-sidebar-page-actions">
           <p className="studio-sidebar-group-label">{t("Check out your page")}</p>
-          {pageHref && pagePublished
+          {resolvedPageHref && resolvedPagePublished
             ? (
-              <Link className="studio-sidebar-page-button" href={pageHref} target="_blank" rel="noreferrer">
+              <Link className="studio-sidebar-page-button" href={resolvedPageHref} target="_blank" rel="noreferrer">
                 <span aria-hidden="true">↗</span><span className="studio-nav-copy">{t("My Page")}</span>
               </Link>
             )
@@ -155,7 +162,7 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
                 <span aria-hidden="true">＋</span><span className="studio-nav-copy">{t("Customise your page")}</span>
               </Link>
             )}
-          {pageHref && pagePublished && <ProfileQrShare profilePath={pageHref} />}
+          {resolvedPageHref && resolvedPagePublished && <ProfileQrShare profilePath={resolvedPageHref} />}
         </div>
         {accountFooter && <div className="studio-sidebar-account-footer">{accountFooter}</div>}
       </div>
