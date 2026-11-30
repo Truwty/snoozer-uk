@@ -691,9 +691,10 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
 
   const hasNativeAudio = entryExperience && profile.links.some((item) => !item.hidden && safeProfileLink(item.url) && Boolean(directAudioSource(item.url)));
 
-  function enterProfile() {
-    // Reveal the profile immediately in the same click that opens the native
-    // disclosure. The hydration effect below covers clicks before React loads.
+  function enterProfile(event: MouseEvent<HTMLSummaryElement>) {
+    // Keep the native disclosure controlled by React. Preventing the browser's
+    // default toggle avoids racing the controlled open prop during hydration.
+    event.preventDefault();
     setEntered(true);
     const audio = profileAudioRef.current;
     if (audio) void audio.play().catch(() => undefined);

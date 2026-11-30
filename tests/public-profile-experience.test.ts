@@ -75,6 +75,7 @@ describe("Snoozer V2 published profile experience", () => {
     ]);
     expect(renderer).toContain('className="profile-entry-shell"');
     expect(renderer).toContain("open={entered}");
+    expect(renderer).toContain("event.preventDefault();");
     expect(renderer).toContain("handleEntryToggle");
     expect(renderer).toContain("function enterProfile()");
     expect(renderer).toContain("ProfileAudioPlayer");

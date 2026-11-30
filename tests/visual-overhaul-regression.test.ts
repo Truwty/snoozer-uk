@@ -86,6 +86,13 @@ describe("Snoozer visual-overhaul responsive and interaction regression checks",
     expect(workflow).toContain("npm run test:e2e");
     expect(workflow).toContain("pull_request:");
   });
+  it("keeps public profile entry disclosure controlled and avoids native toggle races", async () => {
+    const profile = await read("src/components/profile-card.tsx");
+    expect(profile).toContain('open={entered} onToggle={handleEntryToggle}');
+    expect(profile).toContain("function enterProfile(event: MouseEvent<HTMLSummaryElement>)");
+    expect(profile).toContain("event.preventDefault();");
+  });
+
   it("keeps explicit keyboard focus rings on Discover categories and Help search", async () => {
     const publicCss = await read("src/app/public-refresh.css");
     const helpCss = await read("src/app/help-centre.css");
