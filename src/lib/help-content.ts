@@ -422,13 +422,13 @@ export const helpArticles: HelpArticle[] = [
       {
         heading: "How to read the numbers",
         paragraphs: [
-          "Profile views and link clicks are recorded automatically as aggregate event totals. They are not unique-visitor counts, and reloads may add another view. Known automated traffic, owner visits and requests carrying browser privacy signals may be filtered.",
+          "Profile views and link clicks are recorded automatically as aggregate event totals. The dashboard also groups broad traffic sources and approximate device categories, and can attribute valid creator campaign UUIDs. These are not unique-visitor counts, and reloads may add another view. Known automated traffic, owner visits and requests carrying browser privacy signals may be filtered.",
         ],
       },
       {
         heading: "Privacy",
         paragraphs: [
-          "Core profile analytics do not use analytics cookies, browser local storage or persistent visitor identifiers. Approximate country reporting is a separate opt-in. Do not use analytics reports to identify or track an individual visitor.",
+          "Core profile analytics do not use analytics cookies, browser local storage or persistent visitor identifiers. Raw referrer URLs, raw campaign text, IP addresses and full user-agent strings are not stored in profile analytics. Approximate country reporting is a separate opt-in. Do not use analytics reports to identify or track an individual visitor.",
         ],
       },
     ],
