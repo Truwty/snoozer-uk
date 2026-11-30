@@ -26,7 +26,6 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
   const [collapsed, setCollapsed] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const activeMatch = matchStudioNavigation(pathname);
-  const activeGroupId = activeMatch?.group.id;
   const t = (key: string) => accountLabel(locale, key);
 
   useEffect(() => {
@@ -46,11 +45,6 @@ export function StudioSidebar({ pageHref, pagePublished, accountFooter, locale =
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
-
-  useEffect(() => {
-    if (!activeGroupId) return;
-    setCollapsedGroups((current) => current.filter((groupId) => groupId !== activeGroupId));
-  }, [activeGroupId]);
 
   const hrefFor = (href: string) => withStudioProfile(href, selectedProfile);
   const isActive = (href: string) => activeMatch?.item.href === href;
