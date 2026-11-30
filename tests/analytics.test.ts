@@ -19,7 +19,7 @@ describe("automatic analytics intake boundary", () => {
   });
   it("accepts separately consented country analytics only on version 4", async () => {
     const record=vi.fn();
-    const v4={...event,version:4,countryConsent:true,browser:"00000000-0000-4000-8000-000000000012",browserDay:"2026-11-26"};
+    const v4={...event,version:4,countryConsent:true};
     expect((await receiveAnalytics(request(v4),origin,record)).status).toBe(204);
     expect(record).toHaveBeenCalledWith(v4);
     expect((await receiveAnalytics(request({...v4,version:3}),origin,record)).status).toBe(400);
