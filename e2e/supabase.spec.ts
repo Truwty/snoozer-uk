@@ -285,8 +285,34 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await page.getByLabel("Profile layout").selectOption(originalLayout);
     await page.getByRole("tab", { name: "Links" }).click();
     await expect(page.locator(".preview")).toBeVisible();
+    await expect(page.locator(".studio-link-manager-summary")).toBeVisible();
+    await expect(page.getByLabel("Search existing links", { exact: true })).toBeVisible();
+    const linkFilters = page.getByRole("group", { name: "Filter links by visibility" });
+    await expect(linkFilters).toBeVisible();
+    await expect(linkFilters.getByRole("button", { name: /Hidden/ })).toHaveAttribute("aria-pressed", "false");
+    await linkFilters.getByRole("button", { name: /Hidden/ }).click();
+    await expect(linkFilters.getByRole("button", { name: /Hidden/ })).toHaveAttribute("aria-pressed", "true");
+    await linkFilters.getByRole("button", { name: /All/ }).click();
+    await expect(linkFilters.getByRole("button", { name: /All/ })).toHaveAttribute("aria-pressed", "true");
+
     await page.getByRole("tab", { name: "Widgets" }).click();
     await expect(page.locator(".preview")).toBeVisible();
+    const widgetTablist = page.getByRole("tablist", { name: "Widget configuration" });
+    await expect(widgetTablist.getByRole("tab")).toHaveCount(4);
+    const guestbookWidgetTab = widgetTablist.getByRole("tab", { name: /Guestbook/ });
+    const faqWidgetTab = widgetTablist.getByRole("tab", { name: /FAQ/ });
+    await expect(guestbookWidgetTab).toHaveAttribute("aria-selected", "true");
+    for (const kind of ["guestbook", "testimonials", "poll", "faq"]) {
+      await expect(page.locator("#studio-widget-panel-" + kind)).toBeAttached();
+    }
+    await expect(page.locator("#studio-widget-panel-poll")).toBeHidden();
+    await expect(page.locator("#studio-widget-panel-poll fieldset")).toBeDisabled();
+    await faqWidgetTab.focus();
+    await faqWidgetTab.press("Home");
+    await expect(guestbookWidgetTab).toHaveAttribute("aria-selected", "true");
+    await guestbookWidgetTab.press("ArrowRight");
+    await expect(widgetTablist.getByRole("tab", { name: /Testimonials/ })).toHaveAttribute("aria-selected", "true");
+    await guestbookWidgetTab.click();
     await page.getByRole("tab", { name: "Design" }).click();
     await page.getByRole("link", { name: "Templates", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Find your profile style.", exact: true })).toBeVisible();
@@ -319,6 +345,20 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await expect(page.getByRole("link", { name: "View live page" })).toHaveAttribute("href", `/${second}`);
     expect((await request.get(`/${name}`)).status()).toBe(404);
     expect((await request.get(`/${second}`)).status()).toBe(200);
+
+    await page.goto("/studio/widgets/guestbook?profile=" + selectedProfile);
+    await expect(page.getByRole("heading", { name: "Guestbook moderation", exact: true })).toBeVisible();
+    await expect(page.locator(".studio-guestbook-notice")).toContainText("Widgets layout");
+    await expect(page.getByLabel("Search sender or message", { exact: true })).toBeVisible();
+    await page.getByLabel("Status", { exact: true }).selectOption("pending");
+    await page.getByLabel("Search sender or message", { exact: true }).fill("phase-eight-empty-fixture");
+    await page.getByRole("button", { name: "Apply filters", exact: true }).click();
+    await expect(page).toHaveURL(/filter=pending/);
+    await expect(page).toHaveURL(/q=phase-eight-empty-fixture/);
+    await expect(page).toHaveURL(new RegExp("profile=" + selectedProfile));
+    await expect(page.locator(".studio-guestbook-queue-heading")).toContainText("loaded");
+
+    await page.goto("/studio");
     await page.getByRole("link", { name: "Premium", exact: true }).click();
     await page.getByRole("link", { name: `Edit @${name}`, exact: true }).click();
     await expect(page).toHaveURL(/\/studio\/customize\?profile=/);
