@@ -252,7 +252,7 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await page.getByRole("button", { name: "Log in", exact: true }).click();
     await page.getByLabel("Username").fill(name);
     await page.getByRole("button", { name: "Claim address" }).click();
-    await page.getByRole("link", { name: "Premium", exact: true }).click();
+    await page.getByRole("link", { name: "Plan & Usage", exact: true }).click();
     await expect(page.getByText("Claim another profile", { exact: true })).toHaveCount(0);
     const gift = await admin.rpc("issue_gift_code", {
       p_plan: "plus", p_version: 1, p_duration_days: 1, p_redeem_by: new Date(Date.now() + 3600000).toISOString(),
@@ -268,7 +268,7 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await expect(page.locator(".editor-topbar strong")).toHaveText("@" + second);
     const selectedProfile = new URL(page.url()).searchParams.get("profile");
     expect(selectedProfile).toMatch(/^[0-9a-f-]{36}$/);
-    await page.getByRole("link", { name: "Customize", exact: true }).click();
+    await page.getByRole("link", { name: "Appearance", exact: true }).click();
     await expect(page).toHaveURL(new RegExp("/studio/customize\\?.*profile=" + selectedProfile));
     await expect(page.locator(".editor-grid")).not.toHaveClass(/panel-only/);
     await expect(page.locator(".preview")).toBeVisible();
@@ -342,7 +342,7 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await page.getByRole("button", { name: "Apply template design", exact: true }).click();
     await expect(page.getByRole("button", { name: "Publish page" })).toBeEnabled();
     await page.getByRole("button", { name: "Publish page" }).click();
-    await expect(page.getByRole("link", { name: "View live page" })).toHaveAttribute("href", `/${second}`);
+    await expect(page.getByRole("link", { name: "View live page", exact: true })).toHaveAttribute("href", `/${second}`);
     expect((await request.get(`/${name}`)).status()).toBe(404);
     expect((await request.get(`/${second}`)).status()).toBe(200);
 
@@ -359,11 +359,11 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await expect(page.locator(".studio-guestbook-queue-heading")).toContainText("loaded");
 
     await page.goto("/studio");
-    await page.getByRole("link", { name: "Premium", exact: true }).click();
+    await page.getByRole("link", { name: "Plan & Usage", exact: true }).click();
     await page.getByRole("link", { name: `Edit @${name}`, exact: true }).click();
     await expect(page).toHaveURL(/\/studio\/customize\?profile=/);
     await expect(page.locator(".editor-topbar strong")).toHaveText("@" + name);
-    await expect(page.getByRole("link", { name: "View live page" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "View live page", exact: true })).toHaveCount(0);
   } finally {
     if (data.user) await admin.auth.admin.deleteUser(data.user.id);
   }
@@ -388,11 +388,11 @@ test("isolated domain fixtures bind HTTP hosts and reject cross-profile and priv
     await page.getByRole("button", { name: "Log in", exact: true }).click();
     await page.getByLabel("Username").fill(name);
     await page.getByRole("button", { name: "Claim address", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Account Overview", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
     await page.goto("/studio/builder");
     await editorTab(page, "Settings");
     await expect(page.getByLabel("Domain hostname", { exact: true })).toBeDisabled();
-    await page.getByRole("link", { name: "Premium", exact: true }).click();
+    await page.getByRole("link", { name: "Plan & Usage", exact: true }).click();
     const gift = await admin.rpc("issue_gift_code", { p_plan: "plus", p_version: 1, p_duration_days: 1, p_redeem_by: new Date(Date.now()+3600000).toISOString() }).single<{ code: string }>();
     expect(gift.error).toBeNull();
     await page.getByText("Redeem a plan gift", { exact: true }).click();
@@ -574,18 +574,17 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await page.getByRole("button", { name: "Log in", exact: true }).click();
     await page.getByLabel("Username", { exact: true }).fill(name);
     await page.getByRole("button", { name: "Claim address" }).click();
-    await expect(page.getByRole("heading", { name: "Account Overview", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
     await expect(page.locator(".studio-stat-card")).toHaveCount(4);
-    await expect(page.getByRole("heading", { name: "Account Statistics", exact: true })).toBeVisible();
-    await expect(page.getByText("Profile completion", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Manage your account", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your checklist", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Manage your profile", exact: true })).toBeVisible();
     await expect(page.getByText("Connections", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Account Analytics", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Last 7 days", exact: true })).toBeVisible();
 
-    const referenceLinks = ["Overview","Analytics","Badges","Settings","Customize","Links","Premium","Image Host","Templates"];
+    const referenceLinks = ["Overview","Page Builder","Appearance","Links","Widgets","Templates","Analytics","Discover","Referrals","Badges","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
     await expect(page.locator(".studio-sidebar-nav a")).toHaveCount(referenceLinks.length);
     for (const label of referenceLinks) await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: label, exact: true })).toBeVisible();
-    await expect(page.locator(".studio-sidebar-nav")).not.toContainText("Page Builder");
+    await expect(page.locator(".studio-sidebar-nav")).toContainText("Page Builder");
 
     await page.getByRole("link", { name: "Analytics", exact: true }).click();
     for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Visitor Devices","Most Clicked Socials","Most Clicked Buttons","Top Referrers","Top Countries by Views"]) {
@@ -601,7 +600,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.getByRole("link", { name: "Purchase", exact: true })).toHaveAttribute("href", /\/studio\/plan/);
     await expect(page.getByRole("button", { name: "Preview Custom Badge", exact: true })).toBeVisible();
 
-    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await page.getByRole("link", { name: "Account Settings", exact: true }).click();
     for (const heading of ["General Information","Language Settings","Security Settings","Connections","Gift Links","Email Marketing","Account Actions"]) {
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     }
@@ -658,7 +657,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.getByText("Reference creator template", { exact: true })).toBeVisible();
     await expect(page.getByText("Pending review", { exact: true })).toBeVisible();
 
-    await page.getByRole("link", { name: "Image Host", exact: true }).click();
+    await page.getByRole("link", { name: "Media Library", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Image Host", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Snippets", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Create text paste", exact: true })).toBeEnabled();
@@ -750,7 +749,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await expect(page.getByRole("status")).toContainText("unavailable");
     await page.getByLabel("Username").fill(name.toUpperCase());
     await page.getByRole("button", { name: "Claim address" }).click();
-    await expect(page.getByRole("heading", { name: "Account Overview", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
     await page.goto("/studio/builder");
     await expect(page.getByRole("heading", { name: "Page Builder", exact: true })).toBeVisible();
     const profileTab = page.getByRole("tab", { name: "Profile", exact: true });
@@ -763,8 +762,8 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.setViewportSize({ width: 1280, height: 720 });
     await checkLighthouse(page, "/studio");
-    await page.getByRole("link", { name: "Premium", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Plan and usage" })).toBeVisible();
+    await page.getByRole("link", { name: "Plan & Usage", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Plan and usage", exact: true })).toBeVisible();
     await expect(page.getByText("Free", { exact: true })).toBeVisible();
     await expect(page.getByText("0 of 20", { exact: true })).toBeVisible();
     await expect(page.getByText(`@${name} · Draft`, { exact: true })).toBeVisible();
@@ -774,7 +773,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await editProfile.click();
     await expect(page).toHaveURL(/\/studio\/customize\?profile=/);
     await expect(page.getByRole("link", { name: "Image Host", exact: true })).toHaveAttribute("href", profileHref.replace("/studio/customize?", "/studio/image-host?"));
-    await page.getByRole("link", { name: "Premium", exact: true }).click();
+    await page.getByRole("link", { name: "Plan & Usage", exact: true }).click();
     const giftAdmin = createClient(project!, adminKey!, { auth: { persistSession: false } });
     const gift = await giftAdmin.rpc("issue_gift_code", {
       p_plan: "plus", p_version: 1, p_duration_days: 1, p_redeem_by: new Date(Date.now() + 3600000).toISOString(),
@@ -1050,7 +1049,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     expect(unavailable?.status()).toBe(404);
     await expect(publicPage.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await page.getByRole("button", { name: "Publish page" }).click();
-    await expect(page.getByRole("link", { name: "View live page" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "View live page", exact: true })).toBeVisible();
 
     await publicPage.goto(`/${name}`);
     await enterPublicBio(publicPage);
@@ -1228,7 +1227,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await page.goto("/studio/builder");
     await expect(page.getByRole("heading", { name: "Page Builder", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Publish page" }).click();
-    await expect(page.getByRole("link", { name: "View live page" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "View live page", exact: true })).toBeVisible();
 
     const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
     expect((await new AxeBuilder({ page }).withTags(tags).analyze()).violations).toEqual([]);
@@ -1270,7 +1269,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     const replacement = `new-${name}`;
     await page.getByLabel("Username").fill(replacement);
     await page.getByRole("button", { name: "Claim address" }).click();
-    await expect(page.getByRole("heading", { name: "Account Overview", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
     // Re-authenticate the independent API client after the delete/reclaim lifecycle.
     // The browser's authenticated Studio session has already confirmed the replacement
     // profile; use a fresh JWT before checking it through the separate Supabase client.
@@ -1383,7 +1382,7 @@ test("background images upload through the direct button and publish without a p
   const publicPath = "/media/gallery/" + name + "/" + imageId;
   expect((await request.get(publicPath)).status()).toBe(404);
   await page.getByRole("button", { name: "Publish page" }).click();
-  await expect(page.getByRole("link", { name: "View live page" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View live page", exact: true })).toBeVisible();
   const liveImage = await request.get(publicPath);
   expect(liveImage.status()).toBe(200);
   expect(liveImage.headers()["content-type"]).toBe("image/webp");
@@ -1415,7 +1414,7 @@ test("autosave keeps the public page stable and recovers a stale tab", async ({ 
   await page.getByRole("button", { name: "Claim address" }).click();
   await page.goto("/studio/builder");
   await page.getByRole("button", { name: "Publish page" }).click();
-  await expect(page.getByRole("link", { name: "View live page" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View live page", exact: true })).toBeVisible();
 
   const stale = await page.context().newPage();
   await stale.goto("/studio/builder");
