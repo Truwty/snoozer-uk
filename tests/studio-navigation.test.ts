@@ -3,11 +3,15 @@ import {
   filterStudioNavigation,
   matchStudioNavigation,
   studioNavigationGroups,
+  type StudioNavigationItem,
   studioUtilityRoutes,
   withStudioProfile,
 } from "../src/lib/studio-navigation";
 
-const allItems = studioNavigationGroups.flatMap((group) => group.items);
+const allItems = studioNavigationGroups.reduce<StudioNavigationItem[]>((items, group) => {
+  items.push(...group.items);
+  return items;
+}, []);
 
 describe("Studio 2.0 navigation", () => {
   it("organises the workspace into the five approved creator areas", () => {
