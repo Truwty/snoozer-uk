@@ -93,6 +93,7 @@ The layout adapts to narrow screens and includes a reduced-motion rule.
 | `docs/studio-2.0-phase7-implementation.md` | This implementation and acceptance record |
 | `docs/README.md` | Adds the Phase 7 guide to the documentation index |
 | `docs/studio-2.0-preservation-matrix.md` | Corrects the Guestbook preservation note to match the existing public renderer and layout gate |
+| `docs/studio-2.0-phase0-audit.md` | Reconciles the earlier Guestbook observation with the source-level click-to-enter and Widgets-layout conditions |
 
 ## 7. Explicitly unchanged
 
@@ -135,7 +136,7 @@ Required validation before acceptance:
 - [x] Add readiness and item-count summaries for the existing widget data.
 - [x] Retain the existing four-widget display-order controls.
 - [x] Explain the existing Guestbook Widgets-layout and click-to-enter visibility behaviour accurately.
-- [x] Correct the preservation matrix wording to match the current source renderer.
+- [x] Correct the preservation matrix and Phase 0 audit wording to match the current source renderer.
 - [x] Add Guestbook queue status filters and sender/message search.
 - [x] Label summary counts as based on the latest 100 loaded entries.
 - [x] Preserve the owner queue RPC and existing moderation actions.
