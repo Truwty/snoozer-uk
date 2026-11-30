@@ -167,7 +167,7 @@ describe("Snoozer Studio 2.0 shell", () => {
     ]);
     expect(editor).toContain('className="studio-workspace studio-builder-v2"');
     expect(editor).toContain('aria-labelledby="studio-builder-layers-title"');
-    expect(editor).toContain('aria-label="Page layers"');
+    expect(editor).toContain('aria-label={layerItems.length ? "Page layers" : undefined}');
     expect(editor).toContain("function moveLayer(");
     expect(editor).toContain("function toggleLayerVisibility(");
     expect(editor).toContain("moveProfilePageElement(pageLayout");
