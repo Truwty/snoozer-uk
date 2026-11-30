@@ -67,6 +67,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   const [announcement, setAnnouncement] = useState("");
   const [providerQuery, setProviderQuery] = useState("");
   const [providerCategory, setProviderCategory] = useState<SocialProviderCategory>("All");
+  const [linkSearch, setLinkSearch] = useState("");
+  const [linkVisibility, setLinkVisibility] = useState<"all" | "visible" | "hidden">("all");
   const [customUrlOpen, setCustomUrlOpen] = useState(false);
   const [customUrl, setCustomUrl] = useState("");
   const [customSocialMode, setCustomSocialMode] = useState<"icon" | "text">("icon");
@@ -81,6 +83,18 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   const linkLabels = useRef<Record<number, HTMLInputElement | null>>({});
   const addLink = useRef<HTMLButtonElement>(null);
   const content = edits?.content ?? saved;
+  const visibleLinkCount = content.links.filter((item) => item.hidden !== true).length;
+  const hiddenLinkCount = content.links.length - visibleLinkCount;
+  const linkSearchNeedle = linkSearch.trim().toLocaleLowerCase("en-GB");
+  const filteredLinks = content.links.map((item, index) => ({ item, index })).filter(({ item }) => {
+    const visibilityMatches = linkVisibility === "all"
+      || (linkVisibility === "visible" ? item.hidden !== true : item.hidden === true);
+    const searchMatches = !linkSearchNeedle || [item.label, item.url, socialProviderForUrl(item.url)?.label ?? ""]
+      .join(" ").toLocaleLowerCase("en-GB").includes(linkSearchNeedle);
+    return visibilityMatches && searchMatches;
+  });
+  const linkFiltersActive = linkVisibility !== "all" || linkSearchNeedle.length > 0;
+  const remainingLinkSlots = Math.max(0, linkLimit - content.links.length);
   const removeAvatar = edits?.removeAvatar ?? false;
   const customColours = content.appearance.colors ?? {};
   const previewGallery = [...saved.gallery, ...uploadedBackgroundImages.filter((image) => !saved.gallery.some((savedImage) => savedImage.id === image.id))];
@@ -863,17 +877,35 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       <fieldset className="stack" ref={linkList}>
         <legend className="section-title">Links <small>{content.links.length}/{linkLimit}</small></legend>
         {content.links.length > linkLimit && <p>Remove links until you reach your current allowance before saving link edits or publishing.</p>}
-        {content.links.map((item, index) => <div className="link-editor link-row" key={index} data-reorder-index={index}
+        <div className="studio-link-manager-summary" aria-label="Link summary">
+          <article><span>Visible</span><strong>{visibleLinkCount.toLocaleString("en-GB")}</strong><small>Shown on your published profile</small></article>
+          <article><span>Hidden</span><strong>{hiddenLinkCount.toLocaleString("en-GB")}</strong><small>Saved in your draft only</small></article>
+          <article><span>Remaining slots</span><strong>{remainingLinkSlots.toLocaleString("en-GB")}</strong><small>{content.links.length > linkLimit ? "Over your current plan limit" : "Based on your current plan"}</small></article>
+        </div>
+        <div className="studio-link-manager-toolbar">
+          <label>Search existing links
+            <input type="search" value={linkSearch} placeholder="Search by name, platform or URL"
+              onChange={(event) => setLinkSearch(event.target.value)} aria-label="Search existing links"/>
+          </label>
+          <div className="studio-link-visibility-filters" role="group" aria-label="Filter links by visibility">
+            <button type="button" className="button small" aria-pressed={linkVisibility === "all"} onClick={() => setLinkVisibility("all")}>All <span>{content.links.length}</span></button>
+            <button type="button" className="button small" aria-pressed={linkVisibility === "visible"} onClick={() => setLinkVisibility("visible")}>Visible <span>{visibleLinkCount}</span></button>
+            <button type="button" className="button small" aria-pressed={linkVisibility === "hidden"} onClick={() => setLinkVisibility("hidden")}>Hidden <span>{hiddenLinkCount}</span></button>
+          </div>
+        </div>
+        {linkFiltersActive && content.links.length > 1 && <p className="studio-link-manager-filter-note">Clear search and filters to reorder the complete list.</p>}
+        {filteredLinks.map(({ item, index }) => <div className="link-editor link-row studio-link-manager-row" key={index} data-reorder-index={index} data-link-hidden={item.hidden === true ? "true" : "false"}
           data-drop-target={linkDropIndex === index || undefined}>
           <div className="studio-link-item-heading">
             <span className="studio-provider-mark" aria-hidden="true">
               <SocialProviderIcon providerId={socialProviderForUrl(item.url)?.id ?? "website"} />
             </span>
             <strong>Link {index + 1}</strong>
+            <span className="studio-link-visibility-pill">{item.hidden === true ? "Hidden" : "Visible"}</span>
             <label className="check"><input type="checkbox" checked={!item.hidden} onChange={(event) =>
               set("links", content.links.map((entry, i) => i === index ? { ...entry, hidden: !event.target.checked } : entry))}/> Visible on profile</label>
           </div>
-          {content.links.length > 1 && <span className="reorder-handle" aria-hidden="true" {...linkHandle}>Drag to move</span>}
+          {content.links.length > 1 && !linkFiltersActive && <span className="reorder-handle" aria-hidden="true" {...linkHandle}>Drag to move</span>}
           <label>Link {index + 1} label<input required maxLength={80} value={item.label}
             ref={(input) => { linkLabels.current[index] = input; }}
             onChange={(event) => set("links", content.links.map((entry, i) => i === index ? { ...entry, label: event.target.value } : entry))} /></label>
@@ -898,9 +930,9 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
             </label>
           ) : null}
           <div className="studio-link-actions" role="group" aria-label={`Actions for link ${index + 1}`}>
-            <button type="button" className="button small" disabled={index === 0}
+            <button type="button" className="button small" disabled={linkFiltersActive || index === 0}
               aria-label={`Move up (link ${index + 1})`} onClick={() => move(index, index - 1)}>Move up</button>
-            <button type="button" className="button small" disabled={index === content.links.length - 1}
+            <button type="button" className="button small" disabled={linkFiltersActive || index === content.links.length - 1}
               aria-label={`Move down (link ${index + 1})`} onClick={() => move(index, index + 1)}>Move down</button>
             <button type="button" className="button small studio-link-remove" aria-label={`Remove link ${index + 1}`}
               onClick={() => {
@@ -910,6 +942,10 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
               }}>Remove</button>
           </div>
         </div>)}
+        {filteredLinks.length === 0 && <p className="studio-link-manager-empty" role="status">
+          {content.links.length === 0 ? "No links yet. Add a provider above or create a custom URL." : "No links match your search and visibility filter."}
+          {linkFiltersActive && <button type="button" className="button small" onClick={() => { setLinkSearch(""); setLinkVisibility("all"); }}>Clear filters</button>}
+        </p>}
         <button className="button" type="button" ref={addLink} disabled={content.links.length >= linkLimit}
           onClick={() => {
             set("links", [...content.links, { label: "", url: "", hidden: false }]);
