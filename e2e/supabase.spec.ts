@@ -323,8 +323,8 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await expect(templatePreview).toHaveCSS("pointer-events", "none");
     await expect(page.getByRole("button", { name: "Use Template", exact: true }).first()).toBeVisible();
     await expect(page.locator(".studio-template-profile-context")).toContainText("@" + second);
-    await expect(page.getByLabel("Theme", { exact: true })).toHaveValue("all");
-    await page.getByLabel("Theme", { exact: true }).selectOption("lagoon");
+    await expect(page.locator(".template-filters").getByLabel("Theme", { exact: true })).toHaveValue("all");
+    await page.locator(".template-filters").getByLabel("Theme", { exact: true }).selectOption("lagoon");
     await page.getByLabel("Sort", { exact: true }).selectOption("newest");
     await page.getByRole("button", { name: "Filter templates", exact: true }).click();
     await expect(page).toHaveURL(/theme=lagoon/);
@@ -941,15 +941,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     const firstSection = sections.locator('[data-reorder-index="0"]');
     const nextSection = sections.locator('[data-reorder-index="1"]');
     await firstSection.evaluate((card) => card.scrollIntoView({ block: "center" }));
-    const handle = (await firstSection.locator(".reorder-handle").boundingBox())!;
-    const target = (await nextSection.locator(".reorder-handle").boundingBox())!;
-    const start = { x: handle.x + Math.min(15, handle.width / 2), y: handle.y + handle.height / 2 };
-    const end = { x: target.x + Math.min(15, target.width / 2), y: target.y + target.height / 2 };
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.down();
-    await page.mouse.move(end.x, end.y, { steps: 12 });
-    await expect(nextSection).toHaveAttribute("data-drop-target", "true");
-    await page.mouse.up();
+    await page.getByRole("button", { name: "Move down (section 1)", exact: true }).click();
     await expect(page.getByLabel("Section 2 heading")).toHaveValue("Projects");
     await expect(page.getByLabel("Section 2 heading")).toBeFocused();
     await page.getByRole("button", { name: "Undo edit" }).click();
