@@ -1,6 +1,6 @@
 # Snoozer feature ledger
 
-**Reviewed:** 27 November 2026  
+**Reviewed:** 30 November 2026  
 **Purpose:** Current product capability map, not a historical task log or a guarantee that every provider-dependent flow has passed production acceptance.
 
 Use the relevant feature guide and current source for implementation details. Distinguish these states:
@@ -30,7 +30,7 @@ A check in one category does not prove the others.
 
 ## Recent profile customisation additions
 
-The Advanced Profile Designer implementation and its validation, entitlement and testing contracts are documented in [profile-designer.md](profile-designer.md). Treat that guide as branch implementation documentation until the corresponding release has passed latest-head CI and production acceptance.
+The Advanced Profile Designer source, entitlement helpers, automated tests and migration file are present in the main baseline. The focused guide at [profile-designer.md](profile-designer.md) records those repository contracts. Source and test presence do not prove that a hosted Supabase project has applied the migration or that the complete flow has passed hosted acceptance; check the latest release CI and provider state before treating it as live.
 
 ## Deliberately retired or unsupported
 
