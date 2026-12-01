@@ -3375,6 +3375,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
   it("keeps manual and event awards Owner-only, MFA-gated, audited and public only when awarded", async () => {
     const ownerId=randomUUID();
+    const ownerSessionId=randomUUID();
     try {
       await db.query(
         "insert into auth.users(id,email_confirmed_at,created_at) values($1,now(),now())",
@@ -3386,6 +3387,10 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       await save(0,"Achievement Owner",[],true);
       await db.exec("reset role");
       await db.query("insert into snoozer.platform_owners(owner_id) values($1)",[ownerId]);
+      await db.query(
+        "insert into auth.sessions(id,user_id,not_after) values($1,$2,now()+interval '1 hour')",
+        [ownerSessionId,ownerId],
+      );
 
       await act("authenticated",bob);
       await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({aal:"aal2"})]);
@@ -3399,7 +3404,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         "select public.owner_award_achievement($1,null,'owner',$2) as value",
         [ownerId,"Approved platform Owner role recognition"],
       )).rejects.toMatchObject({code:"42501"});
-      await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({aal:"aal2"})]);
+      await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({aal:"aal2",session_id:ownerSessionId})]);
       const ownerAward=await result<string>(
         "select public.owner_award_achievement($1,null,'owner',$2) as value",
         [ownerId,"Approved platform Owner role recognition"],
@@ -3436,7 +3441,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       ]));
 
       await act("authenticated",ownerId);
-      await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({aal:"aal2"})]);
+      await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({aal:"aal2",session_id:ownerSessionId})]);
       expect(await result<boolean>(
         "select public.owner_revoke_achievement($1,$2) as value",
         [eventAward,"Attendance evidence was withdrawn after the event review"],
@@ -3675,7 +3680,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
   it("keeps Image Host lifetime purchases independent of the retired badge programme", async () => {
     await act("authenticated",alice);
-    await claim("image-host-purchase-without-badge");
+    await claim("image-host-purchase");
     await db.exec("reset role");
     const profile=await result<string>("select id::text as value from snoozer.profiles where owner_id=$1",[alice]);
     expect(profile).toBeTruthy();
