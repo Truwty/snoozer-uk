@@ -827,6 +827,64 @@ begin
 end
 $function$;
 
+create or replace function public.record_achievement_event(
+  p_event_key text,
+  p_owner uuid,
+  p_profile uuid,
+  p_event_type text,
+  p_event_source text,
+  p_quantity bigint default 1,
+  p_details jsonb default '{}'::jsonb,
+  p_occurred_at timestamptz default now()
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare inserted_rows integer;
+begin
+  if coalesce(auth.jwt()->>'role','') is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode='42501';
+  end if;
+  if p_event_key is null or char_length(p_event_key) not between 1 and 200
+    or p_owner is null or p_event_type is null
+    or p_event_type not in (
+      'gift.sent','gift.received','donation.verified','referral.accepted',
+      'community.event.invited','community.event.attended','community.event.won',
+      'contribution.approved','bug.confirmed','profile.spotlight.selected',
+      'seasonal.reward.granted','cosmetic.purchased','cosmetic.gifted'
+    )
+    or p_event_source not in ('system','event','shop')
+    or p_quantity is null or p_quantity<1 or p_quantity>1000000
+    or p_details is null or jsonb_typeof(p_details)<>'object'
+    or octet_length(p_details::text)>2048
+    or p_occurred_at is null
+    or p_occurred_at>now()+interval '1 day'
+    or p_occurred_at<now()-interval '730 days' then
+    raise exception 'Invalid achievement event' using errcode='22023';
+  end if;
+  if not exists(
+    select 1 from auth.users u where u.id=p_owner and u.email_confirmed_at is not null
+  ) then
+    raise exception 'Verified account required' using errcode='42501';
+  end if;
+  if p_profile is not null and not exists(
+    select 1 from snoozer.profiles p where p.id=p_profile and p.owner_id=p_owner
+  ) then
+    raise exception 'Profile not found' using errcode='P0002';
+  end if;
+
+  insert into snoozer.achievement_events(
+    event_key,owner_id,profile_id,event_type,event_source,quantity,details,occurred_at
+  ) values(
+    p_event_key,p_owner,p_profile,p_event_type,p_event_source,p_quantity,p_details,p_occurred_at
+  ) on conflict(event_key) do nothing;
+  get diagnostics inserted_rows=row_count;
+  return inserted_rows=1;
+end
+$function$;
+
 create or replace function public.owner_revoke_achievement(p_award uuid,p_reason text)
 returns boolean
 language plpgsql
@@ -991,24 +1049,89 @@ for each row
 when (new.published_revision is not null and new.published_revision is distinct from old.published_revision)
 execute function snoozer.refresh_profile_achievements_on_publication();
 
+create or replace function snoozer.refresh_referral_achievement_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare target_owner uuid;
+begin
+  target_owner:=case when tg_op='DELETE' then old.referrer_id else new.referrer_id end;
+  if target_owner is not null then
+    perform snoozer.refresh_achievements(target_owner,null);
+  end if;
+  if tg_op='DELETE' then return old; else return new; end if;
+end
+$function$;
+
+create trigger achievement_referral_attribution_refresh
+after insert or update of referrer_id,withdrawn_at on snoozer.referral_attributions
+for each row execute function snoozer.refresh_referral_achievement_owner();
+
+create or replace function snoozer.refresh_plan_achievement_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare target_owner uuid;
+begin
+  target_owner:=case when tg_op='DELETE' then old.owner_id else new.owner_id end;
+  if target_owner is not null then
+    perform snoozer.refresh_achievements(target_owner,null);
+  end if;
+  if tg_op='DELETE' then return old; else return new; end if;
+end
+$function$;
+
+create trigger achievement_plan_entitlement_refresh
+after insert or update of revoked_at,expires_at on snoozer.entitlement_grants
+for each row execute function snoozer.refresh_plan_achievement_owner();
+
 revoke all on function snoozer.achievement_longest_activity_streak(uuid),
   snoozer.achievement_metric_value(uuid,uuid,text,integer),
   snoozer.refresh_achievements(uuid,uuid),
   snoozer.capture_achievement_profile_metrics(),
   snoozer.refresh_achievement_thresholds(),
-  snoozer.refresh_profile_achievements_on_publication()
+  snoozer.refresh_profile_achievements_on_publication(),
+  snoozer.refresh_referral_achievement_owner(),
+  snoozer.refresh_plan_achievement_owner()
   from public,anon,authenticated,service_role;
 revoke all on function public.record_my_achievement_activity(),
   public.get_my_achievements(uuid),
   public.get_public_profile_achievements(text),
   public.owner_award_achievement(uuid,uuid,text,text),
-  public.owner_revoke_achievement(uuid,text)
+  public.owner_revoke_achievement(uuid,text),
+  public.record_achievement_event(text,uuid,uuid,text,text,bigint,jsonb,timestamptz)
   from public,anon,authenticated,service_role;
 grant execute on function public.record_my_achievement_activity(),
   public.get_my_achievements(uuid) to authenticated;
 grant execute on function public.get_public_profile_achievements(text) to anon,authenticated;
 grant execute on function public.owner_award_achievement(uuid,uuid,text,text),
   public.owner_revoke_achievement(uuid,text) to authenticated;
+
+grant execute on function public.record_achievement_event(text,uuid,uuid,text,text,bigint,jsonb,timestamptz)
+  to service_role;
+
+-- Re-evaluate current Snoozer facts against the new criteria. This is a
+-- fresh achievement evaluation, not a conversion of any legacy badge row.
+do $block$
+declare account record;
+declare profile record;
+begin
+  for account in
+    select u.id from auth.users u where u.email_confirmed_at is not null
+  loop
+    perform snoozer.refresh_achievements(account.id,null);
+    for profile in
+      select p.id from snoozer.profiles p where p.owner_id=account.id
+    loop
+      perform snoozer.refresh_achievements(account.id,profile.id);
+    end loop;
+  end loop;
+end
+$block$;
 
 comment on table snoozer.achievement_catalog is
   'Private replacement catalogue. Cosmetic shop candidates are not purchasable until shop_enabled is deliberately activated.';
