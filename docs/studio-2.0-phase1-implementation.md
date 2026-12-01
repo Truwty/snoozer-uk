@@ -35,7 +35,6 @@ The legacy profile editor remains the editor. Builder, Customize, Links, Widgets
 | Grow | Analytics | `/studio/analytics` |
 | Grow | Discover | `/studio/discovery` |
 | Grow | Referrals | `/studio/growth` |
-| Grow | Badges | `/studio/badges` |
 | Manage | Media Library | `/studio/image-host` |
 | Manage | Publish History | `/studio/history` |
 | Manage | Discord Presence | `/studio/discord` |
