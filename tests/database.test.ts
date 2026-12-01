@@ -55,6 +55,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
           "insert into snoozer.profile_badges(profile_id,slug,name,description,icon,category,rarity,source,award_reason,is_public,awarded_at) values($1,'phase-one-history-fixture','Historic Award','A retained historical award used by the migration test.','✦','community','rare','owner','Historical award preservation test',true,'2026-11-27T00:00:00Z')",
           [profile],
         );
+        await db.query(
+          "insert into storage.objects(bucket_id,name) values('custom-badges','migration-test/custom-badge.webp')",
+        );
       }
       if (filename.startsWith("20261110004600")) {
         await act("authenticated", alice);
@@ -3244,6 +3247,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(await result<boolean>(
       "select exists(select 1 from storage.buckets where id='custom-badges') as value",
     )).toBe(false);
+    expect(await result<number>(
+      "select count(*)::integer as value from storage.objects where bucket_id='custom-badges'",
+    )).toBe(0);
     expect(await result<boolean>(
       "select to_regprocedure('public.list_my_custom_badges(uuid)') is not null as value",
     )).toBe(false);
@@ -3253,6 +3259,19 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(await result<boolean>(
       "select to_regclass('snoozer.profile_badges') is not null as value",
     )).toBe(true);
+    expect(await result<number>(
+      `select count(*)::integer as value from pg_trigger
+       where not tgisinternal and tgname in (
+         'badges_profiles_refresh','badges_links_refresh','badges_sections_refresh',
+         'badges_gallery_refresh','badges_views_refresh','badges_discovery_refresh',
+         'badges_discord_refresh','badges_domains_refresh','badges_clicks_refresh',
+         'badges_owner_profiles_grant','badges_owner_profiles_insert_grant',
+         'badges_owner_profiles_owner_change_grant','badges_owner_assignment_grant',
+         'badges_owner_assignment_insert_grant','badges_owner_assignment_owner_change_grant',
+         'badges_owner_catalog_insert_grant','badges_owner_catalog_enable_grant',
+         'image_host_purchase_badges_refresh','image_host_new_profile_badge_refresh'
+       )`,
+    )).toBe(0);
   });
 
   it("keeps template favourites and history private and gates community templates behind moderation", async () => {
