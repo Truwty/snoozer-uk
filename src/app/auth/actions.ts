@@ -76,6 +76,10 @@ export async function signIn(_: ActionState, form: FormData): Promise<ActionStat
   const next = safeNextPath(form.get("next"));
   const assurance = await activeClient.auth.mfa.getAuthenticatorAssuranceLevel();
   const needsMfa = assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2";
+  if (!needsMfa) {
+    try { await activeClient.rpc("record_my_achievement_activity"); }
+    catch { /* Achievement telemetry must never block sign-in. */ }
+  }
   redirect(needsMfa ? "/auth/mfa?next=" + encodeURIComponent(next) : next);
 }
 
