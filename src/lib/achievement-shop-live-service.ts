@@ -77,8 +77,10 @@ async function verifyShopPrice(
 
   const product = await stripe.products.retrieve(actualProduct);
   if (!product.livemode || (requireActive && !product.active)
-    || product.metadata.snoozer_badge_shop !== "true"
-    || product.metadata.snoozer_achievement_slug !== offer.slug) {
+    || (requireActive && (
+      product.metadata.snoozer_badge_shop !== "true"
+      || product.metadata.snoozer_achievement_slug !== offer.slug
+    ))) {
     throw new Error("Stripe Product is not marked for this Snoozer cosmetic achievement.");
   }
   return { price, product };
