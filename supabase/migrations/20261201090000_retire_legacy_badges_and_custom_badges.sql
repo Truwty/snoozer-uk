@@ -1,0 +1,140 @@
+begin;
+
+-- Preserve existing official award rows as private migration history, but stop
+-- the legacy catalogue from issuing any additional awards.
+update snoozer.badge_catalog set enabled = false;
+
+-- Public profile snapshots no longer expose the legacy badge payload.
+create or replace function public.get_published_profile(p_name text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select snoozer.profile_snapshot(p.id, p.published_revision, true)
+    || case
+      when snoozer.ready_profile_domain(p.id) is not null
+        then jsonb_build_object('custom_domain', snoozer.ready_profile_domain(p.id))
+      when snoozer.profile_domain_candidate(p.id) is not null
+        then jsonb_build_object('domain_renewal', snoozer.profile_domain_candidate(p.id))
+      else '{}'::jsonb
+    end
+  from snoozer.profiles p
+  where p.username = public.resolve_public_address(p_name)
+    and p.published_revision is not null
+    and not snoozer.public_profile_blocked(p.id, p.owner_id)
+$function$;
+
+revoke all on function public.get_published_profile(text)
+  from public, anon, authenticated, service_role;
+grant execute on function public.get_published_profile(text) to anon, authenticated;
+
+-- The legacy public badge aggregator is no longer part of profile delivery.
+drop function if exists snoozer.public_profile_badges(uuid);
+
+-- Retire the old personal and Owner badge-management RPC surface. The new
+-- achievement programme will introduce its own explicit contracts later.
+revoke all on function public.get_my_profile_badges(uuid)
+  from public, anon, authenticated, service_role;
+revoke all on function public.set_my_profile_badge_visibility(uuid, text[])
+  from public, anon, authenticated, service_role;
+revoke all on function public.owner_badge_catalog()
+  from public, anon, authenticated, service_role;
+revoke all on function public.owner_profile_badges(uuid)
+  from public, anon, authenticated, service_role;
+revoke all on function public.owner_award_profile_badge(uuid, text, text, text, text, text, text, text)
+  from public, anon, authenticated, service_role;
+revoke all on function public.owner_revoke_profile_badge(uuid, text)
+  from public, anon, authenticated, service_role;
+
+-- Remove the user-created badge feature and its private artwork API entirely.
+drop function if exists public.list_my_custom_badges(uuid);
+drop function if exists public.create_my_custom_badge(uuid, text, text, text, text);
+drop function if exists public.set_my_custom_badge_visibility(uuid, uuid[]);
+drop function if exists public.delete_my_custom_badge(uuid, uuid);
+drop function if exists public.update_my_custom_badge(uuid, uuid, text, text, text, text);
+drop function if exists public.set_my_custom_badge_artwork(uuid, uuid, uuid);
+drop function if exists public.profile_badge_artwork(uuid);
+
+delete from storage.objects where bucket_id = 'custom-badges';
+delete from storage.buckets where id = 'custom-badges';
+drop table if exists snoozer.custom_profile_badges;
+
+-- Remove the old plan quota from the account-plan response before dropping
+-- the underlying column. No other entitlement is changed.
+create or replace function public.get_my_plan()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  with actor as materialized (
+    select snoozer.verified_user() as id
+  )
+  select jsonb_build_object(
+    'plan', p.plan,
+    'version', p.version,
+    'quotas', jsonb_build_object(
+      'profiles', p.profiles,
+      'links', p.links,
+      'mediaBytes', p.media_bytes,
+      'domains', p.domains,
+      'aliases', p.aliases,
+      'analyticsDays', p.analytics_days,
+      'teamSeats', p.team_seats
+    ),
+    'capabilities', jsonb_build_object(
+      'premiumLayouts', p.premium_layouts,
+      'advancedEffects', p.advanced_effects,
+      'scheduledPublishing', p.scheduled_publishing,
+      'abTesting', p.ab_testing,
+      'removeBranding', p.remove_branding,
+      'advancedSeo', p.advanced_seo,
+      'prioritySupport', p.priority_support,
+      'apiAccess', p.api_access
+    ),
+    'expiresAt', e.expires_at,
+    'usage', jsonb_build_object(
+      'publishedProfiles', (
+        select count(*) from snoozer.profiles
+        where owner_id = actor.id and published_revision is not null
+      ),
+      'draftLinks', (
+        select count(*) from snoozer.links where owner_id = actor.id
+      ),
+      'mediaBytes', coalesce((
+        select sum(snoozer.retained_media_bytes(media_scope))
+        from snoozer.profiles where owner_id = actor.id
+      ), 0)
+    )
+  )
+  from actor
+  cross join lateral snoozer.effective_plan(actor.id) e
+  cross join lateral (select (e.plan).*) p
+$function$;
+
+revoke all on function public.get_my_plan()
+  from public, anon, authenticated, service_role;
+grant execute on function public.get_my_plan() to authenticated;
+
+alter table snoozer.plan_versions drop column if exists custom_badges;
+
+-- Keep the established non-badge account archive contents while removing the
+-- retired custom badge collection from the archive response.
+create or replace function public.my_extended_account_archive()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select public.my_extended_account_archive_pre_custom_badges()
+$function$;
+
+revoke all on function public.my_extended_account_archive()
+  from public, anon, authenticated, service_role;
+grant execute on function public.my_extended_account_archive() to authenticated;
+
+commit;
