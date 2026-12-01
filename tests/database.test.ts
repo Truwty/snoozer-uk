@@ -3200,6 +3200,10 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select public.get_my_plan() as value",
     );
     expect(plan.quotas).not.toHaveProperty("customBadges");
+    await db.exec("reset role");
+    expect(await result<number>(
+      "select count(*)::integer as value from snoozer.plan_versions where custom_badges <> 0",
+    )).toBe(0);
     expect(await result<boolean>(
       "select to_regprocedure('public.get_my_profile_badges(uuid)') is not null as value",
     )).toBe(false);
