@@ -138,7 +138,6 @@ export async function openAchievementShopCheckout(
       ...(email ? { customer_email: email } : {}),
       customer_creation: "always",
       line_items: [{ price: attempt.priceId, quantity: 1 }],
-      payment_method_types: ["card"],
       billing_address_collection: "required",
       ...(attempt.automaticTaxEnabled ? { automatic_tax: { enabled: true } } : {}),
       success_url: new URL("?purchase=processing", returnTo).href,
