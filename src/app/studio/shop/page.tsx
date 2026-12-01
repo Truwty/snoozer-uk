@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AchievementBadgeGlyph } from "@/components/achievement-badges";
 import { UtilityPageFrame } from "@/components/utility-page-frame";
 import { sessionClient } from "@/lib/supabase";
+import { achievementShopLiveConfig } from "@/lib/achievement-shop-config";
 import { startAchievementShopCheckout } from "./actions";
 
 export const metadata = {
@@ -80,7 +81,14 @@ export default async function AchievementShopPage({
   const status = Array.isArray(params.purchase) ? params.purchase[0] : params.purchase;
   const { data, error } = await client.rpc("get_my_achievement_shop_catalogue");
   const parsed = catalogueSchema.safeParse(data);
-  const items = parsed.success ? parsed.data : [];
+  const serverCheckoutReady = Boolean(achievementShopLiveConfig());
+  const items = parsed.success
+    ? parsed.data.map((item) => ({
+        ...item,
+        available: item.available && serverCheckoutReady,
+        price: item.available && serverCheckoutReady ? item.price : null,
+      }))
+    : [];
 
   return <UtilityPageFrame>
     <main className="utility-main utility-main-wide stack studio-shop-page">
@@ -106,7 +114,7 @@ export default async function AchievementShopPage({
         : items.length === 0
           ? <section className="studio-dashboard-panel studio-achievements-empty">
               <h2>No cosmetics are listed yet</h2>
-              <p className="muted">The cosmetic catalogue is being prepared. No payment can be started until each item has an approved Stripe product, price, and completed tax and legal review.</p>
+              <p className="muted">The cosmetic catalogue is being prepared. No payment can be started until each item has an approved Stripe product and price, tax and legal review are complete, and the separate server checkout gates are enabled.</p>
             </section>
           : <>
               <div className="studio-shop-grid">
