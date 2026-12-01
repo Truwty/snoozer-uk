@@ -76,7 +76,6 @@ export async function signIn(_: ActionState, form: FormData): Promise<ActionStat
   const next = safeNextPath(form.get("next"));
   const assurance = await activeClient.auth.mfa.getAuthenticatorAssuranceLevel();
   const needsMfa = assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2";
-  if (!needsMfa) await activeClient.rpc("refresh_my_profile_badges");
   redirect(needsMfa ? "/auth/mfa?next=" + encodeURIComponent(next) : next);
 }
 
