@@ -794,7 +794,7 @@ begin
       actor,btrim(p_reason),true
     )
     on conflict(owner_id,achievement_slug) where profile_id is null
-    do update set award_source='owner',awarded_by=excluded.awarded_by,
+    do update set award_source=excluded.award_source,awarded_by=excluded.awarded_by,
       award_reason=excluded.award_reason,awarded_at=now(),revoked_at=null,
       revoked_by=null,revocation_reason=null
     returning id into award_id;
@@ -807,7 +807,7 @@ begin
       actor,btrim(p_reason),true
     )
     on conflict(owner_id,profile_id,achievement_slug) where profile_id is not null
-    do update set award_source='owner',awarded_by=excluded.awarded_by,
+    do update set award_source=excluded.award_source,awarded_by=excluded.awarded_by,
       award_reason=excluded.award_reason,awarded_at=now(),revoked_at=null,
       revoked_by=null,revocation_reason=null
     returning id into award_id;
