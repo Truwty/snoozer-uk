@@ -2,8 +2,8 @@
 
 import { useId, useState } from "react";
 import { ProfileCard } from "@/components/profile-card";
-import { defaultProfileWidgets } from "@/lib/profile-widgets";
-import { defaultAppearance, type PublishedProfile } from "@/lib/profile";
+import type { PublishedProfile } from "@/lib/profile";
+import type { PublicAchievement } from "@/lib/achievement-badges";
 import type { HomepageRedesignCopy } from "@/lib/homepage-redesign-copy";
 
 type DemoTheme = "midnight" | "lagoon" | "daybreak";
@@ -15,43 +15,14 @@ const themes: { id: DemoTheme; label: string; accent: string; background: string
   { id: "daybreak", label: "Daybreak", accent: "#b69cff", background: "#1c1928" },
 ];
 
-function demoProfile(themeId: DemoTheme): PublishedProfile {
-  const theme = themes.find((item) => item.id === themeId) ?? themes[1];
-  return {
-    seo: { title: "", description: "" },
-    username: "mira",
-    display_name: "Mira",
-    bio: "Art, odd little projects and everything in between.",
-    theme: theme.id,
-    appearance: {
-      ...defaultAppearance,
-      density: "compact",
-      corners: "round",
-      colors: { accent: theme.accent },
-    },
-    indexable: false,
-    avatar: null,
-    gallery: [],
-    widgets: defaultProfileWidgets,
-    blocks: [],
-    pageLayout: { version: 1, items: [] },
-    links: [
-      { label: "My work", url: "https://example.com/portfolio" },
-      { label: "Instagram", url: "https://instagram.com/" },
-      { label: "GitHub", url: "https://github.com/" },
-      { label: "Discord", url: "https://discord.com/" },
-    ],
-    sections: [
-      { heading: "Currently creating", body: "Collecting ideas, making things and sharing the process.", kind: "callout" },
-    ],
-  };
-}
-
-export function HomepageShowcase({ copy }: { copy: HomepageRedesignCopy }) {
+export function HomepageShowcase({ copy, profileData }: { copy: HomepageRedesignCopy; profileData: { profile: PublishedProfile; achievements: PublicAchievement[] } | null }) {
   const [activeTab, setActiveTab] = useState<DemoTab>("profile");
-  const [activeTheme, setActiveTheme] = useState<DemoTheme>("lagoon");
+  const profile = profileData?.profile ?? null;
+  const displayName = profile?.display_name ?? "TruSnooze";
+  const username = profile?.username ?? "trusnooze";
+  const avatarSrc = profile?.avatar ? `/media/avatar/${profile.username}/${profile.avatar}` : undefined;
+  const [activeTheme, setActiveTheme] = useState<DemoTheme>(profile?.theme ?? "lagoon");
   const id = useId().replace(/:/g, "");
-  const profile = demoProfile(activeTheme);
 
   const tabs: { id: DemoTab; label: string }[] = [
     { id: "profile", label: copy.profileTab },
@@ -65,7 +36,7 @@ export function HomepageShowcase({ copy }: { copy: HomepageRedesignCopy }) {
         <div className="homepage-showcase-browser" aria-hidden="true">
           <i /><i /><i />
         </div>
-        <span className="homepage-showcase-address">snoozer.uk/mira</span>
+        <a className="homepage-showcase-address" href="/TruSnooze" aria-label="Open the live TruSnooze profile">snoozer.uk/TruSnooze</a>
         <span className="homepage-showcase-live"><i /> INTERACTIVE PREVIEW</span>
       </div>
 
@@ -112,16 +83,25 @@ export function HomepageShowcase({ copy }: { copy: HomepageRedesignCopy }) {
         tabIndex={0}
       >
         {activeTab === "profile" && (
-          <div className="homepage-showcase-profile" role="group" aria-label={copy.profilePreviewLabel}>
+          <div className="homepage-showcase-profile" role="group" aria-label={copy.profilePreviewLabel} data-example-username="trusnooze">
             <div className="homepage-showcase-profile-backdrop" aria-hidden="true" />
-            <div inert>
-              <ProfileCard
-                profile={profile}
-                avatarSrc="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&h=240&q=85"
-                preview
-                previewLabel={copy.profilePreviewLabel}
-              />
-            </div>
+            {profile ? (
+              <div inert>
+                <ProfileCard
+                  profile={profile}
+                  avatarSrc={avatarSrc}
+                  galleryBase={"/media/gallery/" + profile.username}
+                  preview
+                  previewLabel={copy.profilePreviewLabel}
+                  achievements={profileData?.achievements ?? []}
+                />
+              </div>
+            ) : (
+              <div className="homepage-showcase-profile-fallback">
+                <p>Your published profile will appear here.</p>
+                <a href="/TruSnooze">Open @TruSnooze ↗</a>
+              </div>
+            )}
           </div>
         )}
 
@@ -160,9 +140,9 @@ export function HomepageShowcase({ copy }: { copy: HomepageRedesignCopy }) {
               </div>
               <div className="homepage-showcase-studio-preview">
                 <div className="homepage-showcase-studio-preview-card" style={{ background: themes.find((item) => item.id === activeTheme)?.background }}>
-                  <span className="homepage-showcase-preview-avatar">M</span>
-                  <strong>Mira</strong>
-                  <small>@mira</small>
+                  <span className="homepage-showcase-preview-avatar" style={avatarSrc ? { backgroundImage: `url("${avatarSrc}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>{avatarSrc ? "" : (Array.from(displayName)[0] ?? "T")}</span>
+                  <strong>{displayName}</strong>
+                  <small>@{username}</small>
                   <div className="homepage-showcase-preview-links"><i /><i /><i /></div>
                 </div>
                 <div className="homepage-showcase-studio-sidecopy">
