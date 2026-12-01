@@ -14,10 +14,11 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
       .not.toContain("'unsafe-inline'");
     expect(csp).toContain("media-src 'self' https: blob:");
     expect(csp).toContain("img-src 'self' data: blob: https://images.unsplash.com");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Everything you want, right here");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Your whole world.");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("One link.");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     // Playwright's storageState already keeps optional analytics disabled.
-    await page.getByRole("link", { name: "Sign up for free" }).first().click();
+    await page.getByRole("link", { name: "Create your free page" }).click();
     await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Email address" })).toBeVisible();
     expect(errors).toEqual([]);
@@ -108,16 +109,14 @@ test("profile analytics does not use a consent banner or persistent visitor stor
   expect(await page.evaluate(() => document.cookie.split(";").some((value) => /analytics/i.test(value)))).toBe(false);
 });
 
-test("homepage profile showcase uses the profile renderer and social brand icons", async ({ page }) => {
+test("homepage profile showcase uses the real profile renderer and genuine social brand icons", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 860 });
   await page.goto("/");
-  const showcase = page.getByRole("img", { name: /Snoozer dashboard preview beside three overlapping creator profile previews/i });
-  await expect(showcase).toBeVisible();
-  await expect(page.locator(".home-dashboard-preview")).toHaveCount(1);
-  await expect(page.locator(".home-profile-preview")).toHaveCount(3);
-  await expect(page.locator(".home-profile-preview .profile-card")).toHaveCount(3);
-  await expect(page.locator(".home-profile-preview .avatar[src^='https://images.unsplash.com']")).toHaveCount(3);
-  await expect(page.locator(".home-profile-preview .profile-social-mark svg").first()).toBeAttached();
+  await expect(page.getByRole("tab", { name: "Profile" })).toBeVisible();
+  await expect(page.locator(".homepage-showcase-profile .profile-card")).toHaveCount(1);
+  await expect(page.locator(".homepage-showcase-profile .profile-card .profile-social-mark svg").first()).toBeAttached();
+  await expect(page.getByRole("tab", { name: "Studio" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Analytics" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
