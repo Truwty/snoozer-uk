@@ -582,7 +582,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.getByText("Connections", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Last 7 days", exact: true })).toBeVisible();
 
-    const referenceLinks = ["Overview","Page Builder","Appearance","Links","Widgets","Templates","Analytics","Discover","Referrals","Badges","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
+    const referenceLinks = ["Overview","Page Builder","Appearance","Links","Widgets","Templates","Analytics","Discover","Referrals","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
     await expect(page.locator(".studio-sidebar-nav a")).toHaveCount(referenceLinks.length);
     for (const label of referenceLinks) await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: label, exact: true })).toBeVisible();
     await expect(page.locator(".studio-sidebar-nav")).toContainText("Page Builder");
@@ -593,13 +593,9 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     }
     await expect(page.locator(".analytics-metric")).toHaveCount(4);
 
-    await page.getByRole("link", { name: "Badges", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Badges", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "All badges", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Badge catalogue", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Custom badges", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Purchase", exact: true })).toHaveAttribute("href", /\/studio\/plan/);
-    await expect(page.getByRole("button", { name: "Preview Custom Badge", exact: true })).toBeVisible();
+    await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: "Badges", exact: true })).toHaveCount(0);
+    await page.goto("/studio/badges");
+    await expect(page).toHaveURL(/\/studio$/);
 
     await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Account Settings", exact: true }).click();
     for (const heading of ["General Information","Language Settings","Security Settings","Connections","Gift Links","Email Marketing","Account Actions"]) {
