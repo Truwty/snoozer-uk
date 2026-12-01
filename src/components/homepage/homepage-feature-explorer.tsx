@@ -107,7 +107,25 @@ export function HomepageFeatureExplorer({ copy }: { copy: HomepageRedesignCopy }
       </header>
 
       <div className="homepage-feature-layout">
-        <div className="homepage-feature-selector" role="tablist" aria-label="Explore Snoozer feature categories" aria-orientation="vertical">
+        <div
+          className="homepage-feature-selector"
+          role="tablist"
+          aria-label="Explore Snoozer feature categories"
+          aria-orientation="vertical"
+          onKeyDown={(event) => {
+            const current = copy.featureGroups.findIndex((group) => group.key === active);
+            const nextIndex = event.key === "ArrowDown" || event.key === "ArrowRight"
+              ? (current + 1) % copy.featureGroups.length
+              : event.key === "ArrowUp" || event.key === "ArrowLeft"
+                ? (current + copy.featureGroups.length - 1) % copy.featureGroups.length
+                : event.key === "Home" ? 0 : event.key === "End" ? copy.featureGroups.length - 1 : -1;
+            if (nextIndex < 0) return;
+            event.preventDefault();
+            const nextGroup = copy.featureGroups[nextIndex];
+            setActive(nextGroup.key);
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+          }}
+        >
           {copy.featureGroups.map((group, index) => (
             <button
               key={group.key}
