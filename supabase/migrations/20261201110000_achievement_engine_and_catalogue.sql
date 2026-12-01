@@ -418,8 +418,11 @@ begin
     join auth.users referred on referred.id=r.member_id and referred.email_confirmed_at is not null
     where r.referrer_id=p_owner and r.withdrawn_at is null;
   elsif p_metric_key='premium_active' then
-    select case when (e.plan).plan in ('plus','pro','studio') then 1 else 0 end
-      into value from snoozer.effective_plan(p_owner) e;
+    select case
+      when not exists(select 1 from snoozer.platform_owners o where o.owner_id=p_owner)
+        and (e.plan).plan in ('plus','pro','studio') then 1
+      else 0
+    end into value from snoozer.effective_plan(p_owner) e;
   elsif p_metric_key='earned_achievement_count' then
     select count(*)::bigint into value
     from snoozer.achievement_awards a
@@ -1107,7 +1110,7 @@ end
 $function$;
 
 create trigger achievement_plan_entitlement_refresh
-after insert or update of revoked_at,expires_at on snoozer.entitlement_grants
+after insert or update of owner_id,plan,plan_version,starts_at,revoked_at,expires_at on snoozer.entitlement_grants
 for each row execute function snoozer.refresh_plan_achievement_owner();
 
 revoke all on function snoozer.achievement_longest_activity_streak(uuid),
