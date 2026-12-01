@@ -39,4 +39,4 @@ The legacy badge renderer and user-created badge system have been retired. The r
 - Automatic milestones are evaluated from Snoozer profile, analytics, activity, identity, referral and entitlement facts. They are not user-claimable.
 - Cosmetic collectibles remain catalogue candidates only. Their shop flag remains disabled, and no checkout or purchase flow is available.
 - Existing official legacy award rows and catalogue definitions remain privately archived. They are not automatically converted into replacement achievements; mapping or exclusion must be an explicit decision.
-- The Phase 1–6 Supabase migrations are staged on the feature branch for later review. They have not been applied to production as part of the branch work.
+- The forward Supabase migrations required by the implemented phases are staged on the feature branch for later review. They have not been applied to production as part of the branch work.
