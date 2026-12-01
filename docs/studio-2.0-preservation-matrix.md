@@ -71,7 +71,7 @@ This matrix defines the minimum behaviour that the redesign must preserve. It is
 | Background/image library | Existing item ownership, processing and folder rules | Upload, processing, list and select |
 | Audio library | Existing track metadata and private media | Add track to profile and retain cover art |
 | Video | Silent supported formats and quota controls | Upload, select, publish and clear |
-| Custom badge artwork | Existing custom badge media path | Upload and render only for owner/public visibility |
+| User-created badges | Feature intentionally retired; user-created badge records and artwork are removed by the staged migration | No custom badge editor or artwork endpoint; no user-created badge appears publicly |
 | Folder management | Existing folder ownership and movement rules | Create, rename, move and remove |
 | Image Host add-on | One-time payment verification and account entitlement | Pending, active, cancelled, failed and unavailable |
 | Text pastes | Maximum 25 pastes and 16 KB each | Create, update, delete and safe public read |
@@ -123,7 +123,7 @@ This matrix defines the minimum behaviour that the redesign must preserve. It is
 | Campaigns | UUID attribution with bounded metadata | Valid/invalid campaign UUID; no free-form UTM store |
 | Discover | Directory opt-in, category, up to five tags, recommendations | Disabled by default and public only when eligible |
 | Referral | Verified account counts and stated reporting window | No invented rewards, names or unique-person claims |
-| Badges | Official earned state, custom badge state, visibility and order | Owner controls, plan limits and public rendering |
+| Official awards | Historical award rows and catalogue retained privately for controlled migration | No legacy public payload or legacy management RPC access; verify no history loss |
 | Leaderboard | Current automatic participation/exclusion rules | All-time/monthly ranking, zero views and exclusions |
 
 Analytics must continue to describe event counts. Do not add visitor fingerprints, persistent visitor IDs, cross-profile tracking or unique-human estimates to improve the dashboard appearance.
