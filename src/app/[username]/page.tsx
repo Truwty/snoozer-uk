@@ -10,7 +10,7 @@ import { discordPresencePublic } from "@/lib/discord-presence";
 import { profileBackgroundImage } from "@/lib/profile";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
 import { readPublished } from "@/lib/profiles-server";
-import { anonymousClient, storageAdmin } from "@/lib/supabase";
+import { storageAdmin } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 
 type Props = { params: Promise<{ username: string }> };
@@ -34,8 +34,7 @@ export default async function Page({ params }: Props) {
   if (name !== profile.username) permanentRedirect(`/${profile.username}`);
   // A selected gallery photo backgrounds the whole published page, not only the card.
   const background = profileBackgroundImage(profile);
-  const [ownerResult, presenceResult] = await Promise.all([
-    anonymousClient().rpc("is_owner_profile", { p_name: profile.username }),
+  const [presenceResult] = await Promise.all([
     process.env.DISCORD_PRESENCE_ENABLED === "true"
       ? storageAdmin().rpc("discord_presence_public", { p_username: profile.username })
       : Promise.resolve({ data: null, error: null }),
@@ -63,7 +62,7 @@ export default async function Page({ params }: Props) {
   return <>
   <main className="public-page public-page-refresh" data-background-image={background ? "true" : undefined} style={pageStyle}>
     <section className="public-profile-stage" aria-label={profile.display_name + " public profile"}>
-      <ProfileCard entryExperience profile={profile} ownerBadge={!ownerResult.error && ownerResult.data === true} discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh} reportBaseUrl={siteUrl().origin} galleryBase={"/media/gallery/" + profile.username} avatarSrc={avatarPath(profile.username, profile.avatar)} />
+      <ProfileCard entryExperience profile={profile} discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh} reportBaseUrl={siteUrl().origin} galleryBase={"/media/gallery/" + profile.username} avatarSrc={avatarPath(profile.username, profile.avatar)} />
       <ProfileAnalyticsConsent key={profile.username} username={profile.username} />
       <Link className="public-report-link" href={new URL("/report/" + profile.username, siteUrl()).href}>Report profile</Link>
     </section>
