@@ -6,7 +6,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("public replacement achievements", () => {
   it("provides original SVG artwork for every seeded catalogue icon key", async () => {
-    const migration = await read("supabase/migrations/20261201110000_achievement_engine_and_catalogue.sql");
+    const migration = await read("supabase/migrations/20261201091329_achievement_engine_and_catalogue.sql");
     const seeded = [...migration.matchAll(/\('([^']+)','[^']+','[^']+','([a-z][a-z0-9-]+)','(identity|contribution|community|reach|activity|growth|seasonal|collectible)'/g)]
       .map((match) => match[2]);
     expect([...new Set(seeded)].sort()).toEqual([...ACHIEVEMENT_ICON_KEYS].sort());
@@ -15,7 +15,7 @@ describe("public replacement achievements", () => {
   it("validates the public RPC contract without modifying the published profile document schema", async () => {
     const schema = await read("src/lib/achievement-badges.ts");
     const server = await read("src/lib/profiles-server.ts");
-    const migration = await read("supabase/migrations/20261201110000_achievement_engine_and_catalogue.sql");
+    const migration = await read("supabase/migrations/20261201091329_achievement_engine_and_catalogue.sql");
     expect(schema).toContain('name: z.string().min(1).max(64)');
     expect(schema).toContain('iconKey: z.string().regex');
     expect(schema).toContain('const achievementRarity = z.enum(["common", "uncommon", "rare", "epic", "legendary", "mythic"])');
