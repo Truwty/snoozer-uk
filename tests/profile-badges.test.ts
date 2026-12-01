@@ -27,6 +27,10 @@ describe("legacy badge system retirement", () => {
     expect(existsSync(new URL("../src/components/studio-custom-badge-preview.tsx", import.meta.url))).toBe(false);
     expect(existsSync(new URL("../src/components/studio-badge-order.tsx", import.meta.url))).toBe(false);
     expect(existsSync(new URL("../src/components/profile-badge-list.tsx", import.meta.url))).toBe(false);
+    expect(existsSync(new URL("../src/components/badge-artwork.tsx", import.meta.url))).toBe(false);
+    expect(existsSync(new URL("../public/badges/snoozer-badges.svg", import.meta.url))).toBe(false);
+    expect(existsSync(new URL("../src/app/badge-restored.css", import.meta.url))).toBe(false);
+    expect(existsSync(new URL("../src/app/profile-extras.css", import.meta.url))).toBe(true);
     expect(existsSync(new URL("../src/app/media/badges/[id]/route.ts", import.meta.url))).toBe(false);
   });
 
