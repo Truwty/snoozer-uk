@@ -63,7 +63,7 @@ There are 24 page files beneath src/app/studio. They do not represent 24 indepen
 | /studio | Account overview, active-profile summary, statistics, completion checklist and quick actions | Main dashboard |
 | /studio/account | Account identity, sign-in methods, MFA, recovery, sessions, preferences and gifts | Account-wide |
 | /studio/analytics | Profile view/click reporting, traffic, device, links, country opt-in and export | Profile analytics |
-| /studio/badges | Earned and custom badge collection, visibility and ordering | Profile engagement |
+| /studio/badges | Retired compatibility route; redirects to Studio overview | Legacy badge system retired during replacement |
 | /studio/billing-diagnostics | Staff-only billing diagnostics | Restricted; not a public navigation item |
 | /studio/builder | Main page editor entry point | Core builder |
 | /studio/customize | Opens the shared editor on Design | Design entry point |
@@ -96,7 +96,7 @@ Important distinctions:
 
 The existing navigation source is src/lib/studio-navigation.ts. It defines two groups and nine destinations:
 
-**Account:** Overview, Analytics, Badges, Settings.  
+**Account:** Overview, Analytics, Settings.  
 **Main:** Customize, Links, Premium, Image Host, Templates.
 
 The current StudioSidebar additionally provides:
@@ -210,7 +210,7 @@ The detailed feature-by-feature inventory and regression matrix are in [studio-2
 - Image Host, folders and text pastes;
 - publication, history, restore-to-draft, unpublish and schedule;
 - analytics, CSV export and country opt-in;
-- Discover, referrals and badges;
+- Discover and referrals;
 - Discord Presence, YouTube, Twitch and Spotify official embeds;
 - aliases, custom domains and SEO;
 - subscription, usage, entitlements and billing;
