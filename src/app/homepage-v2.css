@@ -2043,3 +2043,11 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* The legacy immersive sheet hides its third mobile navigation link. With
+   the homepage-only Features item first, that would hide Templates. */
+@media (max-width: 54rem) {
+  .snoozer-home-v2 .snoozer-header-links a:nth-child(3) {
+    display: inline-flex;
+  }
+}
