@@ -67,7 +67,7 @@ describe("Achievement account notifications", () => {
     expect(page).toContain('notice.kind === "achievement_revoked"');
     expect(page).toContain('href="/studio/badges"');
     expect(page).toContain("action={readNotification}");
-    expect(page).toContain("mark as read");
+    expect(page).toContain("Mark as read");
   });
 
   it("retains the existing Owner action and Guestbook notification kinds", async () => {
