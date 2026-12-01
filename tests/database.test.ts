@@ -3404,6 +3404,11 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         "select public.owner_award_achievement($1,null,'owner',$2) as value",
         [ownerId,"Approved platform Owner role recognition"],
       );
+      const ownerReissue=await result<string>(
+        "select public.owner_award_achievement($1,null,'owner',$2) as value",
+        [ownerId,"Reconfirmed platform Owner role recognition after review"],
+      );
+      expect(ownerReissue).toBe(ownerAward);
       const eventAward=await result<string>(
         "select public.owner_award_achievement($1,null,'bug-hunter',$2) as value",
         [ownerId,"Confirmed reproducible defect with a verified fix"],
@@ -3453,6 +3458,10 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       await db.exec("reset role");
       expect(await result<number>(
         "select count(*)::integer as value from snoozer.admin_audit_events where target_id=$1 and action='achievement.award'",
+        [ownerId],
+      )).toBe(3);
+      expect(await result<number>(
+        "select count(*)::integer as value from snoozer.achievement_events where owner_id=$1 and event_type='achievement.awarded' and details->>'slug'='owner'",
         [ownerId],
       )).toBe(2);
       expect(await result<number>(
