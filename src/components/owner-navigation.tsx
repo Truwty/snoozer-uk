@@ -16,6 +16,7 @@ const groups = [
   ] },
   { label: "Recognition", items: [
     { label: "Achievements", href: "/owner/achievements" },
+    { label: "Badge shop", href: "/owner/achievements/shop" },
   ] },
   { label: "Discovery & revenue", items: [
     { label: "Discovery", href: "/owner/discovery" },
