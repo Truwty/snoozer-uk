@@ -33,20 +33,53 @@ grant execute on function public.get_published_profile(text) to anon, authentica
 -- The legacy public badge aggregator is no longer part of profile delivery.
 drop function if exists snoozer.public_profile_badges(uuid);
 
--- Retire the old personal and Owner badge-management RPC surface. The new
--- achievement programme will introduce its own explicit contracts later.
-revoke all on function public.get_my_profile_badges(uuid)
-  from public, anon, authenticated, service_role;
-revoke all on function public.set_my_profile_badge_visibility(uuid, text[])
-  from public, anon, authenticated, service_role;
-revoke all on function public.owner_badge_catalog()
-  from public, anon, authenticated, service_role;
-revoke all on function public.owner_profile_badges(uuid)
-  from public, anon, authenticated, service_role;
-revoke all on function public.owner_award_profile_badge(uuid, text, text, text, text, text, text, text)
-  from public, anon, authenticated, service_role;
-revoke all on function public.owner_revoke_profile_badge(uuid, text)
-  from public, anon, authenticated, service_role;
+-- Remove all legacy award triggers. The previous implementation ran
+-- milestone recalculation on ordinary profile, link, gallery, view, discovery,
+-- domain and Discord changes, plus separate Owner and Image Host award paths.
+drop trigger if exists badges_profiles_refresh on snoozer.profiles;
+drop trigger if exists badges_links_refresh on snoozer.links;
+drop trigger if exists badges_sections_refresh on snoozer.sections;
+drop trigger if exists badges_gallery_refresh on snoozer.gallery_items;
+drop trigger if exists badges_views_refresh on snoozer.profile_view_leaderboard;
+drop trigger if exists badges_discovery_refresh on snoozer.profile_discovery_settings;
+drop trigger if exists badges_discord_refresh on snoozer.discord_presence_settings;
+drop trigger if exists badges_domains_refresh on snoozer.profile_domains;
+drop trigger if exists badges_clicks_refresh on snoozer.profile_view_days;
+
+drop trigger if exists badges_owner_profiles_grant on snoozer.profiles;
+drop trigger if exists badges_owner_profiles_insert_grant on snoozer.profiles;
+drop trigger if exists badges_owner_profiles_owner_change_grant on snoozer.profiles;
+drop trigger if exists badges_owner_assignment_grant on snoozer.platform_owners;
+drop trigger if exists badges_owner_assignment_insert_grant on snoozer.platform_owners;
+drop trigger if exists badges_owner_assignment_owner_change_grant on snoozer.platform_owners;
+drop trigger if exists badges_owner_catalog_insert_grant on snoozer.badge_catalog;
+drop trigger if exists badges_owner_catalog_enable_grant on snoozer.badge_catalog;
+
+drop trigger if exists image_host_purchase_badges_refresh on snoozer.image_host_purchases;
+drop trigger if exists image_host_new_profile_badge_refresh on snoozer.profiles;
+
+-- Remove the legacy refresh and Owner-grant APIs. The award tables remain as
+-- private historical source data; no old path can create or expose awards.
+drop function if exists public.refresh_my_profile_badges();
+drop function if exists public.get_my_profile_badges(uuid);
+drop function if exists public.set_my_profile_badge_visibility(uuid, text[]);
+drop function if exists public.owner_badge_catalog();
+drop function if exists public.owner_profile_badges(uuid);
+drop function if exists public.owner_award_profile_badge(uuid, text, text, text, text, text, text, text);
+drop function if exists public.owner_revoke_profile_badge(uuid, text);
+
+drop function if exists snoozer.grant_owner_badges_after_profile_change();
+drop function if exists snoozer.grant_owner_badges_after_owner_change();
+drop function if exists snoozer.grant_owner_badges_after_catalog_change();
+drop function if exists snoozer.grant_owner_profile_badges(uuid);
+drop function if exists snoozer.refresh_profile_badges_trigger();
+drop function if exists snoozer.award_profile_milestones(uuid);
+
+-- Image Host remains a valid purchase entitlement, but no longer participates
+-- in the retired badge programme.
+drop function if exists snoozer.refresh_image_host_badges_after_change();
+drop function if exists snoozer.refresh_image_host_badges_for_new_profile();
+drop function if exists snoozer.refresh_image_host_profile_badges(uuid);
 
 -- Remove the user-created badge feature and its private artwork API entirely.
 drop function if exists public.list_my_custom_badges(uuid);
