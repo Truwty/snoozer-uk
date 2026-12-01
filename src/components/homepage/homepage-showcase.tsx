@@ -37,7 +37,7 @@ export function HomepageShowcase({ copy, profileData }: { copy: HomepageRedesign
         <div className="homepage-showcase-browser" aria-hidden="true">
           <i /><i /><i />
         </div>
-        <Link className="homepage-showcase-address" href="/TruSnooze" aria-label="Open the live TruSnooze profile">snoozer.uk/TruSnooze</Link>
+        <Link className="homepage-showcase-address" href="/TruSnooze">snoozer.uk/TruSnooze</Link>
         <span className="homepage-showcase-live"><i /> INTERACTIVE PREVIEW</span>
       </div>
 
