@@ -140,6 +140,7 @@ describe("Cosmetic achievement shop", () => {
     expect(service).toContain("hold_achievement_shop_payment");
     expect(service).toContain('reason = "refund"');
     expect(service).toContain('reason = "dispute"');
+    expect(service).toContain('event.type === "charge.dispute.closed" && dispute.status === "won"');
     expect(service).toContain('reason = "fraud"');
     expect(webhook).toContain("holdAchievementShopLifetimePayment(stripe, event)");
   });
