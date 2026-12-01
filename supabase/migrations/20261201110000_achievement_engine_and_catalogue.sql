@@ -211,8 +211,8 @@ create table snoozer.achievement_progress (
   foreign key (owner_id,profile_id)
     references snoozer.profiles(owner_id,id) on delete cascade
 );
--- PostgreSQL primary keys treat NULLs as distinct; these indexes make account
--- progress idempotent while retaining per-profile progress rows.
+-- NULL account scope is enforced separately from non-NULL profile scope using
+-- partial unique indexes, so account progress can have only one row per slug.
 create unique index achievement_progress_account_unique
   on snoozer.achievement_progress(owner_id,achievement_slug)
   where profile_id is null;
@@ -1057,6 +1057,10 @@ set search_path = ''
 as $function$
 declare target_owner uuid;
 begin
+  if tg_op='UPDATE' and old.referrer_id is not null
+    and old.referrer_id is distinct from new.referrer_id then
+    perform snoozer.refresh_achievements(old.referrer_id,null);
+  end if;
   target_owner:=case when tg_op='DELETE' then old.referrer_id else new.referrer_id end;
   if target_owner is not null then
     perform snoozer.refresh_achievements(target_owner,null);
