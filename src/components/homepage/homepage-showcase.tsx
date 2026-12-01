@@ -69,7 +69,24 @@ export function HomepageShowcase({ copy }: { copy: HomepageRedesignCopy }) {
         <span className="homepage-showcase-live"><i /> LIVE PREVIEW</span>
       </div>
 
-      <div className="homepage-showcase-tabs" role="tablist" aria-label="Homepage product demonstration">
+      <div
+        className="homepage-showcase-tabs"
+        role="tablist"
+        aria-label="Homepage product demonstration"
+        onKeyDown={(event) => {
+          const current = tabs.findIndex((tab) => tab.id === activeTab);
+          const nextIndex = event.key === "ArrowRight" || event.key === "ArrowDown"
+            ? (current + 1) % tabs.length
+            : event.key === "ArrowLeft" || event.key === "ArrowUp"
+              ? (current + tabs.length - 1) % tabs.length
+              : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
+          if (nextIndex < 0) return;
+          event.preventDefault();
+          const nextTab = tabs[nextIndex];
+          setActiveTab(nextTab.id);
+          document.getElementById(id + "-" + nextTab.id)?.focus();
+        }}
+      >
         {tabs.map((tab) => (
           <button
             key={tab.id}
