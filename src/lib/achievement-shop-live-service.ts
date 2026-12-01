@@ -222,7 +222,7 @@ export async function completeAchievementShopPurchase(stripe: Stripe, rawSession
     amount: z.number().int().min(50).max(1_000_000),
     currency: z.literal("gbp"),
     taxBehavior: z.enum(["inclusive", "exclusive"]),
-    status: z.enum(["pending", "active"]),
+    status: z.enum(["pending", "active", "refunded", "disputed", "fraud"]),
   }).safeParse(attemptData.data);
   if (attemptData.error || !attemptRecord.success
     || attemptRecord.data.slug !== slug
@@ -230,6 +230,11 @@ export async function completeAchievementShopPurchase(stripe: Stripe, rawSession
     || attemptRecord.data.amount !== session.amount_total) {
     throw new Error("The recorded cosmetic Checkout attempt does not match the Stripe payment.");
   }
+  // A refund/dispute/fraud event may be delivered before checkout.session.completed.
+  // The signed PaymentIntent metadata already bound that risk event to this attempt.
+  // Acknowledge completion without restoring an award or retrying the Stripe event.
+  if (["refunded", "disputed", "fraud"].includes(attemptRecord.data.status)) return true;
+
   await verifyShopPrice(stripe, {
     priceId: attemptRecord.data.priceId,
     productId: attemptRecord.data.productId,
