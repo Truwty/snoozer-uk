@@ -10,7 +10,22 @@ import type { AccountLocale } from "@/lib/account-locale";
 import { getCurrentAccountLocale } from "@/lib/locale-server";
 import { homeContent } from "@/lib/home-translations";
 
-export async function SiteHeader({ locale: suppliedLocale }: { locale?: AccountLocale } = {}) {
+const featureLabels: Record<AccountLocale, string> = {
+  "en-US": "Features",
+  "es-ES": "Funciones",
+  "pt-BR": "Recursos",
+  "fr-FR": "Fonctionnalités",
+  "de-DE": "Funktionen",
+  "tr-TR": "Özellikler",
+};
+
+export async function SiteHeader({
+  locale: suppliedLocale,
+  showFeatures = false,
+}: {
+  locale?: AccountLocale;
+  showFeatures?: boolean;
+} = {}) {
   const jar = await cookies();
   const locale = suppliedLocale ?? await getCurrentAccountLocale();
   const copy = homeContent(locale);
@@ -32,7 +47,7 @@ export async function SiteHeader({ locale: suppliedLocale }: { locale?: AccountL
         isOwner: !ownerResult.error && ownerResult.data === true,
         label: name ?? entry?.label ?? data.user.email?.split("@")[0] ?? "My account",
         username: name,
-        avatar: name && avatarId ? `/media/avatar/${name}/${avatarId}` : undefined,
+        avatar: name && avatarId ? "/media/avatar/" + name + "/" + avatarId : undefined,
       };
     }
   } catch {
@@ -46,7 +61,7 @@ export async function SiteHeader({ locale: suppliedLocale }: { locale?: AccountL
   return <header className="snoozer-global-header">
     <div className="snoozer-topbar">
       <Brand />
-      <SiteNavigation labels={copy.nav} />
+      <SiteNavigation labels={copy.nav} showFeatures={showFeatures} featuresLabel={featureLabels[locale]} />
       <AccountMenu accounts={visibleAccounts} activeSlot={activeSlot} current={current}/>
     </div>
   </header>;

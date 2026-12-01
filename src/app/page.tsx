@@ -1,131 +1,224 @@
 import "./homepage-immersive.css";
+import "./homepage-v2.css";
 import Link from "next/link";
 import { ClaimForm } from "@/components/claim-form";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
-import { HomeProfileDemo } from "@/components/home-profile-demo";
-import { HomeScrollMotion } from "@/components/home-scroll-motion";
+import { DiscoveryProfileCard } from "@/components/discovery-profile-card";
 import { HomeFaq } from "@/components/home-faq";
-import { getCurrentAccountLocale } from "@/lib/locale-server";
-import { homeContent } from "@/lib/home-translations";
-import { getHomepageStats } from "@/lib/homepage-stats";
+import { HomeScrollMotion } from "@/components/home-scroll-motion";
+import { HomepageFeatureExplorer } from "@/components/homepage/homepage-feature-explorer";
+import { HomepageShowcase } from "@/components/homepage/homepage-showcase";
+import { PricingPlans } from "@/components/pricing-plans";
 import { LaunchOfferBanner } from "@/components/launch-offer-banner";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { discoveryCategories, discoveryCollections } from "@/lib/discovery";
+import { discoveryRequestFingerprint, discoveryServerClient } from "@/lib/discovery-server";
+import { getCurrentAccountLocale } from "@/lib/locale-server";
+import { getHomepageStats } from "@/lib/homepage-stats";
+import { homeContent } from "@/lib/home-translations";
+import { homepageRedesignCopy } from "@/lib/homepage-redesign-copy";
+import { premiumLiveOffers } from "@/lib/premium-live-service";
+import { sessionClient } from "@/lib/supabase";
 
 export const metadata = {
-  title: "Snoozer — your page, your way",
-  description: "Bring your socials, links, photos and projects together on one custom Snoozer profile. Create your page for free.",
+  title: "Snoozer — Your whole world. One link.",
+  description: "Bring your socials, projects, media and personality together on one custom Snoozer profile. Create your page for free.",
 };
 
+async function getFeaturedCreatorProfiles() {
+  try {
+    const fingerprint = await discoveryRequestFingerprint();
+    const client = await discoveryServerClient();
+    const response = await client.rpc("get_public_discovery_collections", {
+      p_limit: 6,
+      p_request_fingerprint: fingerprint,
+    });
+    if (response.error) return [];
+    const parsed = discoveryCollections.safeParse(response.data);
+    if (!parsed.success) return [];
+
+    const profiles = parsed.data
+      .filter((collection) => collection.collection_type === "featured" || collection.collection_type === "spotlight")
+      .flatMap((collection) => collection.profiles);
+    const unique = new Map(profiles.map((profile) => [profile.username, profile]));
+    return Array.from(unique.values()).slice(0, 3);
+  } catch {
+    // The homepage remains available if the optional public Discover feed is unavailable.
+    return [];
+  }
+}
+
+async function getCheckoutAvailability() {
+  try {
+    return (await premiumLiveOffers()).length === 6;
+  } catch {
+    return false;
+  }
+}
+
+async function getSignedInState() {
+  try {
+    const client = await sessionClient();
+    const { data, error } = await client.auth.getUser();
+    return !error && Boolean(data.user?.email_confirmed_at);
+  } catch {
+    return false;
+  }
+}
+
 export default async function Home() {
-  const locale = await getCurrentAccountLocale();
-  const copy = homeContent(locale);
-  const stats = await getHomepageStats();
-  const statValues = [stats?.members ?? null, stats?.profiles ?? null, stats?.views ?? null, stats?.uploads ?? null];
+  const [locale, stats, creatorProfiles, checkoutAvailable, signedIn] = await Promise.all([
+    getCurrentAccountLocale(),
+    getHomepageStats(),
+    getFeaturedCreatorProfiles(),
+    getCheckoutAvailability(),
+    getSignedInState(),
+  ]);
+  const content = homeContent(locale);
+  const copy = homepageRedesignCopy(locale);
+  const statValues = stats
+    ? [stats.members, stats.profiles, stats.views, stats.uploads]
+    : [];
 
   return (
-    <main className="shell home home-immersive">
-      <SiteHeader locale={locale} />
+    <main className="shell home home-immersive snoozer-home-v2">
+      <SiteHeader locale={locale} showFeatures />
       <HomeScrollMotion />
 
-      <section className="home-hero" aria-labelledby="home-hero-title">
-        <div className="home-hero-copy" data-reveal="up">
-          <p className="home-offer-badge"><span aria-hidden="true">✦</span> {copy.hero.badge}</p>
-          <LaunchOfferBanner />
-          <h1 id="home-hero-title">{copy.hero.title}</h1>
-          <p className="home-hero-lead">{copy.hero.lead}</p>
-          <div className="home-hero-actions">
-            <Link className="button primary" href="/sign-up">{copy.hero.signup} <span aria-hidden="true">↗</span></Link>
-            <Link className="button home-secondary-button" href="/pricing">{copy.hero.viewPricing}</Link>
+      <div className="homepage-v2-announcement">
+        <LaunchOfferBanner />
+      </div>
+
+      <section className="homepage-v2-hero" aria-labelledby="homepage-v2-title">
+        <div className="homepage-v2-hero-orbit homepage-v2-hero-orbit-one" aria-hidden="true" />
+        <div className="homepage-v2-hero-orbit homepage-v2-hero-orbit-two" aria-hidden="true" />
+        <div className="homepage-v2-hero-copy" data-reveal="up">
+          <p className="homepage-v2-kicker"><span aria-hidden="true">✦</span>{copy.heroEyebrow}</p>
+          <h1 id="homepage-v2-title">
+            <span>{copy.heroFirstLine}</span>
+            <em>{copy.heroSecondLine}</em>
+          </h1>
+          <p className="homepage-v2-hero-lead">{content.hero.lead}</p>
+
+          {signedIn ? (
+            <div className="homepage-v2-hero-actions">
+              <Link className="button primary" href="/studio">{copy.openStudioButton} <span aria-hidden="true">↗</span></Link>
+              <Link className="button homepage-v2-secondary-button" href="/pricing">{copy.pricingButton}</Link>
+            </div>
+          ) : (
+            <div className="homepage-v2-claim-panel">
+              <p>{copy.heroNote}</p>
+              <ClaimForm hero locale={locale} />
+            </div>
+          )}
+          <p className="homepage-v2-hero-footnote"><span aria-hidden="true">✓</span>{content.hero.note}</p>
+        </div>
+        <div className="homepage-v2-hero-side" aria-hidden="true">
+          <span className="homepage-v2-orbit-word homepage-v2-orbit-word-one">CREATE</span>
+          <span className="homepage-v2-orbit-word homepage-v2-orbit-word-two">SHARE</span>
+          <span className="homepage-v2-orbit-mark">☾</span>
+        </div>
+      </section>
+
+      <section className="homepage-v2-showcase-section" aria-labelledby="homepage-showcase-title" data-reveal="up">
+        <header className="homepage-v2-section-heading">
+          <p className="home-eyebrow">{copy.showcaseEyebrow}</p>
+          <h2 id="homepage-showcase-title">{copy.showcaseTitle}</h2>
+          <p>{copy.showcaseDescription}</p>
+        </header>
+        <HomepageShowcase copy={copy} />
+      </section>
+
+      {stats && (
+        <section className="homepage-v2-stats" aria-label={content.proof.title} data-reveal="up">
+          <div className="homepage-v2-stats-heading">
+            <p className="home-eyebrow">{content.proof.eyebrow}</p>
+            <h2>{content.proof.title}</h2>
+            <p>{content.proof.description}</p>
           </div>
-          <p className="home-hero-note"><span aria-hidden="true">✓</span> {copy.hero.note}</p>
-        </div>
-        <div className="home-hero-showcase" data-reveal="up">
-          <HomeProfileDemo locale={locale} />
-        </div>
-      </section>
+          <div className="homepage-v2-stat-grid">
+            {content.features.map((feature, index) => (
+              <article className="homepage-v2-stat-card" key={feature.title}>
+                <strong>{new Intl.NumberFormat(locale).format(statValues[index])}</strong>
+                <div><h3>{feature.title}</h3><p>{feature.description}</p></div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section className="home-social-proof" aria-labelledby="home-proof-title" data-reveal="up">
-        <header className="home-section-heading">
-          <p className="home-eyebrow">{copy.proof.eyebrow}</p>
-          <h2 id="home-proof-title">{copy.proof.title}</h2>
-          <p>{copy.proof.description}</p>
+      <HomepageFeatureExplorer copy={copy} />
+
+      <section className="homepage-v2-community" aria-labelledby="homepage-community-title" data-reveal="up">
+        <header className="homepage-v2-community-heading">
+          <div>
+            <p className="home-eyebrow">{copy.communityEyebrow}</p>
+            <h2 id="homepage-community-title">{copy.communityTitle}</h2>
+            <p>{copy.communityDescription}</p>
+          </div>
+          <Link className="homepage-v2-text-link" href="/discover">{copy.communityButton} <span aria-hidden="true">↗</span></Link>
         </header>
-        <div className="home-metric-grid">
-          {copy.features.map((feature, index) => (
-            <article className="home-metric-card" key={feature.title}>
-              <strong className="home-metric-value">{statValues[index] === null ? "—" : new Intl.NumberFormat(locale).format(statValues[index]!)}</strong>
-              <div><h3>{feature.title}</h3><p>{feature.description}</p></div>
-            </article>
-          ))}
-        </div>
+
+        {creatorProfiles.length > 0 ? (
+          <div className="homepage-v2-creator-grid">
+            {creatorProfiles.map((profile) => <DiscoveryProfileCard key={profile.username} profile={profile} />)}
+          </div>
+        ) : (
+          <div className="homepage-v2-community-empty">
+            <span aria-hidden="true">✦</span>
+            <p>{copy.communityEmpty}</p>
+            <div className="homepage-v2-category-list">
+              {discoveryCategories.slice(0, 6).map((category) => (
+                <Link key={category.value} href={"/discover/category/" + category.value}>{category.label}</Link>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
-      <section className="home-claim" id="claim" aria-labelledby="home-claim-title" data-reveal="up">
-        <div className="home-claim-copy">
-          <p className="home-eyebrow">{copy.claim.eyebrow}</p>
-          <h2 id="home-claim-title">{copy.claim.title}</h2>
-          <p>{copy.claim.description}</p>
-        </div>
-        <div className="home-claim-form"><ClaimForm hero locale={locale} /></div>
-      </section>
-
-      <section className="home-plans" id="pricing" aria-labelledby="home-plans-title">
-        <header className="home-section-heading" data-reveal="up">
-          <p className="home-eyebrow">{copy.plans.eyebrow}</p>
-          <h2 id="home-plans-title">{copy.plans.title}<br /><em>{copy.plans.emphasis}</em></h2>
-          <p>{copy.plans.description}</p>
+      <section className="homepage-v2-pricing" id="pricing" aria-labelledby="homepage-pricing-title">
+        <header className="homepage-v2-section-heading">
+          <p className="home-eyebrow">{content.plans.eyebrow}</p>
+          <h2 id="homepage-pricing-title">{content.plans.title} <em>{content.plans.emphasis}</em></h2>
+          <p>{content.plans.description}</p>
         </header>
-        <div className="home-plan-grid">
-          <article className="home-plan-card home-plan-free" data-reveal="up">
-            <div className="home-plan-heading">
-              <p className="home-plan-kicker">{copy.plans.freeKicker}</p>
-              <h3>Free</h3>
-              <p className="home-plan-price"><strong>£0</strong><span>/ {locale === "en-US" ? "always" : ({ "es-ES": "siempre", "pt-BR": "para sempre", "fr-FR": "à vie", "de-DE": "dauerhaft", "tr-TR": "her zaman" } as const)[locale]}</span></p>
-              <p className="home-plan-description">{copy.plans.freeDescription}</p>
-            </div>
-            <ul className="home-plan-features">
-              {copy.plans.freeFeatures.map((feature) => <li key={feature}><span aria-hidden="true">✓</span> {feature}</li>)}
-            </ul>
-            <Link className="button home-plan-button" href="/sign-up">{copy.plans.freeButton} <span aria-hidden="true">↗</span></Link>
-          </article>
-
-          <article className="home-plan-card home-plan-premium" data-reveal="up">
-            <p className="home-plan-featured-label">SNOOZER PREMIUM</p>
-            <div className="home-plan-heading">
-              <p className="home-plan-kicker">{copy.plans.premiumKicker}</p>
-              <h3>Premium</h3>
-              <p className="home-plan-description">{copy.plans.premiumDescription}</p>
-            </div>
-            <div className="home-premium-tiers" aria-label={copy.plans.priceLabel}>
-              <div><span>PLUS</span><strong>£3<small>/mo</small></strong><small>£30 / year</small></div>
-              <div><span>PRO</span><strong>£6<small>/mo</small></strong><small>£60 / year</small></div>
-              <div><span>STUDIO</span><strong>£12<small>/mo</small></strong><small>£100 / year</small></div>
-            </div>
-            <ul className="home-plan-features">
-              {copy.plans.premiumFeatures.map((feature) => <li key={feature}><span aria-hidden="true">✓</span> {feature}</li>)}
-            </ul>
-            <Link className="button primary home-plan-button" href="/pricing">{copy.plans.premiumButton} <span aria-hidden="true">↗</span></Link>
-          </article>
+        <div className="homepage-v2-pricing-content">
+          <div className="homepage-v2-pricing-plans">
+            <PricingPlans
+              checkoutAvailable={checkoutAvailable}
+              freePlan={{
+                kicker: content.plans.freeKicker,
+                description: content.plans.freeDescription,
+                features: content.plans.freeFeatures,
+                button: content.plans.freeButton,
+              }}
+            />
+          </div>
+          <p className="homepage-v2-pricing-note">{content.plans.pricesNote} <Link href="/pricing">{content.plans.compareLink}</Link></p>
         </div>
-        <p className="home-plans-note">{copy.plans.pricesNote} <Link href="/pricing">{copy.plans.compareLink}</Link></p>
       </section>
 
-      <section className="home-faq" aria-labelledby="home-faq-title">
-        <header className="home-section-heading" data-reveal="up">
-          <p className="home-eyebrow">{copy.faq.eyebrow}</p>
-          <h2 id="home-faq-title">{copy.faq.title}</h2>
+      <section className="homepage-v2-faq" aria-labelledby="homepage-faq-title">
+        <header className="homepage-v2-section-heading">
+          <p className="home-eyebrow">{content.faq.eyebrow}</p>
+          <h2 id="homepage-faq-title">{content.faq.title}</h2>
         </header>
         <HomeFaq locale={locale} />
       </section>
 
-      <section className="home-final-cta" data-reveal="up" aria-labelledby="home-final-title">
-        <div className="home-final-decoration" aria-hidden="true"><span>☾</span><i>✳</i><i>✦</i></div>
-        <div className="home-final-copy">
-          <p className="home-eyebrow">{copy.finalCta.eyebrow}</p>
-          <h2 id="home-final-title">{copy.finalCta.title}</h2>
-          <p>{copy.finalCta.description}</p>
+      <section className="homepage-v2-final-cta" data-reveal="up" aria-labelledby="homepage-final-title">
+        <div className="homepage-v2-final-decoration" aria-hidden="true"><span>☾</span><i>✳</i><i>✦</i></div>
+        <div>
+          <p className="home-eyebrow">{content.finalCta.eyebrow}</p>
+          <h2 id="homepage-final-title">{copy.finalTitle}</h2>
+          <p>{copy.finalDescription}</p>
         </div>
-        <div className="home-final-form"><ClaimForm hero locale={locale} /></div>
+        <div className="homepage-v2-final-actions">
+          <Link className="button primary" href={signedIn ? "/studio" : "/sign-up"}>
+            {signedIn ? copy.openStudioButton : copy.createPageButton} <span aria-hidden="true">↗</span>
+          </Link>
+          <Link className="button homepage-v2-secondary-button" href="/pricing">{copy.pricingButton}</Link>
+        </div>
       </section>
 
       <SiteFooter locale={locale} />
