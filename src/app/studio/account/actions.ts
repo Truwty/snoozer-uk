@@ -143,6 +143,8 @@ export async function verifyLoginMfa(form:FormData){
   if(!valid)redirect("/auth/mfa?failed=1&next="+encodeURIComponent(next));
   const {error}=await client.auth.mfa.challengeAndVerify({factorId:factor.data,code:raw.data});
   if(error)redirect("/auth/mfa?failed=1&next="+encodeURIComponent(next));
+  try { await client.rpc("record_my_achievement_activity"); }
+  catch { /* Achievement telemetry must never block MFA sign-in. */ }
   redirect(next);
  }
 
@@ -151,6 +153,8 @@ export async function verifyLoginMfa(form:FormData){
  const hash=createHash("sha256").update(normalised).digest("hex");
  const {data,error}=await client.rpc("consume_my_mfa_recovery_code",{p_hash:hash});
  if(error||data!==true)redirect("/auth/mfa?failed=1&next="+encodeURIComponent(next));
+ try { await client.rpc("record_my_achievement_activity"); }
+ catch { /* Achievement telemetry must never block recovery sign-in. */ }
  // Recovery restores only password-verified AAL1 access. Do not continue to a
  // protected destination until the user registers and verifies a new TOTP.
  redirect("/studio/account?mfa=recovered");
