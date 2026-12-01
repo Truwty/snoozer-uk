@@ -33,7 +33,9 @@ create table snoozer.achievement_catalog (
     or
     (award_mode in ('manual','event') and metric_key is null and target_value is null and not is_shop_item)
   ),
-  check (not shop_enabled or is_shop_item)
+  check (not shop_enabled or is_shop_item),
+  check ((metric_key='window_views' and window_days between 1 and 365)
+    or (metric_key is distinct from 'window_views' and window_days=0))
 );
 create index achievement_catalog_order
   on snoozer.achievement_catalog(enabled,category,sort_order,slug);
@@ -149,17 +151,21 @@ create index achievement_profile_days_window
 insert into snoozer.achievement_profile_stats(profile_id,owner_id,total_views,total_clicks)
 select p.id,p.owner_id,
   greatest(coalesce(l.total_views,0),coalesce(sum(d.views),0))::bigint,
-  coalesce(sum(d.clicks),0)::bigint
+  0::bigint
 from snoozer.profiles p
 left join snoozer.profile_view_leaderboard l on l.profile_id=p.id
 left join snoozer.profile_view_days d on d.profile_id=p.id
 group by p.id,p.owner_id,l.total_views
 on conflict(profile_id) do nothing;
 
+-- Only the last 60 days are backfilled for rolling-window achievements.
+-- Click totals start at zero and accumulate from this migration forward: the
+-- existing analytics retention is plan-limited and cannot prove lifetime clicks.
 insert into snoozer.achievement_profile_days(profile_id,owner_id,activity_day,views,clicks)
-select d.profile_id,p.owner_id,d.day,d.views,d.clicks
+select d.profile_id,p.owner_id,d.day,d.views,0
 from snoozer.profile_view_days d
 join snoozer.profiles p on p.id=d.profile_id
+where d.day >= (now() at time zone 'UTC')::date-60
 on conflict(profile_id,activity_day) do nothing;
 
 create table snoozer.achievement_awards (
@@ -202,7 +208,6 @@ create table snoozer.achievement_progress (
     check (state in ('locked','in_progress','earned','revoked')),
   last_evaluated_at timestamptz not null default now(),
   earned_at timestamptz,
-  check (profile_id is null or profile_id is not null),
   foreign key (owner_id,profile_id)
     references snoozer.profiles(owner_id,id) on delete cascade
 );
@@ -776,7 +781,11 @@ begin
   if definition.subject_scope='account' then
     insert into snoozer.achievement_awards(
       owner_id,profile_id,achievement_slug,award_source,awarded_by,award_reason,is_public
-    ) values(p_owner,null,p_slug,'owner',actor,btrim(p_reason),true)
+    ) values(
+      p_owner,null,p_slug,
+      case when definition.award_mode='event' then 'event' else 'owner' end,
+      actor,btrim(p_reason),true
+    )
     on conflict(owner_id,achievement_slug) where profile_id is null
     do update set award_source='owner',awarded_by=excluded.awarded_by,
       award_reason=excluded.award_reason,awarded_at=now(),revoked_at=null,
@@ -785,7 +794,11 @@ begin
   else
     insert into snoozer.achievement_awards(
       owner_id,profile_id,achievement_slug,award_source,awarded_by,award_reason,is_public
-    ) values(p_owner,p_profile,p_slug,'owner',actor,btrim(p_reason),true)
+    ) values(
+      p_owner,p_profile,p_slug,
+      case when definition.award_mode='event' then 'event' else 'owner' end,
+      actor,btrim(p_reason),true
+    )
     on conflict(owner_id,profile_id,achievement_slug) where profile_id is not null
     do update set award_source='owner',awarded_by=excluded.awarded_by,
       award_reason=excluded.award_reason,awarded_at=now(),revoked_at=null,
