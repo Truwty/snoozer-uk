@@ -18,7 +18,8 @@ describe("public replacement achievements", () => {
     const migration = await read("supabase/migrations/20261201110000_achievement_engine_and_catalogue.sql");
     expect(schema).toContain('name: z.string().min(1).max(64)');
     expect(schema).toContain('iconKey: z.string().regex');
-    expect(schema).toContain('rarity: z.enum(["common", "uncommon", "rare", "epic", "legendary", "mythic"])');
+    expect(schema).toContain('const achievementRarity = z.enum(["common", "uncommon", "rare", "epic", "legendary", "mythic"])');
+    expect(schema).toContain("rarity: achievementRarity");
     expect(server).toContain('rpc("get_public_profile_achievements"');
     expect(server).toContain("publicAchievements.safeParse(data)");
     expect(server).toContain("return [];");
