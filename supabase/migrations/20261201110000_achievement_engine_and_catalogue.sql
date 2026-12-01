@@ -621,9 +621,15 @@ declare
   utc_now timestamptz:=now();
   utc_day date:=(now() at time zone 'UTC')::date;
   night_owl boolean:=(extract(hour from now() at time zone 'UTC') between 0 and 4);
-  profile record;
+  had_activity_day boolean:=false;
+  already_night_owl boolean:=false;
   streak bigint;
 begin
+  select d.night_owl_utc into already_night_owl
+  from snoozer.achievement_activity_days d
+  where d.owner_id=actor and d.activity_day=utc_day;
+  had_activity_day:=found;
+
   insert into snoozer.achievement_activity_days(owner_id,activity_day,last_seen_at,night_owl_utc)
   values(actor,utc_day,utc_now,night_owl)
   on conflict(owner_id,activity_day) do update
@@ -637,10 +643,11 @@ begin
     jsonb_build_object('night_owl_utc',night_owl),utc_now
   ) on conflict(event_key) do nothing;
 
-  perform snoozer.refresh_achievements(actor,null);
-  for profile in select p.id from snoozer.profiles p where p.owner_id=actor loop
-    perform snoozer.refresh_achievements(actor,profile.id);
-  end loop;
+  -- Recalculate account achievements only on a newly recorded UTC day or when
+  -- today's first late-night activity is observed; repeated same-day logins do no work.
+  if not had_activity_day or (night_owl and not coalesce(already_night_owl,false)) then
+    perform snoozer.refresh_achievements(actor,null);
+  end if;
 
   streak:=snoozer.achievement_longest_activity_streak(actor);
   return jsonb_build_object('activityDay',utc_day,'longestStreak',streak);
@@ -881,6 +888,15 @@ begin
 
   if delta_views=0 and delta_clicks=0 then return new; end if;
 
+  -- Write daily data first so the lifetime-statistics trigger can evaluate
+  -- rolling seven/30-day milestones using this event's already-deduplicated delta.
+  insert into snoozer.achievement_profile_days(
+    profile_id,owner_id,activity_day,views,clicks
+  ) values(profile_owner,new.profile_id,new.day,delta_views::integer,delta_clicks::integer)
+  on conflict(profile_id,activity_day) do update set
+    views=least(10000,snoozer.achievement_profile_days.views+excluded.views),
+    clicks=least(10000,snoozer.achievement_profile_days.clicks+excluded.clicks);
+
   insert into snoozer.achievement_profile_stats(
     profile_id,owner_id,total_views,total_clicks,updated_at
   ) values(profile_owner,new.profile_id,delta_views,delta_clicks,now())
@@ -888,13 +904,6 @@ begin
     total_views=snoozer.achievement_profile_stats.total_views+excluded.total_views,
     total_clicks=snoozer.achievement_profile_stats.total_clicks+excluded.total_clicks,
     updated_at=now();
-
-  insert into snoozer.achievement_profile_days(
-    profile_id,owner_id,activity_day,views,clicks
-  ) values(profile_owner,new.profile_id,new.day,delta_views::integer,delta_clicks::integer)
-  on conflict(profile_id,activity_day) do update set
-    views=least(10000,snoozer.achievement_profile_days.views+excluded.views),
-    clicks=least(10000,snoozer.achievement_profile_days.clicks+excluded.clicks);
 
   -- Keep enough daily data for 30-day rolling creator-growth rules.
   if tg_op='INSERT' then
@@ -910,10 +919,84 @@ create trigger achievement_profile_analytics_capture
 after insert or update of views,clicks on snoozer.profile_view_days
 for each row execute function snoozer.capture_achievement_profile_metrics();
 
+create or replace function snoozer.refresh_achievement_thresholds()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  threshold_reached boolean;
+begin
+  select exists (
+    select 1
+    from snoozer.achievement_catalog c
+    where c.enabled
+      and c.award_mode='automatic'
+      and c.subject_scope='profile'
+      and c.metric_key in ('profile_views','profile_clicks','window_views')
+      and (
+        (c.metric_key='profile_views' and new.total_views>=c.target_value)
+        or (c.metric_key='profile_clicks' and new.total_clicks>=c.target_value)
+        or (
+          c.metric_key='window_views'
+          and (
+            select coalesce(sum(d.views),0)
+            from snoozer.achievement_profile_days d
+            where d.profile_id=new.profile_id
+              and d.owner_id=new.owner_id
+              and d.activity_day >= (now() at time zone 'UTC')::date-c.window_days+1
+              and d.activity_day <= (now() at time zone 'UTC')::date
+          ) >= c.target_value
+        )
+      )
+      and not exists (
+        select 1
+        from snoozer.achievement_awards a
+        where a.owner_id=new.owner_id
+          and a.profile_id=new.profile_id
+          and a.achievement_slug=c.slug
+      )
+  ) into threshold_reached;
+
+  if threshold_reached then
+    perform snoozer.refresh_achievements(new.owner_id,new.profile_id);
+  end if;
+  return new;
+end
+$function$;
+
+create trigger achievement_stats_threshold_refresh
+after insert or update of total_views,total_clicks on snoozer.achievement_profile_stats
+for each row execute function snoozer.refresh_achievement_thresholds();
+
+create or replace function snoozer.refresh_profile_achievements_on_publication()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.published_revision is not null
+    and new.published_revision is distinct from old.published_revision then
+    perform snoozer.refresh_achievements(new.owner_id,new.id);
+  end if;
+  return new;
+end
+$function$;
+
+create trigger achievement_profile_publish_refresh
+after update of published_revision on snoozer.profiles
+for each row
+when (new.published_revision is not null and new.published_revision is distinct from old.published_revision)
+execute function snoozer.refresh_profile_achievements_on_publication();
+
 revoke all on function snoozer.achievement_longest_activity_streak(uuid),
   snoozer.achievement_metric_value(uuid,uuid,text,integer),
   snoozer.refresh_achievements(uuid,uuid),
-  snoozer.capture_achievement_profile_metrics()
+  snoozer.capture_achievement_profile_metrics(),
+  snoozer.refresh_achievement_thresholds(),
+  snoozer.refresh_profile_achievements_on_publication()
   from public,anon,authenticated,service_role;
 revoke all on function public.record_my_achievement_activity(),
   public.get_my_achievements(uuid),
