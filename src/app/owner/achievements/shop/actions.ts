@@ -10,7 +10,7 @@ const slugSchema = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/);
 const priceIdSchema = z.string().regex(/^price_[A-Za-z0-9]{1,128}$/);
 const reasonSchema = z.string().trim().min(8).max(500);
 
-function returnToShop(status: string) {
+function returnToShop(status: string): never {
   redirect("/owner/achievements/shop?status=" + encodeURIComponent(status));
 }
 
@@ -31,40 +31,48 @@ export async function configureCosmeticShopPrice(form: FormData) {
   const config = premiumLiveReadConfig();
   if (!config) returnToShop("stripe-unavailable");
 
+  let account: Stripe.Account;
+  let price: Stripe.Price;
+  let product: Stripe.Product;
+  let productId: string;
   try {
     const stripe = new Stripe(config.key, { timeout: 8000, maxNetworkRetries: 1 });
-    const [account, price] = await Promise.all([
+    [account, price] = await Promise.all([
       stripe.accounts.retrieve(config.accountId),
       stripe.prices.retrieve(priceId.data),
     ]);
-    if (account.id !== config.accountId || !account.charges_enabled || !account.details_submitted
-      || !price.livemode || !price.active || price.type !== "one_time"
-      || price.currency !== "gbp" || !price.unit_amount || price.unit_amount < 50
-      || price.unit_amount > 1_000_000
-      || !price.tax_behavior || price.tax_behavior === "unspecified") {
-      returnToShop("price-not-approved");
-    }
-
-    const productId = typeof price.product === "string" ? price.product : price.product.id;
-    const product = await stripe.products.retrieve(productId);
-    if (!product.livemode || !product.active
-      || product.metadata.snoozer_badge_shop !== "true"
-      || product.metadata.snoozer_achievement_slug !== slug.data) {
-      returnToShop("product-metadata-mismatch");
-    }
-
-    const { error, data } = await client.rpc("owner_set_achievement_shop_price", {
-      p_slug: slug.data,
-      p_product: productId,
-      p_price: price.id,
-      p_amount: price.unit_amount,
-      p_tax_behavior: price.tax_behavior,
-      p_reason: reason.data,
-    });
-    if (error || data !== true) returnToShop(error?.code === "42501" ? "mfa-required" : "save-failed");
+    productId = typeof price.product === "string" ? price.product : price.product.id;
+    product = await stripe.products.retrieve(productId);
   } catch {
     returnToShop("stripe-unavailable");
   }
+
+  if (account.id !== config.accountId || !account.charges_enabled || !account.details_submitted
+    || !price.livemode || !price.active || price.type !== "one_time"
+    || price.currency !== "gbp" || !price.unit_amount || price.unit_amount < 50
+    || price.unit_amount > 1_000_000
+    || !price.tax_behavior || price.tax_behavior === "unspecified") {
+    returnToShop("price-not-approved");
+  }
+  if (!product.livemode || !product.active
+    || product.metadata.snoozer_badge_shop !== "true"
+    || product.metadata.snoozer_achievement_slug !== slug.data) {
+    returnToShop("product-metadata-mismatch");
+  }
+
+  const taxBehavior = price.tax_behavior;
+  if (taxBehavior !== "inclusive" && taxBehavior !== "exclusive") {
+    returnToShop("price-not-approved");
+  }
+  const { error, data } = await client.rpc("owner_set_achievement_shop_price", {
+    p_slug: slug.data,
+    p_product: productId,
+    p_price: price.id,
+    p_amount: price.unit_amount,
+    p_tax_behavior: taxBehavior,
+    p_reason: reason.data,
+  });
+  if (error || data !== true) returnToShop(error?.code === "42501" ? "mfa-required" : "save-failed");
   returnToShop("price-saved");
 }
 
