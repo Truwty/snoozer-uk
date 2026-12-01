@@ -71,7 +71,7 @@ function AchievementBadgeGlyph({ iconKey }: { iconKey: string }) {
   return <svg viewBox="0 0 24 24" width="21" height="21" fill="none"
     stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"
     aria-hidden="true" focusable="false">
-    <path d={glyphPaths[iconKey as AchievementIconKey]} />
+    <path d={glyphPaths[iconKey as AchievementIconKey]} fill={iconKey === "heart-filled" ? "currentColor" : "none"} />
   </svg>;
 }
 

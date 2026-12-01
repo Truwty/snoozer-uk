@@ -7,7 +7,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 describe("public replacement achievements", () => {
   it("provides original SVG artwork for every seeded catalogue icon key", async () => {
     const migration = await read("supabase/migrations/20261201110000_achievement_engine_and_catalogue.sql");
-    const seeded = [...migration.matchAll(/\\('([^']+)','[^']+','[^']+','([a-z][a-z0-9-]+)','(identity|contribution|community|reach|activity|growth|seasonal|collectible)'/g)]
+    const seeded = [...migration.matchAll(/\('([^']+)','[^']+','[^']+','([a-z][a-z0-9-]+)','(identity|contribution|community|reach|activity|growth|seasonal|collectible)'/g)]
       .map((match) => match[2]);
     expect([...new Set(seeded)].sort()).toEqual([...ACHIEVEMENT_ICON_KEYS].sort());
   });
