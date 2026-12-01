@@ -1055,7 +1055,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await expect(publicPage.locator("figcaption")).toHaveCount(0);
     await expect(publicPage.getByText("Literal <em>markup</em>.", { exact: false })).toHaveCount(0);
     const bioCard = publicPage.locator(".profile-card");
-    await expect(publicPage.locator(".profile-official-badges")).toHaveCount(0);
+    await expect(publicPage.locator(".profile-badge-group, .profile-owner-badge")).toHaveCount(0);
     await expect(bioCard).toHaveAttribute("data-background-video", "true");
     const viewportVideo = publicPage.locator(".profile-page-background video.profile-background-video--viewport");
     await expect(viewportVideo).toBeVisible();
