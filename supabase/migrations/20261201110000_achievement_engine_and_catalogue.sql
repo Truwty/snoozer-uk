@@ -687,7 +687,25 @@ begin
           'category',c.category,'rarity',c.rarity,'awardMode',c.award_mode,
           'isShopItem',c.is_shop_item,'shopEnabled',c.shop_enabled,
           'target',c.target_value,'progress',coalesce(g.current_value,0),
-          'state',coalesce(g.state,'locked'),'earnedAt',g.earned_at
+          'state',coalesce((
+            select case when a.revoked_at is null then 'earned' else 'revoked' end
+            from snoozer.achievement_awards a
+            where a.owner_id=actor and a.profile_id is null and a.achievement_slug=c.slug
+          ),g.state,'locked'),
+          'earnedAt',coalesce(g.earned_at,(
+            select a.awarded_at from snoozer.achievement_awards a
+            where a.owner_id=actor and a.profile_id is null and a.achievement_slug=c.slug
+          ))
+          'target',c.target_value,'progress',coalesce(g.current_value,0),
+          'state',coalesce((
+            select case when a.revoked_at is null then 'earned' else 'revoked' end
+            from snoozer.achievement_awards a
+            where a.owner_id=actor and a.profile_id=target and a.achievement_slug=c.slug
+          ),g.state,'locked'),
+          'earnedAt',coalesce(g.earned_at,(
+            select a.awarded_at from snoozer.achievement_awards a
+            where a.owner_id=actor and a.profile_id=target and a.achievement_slug=c.slug
+          ))
         ) order by c.sort_order,c.name)
         from snoozer.achievement_catalog c
         left join snoozer.achievement_progress g
