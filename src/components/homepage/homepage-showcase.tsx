@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { ProfileCard } from "@/components/profile-card";
 import type { PublishedProfile } from "@/lib/profile";
 import type { PublicAchievement } from "@/lib/achievement-badges";
@@ -36,7 +37,7 @@ export function HomepageShowcase({ copy, profileData }: { copy: HomepageRedesign
         <div className="homepage-showcase-browser" aria-hidden="true">
           <i /><i /><i />
         </div>
-        <a className="homepage-showcase-address" href="/TruSnooze" aria-label="Open the live TruSnooze profile">snoozer.uk/TruSnooze</a>
+        <Link className="homepage-showcase-address" href="/TruSnooze" aria-label="Open the live TruSnooze profile">snoozer.uk/TruSnooze</Link>
         <span className="homepage-showcase-live"><i /> INTERACTIVE PREVIEW</span>
       </div>
 
@@ -99,7 +100,7 @@ export function HomepageShowcase({ copy, profileData }: { copy: HomepageRedesign
             ) : (
               <div className="homepage-showcase-profile-fallback">
                 <p>Your published profile will appear here.</p>
-                <a href="/TruSnooze">Open @TruSnooze ↗</a>
+                <Link href="/TruSnooze">Open @TruSnooze ↗</Link>
               </div>
             )}
           </div>
