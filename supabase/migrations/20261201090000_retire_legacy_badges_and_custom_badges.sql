@@ -1,8 +1,7 @@
 begin;
 
--- Preserve existing official award rows as private migration history, but stop
--- the legacy catalogue from issuing any additional awards.
-update snoozer.badge_catalog set enabled = false;
+-- Preserve existing official award rows as private migration history.
+-- The legacy catalogue is disabled after its old award triggers are removed.
 
 -- Public profile snapshots no longer expose the legacy badge payload.
 create or replace function public.get_published_profile(p_name text)
@@ -57,6 +56,8 @@ drop trigger if exists badges_owner_catalog_enable_grant on snoozer.badge_catalo
 
 drop trigger if exists image_host_purchase_badges_refresh on snoozer.image_host_purchases;
 drop trigger if exists image_host_new_profile_badge_refresh on snoozer.profiles;
+
+update snoozer.badge_catalog set enabled = false;
 
 -- Remove the legacy refresh and Owner-grant APIs. The award tables remain as
 -- private historical source data; no old path can create or expose awards.
