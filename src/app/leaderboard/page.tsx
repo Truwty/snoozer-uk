@@ -134,7 +134,7 @@ export default async function Page({ searchParams }: {
                       {entry.avatar
                         // Already-resized public avatar route. No remote/untrusted image URLs.
                         // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={"/media/avatar/" + entry.username + "/" + entry.avatar} alt="" width={44} height={44} />
+                        ? <img src={"/media/avatar/" + entry.username + "/" + entry.avatar} alt={"Profile picture of " + entry.display_name + " (@" + entry.username + ")"} width={44} height={44} loading="lazy" decoding="async" />
                         : <span aria-hidden="true">{Array.from(entry.display_name)[0]?.toUpperCase()}</span>}
                     </span>
                     <span className="leaderboard-person-info">
