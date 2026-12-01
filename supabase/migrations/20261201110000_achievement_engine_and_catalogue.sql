@@ -202,7 +202,7 @@ create table snoozer.achievement_progress (
     check (state in ('locked','in_progress','earned','revoked')),
   last_evaluated_at timestamptz not null default now(),
   earned_at timestamptz,
-  primary key(owner_id,achievement_slug,profile_id),
+  check (profile_id is null or profile_id is not null),
   foreign key (owner_id,profile_id)
     references snoozer.profiles(owner_id,id) on delete cascade
 );
@@ -645,7 +645,6 @@ $function$;
 create or replace function public.get_my_achievements(p_profile uuid default null)
 returns jsonb
 language plpgsql
-stable
 security definer
 set search_path = ''
 as $function$
