@@ -100,6 +100,8 @@ describe("Studio 2.0 final cross-phase integration", () => {
     const phone = builderStyles.slice(builderStyles.indexOf("@media (max-width: 56rem)"));
     expect(tablet).toContain("> .editor-sidebar {\n    grid-column: 1;\n    grid-row: 1;");
     expect(tablet).toContain("> .editor-column {\n    grid-column: 2;\n    grid-row: 1;");
+    expect(tablet).toContain("grid-template-areas: none;");
+    expect(tablet).toContain("grid-auto-flow: row;");
     expect(tablet).toContain("> .preview {\n    position: static;\n    grid-column: 1 / -1;\n    grid-row: 2;");
     expect(phone).toContain("> .editor-sidebar {\n    position: static;\n    top: auto;\n    grid-column: 1;\n    grid-row: 1;");
     expect(phone).toContain("> .editor-column {\n    grid-column: 1;\n    grid-row: 2;");
