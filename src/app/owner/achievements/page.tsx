@@ -109,12 +109,12 @@ function CatalogueCard({
 }) {
   return <article className="panel stack" data-achievement={entry.slug}>
     <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-      <span aria-hidden="true" style={{
+      <span style={{
         display: "grid", placeItems: "center", flex: "0 0 42px", width: 42, height: 42,
         border: "1px solid rgba(216,251,134,.16)", borderRadius: 8,
         background: "rgba(216,251,134,.06)", color: "#d8fb86",
       }}>
-        <AchievementBadgeGlyph iconKey={entry.iconKey} />
+        <AchievementBadgeGlyph iconKey={entry.iconKey} label={entry.name + ". " + entry.description} />
       </span>
       <div style={{ minWidth: 0, display: "grid", gap: 4 }}>
         <h3>{entry.name}</h3>
@@ -163,12 +163,12 @@ function AwardRecord({
     : award.profileUsername ? "@" + award.profileUsername : "Profile";
   return <article className="panel stack" data-award={award.id}>
     <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-      <span aria-hidden="true" style={{
+      <span style={{
         display: "grid", placeItems: "center", flex: "0 0 38px", width: 38, height: 38,
         border: "1px solid rgba(216,251,134,.14)", borderRadius: 8,
         background: "rgba(216,251,134,.05)", color: "#d8fb86",
       }}>
-        <AchievementBadgeGlyph iconKey={award.iconKey} />
+        <AchievementBadgeGlyph iconKey={award.iconKey} label={award.name + ". " + award.description} />
       </span>
       <div style={{ minWidth: 0, display: "grid", gap: 4 }}>
         <h3>{award.name}</h3>
