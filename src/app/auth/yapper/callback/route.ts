@@ -192,7 +192,6 @@ export async function GET(request: Request) {
     clearPending(jar);
     const assurance = await activeClient.auth.mfa.getAuthenticatorAssuranceLevel();
     const needsMfa = assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2";
-    if (!needsMfa) await activeClient.rpc("refresh_my_profile_badges");
     const safeNext = safeNextPath(transaction.next);
     const next = needsMfa ? "/auth/mfa?next=" + encodeURIComponent(safeNext) : safeNext;
     return destination(next);
