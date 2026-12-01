@@ -65,17 +65,18 @@ async function verifyShopPrice(
     currency: "gbp";
     taxBehavior: "inclusive" | "exclusive";
   },
+  requireActive = true,
 ) {
   const price = await stripe.prices.retrieve(offer.priceId);
   const actualProduct = typeof price.product === "string" ? price.product : price.product.id;
-  if (!price.livemode || !price.active || price.type !== "one_time"
+  if (!price.livemode || (requireActive && !price.active) || price.type !== "one_time"
     || price.currency !== offer.currency || price.unit_amount !== offer.amount
     || price.tax_behavior !== offer.taxBehavior || actualProduct !== offer.productId) {
     throw new Error("Stripe Price does not match the Owner-approved cosmetic offer.");
   }
 
   const product = await stripe.products.retrieve(actualProduct);
-  if (!product.livemode || !product.active
+  if (!product.livemode || (requireActive && !product.active)
     || product.metadata.snoozer_badge_shop !== "true"
     || product.metadata.snoozer_achievement_slug !== offer.slug) {
     throw new Error("Stripe Product is not marked for this Snoozer cosmetic achievement.");
@@ -242,7 +243,7 @@ export async function completeAchievementShopPurchase(stripe: Stripe, rawSession
     amount: attemptRecord.data.amount,
     currency: attemptRecord.data.currency,
     taxBehavior: attemptRecord.data.taxBehavior,
-  });
+  }, false);
 
   const result = await storageAdmin().rpc("complete_achievement_shop_purchase", {
     p_owner: owner,
