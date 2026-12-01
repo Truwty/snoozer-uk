@@ -104,6 +104,18 @@ describe("Cosmetic achievement shop", () => {
     expect(service).toContain("get_achievement_shop_checkout_attempt");
   });
 
+  it("does not strand a verified historical payment when a listed Price is later retired", async () => {
+    const service = await read("src/lib/achievement-shop-live-service.ts");
+    expect(service).toContain("requireActive = true");
+    expect(service).toContain("(requireActive && !price.active)");
+    expect(service).toContain("(requireActive && !product.active)");
+    const completion = service.slice(
+      service.indexOf("export async function completeAchievementShopPurchase"),
+      service.indexOf("export async function expireAchievementShopCheckout"),
+    );
+    expect(completion).toContain("}, false);");
+  });
+
   it("makes purchase reconciliation idempotent and binds attempts to the buyer and session", async () => {
     const [migration, service] = await Promise.all([
       read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
