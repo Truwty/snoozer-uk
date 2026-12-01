@@ -137,6 +137,7 @@ export async function openAchievementShopCheckout(
       ...(email ? { customer_email: email } : {}),
       customer_creation: "always",
       line_items: [{ price: attempt.priceId, quantity: 1 }],
+      payment_method_types: ["card"],
       billing_address_collection: "required",
       ...(attempt.automaticTaxEnabled ? { automatic_tax: { enabled: true } } : {}),
       success_url: new URL("?purchase=processing", returnTo).href,
@@ -264,8 +265,8 @@ export async function completeAchievementShopPurchase(
         snoozer_achievement_shop_purchase: attempt,
       },
     }, { idempotencyKey: "snoozer-achievement-shop-non-gb-" + attempt });
-    if (refund.status === "failed" || refund.status === "canceled") {
-      throw new Error("Non-UK cosmetic purchase refund has not succeeded; webhook must retry.");
+    if (refund.status !== "succeeded") {
+      throw new Error("Non-UK cosmetic purchase refund has not completed; webhook must retry.");
     }
     const held = await storageAdmin().rpc("hold_achievement_shop_payment", {
       p_event: eventId,
