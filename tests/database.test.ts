@@ -2696,7 +2696,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(await result("select public.published_effect_tier($1) as value", ["effect-sql-check"])).toBe("free");
   });
 
-  it("validates profile designer appearance, enforces plan limits and isolates saved themes", async () => {
+  it("saves v2 profile designer appearance, enforces plan limits and isolates saved themes", async () => {
     const appearance = (value: Record<string, unknown> = {}) => JSON.stringify({
       density: "balanced", corners: "soft", ...value,
     });
@@ -2726,6 +2726,27 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     ])).toBe(true);
 
     await act("authenticated", alice);
+    await claim("designer-save");
+    const profileId = (await draft() as { profile_id: string }).profile_id;
+    const designerAppearance = {
+      density: "balanced",
+      corners: "soft",
+      avatarFrame: { style: "minimal" },
+      backgroundAdjustments: { zoom: 140, positionX: 25 },
+      linkDesign: [{ url: "https://example.com", style: "solid" }],
+      entranceAnimations: { enabled: true, elements: { avatar: "fade" } },
+    };
+    const saveDesignerProfile = (revision: number, value: unknown) => result<number>(
+      "select public.save_profile($1::uuid,$2::integer,'Designer save','Bio','lagoon',false,'[]'::jsonb,false,false,'[]'::jsonb,$3::jsonb,'{\\"title\\":\\"\\",\\"description\\":\\"\\"}'::jsonb,$4::jsonb,$5::jsonb,'[]'::jsonb) as value",
+      [profileId, revision, JSON.stringify(value), JSON.stringify(defaultProfileWidgets), JSON.stringify({ version: 1, items: [] })],
+    );
+    expect(await saveDesignerProfile(0, designerAppearance)).toBe(1);
+    expect(await draft()).toMatchObject({ revision: 1, appearance: designerAppearance });
+    await expect(saveDesignerProfile(1, {
+      ...designerAppearance,
+      avatarFrame: { style: "not-a-frame" },
+    })).rejects.toMatchObject({ code: "22023" });
+
     const themeId = await result("select public.save_my_profile_theme(null::uuid,$1,'midnight',$2::jsonb) as value", [
       "Private Theme", appearance({ avatarFrame: { style: "minimal", color: "#ffffff" } }),
     ]) as string;
