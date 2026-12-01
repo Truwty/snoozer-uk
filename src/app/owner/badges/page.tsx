@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-export const metadata = { title: "Owner", robots: { index: false, follow: false } };
+export const metadata = { title: "Owner · Achievements", robots: { index: false, follow: false } };
 
-export default function DisabledOwnerBadgesPage(): never {
-  redirect("/owner");
+export default function RetiredOwnerBadgesPage(): never {
+  redirect("/owner/achievements");
 }
