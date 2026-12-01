@@ -60,12 +60,10 @@ export async function GET(request: Request) {
       return NextResponse.redirect(presenceTarget, 303);
     }
     if (googleLinkFlow) {
-      await activeClient.rpc("refresh_my_profile_badges");
       return NextResponse.redirect(new URL("/studio/account?google=linked", siteUrl()), 303);
     }
     const assurance = await activeClient.auth.mfa.getAuthenticatorAssuranceLevel();
     const needsMfa = assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2";
-    if (!needsMfa) await activeClient.rpc("refresh_my_profile_badges");
     const destination = needsMfa ? "/auth/mfa?next=" + encodeURIComponent(next) : next;
     return NextResponse.redirect(new URL(destination, siteUrl()), 303);
   } catch {
