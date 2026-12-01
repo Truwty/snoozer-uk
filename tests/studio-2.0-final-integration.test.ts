@@ -98,7 +98,6 @@ describe("Studio 2.0 final cross-phase integration", () => {
       builderStyles.indexOf("@media (max-width: 56rem)"),
     );
     const phone = builderStyles.slice(builderStyles.indexOf("@media (max-width: 56rem)"));
-    expect(tablet).toContain("> .editor-sidebar {\n    grid-column: 1;\n    grid-row: 1;");
     expect(tablet).toContain("> .editor-sidebar {\n    position: static;\n    top: auto;\n    grid-column: 1;\n    grid-row: 1;\n    max-height: none;\n    overflow: visible;");
     expect(tablet).toContain("> .editor-column {\n    /* Clear the shared desktop sticky inspector: it otherwise floats over\n       the full-width preview while the page scrolls into the lower form fields. */\n    position: static;\n    top: auto;\n    grid-column: 2;\n    grid-row: 1;\n    min-width: 0;\n    max-height: none;\n    overflow: visible;");
 
