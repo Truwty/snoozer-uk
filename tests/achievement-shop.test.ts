@@ -25,6 +25,7 @@ describe("Cosmetic achievement shop", () => {
     expect(config).toContain('SNOOZER_ACHIEVEMENT_SHOP_LIVE_ENABLED !== "true"');
     expect(config).toContain('SNOOZER_ACHIEVEMENT_SHOP_LEGAL_CONFIRMED !== "true"');
     expect(config).toContain("premiumLiveWebhookConfig()");
+    expect(config).toContain("zohoMailReady()");
   });
 
   it("keeps the price and purchase ledgers private and revokes direct table access", async () => {
@@ -132,6 +133,15 @@ describe("Cosmetic achievement shop", () => {
     expect(page).toContain("I expressly request immediate digital delivery");
     expect(terms).toContain("One-time digital cosmetic purchases");
     expect(terms).toContain("14-day right to cancel once supply begins");
+  });
+
+  it("requires a durable email confirmation containing the digital-content consent after payment", async () => {
+    const service = await read("src/lib/achievement-shop-live-service.ts");
+    expect(service).toContain('import { sendOwnerMail } from "./owner/mail-readiness"');
+    expect(service).toContain('sendOwnerMail(recipient.data, "Snoozer cosmetic purchase confirmation"');
+    expect(service).toContain("You expressly requested immediate digital delivery");
+    expect(service).toContain("Consent accepted at: " + " + acceptedAt");
+    expect(service).toContain("snoozer_digital_content_confirmation_sent_at");
   });
 
   it("prevents non-UK purchases from receiving a cosmetic and automatically refunds them", async () => {
