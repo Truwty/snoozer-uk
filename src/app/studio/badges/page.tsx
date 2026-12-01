@@ -86,8 +86,8 @@ function AchievementCard({
     : holderStatsAvailable ? "No holder data" : "Holder statistics unavailable";
 
   return <article className="studio-achievement-card" data-category={entry.category} data-rarity={entry.rarity}>
-    <div className="studio-achievement-icon" aria-hidden="true">
-      <AchievementBadgeGlyph iconKey={entry.iconKey} />
+    <div className="studio-achievement-icon">
+      <AchievementBadgeGlyph iconKey={entry.iconKey} label={entry.name + ". " + entry.description} />
     </div>
     <div className="studio-achievement-copy">
       <div className="studio-achievement-heading">
