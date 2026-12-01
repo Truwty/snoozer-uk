@@ -26,13 +26,14 @@ describe("Studio 2.0 final cross-phase integration", () => {
     for (const href of [
       "/studio", "/studio/builder", "/studio/customize", "/studio/links",
       "/studio/widgets", "/studio/templates", "/studio/analytics",
-      "/studio/discovery", "/studio/growth", "/studio/badges",
+      "/studio/discovery", "/studio/growth",
       "/studio/image-host", "/studio/history", "/studio/discord",
       "/studio/spotify", "/studio/settings", "/studio/widgets/guestbook",
       "/studio/plan", "/studio/account",
     ]) expect(routes).toContain(href);
     expect(matchStudioNavigation("/studio/widgets/guestbook")?.item.href)
       .toBe("/studio/widgets/guestbook");
+    expect(routes).not.toContain("/studio/badges");
     expect(studioUtilityRoutes.some((route) => route.path === "/studio/templates/preview")).toBe(true);
     expect(studioUtilityRoutes.some((route) => route.path === "/studio/history/[revision]")).toBe(true);
   });
