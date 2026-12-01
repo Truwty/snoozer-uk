@@ -2470,7 +2470,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await act("authenticated", alice);
     await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({ session_id: sessionId })]);
     expect(await result("select public.my_extended_account_archive() as value")).toMatchObject({
-      profiles: [], profile_aliases: [], custom_profile_badges: [], marketing_preferences: { email_opt_in: true, consent_updated_at: expect.any(String) },
+      profiles: [], profile_aliases: [], marketing_preferences: { email_opt_in: true, consent_updated_at: expect.any(String) },
     });
     await expect(db.query("select * from snoozer.account_marketing_preferences")).rejects.toMatchObject({ code: "42501" });
     await act("anon");
@@ -3185,124 +3185,41 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
   });
 
 
-  it("grants platform Owners the shared badge catalogue and persists public badge selection", async () => {
-    await db.exec("reset role");
-    await db.query("delete from snoozer.platform_owners where owner_id = $1", [alice]);
+  it("retires the legacy public badge system and user-created badges", async () => {
+    await act("authenticated", alice);
+    await claim("legacy-badge-retirement");
+    const profileId = (await draft() as { profile_id: string }).profile_id;
+    await save(0, "Legacy badge retirement", [], true);
+
+    await act("anon");
+    const publicProfile = await published("legacy-badge-retirement");
+    expect(publicProfile).not.toHaveProperty("badges");
 
     await act("authenticated", alice);
-    await claim("owner-badge-visibility");
-    const ownerProfile = (await draft() as { profile_id: string }).profile_id;
+    const plan = await result<{ quotas: Record<string, unknown> }>(
+      "select public.get_my_plan() as value",
+    );
+    expect(plan.quotas).not.toHaveProperty("customBadges");
+    await expect(
+      result("select public.get_my_profile_badges($1) as value", [profileId]),
+    ).rejects.toMatchObject({ code: "42501" });
 
-    // beforeEach truncates profiles with CASCADE, which also clears the badge
-    // catalogue through its optional unique_profile_id foreign key. Recreate
-    // representative global entries so this test exercises real grant logic.
-    await db.exec("reset role");
-    await db.query(`
-      insert into snoozer.badge_catalog(
-        slug,name,description,icon,category,rarity,award_mode,criterion_key,enabled,sort_order
-      ) values
-        ('profile-claimed','First Steps','Your Snoozer profile has been claimed.','✦','milestone','common','automatic','profile_claimed',true,10),
-        ('founding-member','Founding Member','Recognised as an early member of Snoozer.','♛','community','legendary','manual',null,true,400),
-        ('one-of-one','One of One','Received a unique individually issued badge.','♛','unique','mythic','future',null,true,1850)
-      on conflict(slug) do update set enabled=excluded.enabled,
-        unique_profile_id=null,award_mode=excluded.award_mode,criterion_key=excluded.criterion_key
-    `);
-
-    await db.query("insert into snoozer.platform_owners(owner_id) values($1)", [alice]);
-    await db.query(`insert into snoozer.entitlement_grants(owner_id,plan,plan_version,source,source_ref,starts_at,expires_at)
-      values($1,'plus',1,'staff','custom-badge-test',now(),now()+interval '2 hours')`, [alice]);
-
-    // Verify that assigning the Owner role grants the catalogue immediately,
-    // before the account calls the badge RPC or opens the badge manager.
     await db.exec("reset role");
     expect(await result<boolean>(
-      "select exists(select 1 from snoozer.platform_owners where owner_id=$1) as value",
-      [alice],
-    )).toBe(true);
+      "select to_regclass('snoozer.custom_profile_badges') is not null as value",
+    )).toBe(false);
     expect(await result<boolean>(
-      "select exists(select 1 from snoozer.profiles where id=$1 and owner_id=$2) as value",
-      [ownerProfile, alice],
+      "select exists(select 1 from storage.buckets where id='custom-badges') as value",
+    )).toBe(false);
+    expect(await result<boolean>(
+      "select to_regprocedure('public.list_my_custom_badges(uuid)') is not null as value",
+    )).toBe(false);
+    expect(await result<number>(
+      "select count(*)::int as value from snoozer.badge_catalog where enabled",
+    )).toBe(0);
+    expect(await result<boolean>(
+      "select to_regclass('snoozer.profile_badges') is not null as value",
     )).toBe(true);
-    const availableCount = await result<number>(
-      "select count(*)::int as value from snoozer.badge_catalog where enabled and unique_profile_id is null",
-    );
-    expect(availableCount).toBe(3);
-    const assignedCount = await result<number>(
-      "select count(*)::int as value from snoozer.profile_badges where profile_id=$1 and revoked_at is null",
-      [ownerProfile],
-    );
-    expect(assignedCount).toBe(availableCount);
-
-    await act("authenticated", alice);
-    const collection = await result<{ earned: Array<{ slug: string; is_public: boolean }> }>(
-      "select public.get_my_profile_badges($1) as value", [ownerProfile],
-    );
-    expect(collection?.earned.length).toBe(availableCount);
-    expect(collection?.earned.map((badge) => badge.slug)).toContain("founding-member");
-    expect(collection?.earned.map((badge) => badge.slug)).toContain("one-of-one");
-    expect(collection?.earned.every((badge) => badge.is_public)).toBe(true);
-
-    await save(0, "Owner badge profile", [], true);
-    expect(await result(
-      "select public.set_my_profile_badge_visibility($1,array['profile-claimed']::text[]) as value",
-      [ownerProfile],
-    )).toBeGreaterThan(0);
-
-    await act("anon");
-    const publicProfile = await published("owner-badge-visibility");
-    expect((publicProfile as { badges: Array<{ slug: string }> }).badges.map((badge) => badge.slug)).toEqual(["profile-claimed"]);
-
-    await act("authenticated", alice);
-    await result(
-      "select public.set_my_profile_badge_visibility($1,array['one-of-one','profile-claimed']::text[]) as value",
-      [ownerProfile],
-    );
-    await act("anon");
-    const orderedProfile = await published("owner-badge-visibility");
-    expect((orderedProfile as { badges: Array<{ slug: string }> }).badges.map((badge) => badge.slug)).toEqual(["one-of-one", "profile-claimed"]);
-
-    await act("authenticated", alice);
-    expect((await result<{ quotas:{customBadges:number} }>("select public.get_my_plan() as value")).quotas.customBadges).toBe(20);
-    const customIds = [] as string[];
-    for (let index=0; index<20; index++) {
-      const title = index===0 ? "My star" : index===1 ? "My wave" : index===2 ? "My spark" : `Badge ${index+1}`;
-      customIds.push(await result<string>("select public.create_my_custom_badge($1,$2,'Personal badge','✹','#73e3bd') as value", [ownerProfile,title]));
-    }
-    await expect(result("select public.create_my_custom_badge($1,'Too many','','✹','#73e3bd') as value", [ownerProfile]))
-      .rejects.toMatchObject({ code: "P1104" });
-    await result("select public.update_my_custom_badge($1,$2,'Star badge','Updated details','✹','#e5ab51') as value", [ownerProfile,customIds[0]]);
-    await expect(result("select public.list_my_custom_badges($1) as value", [ownerProfile]))
-      .resolves.toHaveLength(20);
-    await result("select public.set_my_custom_badge_visibility($1,$2::uuid[]) as value", [ownerProfile,[customIds[1],customIds[0]]]);
-    const customImageId = "70000000-0000-4000-8000-000000000007";
-    await result("select public.set_my_custom_badge_artwork($1,$2,$3) as value", [ownerProfile,customIds[0],customImageId]);
-    await act("anon");
-    expect(await result("select public.profile_badge_artwork($1) as value", [customIds[0]])).toBe(`${alice}/${customImageId}.webp`);
-    const customPublic = await published("owner-badge-visibility");
-    expect((customPublic as { badges: Array<{ slug:string;category:string;icon:string;name:string;color:string }> }).badges.filter((badge) => badge.category === "custom")).toEqual([
-      expect.objectContaining({ slug:`custom-${customIds[1]}`,category:"custom",icon:"✹",name:"My wave" }),
-      expect.objectContaining({ slug:`custom-${customIds[0]}`,category:"custom",icon:"✹",name:"Star badge",color:"#e5ab51" }),
-    ]);
-
-    await act("authenticated", bob);
-    expect(await result("select public.profile_badge_artwork($1) as value", [customIds[2]])).toBeNull();
-    await expect(result(
-      "select public.set_my_profile_badge_visibility($1,array['profile-claimed']::text[]) as value",
-      [ownerProfile],
-    )).rejects.toMatchObject({ code: "P0002" });
-    await expect(result("select public.delete_my_custom_badge($1,$2) as value", [ownerProfile,customIds[0]]))
-      .rejects.toMatchObject({ code: "P0002" });
-
-    await db.exec("reset role");
-    await db.query(`
-      insert into snoozer.badge_catalog(slug,name,description,icon,category,rarity,award_mode,enabled,sort_order)
-      values('owner-catalog-trigger','Owner catalogue trigger','A badge added after Owner assignment.','✦','unique','mythic','future',true,9998)
-    `);
-    await act("authenticated", alice);
-    const refreshed = await result<{ earned: Array<{ slug: string }> }>(
-      "select public.get_my_profile_badges($1) as value", [ownerProfile],
-    );
-    expect(refreshed?.earned.map((badge) => badge.slug)).toContain("owner-catalog-trigger");
   });
 
   it("keeps template favourites and history private and gates community templates behind moderation", async () => {
