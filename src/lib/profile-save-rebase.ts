@@ -23,7 +23,7 @@ export function rebaseProfileContent<T extends object>(
   local: T,
   remote: T,
 ): { content: T; conflicts: (keyof T)[] } {
-  const content = { ...remote } as T;
+  const content = Object.assign({}, remote) as T;
   const target = content as unknown as Record<keyof T, unknown>;
   const conflicts: (keyof T)[] = [];
 
