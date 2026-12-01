@@ -73,7 +73,7 @@ The audit was performed against the branch base at commit `c9df473104c41309d9348
 3. Redirect the old Studio badge route to the Studio overview while its replacement is under construction.
 4. Remove the user-created badge page components, server actions and custom-art route.
 5. Remove the old artwork sprite and renderer that only served the retired UI.
-6. Remove the custom-badge plan quota from the application entitlement schema.
+6. Remove the custom-badge plan quota from the application entitlement schema and API response. Keep the deprecated physical `plan_versions.custom_badges` column inert for now: `snoozer.effective_plan` exposes the complete `plan_versions` composite row type to other plan/entitlement functions, so safely removing this field requires a separate plan-record type migration.
 7. Add a forward-only Supabase migration that:
    - disables the old catalogue so legacy triggers stop issuing new awards;
    - removes the badge payload from published-profile JSON;
