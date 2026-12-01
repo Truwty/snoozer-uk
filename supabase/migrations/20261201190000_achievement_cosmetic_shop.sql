@@ -385,7 +385,7 @@ begin
     )
     from snoozer.achievement_shop_purchases a
     join snoozer.achievement_shop_prices p on p.price_id=a.price_id
-    where a.id=p_attempt and a.owner_id=p_owner and a.status in ('pending','active')
+    where a.id=p_attempt and a.owner_id=p_owner and a.status in ('pending','active','refunded','disputed','fraud')
   );
 end
 $function$;
