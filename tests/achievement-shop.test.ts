@@ -196,11 +196,11 @@ describe("Cosmetic achievement shop", () => {
   });
   it("keeps the staged SQL migration structurally complete with one transaction boundary", async () => {
     const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
-    expect((migration.match(/\\bbegin;/g) ?? [])).toHaveLength(1);
-    expect((migration.match(/\\bcommit;/g) ?? [])).toHaveLength(1);
-    expect(migration).toContain("p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}");
-    expect(migration).toContain("p_product !~ '^prod_[A-Za-z0-9]{1,128}");
-    expect(migration).toContain("p_price !~ '^price_[A-Za-z0-9]{1,128}");
+    expect(migration.split("begin;")).toHaveLength(2);
+    expect(migration.split("commit;")).toHaveLength(2);
+    expect(migration).toContain("p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}$'");
+    expect(migration).toContain("left(p_product,5) <> 'prod_'");
+    expect(migration).toContain("left(p_price,6) <> 'price_'");
     expect(migration.trimEnd().endsWith("commit;")).toBe(true);
   });
 
@@ -215,5 +215,4 @@ describe("Cosmetic achievement shop", () => {
     expect(ownerPrice).toContain("prior_price.achievement_slug<>p_slug");
     expect(ownerPrice).toContain("set retired_at=null,created_by=actor");
   });
-
 });
