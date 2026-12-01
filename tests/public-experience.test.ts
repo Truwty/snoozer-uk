@@ -10,7 +10,11 @@ describe("Snoozer V2 public experience", () => {
       read("src/components/site-navigation.tsx"),
       read("src/app/public-refresh.css"),
     ]);
-    expect(header).toContain("<SiteNavigation labels={copy.nav} />");
+    expect(header).toContain("showFeatures = false");
+    expect(header).toContain("<SiteNavigation labels={copy.nav} showFeatures={showFeatures}");
+    expect(header).toContain("featuresLabel={featureLabels[locale]}");
+    expect(navigation).toContain('href: "#features"');
+    expect(navigation).toContain("...(showFeatures ?");
     expect(navigation).toContain("aria-expanded={open}");
     expect(navigation).toContain('event.key === "Escape"');
     expect(navigation).toContain('aria-current={active(item.href) ? "page" : undefined}');
