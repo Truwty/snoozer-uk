@@ -33,7 +33,8 @@ describe("Studio 2.0 final cross-phase integration", () => {
     ]) expect(routes).toContain(href);
     expect(matchStudioNavigation("/studio/widgets/guestbook")?.item.href)
       .toBe("/studio/widgets/guestbook");
-    expect(routes).not.toContain("/studio/badges");
+    expect(routes).toContain("/studio/badges");
+    expect(matchStudioNavigation("/studio/badges")?.item.label).toBe("Achievements");
     expect(studioUtilityRoutes.some((route) => route.path === "/studio/templates/preview")).toBe(true);
     expect(studioUtilityRoutes.some((route) => route.path === "/studio/history/[revision]")).toBe(true);
   });
