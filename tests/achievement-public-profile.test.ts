@@ -59,4 +59,14 @@ describe("public replacement achievements", () => {
     expect(css).toContain("flex-wrap:wrap");
     expect(css).toContain("profile-achievement-overflow");
   });
+
+  it("opens extra achievements in a bounded overlay without expanding the profile", async () => {
+    const css = await read("src/app/public-profile-refresh.css");
+    expect(css).not.toContain(".profile-achievement-overflow[open] { display:contents; }");
+    expect(css).toContain(".profile-achievement-overflow[open] {\n  display:block;");
+    expect(css).toContain("position:absolute;");
+    expect(css).toContain("max-height:min(320px,50svh);");
+    expect(css).toContain("overflow-y:auto;");
+    expect(css).toContain("grid-template-columns:repeat(4,32px);");
+  });
 });
