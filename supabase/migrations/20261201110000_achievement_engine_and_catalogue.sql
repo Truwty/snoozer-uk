@@ -855,7 +855,7 @@ begin
       'contribution.approved','bug.confirmed','profile.spotlight.selected',
       'seasonal.reward.granted','cosmetic.purchased','cosmetic.gifted'
     )
-    or p_event_source not in ('system','event','shop')
+    or p_event_source is null or p_event_source not in ('system','event','shop')
     or p_quantity is null or p_quantity<1 or p_quantity>1000000
     or p_details is null or jsonb_typeof(p_details)<>'object'
     or octet_length(p_details::text)>2048
