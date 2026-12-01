@@ -582,7 +582,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.getByText("Connections", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Last 7 days", exact: true })).toBeVisible();
 
-    const referenceLinks = ["Overview","Page Builder","Appearance","Links","Widgets","Templates","Analytics","Discover","Referrals","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
+    const referenceLinks = ["Overview","Page Builder","Appearance","Links","Widgets","Templates","Analytics","Achievements","Cosmetic Shop","Discover","Referrals","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
     await expect(page.locator(".studio-sidebar-nav a")).toHaveCount(referenceLinks.length);
     for (const label of referenceLinks) await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: label, exact: true })).toBeVisible();
     await expect(page.locator(".studio-sidebar-nav")).toContainText("Page Builder");
@@ -595,7 +595,12 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
 
     await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: "Badges", exact: true })).toHaveCount(0);
     await page.goto("/studio/badges");
-    await expect(page).toHaveURL(/\/studio$/);
+    await expect(page).toHaveURL(/\/studio\/badges(?:\?|$)/);
+    await expect(page.getByRole("heading", { name: "Achievements", exact: true })).toBeVisible();
+
+    await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Cosmetic Shop", exact: true }).click();
+    await expect(page).toHaveURL(/\/studio\/shop$/);
+    await expect(page.getByRole("heading", { name: "Cosmetic shop", exact: true })).toBeVisible();
 
     await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Account Settings", exact: true }).click();
     for (const heading of ["General Information","Language Settings","Security Settings","Connections","Gift Links","Email Marketing","Account Actions"]) {
