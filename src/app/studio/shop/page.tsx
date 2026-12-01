@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { AchievementBadgeGlyph } from "@/components/achievement-badges";
-import { UtilityPageFrame } from "@/components/utility-page-frame";
 import { sessionClient } from "@/lib/supabase";
 import { achievementShopLiveConfig } from "@/lib/achievement-shop-config";
 import { startAchievementShopCheckout } from "./actions";
@@ -90,8 +89,7 @@ export default async function AchievementShopPage({
       }))
     : [];
 
-  return <UtilityPageFrame>
-    <main className="utility-main utility-main-wide stack studio-shop-page">
+  return <main className="shell studio-shell stack studio-shop-page">
       <header className="studio-shop-heading">
         <div>
           <p className="eyebrow">SNOOZER / COLLECTIBLES</p>
@@ -124,6 +122,5 @@ export default async function AchievementShopPage({
                 All items are optional cosmetic account achievements. Prices are one-time GBP payments where shown. Ownership is granted only after Snoozer verifies the live Stripe payment; returning from Checkout alone does not confirm a purchase. Refunds, disputes and confirmed fraud alerts can revoke shop ownership pending review.
               </p>
             </>}
-    </main>
-  </UtilityPageFrame>;
+  </main>;
 }
