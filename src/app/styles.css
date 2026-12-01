@@ -3167,3 +3167,52 @@ body:has(> .public-page[data-background-image="true"]) {
   line-height:1;
   letter-spacing:-.06em;
 }
+
+
+/* Cross-route navigation uses React 19.3 / the browser View Transitions API. */
+::view-transition-old(.snoozer-page-exit) {
+  animation: snoozer-page-out 150ms cubic-bezier(.4,0,1,1) both;
+}
+::view-transition-new(.snoozer-page-enter) {
+  animation: snoozer-page-in 220ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes snoozer-page-out {
+  from { opacity: 1; transform: translate3d(0,0,0); }
+  to { opacity: 0; transform: translate3d(0,-3px,0); }
+}
+@keyframes snoozer-page-in {
+  from { opacity: 0; transform: translate3d(0,7px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+
+/* Tab switches should feel responsive without moving or reflowing the whole Studio shell. */
+@keyframes snoozer-tab-enter {
+  from { opacity: 0; transform: translate3d(0,5px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+.editor-form [role="tabpanel"]:not([hidden]),
+.studio-widget-manager [role="tabpanel"]:not([hidden]),
+.studio-workspace .profile-designer-tab-panel:not([hidden]) {
+  animation: snoozer-tab-enter 180ms cubic-bezier(.2,.75,.25,1) both;
+}
+.editor-tabs button,
+.studio-widget-manager-tab,
+.studio-workspace .profile-designer-nav button {
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.snoozer-page-exit),
+  ::view-transition-new(.snoozer-page-enter) {
+    animation: none !important;
+  }
+  .editor-form [role="tabpanel"]:not([hidden]),
+  .studio-widget-manager [role="tabpanel"]:not([hidden]),
+  .studio-workspace .profile-designer-tab-panel:not([hidden]) {
+    animation: none !important;
+  }
+  .editor-tabs button,
+  .studio-widget-manager-tab,
+  .studio-workspace .profile-designer-nav button {
+    transition: none !important;
+  }
+}
