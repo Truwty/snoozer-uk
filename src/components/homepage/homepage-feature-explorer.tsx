@@ -138,7 +138,7 @@ export function HomepageFeatureExplorer({ copy }: { copy: HomepageRedesignCopy }
             <h3>{selected.title}</h3>
             <p>{selected.description}</p>
             <ul>{selected.items.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul>
-            <a href="/help">{copy.featureEyebrow === "EXPLORE SNOOZER" ? "Explore the Help Centre" : copy.communityButton + " ↗"}</a>
+            <a href="/help">{copy.featureLink} ↗</a>
           </div>
           <FeatureVisual active={active} />
         </div>
