@@ -1090,3 +1090,84 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Owner cosmetic achievement shop configuration. */
+.owner-shop-policy-summary {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:9px;
+  margin:0;
+}
+.owner-shop-policy-summary > div,
+.owner-shop-price-details > div {
+  display:grid;
+  align-content:start;
+  gap:5px;
+  min-width:0;
+  padding:11px 12px;
+  border:1px solid var(--owner-line);
+  border-radius:8px;
+  background:rgba(9,14,16,.34);
+}
+.owner-shop-policy-summary dt,
+.owner-shop-price-details dt {
+  color:var(--owner-dim);
+  font-size:8px;
+  font-weight:760;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.owner-shop-policy-summary dd,
+.owner-shop-price-details dd {
+  margin:0;
+  color:var(--owner-copy);
+  font-size:10px;
+  font-weight:690;
+  overflow-wrap:anywhere;
+}
+.owner-shop-items {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));
+  gap:12px;
+  min-width:0;
+}
+.owner-shop-item-heading {
+  align-items:flex-start;
+  justify-content:space-between;
+}
+.owner-shop-item-heading > div { min-width:0; }
+.owner-shop-item-heading p { margin:5px 0 0; font-size:10px; line-height:1.5; }
+.owner-shop-state {
+  flex:0 0 auto;
+  padding:5px 8px;
+  border:1px solid var(--owner-line-strong);
+  border-radius:6px;
+  color:var(--owner-muted);
+  font-size:8px;
+  font-weight:760;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.owner-shop-state.is-enabled {
+  border-color:rgba(120,216,157,.2);
+  background:rgba(120,216,157,.045);
+  color:#a8e1b5;
+}
+.owner-shop-price-details {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  margin:0;
+}
+.owner-shop-price-details code {
+  font-size:9px;
+  overflow-wrap:anywhere;
+}
+@media (max-width:720px) {
+  .owner-shop-policy-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:420px) {
+  .owner-shop-price-details { grid-template-columns:minmax(0,1fr); }
+  .owner-shop-policy-summary { grid-template-columns:minmax(0,1fr); }
+}
