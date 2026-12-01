@@ -348,6 +348,30 @@ begin
 end
 $function$;
 
+
+create function public.get_achievement_shop_checkout_attempt(p_owner uuid,p_attempt uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.jwt()->>'role' is distinct from 'service_role' then
+    raise exception 'Service role required' using errcode='42501';
+  end if;
+  return (
+    select jsonb_build_object(
+      'id',a.id,'slug',a.achievement_slug,'priceId',a.price_id,
+      'productId',p.product_id,'amount',a.amount,'currency',a.currency,
+      'taxBehavior',p.tax_behavior,'status',a.status
+    )
+    from snoozer.achievement_shop_purchases a
+    join snoozer.achievement_shop_prices p on p.price_id=a.price_id
+    where a.id=p_attempt and a.owner_id=p_owner and a.status in ('pending','active')
+  );
+end
+$function$;
+
 create function public.owner_get_achievement_shop_admin_data()
 returns jsonb
 language plpgsql
@@ -489,6 +513,7 @@ revoke all on function public.get_my_achievement_shop_catalogue(),
   public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
   public.expire_achievement_shop_checkout(uuid,uuid,text),
   public.hold_achievement_shop_payment(text,text,text),
+  public.get_achievement_shop_checkout_attempt(uuid,uuid),
   public.owner_get_achievement_shop_admin_data(),
   public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
   public.owner_set_achievement_shop_item(text,boolean,text),
@@ -506,7 +531,8 @@ grant execute on function public.list_achievement_shop_offers(),
   public.bind_achievement_shop_session(uuid,uuid,text),
   public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
   public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text)
+  public.hold_achievement_shop_payment(text,text,text),
+  public.get_achievement_shop_checkout_attempt(uuid,uuid)
   to service_role;
 
 comment on table snoozer.achievement_shop_prices is
