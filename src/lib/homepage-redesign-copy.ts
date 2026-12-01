@@ -64,7 +64,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     featureGroups: [
       { key: "design", label: "Design", title: "Make it unmistakably yours.", description: "Shape the look and feel of your profile, from the first colour to the smallest detail.", items: ["Themes, templates and layouts", "Custom backgrounds, frames and effects", "Typography, link styles and motion"] },
       { key: "connections", label: "Connections", title: "Bring your online world together.", description: "Give people one clear place to find your work, communities and activity.", items: ["Social links with recognisable brand icons", "Discord presence and activity", "Music, media and project links"] },
-      { key: "widgets", label: "Interaction", title: "Give visitors something to do.", description: "Turn a profile into a place people can explore and take part in.", items: ["Guestbooks and testimonials", "Polls and profile FAQs", "Galleries, projects and achievements"] },
+      { key: "widgets", label: "Interaction", title: "Give visitors something to do.", description: "Turn a profile into a place people can explore and take part in.", items: ["Guestbooks and testimonials", "Polls and profile FAQs", "Galleries, projects and profile widgets"] },
       { key: "insights", label: "Insights", title: "Understand what reaches people.", description: "See how your profile performs and choose where you want to be discovered.", items: ["Profile views and link analytics", "Opt-in creator discovery", "Community leaderboards and account tools"] },
     ],
     communityEyebrow: "SNOOZER DISCOVER",
@@ -100,7 +100,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     featureGroups: [
       { key: "design", label: "Diseño", title: "Haz que sea inconfundiblemente tuya.", description: "Da forma al aspecto de tu perfil, desde el primer color hasta el último detalle.", items: ["Temas, plantillas y diseños", "Fondos, marcos y efectos personalizados", "Tipografía, estilos de enlaces y animaciones"] },
       { key: "connections", label: "Conexiones", title: "Reúne todo tu mundo online.", description: "Ofrece un único lugar para encontrar tu trabajo, comunidades y actividad.", items: ["Enlaces sociales con iconos reconocibles", "Presencia y actividad de Discord", "Música, contenido multimedia y proyectos"] },
-      { key: "widgets", label: "Interacción", title: "Ofrece algo que hacer a tus visitantes.", description: "Convierte tu perfil en un espacio que se puede explorar y en el que participar.", items: ["Libros de visitas y testimonios", "Encuestas y preguntas frecuentes", "Galerías, proyectos y logros"] },
+      { key: "widgets", label: "Interacción", title: "Ofrece algo que hacer a tus visitantes.", description: "Convierte tu perfil en un espacio que se puede explorar y en el que participar.", items: ["Libros de visitas y testimonios", "Encuestas y preguntas frecuentes", "Galerías, proyectos y widgets de perfil"] },
       { key: "insights", label: "Estadísticas", title: "Entiende cómo llegas a la gente.", description: "Consulta el rendimiento de tu perfil y decide dónde quieres aparecer.", items: ["Visitas al perfil y analíticas de enlaces", "Descubrimiento de creadores opcional", "Clasificaciones y herramientas de cuenta"] },
     ],
     communityEyebrow: "SNOOZER DISCOVER",
@@ -136,7 +136,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     featureGroups: [
       { key: "design", label: "Design", title: "Deixe tudo com a sua identidade.", description: "Personalize a aparência do seu perfil, da primeira cor ao menor detalhe.", items: ["Temas, modelos e layouts", "Planos de fundo, molduras e efeitos", "Tipografia, links e animações"] },
       { key: "connections", label: "Conexões", title: "Reúna seu mundo online.", description: "Ofereça um lugar simples para encontrar seu trabalho, comunidades e atividade.", items: ["Links sociais com ícones das marcas", "Presença e atividade no Discord", "Música, mídia e projetos"] },
-      { key: "widgets", label: "Interação", title: "Dê algo para seus visitantes fazerem.", description: "Transforme seu perfil em um espaço para explorar e participar.", items: ["Livro de visitas e depoimentos", "Enquetes e perguntas frequentes", "Galerias, projetos e conquistas"] },
+      { key: "widgets", label: "Interação", title: "Dê algo para seus visitantes fazerem.", description: "Transforme seu perfil em um espaço para explorar e participar.", items: ["Livro de visitas e depoimentos", "Enquetes e perguntas frequentes", "Galerias, projetos e widgets de perfil"] },
       { key: "insights", label: "Dados", title: "Entenda o que alcança as pessoas.", description: "Veja o desempenho do perfil e escolha onde quer ser descoberto.", items: ["Visualizações e cliques nos links", "Descoberta de criadores opcional", "Rankings e ferramentas da conta"] },
     ],
     communityEyebrow: "SNOOZER DISCOVER",
@@ -172,7 +172,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     featureGroups: [
       { key: "design", label: "Design", title: "Une page qui vous ressemble vraiment.", description: "Personnalisez votre profil, de la première couleur au moindre détail.", items: ["Thèmes, modèles et mises en page", "Arrière-plans, cadres et effets personnalisés", "Typographie, liens et animations"] },
       { key: "connections", label: "Connexions", title: "Réunissez votre univers en ligne.", description: "Offrez un seul endroit pour retrouver vos projets, communautés et activités.", items: ["Liens sociaux avec les logos des marques", "Présence et activité Discord", "Musique, médias et projets"] },
-      { key: "widgets", label: "Interaction", title: "Donnez envie aux visiteurs de participer.", description: "Transformez votre profil en un espace à découvrir et à utiliser.", items: ["Livres d'or et témoignages", "Sondages et FAQ de profil", "Galeries, projets et succès"] },
+      { key: "widgets", label: "Interaction", title: "Donnez envie aux visiteurs de participer.", description: "Transformez votre profil en un espace à découvrir et à utiliser.", items: ["Livres d'or et témoignages", "Sondages et FAQ de profil", "Galeries, projets et widgets de profil"] },
       { key: "insights", label: "Statistiques", title: "Comprenez ce qui intéresse votre audience.", description: "Suivez les performances de votre profil et choisissez où apparaître.", items: ["Vues du profil et clics sur les liens", "Découverte des créateurs sur inscription", "Classements et outils de compte"] },
     ],
     communityEyebrow: "SNOOZER DISCOVER",
@@ -208,7 +208,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     featureGroups: [
       { key: "design", label: "Design", title: "Mach sie unverwechselbar.", description: "Gestalte das Aussehen deines Profils – von der ersten Farbe bis zum kleinsten Detail.", items: ["Themes, Vorlagen und Layouts", "Eigene Hintergründe, Rahmen und Effekte", "Typografie, Link-Stile und Animationen"] },
       { key: "connections", label: "Verbindungen", title: "Bring deine Online-Welt zusammen.", description: "Ein klarer Ort für deine Arbeit, Communities und Aktivitäten.", items: ["Social-Links mit echten Markensymbolen", "Discord-Präsenz und Aktivität", "Musik, Medien und Projekte"] },
-      { key: "widgets", label: "Interaktion", title: "Gib Besuchern etwas zu entdecken.", description: "Mach dein Profil zu einem Ort, an dem Menschen mitmachen können.", items: ["Gästebücher und Empfehlungen", "Umfragen und Profil-FAQs", "Galerien, Projekte und Erfolge"] },
+      { key: "widgets", label: "Interaktion", title: "Gib Besuchern etwas zu entdecken.", description: "Mach dein Profil zu einem Ort, an dem Menschen mitmachen können.", items: ["Gästebücher und Empfehlungen", "Umfragen und Profil-FAQs", "Galerien, Projekte und Profil-Widgets"] },
       { key: "insights", label: "Einblicke", title: "Verstehe, was Menschen erreicht.", description: "Sieh, wie dein Profil ankommt, und entscheide, wo du gefunden werden möchtest.", items: ["Profilaufrufe und Link-Klicks", "Freiwillige Creator-Entdeckung", "Ranglisten und Kontowerkzeuge"] },
     ],
     communityEyebrow: "SNOOZER DISCOVER",
@@ -244,7 +244,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     featureGroups: [
       { key: "design", label: "Tasarım", title: "Tamamen sana ait olsun.", description: "İlk renkten en küçük ayrıntıya kadar profilinin görünümünü şekillendir.", items: ["Temalar, şablonlar ve düzenler", "Özel arka planlar, çerçeveler ve efektler", "Yazı tipleri, bağlantı stilleri ve hareket"] },
       { key: "connections", label: "Bağlantılar", title: "Çevrimiçi dünyanı bir araya getir.", description: "İnsanların çalışmalarını, topluluklarını ve etkinliklerini tek yerde bulmasını sağla.", items: ["Marka simgeleriyle sosyal bağlantılar", "Discord durumu ve etkinliği", "Müzik, medya ve projeler"] },
-      { key: "widgets", label: "Etkileşim", title: "Ziyaretçilere katılabilecekleri şeyler sun.", description: "Profilini keşfedilecek ve etkileşim kurulacak bir alana dönüştür.", items: ["Ziyaretçi defteri ve referanslar", "Anketler ve profil SSS", "Galeriler, projeler ve başarımlar"] },
+      { key: "widgets", label: "Etkileşim", title: "Ziyaretçilere katılabilecekleri şeyler sun.", description: "Profilini keşfedilecek ve etkileşim kurulacak bir alana dönüştür.", items: ["Ziyaretçi defteri ve referanslar", "Anketler ve profil SSS", "Galeriler, projeler ve profil araçları"] },
       { key: "insights", label: "İstatistikler", title: "İnsanlara nasıl ulaştığını anla.", description: "Profil performansını gör ve nerede keşfedilmek istediğine karar ver.", items: ["Profil görüntülemeleri ve bağlantı tıklamaları", "İsteğe bağlı içerik üretici keşfi", "Sıralamalar ve hesap araçları"] },
     ],
     communityEyebrow: "SNOOZER DISCOVER",
