@@ -27,6 +27,7 @@ export type HomepageRedesignCopy = {
   featureEyebrow: string;
   featureTitle: string;
   featureDescription: string;
+  featureLink: string;
   featureGroups: HomepageFeatureGroup[];
   communityEyebrow: string;
   communityTitle: string;
@@ -57,6 +58,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     studioPreviewLabel: "Studio preview",
     analyticsPreviewLabel: "Illustrative analytics",
     featureEyebrow: "EXPLORE SNOOZER",
+    featureLink: "Explore the Help Centre",
     featureTitle: "More than a link in your bio.",
     featureDescription: "Start with a page. Add the tools and details that make it yours.",
     featureGroups: [
@@ -92,6 +94,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     studioPreviewLabel: "Vista previa de Studio",
     analyticsPreviewLabel: "Analíticas ilustrativas",
     featureEyebrow: "EXPLORA SNOOZER",
+    featureLink: "Explora el Centro de ayuda",
     featureTitle: "Mucho más que un enlace en tu biografía.",
     featureDescription: "Empieza con una página. Añade las herramientas y detalles que la hacen tuya.",
     featureGroups: [
@@ -127,6 +130,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     studioPreviewLabel: "Prévia do Studio",
     analyticsPreviewLabel: "Análises ilustrativas",
     featureEyebrow: "EXPLORE O SNOOZER",
+    featureLink: "Explorar a Central de Ajuda",
     featureTitle: "Muito mais que um link na bio.",
     featureDescription: "Comece com uma página. Adicione ferramentas e detalhes que deixam tudo com a sua cara.",
     featureGroups: [
@@ -162,6 +166,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     studioPreviewLabel: "Aperçu du Studio",
     analyticsPreviewLabel: "Statistiques illustratives",
     featureEyebrow: "DÉCOUVREZ SNOOZER",
+    featureLink: "Découvrir le centre d'aide",
     featureTitle: "Bien plus qu'un lien dans votre bio.",
     featureDescription: "Commencez par une page. Ajoutez les outils et les détails qui la rendent unique.",
     featureGroups: [
@@ -197,6 +202,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     studioPreviewLabel: "Studio-Vorschau",
     analyticsPreviewLabel: "Beispiel-Analysen",
     featureEyebrow: "SNOOZER ENTDECKEN",
+    featureLink: "Hilfezentrum öffnen",
     featureTitle: "Mehr als nur ein Link in deiner Bio.",
     featureDescription: "Starte mit einer Seite. Ergänze die Werkzeuge und Details, die sie zu deiner machen.",
     featureGroups: [
@@ -232,6 +238,7 @@ const copy: Record<AccountLocale, HomepageRedesignCopy> = {
     studioPreviewLabel: "Studio önizlemesi",
     analyticsPreviewLabel: "Örnek analizler",
     featureEyebrow: "SNOOZER'I KEŞFET",
+    featureLink: "Yardım Merkezi'ni aç",
     featureTitle: "Biyografindeki bir bağlantıdan çok daha fazlası.",
     featureDescription: "Bir sayfayla başla. Onu sana özel yapan araçları ve ayrıntıları ekle.",
     featureGroups: [
