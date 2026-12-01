@@ -6,6 +6,7 @@ import { achievementShopLiveConfig } from "./achievement-shop-config";
 import { siteUrl } from "./env";
 import { storageAdmin } from "./supabase";
 import { verifiedLiveStripeUrl } from "./premium-live-proof";
+import { sendOwnerMail } from "./owner/mail-readiness";
 
 const slugSchema = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/);
 const priceId = z.string().regex(/^price_[A-Za-z0-9]{1,128}$/);
@@ -86,7 +87,13 @@ async function verifyShopPrice(
   return { price, product };
 }
 
-export async function openAchievementShopCheckout(ownerId: string, rawSlug: unknown, email: string | null) {
+export async function openAchievementShopCheckout(
+  ownerId: string,
+  rawSlug: unknown,
+  email: string | null,
+  digitalContentConsent: boolean,
+) {
+  if (digitalContentConsent !== true) throw new Error("Digital content consent is required before Checkout.");
   const slug = slugSchema.parse(rawSlug);
   const { stripe } = await stripeForShop();
   const offers = await achievementShopCatalogueOffers();
@@ -116,6 +123,9 @@ export async function openAchievementShopCheckout(ownerId: string, rawSlug: unkn
     snoozer_achievement_shop_purchase: attempt.id,
     snoozer_achievement_shop_owner: ownerId,
     snoozer_achievement_shop_slug: slug,
+    snoozer_digital_content_consent: "accepted",
+    snoozer_digital_content_consent_version: "2026-12-01",
+    snoozer_digital_content_consent_at: new Date().toISOString(),
   };
   let session: Stripe.Checkout.Session;
   if (attempt.sessionId) {
@@ -152,6 +162,9 @@ export async function openAchievementShopCheckout(ownerId: string, rawSlug: unkn
       snoozer_achievement_shop_purchase: z.literal(attempt.id),
       snoozer_achievement_shop_owner: z.literal(ownerId),
       snoozer_achievement_shop_slug: z.literal(slug),
+      snoozer_digital_content_consent: z.literal("accepted"),
+      snoozer_digital_content_consent_version: z.literal("2026-12-01"),
+      snoozer_digital_content_consent_at: z.string().datetime(),
     }),
   }).parse(session);
 
@@ -175,13 +188,21 @@ export async function openAchievementShopCheckout(ownerId: string, rawSlug: unkn
   return verifiedLiveStripeUrl(checked.url, "checkout.stripe.com");
 }
 
-export async function completeAchievementShopPurchase(stripe: Stripe, rawSessionId: string) {
+export async function completeAchievementShopPurchase(
+  stripe: Stripe,
+  rawSessionId: string,
+  rawEventId: string,
+) {
   const id = sessionId.parse(rawSessionId);
+  const eventId = z.string().regex(/^evt_[A-Za-z0-9]{1,128}$/).parse(rawEventId);
   const session = await stripe.checkout.sessions.retrieve(id);
   const metadata = z.object({
     snoozer_achievement_shop_purchase: z.uuid(),
     snoozer_achievement_shop_owner: z.uuid(),
     snoozer_achievement_shop_slug: slugSchema,
+    snoozer_digital_content_consent: z.literal("accepted"),
+    snoozer_digital_content_consent_version: z.literal("2026-12-01"),
+    snoozer_digital_content_consent_at: z.string().datetime(),
   }).safeParse(session.metadata);
   if (!metadata.success) throw new Error("Cosmetic Checkout metadata is missing.");
 
@@ -203,6 +224,9 @@ export async function completeAchievementShopPurchase(stripe: Stripe, rawSession
     || pi.metadata.snoozer_achievement_shop_purchase !== attempt
     || pi.metadata.snoozer_achievement_shop_owner !== owner
     || pi.metadata.snoozer_achievement_shop_slug !== slug
+    || pi.metadata.snoozer_digital_content_consent !== "accepted"
+    || pi.metadata.snoozer_digital_content_consent_version !== metadata.data.snoozer_digital_content_consent_version
+    || pi.metadata.snoozer_digital_content_consent_at !== metadata.data.snoozer_digital_content_consent_at
     || lineItems.data.length !== 1 || lineItems.has_more
     || lineItems.data[0].quantity !== 1
     || lineItems.data[0].amount_total !== session.amount_total
@@ -233,6 +257,30 @@ export async function completeAchievementShopPurchase(stripe: Stripe, rawSession
     || attemptRecord.data.amount !== session.amount_total) {
     throw new Error("The recorded cosmetic Checkout attempt does not match the Stripe payment.");
   }
+  if (session.customer_details?.address?.country !== "GB") {
+    const refund = await stripe.refunds.create({
+      payment_intent: paymentIntent,
+      metadata: {
+        snoozer_achievement_shop_country_restriction: "non_gb",
+        snoozer_achievement_shop_purchase: attempt,
+      },
+    }, { idempotencyKey: "snoozer-achievement-shop-non-gb-" + attempt });
+    if (refund.status !== "succeeded") {
+      throw new Error("Non-UK cosmetic purchase refund has not completed; webhook must retry.");
+    }
+    const held = await storageAdmin().rpc("hold_achievement_shop_payment", {
+      p_event: eventId,
+      p_payment_intent: paymentIntent,
+      p_reason: "refund",
+      p_attempt: attempt,
+      p_owner: owner,
+    });
+    if (held.error || held.data !== true) {
+      throw new Error("Non-UK payment was refunded but its cosmetic fulfilment hold could not be recorded.");
+    }
+    return true;
+  }
+
   // A refund/dispute/fraud event may be delivered before checkout.session.completed.
   // The signed PaymentIntent metadata already bound that risk event to this attempt.
   // Acknowledge completion without restoring an award or retrying the Stripe event.
@@ -246,6 +294,40 @@ export async function completeAchievementShopPurchase(stripe: Stripe, rawSession
     currency: attemptRecord.data.currency,
     taxBehavior: attemptRecord.data.taxBehavior,
   }, false);
+
+  if (!session.metadata?.snoozer_digital_content_confirmation_sent_at) {
+    const recipient = z.email().max(254).safeParse(session.customer_details?.email);
+    if (!recipient.success) throw new Error("A purchase-confirmation email address is missing.");
+    const itemName = slug.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+    const acceptedAt = metadata.data.snoozer_digital_content_consent_at;
+    const amount = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" })
+      .format(session.amount_total / 100);
+    const emailBody = [
+      "Thank you for your Snoozer cosmetic purchase.",
+      "",
+      "Item: " + itemName,
+      "Amount paid: " + amount,
+      "Payment reference: " + session.id,
+      "",
+      "Digital delivery consent recorded:",
+      "You expressly requested immediate digital delivery and acknowledged that you lose your 14-day right to cancel once supply begins.",
+      "Consent accepted at: " + acceptedAt,
+      "Consent terms version: " + metadata.data.snoozer_digital_content_consent_version,
+      "",
+      "The cosmetic is permanent and bound to the Snoozer account used for this order. It cannot be transferred, resold or redeemed for cash.",
+      "Terms and Conditions: " + new URL("/terms", siteUrl()).href,
+      "For purchase support, contact snoozersupport@snoozer.uk.",
+    ].join("\n");
+    const sent = await sendOwnerMail(recipient.data, "Snoozer cosmetic purchase confirmation", emailBody);
+    if (!sent) throw new Error("The mandatory digital-content purchase confirmation email was not accepted by the mail provider.");
+    const marked = await stripe.checkout.sessions.update(id, {
+      metadata: { snoozer_digital_content_confirmation_sent_at: new Date().toISOString() },
+    });
+    if (!marked.livemode || marked.id !== id
+      || !marked.metadata?.snoozer_digital_content_confirmation_sent_at) {
+      throw new Error("Purchase confirmation was sent but its delivery marker could not be recorded.");
+    }
+  }
 
   const result = await storageAdmin().rpc("complete_achievement_shop_purchase", {
     p_owner: owner,

@@ -39,7 +39,7 @@ export async function processPremiumLiveEvent(stripe: Stripe, event: Stripe.Even
       throw new Error("Checkout cannot belong to two Snoozer purchase flows.");
     }
     if (achievementShopAttempt) {
-      await completeAchievementShopPurchase(stripe, objectId);
+      await completeAchievementShopPurchase(stripe, objectId, id);
     } else if (imageHostAttempt) {
       await completeImageHostLifetimePurchase(stripe, objectId);
     } else {

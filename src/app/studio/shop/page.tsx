@@ -58,8 +58,14 @@ function CosmeticCard({ item }: { item: CatalogueItem }) {
       {item.owned
         ? <Link className="button small" href="/studio/badges">View collection</Link>
         : item.available && price
-          ? <form action={startAchievementShopCheckout}>
+          ? <form action={startAchievementShopCheckout} className="studio-shop-purchase-form">
               <input type="hidden" name="slug" value={item.slug}/>
+              <label className="studio-shop-consent">
+                <input type="checkbox" name="digital_content_consent" value="on" required/>
+                <span>
+                  I expressly request immediate digital delivery after payment and acknowledge that I lose my 14-day right to cancel once supply begins. Read the <Link href="/terms">Terms and Conditions</Link>.
+                </span>
+              </label>
               <button className="button primary small" type="submit">Purchase</button>
             </form>
           : <button className="button small" type="button" disabled>Unavailable</button>}
@@ -103,6 +109,7 @@ export default async function AchievementShopPage({
         Stripe has returned you to Snoozer. Your collectible appears as owned only after the signed payment webhook verifies the completed purchase. Refresh this page in a moment.
       </p>}
       {status === "cancelled" && <p role="status">Checkout was cancelled. No collectible was granted.</p>}
+      {status === "consent-required" && <p role="alert">Please confirm the immediate digital delivery and cancellation-right acknowledgement before continuing.</p>}
       {status === "unavailable" && <p role="alert">
         Cosmetic checkout is unavailable. No purchase was confirmed. Check your collection before retrying if a previous payment may have completed.
       </p>}
@@ -119,7 +126,7 @@ export default async function AchievementShopPage({
                 {items.map((item) => <CosmeticCard key={item.slug} item={item}/>)}
               </div>
               <p className="studio-shop-disclaimer">
-                All items are optional cosmetic account achievements. Prices are one-time GBP payments where shown. Ownership is granted only after Snoozer verifies the live Stripe payment; returning from Checkout alone does not confirm a purchase. Refunds, disputes and confirmed fraud alerts can revoke shop ownership pending review.
+                All items are optional cosmetic account achievements. Prices are one-time GBP payments where shown. Ownership is granted only after Snoozer verifies the live Stripe payment and confirms the billing country is the United Kingdom; non-UK payments are automatically refunded. Returning from Checkout alone does not confirm a purchase. Refunds, disputes and confirmed fraud alerts can revoke shop ownership pending review.
               </p>
             </>}
   </main>;

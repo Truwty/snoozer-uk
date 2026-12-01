@@ -25,6 +25,7 @@ describe("Cosmetic achievement shop", () => {
     expect(config).toContain('SNOOZER_ACHIEVEMENT_SHOP_LIVE_ENABLED !== "true"');
     expect(config).toContain('SNOOZER_ACHIEVEMENT_SHOP_LEGAL_CONFIRMED !== "true"');
     expect(config).toContain("premiumLiveWebhookConfig()");
+    expect(config).toContain("zohoMailReady()");
   });
 
   it("keeps the price and purchase ledgers private and revokes direct table access", async () => {
@@ -114,6 +115,47 @@ describe("Cosmetic achievement shop", () => {
       service.indexOf("export async function expireAchievementShopCheckout"),
     );
     expect(completion).toContain("}, false);");
+  });
+
+  it("requires a recorded express request for immediate digital delivery before live checkout", async () => {
+    const [action, service, page, terms] = await Promise.all([
+      read("src/app/studio/shop/actions.ts"),
+      read("src/lib/achievement-shop-live-service.ts"),
+      read("src/app/studio/shop/page.tsx"),
+      read("src/app/terms/page.tsx"),
+    ]);
+    expect(action).toContain('form.get("digital_content_consent") !== "on"');
+    expect(service).toContain("digitalContentConsent !== true");
+    expect(service).toContain('snoozer_digital_content_consent: "accepted"');
+    expect(service).toContain('snoozer_digital_content_consent_version: "2026-12-01"');
+    expect(service).toContain("snoozer_digital_content_consent_at");
+    expect(page).toContain('name="digital_content_consent"');
+    expect(page).toContain("I expressly request immediate digital delivery");
+    expect(terms).toContain("One-time digital cosmetic purchases");
+    expect(terms).toContain("14-day right to cancel once supply begins");
+  });
+
+  it("requires a durable email confirmation containing the digital-content consent after payment", async () => {
+    const service = await read("src/lib/achievement-shop-live-service.ts");
+    expect(service).toContain('import { sendOwnerMail } from "./owner/mail-readiness"');
+    expect(service).toContain('sendOwnerMail(recipient.data, "Snoozer cosmetic purchase confirmation"');
+    expect(service).toContain("You expressly requested immediate digital delivery");
+    expect(service).toContain("Consent accepted at:");
+    expect(service).toContain("snoozer_digital_content_confirmation_sent_at");
+  });
+
+  it("prevents non-UK purchases from receiving a cosmetic and automatically refunds them", async () => {
+    const [service, webhook] = await Promise.all([
+      read("src/lib/achievement-shop-live-service.ts"),
+      read("src/lib/premium-live-webhook.ts"),
+    ]);
+    expect(service).toContain('session.customer_details?.address?.country !== "GB"');
+    expect(service).toContain('refund.status !== "succeeded"');
+    expect(service).toContain("snoozer-achievement-shop-non-gb-");
+    expect(service).toContain('p_reason: "refund"');
+    expect(service).toContain("rawEventId: string");
+    expect(webhook).toContain("completeAchievementShopPurchase(stripe, objectId, id)");
+    expect(service).toContain('pi.metadata.snoozer_digital_content_consent !== "accepted"');
   });
 
   it("makes purchase reconciliation idempotent and binds attempts to the buyer and session", async () => {
