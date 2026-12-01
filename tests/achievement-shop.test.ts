@@ -140,6 +140,8 @@ describe("Cosmetic achievement shop", () => {
       read("src/lib/premium-live-webhook.ts"),
     ]);
     expect(service).toContain('session.customer_details?.address?.country !== "GB"');
+    expect(service).toContain('payment_method_types: ["card"]');
+    expect(service).toContain('refund.status !== "succeeded"');
     expect(service).toContain("snoozer-achievement-shop-non-gb-");
     expect(service).toContain('p_reason: "refund"');
     expect(service).toContain("rawEventId: string");
