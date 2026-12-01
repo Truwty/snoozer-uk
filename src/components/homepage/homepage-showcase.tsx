@@ -112,7 +112,7 @@ export function HomepageShowcase({ copy }: { copy: HomepageRedesignCopy }) {
         tabIndex={0}
       >
         {activeTab === "profile" && (
-          <div className="homepage-showcase-profile" aria-label={copy.profilePreviewLabel}>
+          <div className="homepage-showcase-profile" role="group" aria-label={copy.profilePreviewLabel}>
             <div className="homepage-showcase-profile-backdrop" aria-hidden="true" />
             <div inert>
               <ProfileCard
