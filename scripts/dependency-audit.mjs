@@ -2,6 +2,21 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
+function auditFindingSummary(vulnerabilities) {
+  return Object.entries(vulnerabilities).map(([name, finding]) => {
+    const advisories = (finding.via ?? []).map((item) => {
+      if (typeof item === "string") return item;
+      const label = item.title ?? item.name ?? "advisory";
+      return item.url ? `${label} (${item.url})` : label;
+    });
+    const fix = finding.fixAvailable === false
+      ? "no automatic fix available"
+      : finding.fixAvailable && typeof finding.fixAvailable === "object"
+        ? `fix available via ${finding.fixAvailable.name ?? "dependency update"}`
+        : "fix availability unknown";
+    return `${name} [${finding.severity ?? "unknown"}]: ${advisories.join("; ") || "advisory details unavailable"}; ${fix}`;
+  });
+}
 export function assessAudit(report, production) {
   if (report?.auditReportVersion !== 2 || production?.auditReportVersion !== 2
     || !report.vulnerabilities || !production.vulnerabilities || report.error || production.error) {
@@ -10,12 +25,12 @@ export function assessAudit(report, production) {
 
   const productionFindings = Object.keys(production.vulnerabilities);
   if (productionFindings.length) {
-    throw new Error("Production dependency vulnerabilities must be fixed.");
+    throw new Error(`Production dependency vulnerabilities must be fixed: ${auditFindingSummary(production.vulnerabilities).slice(0, 8).join(" | ")}`);
   }
 
   const allFindings = Object.keys(report.vulnerabilities);
   if (allFindings.length) {
-    throw new Error("Development and production dependency vulnerabilities must be fixed.");
+    throw new Error(`Development and production dependency vulnerabilities must be fixed: ${auditFindingSummary(report.vulnerabilities).slice(0, 8).join(" | ")}`);
   }
 
   return "Dependency audit: zero vulnerabilities in the full and production dependency trees.";
