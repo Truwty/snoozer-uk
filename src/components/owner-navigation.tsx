@@ -14,6 +14,9 @@ const groups = [
     { label: "Moderation", href: "/owner/moderation" },
     { label: "Templates", href: "/owner/community-templates" },
   ] },
+  { label: "Recognition", items: [
+    { label: "Achievements", href: "/owner/achievements" },
+  ] },
   { label: "Discovery & revenue", items: [
     { label: "Discovery", href: "/owner/discovery" },
     { label: "Premium", href: "/owner/premium" },
