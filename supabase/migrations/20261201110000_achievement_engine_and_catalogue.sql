@@ -970,7 +970,7 @@ begin
   -- rolling seven/30-day milestones using this event's already-deduplicated delta.
   insert into snoozer.achievement_profile_days(
     profile_id,owner_id,activity_day,views,clicks
-  ) values(profile_owner,new.profile_id,new.day,delta_views::integer,delta_clicks::integer)
+  ) values(new.profile_id,profile_owner,new.day,delta_views::integer,delta_clicks::integer)
   on conflict(profile_id,activity_day) do update set
     views=least(10000,snoozer.achievement_profile_days.views+excluded.views),
     clicks=least(10000,snoozer.achievement_profile_days.clicks+excluded.clicks);
