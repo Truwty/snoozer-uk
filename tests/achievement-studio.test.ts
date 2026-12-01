@@ -24,7 +24,7 @@ describe("Studio achievement collection", () => {
     const [page, schema, migration] = await Promise.all([
       read("src/app/studio/badges/page.tsx"),
       read("src/lib/achievement-badges.ts"),
-      read("supabase/migrations/20261201120000_owner_full_achievement_collection.sql"),
+      read("supabase/migrations/20261201120110_owner_full_achievement_collection.sql"),
     ]);
     expect(schema).toContain('awardSource: z.enum(["automatic", "owner", "event", "shop", "legacy"]).nullable().optional()');
     expect(page).toContain('entry.awardSource === "owner"');
