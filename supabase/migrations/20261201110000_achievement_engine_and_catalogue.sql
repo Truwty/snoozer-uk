@@ -977,7 +977,7 @@ begin
 
   insert into snoozer.achievement_profile_stats(
     profile_id,owner_id,total_views,total_clicks,updated_at
-  ) values(profile_owner,new.profile_id,delta_views,delta_clicks,now())
+  ) values(new.profile_id,profile_owner,delta_views,delta_clicks,now())
   on conflict(profile_id) do update set
     total_views=snoozer.achievement_profile_stats.total_views+excluded.total_views,
     total_clicks=snoozer.achievement_profile_stats.total_clicks+excluded.total_clicks,
