@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { SocialProviderIcon } from "@/components/social-provider-icon";
 import type { SocialProviderId } from "@/lib/social-providers";
 import type { HomepageFeatureKey, HomepageRedesignCopy } from "@/lib/homepage-redesign-copy";
@@ -156,7 +157,7 @@ export function HomepageFeatureExplorer({ copy }: { copy: HomepageRedesignCopy }
             <h3>{selected.title}</h3>
             <p>{selected.description}</p>
             <ul>{selected.items.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul>
-            <a href="/help">{copy.featureLink} ↗</a>
+            <Link href="/help">{copy.featureLink} ↗</Link>
           </div>
           <FeatureVisual active={active} />
         </div>
