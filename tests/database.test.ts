@@ -3350,7 +3350,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     }>("select public.get_my_achievements($1) as value",[profile]))!;
     const earned=snapshot.profile.awards.filter((award)=>award.source==="automatic").map((award)=>award.slug);
     expect(earned).toEqual(expect.arrayContaining([
-      "first-250-views","2-5k-views","first-100-clicks",
+      "first-250-views","views-2-5k","first-100-clicks",
       "viral-week","trendsetter-one","trendsetter-two",
     ]));
     expect(snapshot.profile.catalogue).toContainEqual(
@@ -3367,7 +3367,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const firstCount=await result<number>(
       `select count(*)::integer as value from snoozer.achievement_awards
        where owner_id=$1 and profile_id=$2 and achievement_slug in
-       ('first-250-views','2-5k-views','first-100-clicks','viral-week','trendsetter-one','trendsetter-two')`,
+       ('first-250-views','views-2-5k','first-100-clicks','viral-week','trendsetter-one','trendsetter-two')`,
       [alice,profile],
     );
     expect(firstCount).toBe(6);
