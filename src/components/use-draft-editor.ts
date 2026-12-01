@@ -6,6 +6,7 @@ import { loadSavedDraft, save } from "@/app/studio/actions";
 import { initialState, type ActionState } from "@/lib/actions";
 import { profileContent, type DraftProfile, type ProfileContent } from "@/lib/profile";
 import { normalizeProfilePageLayout } from "@/lib/profile-layout";
+import { rebaseProfileContent } from "@/lib/profile-save-rebase";
 
 type Edits = { revision: number; content: ProfileContent; removeAvatar: boolean };
 type EditorState = {
@@ -23,6 +24,7 @@ export function useDraftEditor(draft: DraftProfile) {
   const router = useRouter();
   const [confirmed, setConfirmed] = useState<DraftProfile>();
   const [editor, setEditor] = useState(() => emptyEditor(draft.revision));
+  const editorRef = useRef(editor);
   const { edits } = editor;
   const [message, setMessage] = useState<ActionState>(initialState);
   const [conflicted, setConflicted] = useState(false);
@@ -38,6 +40,10 @@ export function useDraftEditor(draft: DraftProfile) {
   useEffect(() => {
     savedRef.current = saved;
   }, [saved]);
+
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
 
   function edit(update: (current: Edits) => Edits) {
     setEditor((current) => {
@@ -73,51 +79,124 @@ export function useDraftEditor(draft: DraftProfile) {
 
   const commit = useCallback(async (intent: "draft" | "publish") => {
     if (busy.current || conflict) return;
-    const snapshot = edits ?? { revision: saved.revision, content: saved, removeAvatar: false };
-    const content = profileContent.safeParse({
-      ...snapshot.content,
-      pageLayout: normalizeProfilePageLayout(snapshot.content.pageLayout, {
-        ...snapshot.content, gallery: saved.gallery,
+    let baseSaved = saved;
+    let snapshot = edits ?? { revision: saved.revision, content: saved, removeAvatar: false };
+    let submittedEdits = snapshot;
+
+    const parseContent = (value: ProfileContent, profile: DraftProfile) => profileContent.safeParse({
+      ...value,
+      pageLayout: normalizeProfilePageLayout(value.pageLayout, {
+        ...value, gallery: profile.gallery,
       }),
     });
-    if (!content.success) {
-      setMessage({ status: "error", message: content.error.issues[0].message });
+
+    let parsed = parseContent(snapshot.content, baseSaved);
+    if (!parsed.success) {
+      setMessage({ status: "error", message: parsed.error.issues[0].message });
       return;
     }
+
     busy.current = true;
     setPending(true);
     setMessage(initialState);
     try {
-      const result = await save({
-        profileId: saved.profile_id,
-        revision: snapshot.revision, intent, removeAvatar: snapshot.removeAvatar, content: content.data,
+      let result = await save({
+        profileId: baseSaved.profile_id,
+        revision: snapshot.revision,
+        intent,
+        removeAvatar: snapshot.removeAvatar,
+        content: parsed.data,
       });
+
+      if (result.status === "error" && result.conflict) {
+        // A background upload or another Studio tab may have advanced the
+        // revision. Fetch the current draft, then reapply only non-overlapping
+        // local changes. Never silently replace a concurrent edit to the same field.
+        const latest = await loadSavedDraft(baseSaved.profile_id);
+        if (!latest) throw new Error("Profile unavailable during save recovery.");
+
+        const currentEdits = editorRef.current.edits ?? snapshot;
+        const rebased = rebaseProfileContent(baseSaved, currentEdits.content, latest);
+        const avatarConflict = currentEdits.removeAvatar && latest.avatar !== baseSaved.avatar;
+
+        savedRef.current = latest;
+        setConfirmed(latest);
+
+        if (rebased.conflicts.length > 0 || avatarConflict) {
+          failed.current = currentEdits;
+          setConflicted(true);
+          setMessage({
+            status: "error",
+            message: "Your draft changed elsewhere in the same fields. Your edits are safe; copy them or load the saved draft.",
+          });
+          return;
+        }
+
+        baseSaved = latest;
+        snapshot = {
+          ...currentEdits,
+          revision: latest.revision,
+          content: rebased.content,
+        };
+        submittedEdits = snapshot;
+        parsed = parseContent(snapshot.content, latest);
+        if (!parsed.success) {
+          failed.current = snapshot;
+          setMessage({ status: "error", message: parsed.error.issues[0].message });
+          return;
+        }
+
+        setEditor((current) => ({
+          ...current,
+          historyRevision: latest.revision,
+          edits: snapshot,
+        }));
+        setConflicted(false);
+        failed.current = null;
+
+        // Retry exactly once against the refreshed revision.
+        result = await save({
+          profileId: latest.profile_id,
+          revision: latest.revision,
+          intent,
+          removeAvatar: snapshot.removeAvatar,
+          content: parsed.data,
+        });
+      }
+
       if (result.status === "error") {
-        failed.current = edits;
-        if (result.conflict) setConflicted(true);
-        else setMessage(result);
+        failed.current = editorRef.current.edits ?? submittedEdits;
+        if (result.conflict) {
+          setConflicted(true);
+          setMessage({
+            status: "error",
+            message: "Your draft changed again while saving. Your edits are still here; copy them or load the saved draft.",
+          });
+        } else {
+          setMessage(result);
+        }
         return;
       }
 
       const nextSaved = {
-        ...saved, ...result.content, revision: result.revision,
-        avatar: snapshot.removeAvatar ? null : saved.avatar,
-        published_revision: intent === "publish" ? result.revision : saved.published_revision,
+        ...baseSaved, ...result.content, revision: result.revision,
+        avatar: snapshot.removeAvatar ? null : baseSaved.avatar,
+        published_revision: intent === "publish" ? result.revision : baseSaved.published_revision,
       };
       savedRef.current = nextSaved;
       setConfirmed(nextSaved);
-      // Edits made during the request start from this write, never from a newer server response.
+      // Edits made during either request start from this write, never from a stale revision.
       setEditor((current) => ({
         ...current, historyRevision: result.revision,
-        edits: current.edits && current.edits !== edits
+        edits: current.edits && current.edits !== submittedEdits
           ? { ...current.edits, revision: result.revision, removeAvatar: snapshot.removeAvatar ? false : current.edits.removeAvatar }
           : null,
       }));
       failed.current = null;
       setMessage({ status: "success", message: intent === "publish" ? "Your page is live." : "Draft saved." });
     } catch {
-      failed.current = edits;
-      setMessage({ status: "error", message: "Couldn’t confirm the save. Try again or load the saved draft." });
+      failed.current = editorRef.current.edits ?? submittedEdits;
+      setMessage({ status: "error", message: "Couldn’t confirm the save. Your edits are still here; try again or load the saved draft." });
     } finally {
       busy.current = false;
       setPending(false);
