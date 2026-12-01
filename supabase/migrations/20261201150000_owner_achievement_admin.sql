@@ -9,9 +9,9 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare
-  actor uuid := snoozer.admin_actor(true);
 begin
+  perform snoozer.admin_actor(true);
+
   if p_owner is null then
     raise exception 'A target account is required' using errcode='22023';
   end if;
