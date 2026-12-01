@@ -1,5 +1,3 @@
-import type { ProfileContent } from "./profile";
-
 function sameValue(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
   if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) return false;
@@ -17,18 +15,19 @@ function sameValue(left: unknown, right: unknown): boolean {
 }
 
 /**
- * Rebase local Studio edits onto the newest saved draft without overwriting
- * another editor's changes to the same top-level field.
+ * Rebase local editor changes onto a newer server value. Local edits are
+ * retained unless the remote value changed the same field differently.
  */
-export function rebaseProfileContent(
-  base: ProfileContent,
-  local: ProfileContent,
-  remote: ProfileContent,
-): { content: ProfileContent; conflicts: (keyof ProfileContent)[] } {
-  const content = { ...remote };
-  const conflicts: (keyof ProfileContent)[] = [];
+export function rebaseProfileContent<T extends object>(
+  base: T,
+  local: T,
+  remote: T,
+): { content: T; conflicts: (keyof T)[] } {
+  const content = { ...remote } as T;
+  const target = content as unknown as Record<keyof T, unknown>;
+  const conflicts: (keyof T)[] = [];
 
-  for (const key of Object.keys(local) as (keyof ProfileContent)[]) {
+  for (const key of Object.keys(local) as (keyof T)[]) {
     const localChanged = !sameValue(local[key], base[key]);
     if (!localChanged) continue;
 
@@ -38,7 +37,7 @@ export function rebaseProfileContent(
       continue;
     }
 
-    (content as Record<keyof ProfileContent, unknown>)[key] = local[key];
+    target[key] = local[key];
   }
 
   return { content, conflicts };
