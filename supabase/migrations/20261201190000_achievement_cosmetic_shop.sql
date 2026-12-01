@@ -1,8 +1,7 @@
 begin;
 
--- Phase 7: a separate one-time purchase path for cosmetic achievements only.
--- Prices and policy are Owner-managed; every checkout remains disabled by default.
--- Trust, Owner, verification, contribution and earned milestones are not shop items.
+-- Phase 7: one-time checkout for cosmetic achievements only.
+-- Every release gate defaults off. Trust and earned achievements cannot be sold.
 
 create table snoozer.achievement_shop_policy (
   singleton boolean primary key default true check (singleton),
@@ -77,8 +76,9 @@ stable
 security definer
 set search_path = ''
 as $function$
-declare actor uuid := snoozer.verified_user();
-declare policy_ready boolean := false;
+declare
+  actor uuid := snoozer.verified_user();
+  policy_ready boolean := false;
 begin
   select p.checkout_enabled and p.tax_reviewed and p.legal_reviewed
     into policy_ready
@@ -150,9 +150,13 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare offer snoozer.achievement_shop_prices;
-declare attempt snoozer.achievement_shop_purchases;
+declare
+  offer snoozer.achievement_shop_prices;
+  attempt snoozer.achievement_shop_purchases;
 begin
+  if p_owner is null or p_slug is null then
+    raise exception 'A verified account and cosmetic slug are required' using errcode='22023';
+  end if;
   perform 1 from auth.users u
     where u.id=p_owner and u.email_confirmed_at is not null
     for update;
@@ -215,6 +219,7 @@ set search_path = ''
 as $function$
 begin
   if auth.jwt()->>'role' is distinct from 'service_role'
+    or p_owner is null or p_attempt is null or p_session is null
     or p_session !~ '^cs_live_[A-Za-z0-9]{1,128}$' then
     raise exception 'Service role required' using errcode='42501';
   end if;
@@ -237,13 +242,15 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare attempt snoozer.achievement_shop_purchases;
-declare existing snoozer.achievement_awards;
+declare
+  attempt snoozer.achievement_shop_purchases;
+  existing snoozer.achievement_awards;
 begin
   if auth.jwt()->>'role' is distinct from 'service_role'
-    or p_payment_intent is null or p_currency is distinct from 'gbp'
-    or p_amount is null or p_paid is not true
-    or p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}
+    or p_owner is null or p_attempt is null or p_session is null
+    or p_payment_intent is null or p_slug is null or p_price is null
+    or p_currency is distinct from 'gbp' or p_amount is null or p_paid is not true
+    or p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}$' then
     raise exception 'Verified service payment required' using errcode='42501';
   end if;
 
@@ -291,7 +298,8 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if auth.jwt()->>'role' is distinct from 'service_role' then
+  if auth.jwt()->>'role' is distinct from 'service_role'
+    or p_owner is null or p_attempt is null or p_session is null then
     raise exception 'Service role required' using errcode='42501';
   end if;
   update snoozer.achievement_shop_purchases a set status='expired'
@@ -309,9 +317,11 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare purchase snoozer.achievement_shop_purchases;
+declare
+  purchase snoozer.achievement_shop_purchases;
 begin
   if auth.jwt()->>'role' is distinct from 'service_role'
+    or p_event is null or p_payment_intent is null or p_reason is null
     or p_event !~ '^evt_[A-Za-z0-9]{1,128}$'
     or p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}$'
     or p_reason not in ('refund','dispute','fraud') then
@@ -349,580 +359,15 @@ begin
 end
 $function$;
 
-
 create function public.get_achievement_shop_checkout_attempt(p_owner uuid,p_attempt uuid)
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $function$
-begin
-  if auth.jwt()->>'role' is distinct from 'service_role' then
-    raise exception 'Service role required' using errcode='42501';
-  end if;
-  return (
-    select jsonb_build_object(
-      'id',a.id,'slug',a.achievement_slug,'priceId',a.price_id,
-      'productId',p.product_id,'amount',a.amount,'currency',a.currency,
-      'taxBehavior',p.tax_behavior,'status',a.status
-    )
-    from snoozer.achievement_shop_purchases a
-    join snoozer.achievement_shop_prices p on p.price_id=a.price_id
-    where a.id=p_attempt and a.owner_id=p_owner and a.status in ('pending','active')
-  );
-end
-$function$;
-
-create function public.owner_get_achievement_shop_admin_data()
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  return jsonb_build_object(
-    'policy',(select to_jsonb(p) from snoozer.achievement_shop_policy p where p.singleton),
-    'items',coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'slug',c.slug,'name',c.name,'description',c.description,'iconKey',c.icon_key,
-        'rarity',c.rarity,'enabled',c.shop_enabled,
-        'priceId',sp.price_id,'productId',sp.product_id,'currency',sp.currency,
-        'amount',sp.unit_amount,'taxBehavior',sp.tax_behavior,'retiredAt',sp.retired_at
-      ) order by c.sort_order,c.name)
-      from snoozer.achievement_catalog c
-      left join snoozer.achievement_shop_prices sp
-        on sp.achievement_slug=c.slug and sp.retired_at is null
-      where c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-    ),'[]'::jsonb)
-  );
-end
-$function$;
-
-create function public.owner_set_achievement_shop_price(
-  p_slug text,p_product text,p_price text,p_amount integer,p_tax_behavior text,p_reason text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_slug is null or p_product is null or p_price is null
-    or p_amount is null or p_tax_behavior is null or p_reason is null
-    or p_product !~ '^prod_[A-Za-z0-9]{1,128}
-    raise exception 'Invalid shop price configuration' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates may be priced' using errcode='42501'; end if;
-
-  update snoozer.achievement_shop_prices
-    set retired_at=now()
-    where achievement_slug=p_slug and retired_at is null;
-
-  insert into snoozer.achievement_shop_prices(
-    price_id,product_id,achievement_slug,currency,unit_amount,tax_behavior,created_by
-  ) values(p_price,p_product,p_slug,'gbp',p_amount,p_tax_behavior,actor);
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.price_configured',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'price_id',p_price,'product_id',p_product,
-      'currency','gbp','amount',p_amount,'tax_behavior',p_tax_behavior));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_item(p_slug text,p_enabled boolean,p_reason text)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_slug is null or p_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop item decision' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates can be changed' using errcode='42501'; end if;
-  if p_enabled and not exists(
-    select 1 from snoozer.achievement_shop_prices p
-    where p.achievement_slug=p_slug and p.retired_at is null
-  ) then raise exception 'An approved Stripe Price is required before listing this item' using errcode='22023'; end if;
-
-  update snoozer.achievement_catalog set shop_enabled=p_enabled,updated_at=now()
-  where slug=p_slug;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.item_changed',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'shop_enabled',p_enabled));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_policy(
-  p_checkout_enabled boolean,p_tax_reviewed boolean,p_legal_reviewed boolean,
-  p_automatic_tax_enabled boolean,p_reason text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_checkout_enabled is null or p_tax_reviewed is null or p_legal_reviewed is null
-    or p_automatic_tax_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop policy decision' using errcode='22023';
-  end if;
-  if p_checkout_enabled and (
-    not p_tax_reviewed or not p_legal_reviewed or not exists(
-      select 1 from snoozer.achievement_catalog c
-      join snoozer.achievement_shop_prices p
-        on p.achievement_slug=c.slug and p.retired_at is null
-      where c.enabled and c.is_shop_item and c.shop_enabled and c.award_mode='cosmetic'
-    )
-  ) then raise exception 'Tax/legal review and at least one priced cosmetic are required' using errcode='22023'; end if;
-
-  update snoozer.achievement_shop_policy set
-    checkout_enabled=p_checkout_enabled,tax_reviewed=p_tax_reviewed,
-    legal_reviewed=p_legal_reviewed,automatic_tax_enabled=p_automatic_tax_enabled,
-    reviewed_at=case when p_tax_reviewed and p_legal_reviewed then now() else null end
-  where singleton;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.policy_changed',btrim(p_reason),
-    jsonb_build_object('checkout_enabled',p_checkout_enabled,'tax_reviewed',p_tax_reviewed,
-      'legal_reviewed',p_legal_reviewed,'automatic_tax_enabled',p_automatic_tax_enabled));
-  return true;
-end
-$function$;
-
-revoke all on function public.get_my_achievement_shop_catalogue(),
-  public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid),
-  public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  from public,anon,authenticated,service_role;
-
-grant execute on function public.get_my_achievement_shop_catalogue() to authenticated;
-grant execute on function public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  to authenticated;
-grant execute on function public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid)
-  to service_role;
-
-comment on table snoozer.achievement_shop_prices is
-  'Owner-approved one-time Stripe Price mappings for cosmetic-only achievement shop items. Prices are read back and verified against Stripe before Checkout.';
-comment on table snoozer.achievement_shop_purchases is
-  'Verified one-time cosmetic badge purchases. An award is granted only after a paid live Stripe Checkout is read back and reconciled.';
-comment on table snoozer.achievement_shop_policy is
-  'Cosmetic badge shop release gates. Checkout is disabled until Owner tax and legal review and Stripe offer configuration are complete.';
-
-commit;
-
-    or p_price !~ '^price_[A-Za-z0-9]{1,128}
-    raise exception 'Invalid shop price configuration' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates may be priced' using errcode='42501'; end if;
-
-  update snoozer.achievement_shop_prices
-    set retired_at=now()
-    where achievement_slug=p_slug and retired_at is null;
-
-  insert into snoozer.achievement_shop_prices(
-    price_id,product_id,achievement_slug,currency,unit_amount,tax_behavior,created_by
-  ) values(p_price,p_product,p_slug,'gbp',p_amount,p_tax_behavior,actor);
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.price_configured',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'price_id',p_price,'product_id',p_product,
-      'currency','gbp','amount',p_amount,'tax_behavior',p_tax_behavior));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_item(p_slug text,p_enabled boolean,p_reason text)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_slug is null or p_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop item decision' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates can be changed' using errcode='42501'; end if;
-  if p_enabled and not exists(
-    select 1 from snoozer.achievement_shop_prices p
-    where p.achievement_slug=p_slug and p.retired_at is null
-  ) then raise exception 'An approved Stripe Price is required before listing this item' using errcode='22023'; end if;
-
-  update snoozer.achievement_catalog set shop_enabled=p_enabled,updated_at=now()
-  where slug=p_slug;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.item_changed',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'shop_enabled',p_enabled));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_policy(
-  p_checkout_enabled boolean,p_tax_reviewed boolean,p_legal_reviewed boolean,
-  p_automatic_tax_enabled boolean,p_reason text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_checkout_enabled is null or p_tax_reviewed is null or p_legal_reviewed is null
-    or p_automatic_tax_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop policy decision' using errcode='22023';
-  end if;
-  if p_checkout_enabled and (
-    not p_tax_reviewed or not p_legal_reviewed or not exists(
-      select 1 from snoozer.achievement_catalog c
-      join snoozer.achievement_shop_prices p
-        on p.achievement_slug=c.slug and p.retired_at is null
-      where c.enabled and c.is_shop_item and c.shop_enabled and c.award_mode='cosmetic'
-    )
-  ) then raise exception 'Tax/legal review and at least one priced cosmetic are required' using errcode='22023'; end if;
-
-  update snoozer.achievement_shop_policy set
-    checkout_enabled=p_checkout_enabled,tax_reviewed=p_tax_reviewed,
-    legal_reviewed=p_legal_reviewed,automatic_tax_enabled=p_automatic_tax_enabled,
-    reviewed_at=case when p_tax_reviewed and p_legal_reviewed then now() else null end
-  where singleton;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.policy_changed',btrim(p_reason),
-    jsonb_build_object('checkout_enabled',p_checkout_enabled,'tax_reviewed',p_tax_reviewed,
-      'legal_reviewed',p_legal_reviewed,'automatic_tax_enabled',p_automatic_tax_enabled));
-  return true;
-end
-$function$;
-
-revoke all on function public.get_my_achievement_shop_catalogue(),
-  public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid),
-  public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  from public,anon,authenticated,service_role;
-
-grant execute on function public.get_my_achievement_shop_catalogue() to authenticated;
-grant execute on function public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  to authenticated;
-grant execute on function public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid)
-  to service_role;
-
-comment on table snoozer.achievement_shop_prices is
-  'Owner-approved one-time Stripe Price mappings for cosmetic-only achievement shop items. Prices are read back and verified against Stripe before Checkout.';
-comment on table snoozer.achievement_shop_purchases is
-  'Verified one-time cosmetic badge purchases. An award is granted only after a paid live Stripe Checkout is read back and reconciled.';
-comment on table snoozer.achievement_shop_policy is
-  'Cosmetic badge shop release gates. Checkout is disabled until Owner tax and legal review and Stripe offer configuration are complete.';
-
-commit;
-
-    or p_amount not between 50 and 1000000
-    or p_tax_behavior not in ('inclusive','exclusive')
-    or char_length(btrim(p_reason)) not between 8 and 500 then
-    raise exception 'Invalid shop price configuration' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates may be priced' using errcode='42501'; end if;
-
-  update snoozer.achievement_shop_prices
-    set retired_at=now()
-    where achievement_slug=p_slug and retired_at is null;
-
-  insert into snoozer.achievement_shop_prices(
-    price_id,product_id,achievement_slug,currency,unit_amount,tax_behavior,created_by
-  ) values(p_price,p_product,p_slug,'gbp',p_amount,p_tax_behavior,actor);
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.price_configured',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'price_id',p_price,'product_id',p_product,
-      'currency','gbp','amount',p_amount,'tax_behavior',p_tax_behavior));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_item(p_slug text,p_enabled boolean,p_reason text)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_slug is null or p_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop item decision' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates can be changed' using errcode='42501'; end if;
-  if p_enabled and not exists(
-    select 1 from snoozer.achievement_shop_prices p
-    where p.achievement_slug=p_slug and p.retired_at is null
-  ) then raise exception 'An approved Stripe Price is required before listing this item' using errcode='22023'; end if;
-
-  update snoozer.achievement_catalog set shop_enabled=p_enabled,updated_at=now()
-  where slug=p_slug;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.item_changed',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'shop_enabled',p_enabled));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_policy(
-  p_checkout_enabled boolean,p_tax_reviewed boolean,p_legal_reviewed boolean,
-  p_automatic_tax_enabled boolean,p_reason text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_checkout_enabled is null or p_tax_reviewed is null or p_legal_reviewed is null
-    or p_automatic_tax_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop policy decision' using errcode='22023';
-  end if;
-  if p_checkout_enabled and (
-    not p_tax_reviewed or not p_legal_reviewed or not exists(
-      select 1 from snoozer.achievement_catalog c
-      join snoozer.achievement_shop_prices p
-        on p.achievement_slug=c.slug and p.retired_at is null
-      where c.enabled and c.is_shop_item and c.shop_enabled and c.award_mode='cosmetic'
-    )
-  ) then raise exception 'Tax/legal review and at least one priced cosmetic are required' using errcode='22023'; end if;
-
-  update snoozer.achievement_shop_policy set
-    checkout_enabled=p_checkout_enabled,tax_reviewed=p_tax_reviewed,
-    legal_reviewed=p_legal_reviewed,automatic_tax_enabled=p_automatic_tax_enabled,
-    reviewed_at=case when p_tax_reviewed and p_legal_reviewed then now() else null end
-  where singleton;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.policy_changed',btrim(p_reason),
-    jsonb_build_object('checkout_enabled',p_checkout_enabled,'tax_reviewed',p_tax_reviewed,
-      'legal_reviewed',p_legal_reviewed,'automatic_tax_enabled',p_automatic_tax_enabled));
-  return true;
-end
-$function$;
-
-revoke all on function public.get_my_achievement_shop_catalogue(),
-  public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid),
-  public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  from public,anon,authenticated,service_role;
-
-grant execute on function public.get_my_achievement_shop_catalogue() to authenticated;
-grant execute on function public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  to authenticated;
-grant execute on function public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid)
-  to service_role;
-
-comment on table snoozer.achievement_shop_prices is
-  'Owner-approved one-time Stripe Price mappings for cosmetic-only achievement shop items. Prices are read back and verified against Stripe before Checkout.';
-comment on table snoozer.achievement_shop_purchases is
-  'Verified one-time cosmetic badge purchases. An award is granted only after a paid live Stripe Checkout is read back and reconciled.';
-comment on table snoozer.achievement_shop_policy is
-  'Cosmetic badge shop release gates. Checkout is disabled until Owner tax and legal review and Stripe offer configuration are complete.';
-
-commit;
- then
-    raise exception 'Verified service payment required' using errcode='42501';
-  end if;
-
-  select * into attempt from snoozer.achievement_shop_purchases
-  where id=p_attempt and owner_id=p_owner and achievement_slug=p_slug
-    and price_id=p_price and session_id=p_session
-  for update;
-  if not found then return false; end if;
-  if attempt.status='active' and attempt.payment_intent_id=p_payment_intent then return true; end if;
-  if attempt.status<>'pending' or attempt.amount<>p_amount or attempt.currency<>p_currency then return false; end if;
-  if exists(
-    select 1 from snoozer.achievement_shop_payment_holds h
-    where h.payment_intent_id=p_payment_intent
-  ) then return false; end if;
-
-  select * into existing from snoozer.achievement_awards a
-  where a.owner_id=p_owner and a.profile_id is null and a.achievement_slug=p_slug
-  for update;
-  if found and existing.revoked_at is null then return false; end if;
-
-  update snoozer.achievement_shop_purchases
-  set payment_intent_id=coalesce(payment_intent_id,p_payment_intent),
-      status='active',verified_at=coalesce(verified_at,now()),last_checked_at=now()
-  where id=attempt.id and (payment_intent_id is null or payment_intent_id=p_payment_intent);
-  if not found then return false; end if;
-
-  insert into snoozer.achievement_awards(
-    owner_id,profile_id,achievement_slug,award_source,award_reason,is_public
-  ) values (
-    p_owner,null,p_slug,'shop','Purchased cosmetic collectible',true
-  )
-  on conflict(owner_id,achievement_slug) where profile_id is null
-  do update set award_source='shop',award_reason=excluded.award_reason,
-    awarded_at=now(),revoked_at=null,revoked_by=null,revocation_reason=null
-  where snoozer.achievement_awards.revoked_at is not null;
-
-  return true;
-end
-$function$;
-
-create function public.expire_achievement_shop_checkout(p_owner uuid,p_attempt uuid,p_session text)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-begin
-  if auth.jwt()->>'role' is distinct from 'service_role' then
-    raise exception 'Service role required' using errcode='42501';
-  end if;
-  update snoozer.achievement_shop_purchases a set status='expired'
-  where a.id=p_attempt and a.owner_id=p_owner and a.session_id=p_session
-    and a.status='pending' and a.payment_intent_id is null;
-  return found;
-end
-$function$;
-
-create function public.hold_achievement_shop_payment(
-  p_event text,p_payment_intent text,p_reason text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare purchase snoozer.achievement_shop_purchases;
 begin
   if auth.jwt()->>'role' is distinct from 'service_role'
-    or p_event !~ '^evt_[A-Za-z0-9]{1,128}$'
-    or p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}$'
-    or p_reason not in ('refund','dispute','fraud') then
-    raise exception 'Service role required' using errcode='42501';
-  end if;
-
-  if not exists(
-    select 1 from snoozer.premium_live_receipts r where r.event_id=p_event
-  ) then
-    raise exception 'Verified Stripe event receipt required' using errcode='42501';
-  end if;
-
-  select * into purchase from snoozer.achievement_shop_purchases
-  where payment_intent_id=p_payment_intent and status in ('active','refunded','disputed','fraud')
-  for update;
-  if not found then return false; end if;
-
-  insert into snoozer.achievement_shop_payment_holds(payment_intent_id,reason,event_id)
-  values(p_payment_intent,p_reason,p_event)
-  on conflict(payment_intent_id) do nothing;
-
-  update snoozer.achievement_shop_purchases
-  set status=case p_reason when 'refund' then 'refunded' when 'dispute' then 'disputed' else 'fraud' end,
-      last_checked_at=now()
-  where id=purchase.id;
-
-  update snoozer.achievement_awards
-  set revoked_at=coalesce(revoked_at,now()),
-      revocation_reason='Cosmetic purchase is on hold after a Stripe refund, dispute or fraud alert.'
-  where owner_id=purchase.owner_id and profile_id is null
-    and achievement_slug=purchase.achievement_slug and award_source='shop'
-    and revoked_at is null;
-
-  return true;
-end
-$function$;
-
-
-create function public.get_achievement_shop_checkout_attempt(p_owner uuid,p_attempt uuid)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-begin
-  if auth.jwt()->>'role' is distinct from 'service_role' then
+    or p_owner is null or p_attempt is null then
     raise exception 'Service role required' using errcode='42501';
   end if;
   return (
@@ -944,8 +389,8 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare actor uuid := snoozer.admin_actor(true);
 begin
+  perform snoozer.admin_actor(true);
   return jsonb_build_object(
     'policy',(select to_jsonb(p) from snoozer.achievement_shop_policy p where p.singleton),
     'items',coalesce((
@@ -972,274 +417,13 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare actor uuid := snoozer.admin_actor(true);
+declare
+  actor uuid := snoozer.admin_actor(true);
 begin
   if p_slug is null or p_product is null or p_price is null
     or p_amount is null or p_tax_behavior is null or p_reason is null
-    or p_product !~ '^prod_[A-Za-z0-9]{1,128}
-    raise exception 'Invalid shop price configuration' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates may be priced' using errcode='42501'; end if;
-
-  update snoozer.achievement_shop_prices
-    set retired_at=now()
-    where achievement_slug=p_slug and retired_at is null;
-
-  insert into snoozer.achievement_shop_prices(
-    price_id,product_id,achievement_slug,currency,unit_amount,tax_behavior,created_by
-  ) values(p_price,p_product,p_slug,'gbp',p_amount,p_tax_behavior,actor);
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.price_configured',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'price_id',p_price,'product_id',p_product,
-      'currency','gbp','amount',p_amount,'tax_behavior',p_tax_behavior));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_item(p_slug text,p_enabled boolean,p_reason text)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_slug is null or p_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop item decision' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates can be changed' using errcode='42501'; end if;
-  if p_enabled and not exists(
-    select 1 from snoozer.achievement_shop_prices p
-    where p.achievement_slug=p_slug and p.retired_at is null
-  ) then raise exception 'An approved Stripe Price is required before listing this item' using errcode='22023'; end if;
-
-  update snoozer.achievement_catalog set shop_enabled=p_enabled,updated_at=now()
-  where slug=p_slug;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.item_changed',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'shop_enabled',p_enabled));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_policy(
-  p_checkout_enabled boolean,p_tax_reviewed boolean,p_legal_reviewed boolean,
-  p_automatic_tax_enabled boolean,p_reason text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_checkout_enabled is null or p_tax_reviewed is null or p_legal_reviewed is null
-    or p_automatic_tax_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop policy decision' using errcode='22023';
-  end if;
-  if p_checkout_enabled and (
-    not p_tax_reviewed or not p_legal_reviewed or not exists(
-      select 1 from snoozer.achievement_catalog c
-      join snoozer.achievement_shop_prices p
-        on p.achievement_slug=c.slug and p.retired_at is null
-      where c.enabled and c.is_shop_item and c.shop_enabled and c.award_mode='cosmetic'
-    )
-  ) then raise exception 'Tax/legal review and at least one priced cosmetic are required' using errcode='22023'; end if;
-
-  update snoozer.achievement_shop_policy set
-    checkout_enabled=p_checkout_enabled,tax_reviewed=p_tax_reviewed,
-    legal_reviewed=p_legal_reviewed,automatic_tax_enabled=p_automatic_tax_enabled,
-    reviewed_at=case when p_tax_reviewed and p_legal_reviewed then now() else null end
-  where singleton;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.policy_changed',btrim(p_reason),
-    jsonb_build_object('checkout_enabled',p_checkout_enabled,'tax_reviewed',p_tax_reviewed,
-      'legal_reviewed',p_legal_reviewed,'automatic_tax_enabled',p_automatic_tax_enabled));
-  return true;
-end
-$function$;
-
-revoke all on function public.get_my_achievement_shop_catalogue(),
-  public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid),
-  public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  from public,anon,authenticated,service_role;
-
-grant execute on function public.get_my_achievement_shop_catalogue() to authenticated;
-grant execute on function public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  to authenticated;
-grant execute on function public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid)
-  to service_role;
-
-comment on table snoozer.achievement_shop_prices is
-  'Owner-approved one-time Stripe Price mappings for cosmetic-only achievement shop items. Prices are read back and verified against Stripe before Checkout.';
-comment on table snoozer.achievement_shop_purchases is
-  'Verified one-time cosmetic badge purchases. An award is granted only after a paid live Stripe Checkout is read back and reconciled.';
-comment on table snoozer.achievement_shop_policy is
-  'Cosmetic badge shop release gates. Checkout is disabled until Owner tax and legal review and Stripe offer configuration are complete.';
-
-commit;
-
-    or p_price !~ '^price_[A-Za-z0-9]{1,128}
-    raise exception 'Invalid shop price configuration' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates may be priced' using errcode='42501'; end if;
-
-  update snoozer.achievement_shop_prices
-    set retired_at=now()
-    where achievement_slug=p_slug and retired_at is null;
-
-  insert into snoozer.achievement_shop_prices(
-    price_id,product_id,achievement_slug,currency,unit_amount,tax_behavior,created_by
-  ) values(p_price,p_product,p_slug,'gbp',p_amount,p_tax_behavior,actor);
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.price_configured',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'price_id',p_price,'product_id',p_product,
-      'currency','gbp','amount',p_amount,'tax_behavior',p_tax_behavior));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_item(p_slug text,p_enabled boolean,p_reason text)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_slug is null or p_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop item decision' using errcode='22023';
-  end if;
-  if not exists(
-    select 1 from snoozer.achievement_catalog c
-    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
-  ) then raise exception 'Only cosmetic shop candidates can be changed' using errcode='42501'; end if;
-  if p_enabled and not exists(
-    select 1 from snoozer.achievement_shop_prices p
-    where p.achievement_slug=p_slug and p.retired_at is null
-  ) then raise exception 'An approved Stripe Price is required before listing this item' using errcode='22023'; end if;
-
-  update snoozer.achievement_catalog set shop_enabled=p_enabled,updated_at=now()
-  where slug=p_slug;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.item_changed',btrim(p_reason),
-    jsonb_build_object('slug',p_slug,'shop_enabled',p_enabled));
-  return true;
-end
-$function$;
-
-create function public.owner_set_achievement_shop_policy(
-  p_checkout_enabled boolean,p_tax_reviewed boolean,p_legal_reviewed boolean,
-  p_automatic_tax_enabled boolean,p_reason text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.admin_actor(true);
-begin
-  if p_checkout_enabled is null or p_tax_reviewed is null or p_legal_reviewed is null
-    or p_automatic_tax_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
-    raise exception 'Invalid shop policy decision' using errcode='22023';
-  end if;
-  if p_checkout_enabled and (
-    not p_tax_reviewed or not p_legal_reviewed or not exists(
-      select 1 from snoozer.achievement_catalog c
-      join snoozer.achievement_shop_prices p
-        on p.achievement_slug=c.slug and p.retired_at is null
-      where c.enabled and c.is_shop_item and c.shop_enabled and c.award_mode='cosmetic'
-    )
-  ) then raise exception 'Tax/legal review and at least one priced cosmetic are required' using errcode='22023'; end if;
-
-  update snoozer.achievement_shop_policy set
-    checkout_enabled=p_checkout_enabled,tax_reviewed=p_tax_reviewed,
-    legal_reviewed=p_legal_reviewed,automatic_tax_enabled=p_automatic_tax_enabled,
-    reviewed_at=case when p_tax_reviewed and p_legal_reviewed then now() else null end
-  where singleton;
-
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,actor,'achievement.shop.policy_changed',btrim(p_reason),
-    jsonb_build_object('checkout_enabled',p_checkout_enabled,'tax_reviewed',p_tax_reviewed,
-      'legal_reviewed',p_legal_reviewed,'automatic_tax_enabled',p_automatic_tax_enabled));
-  return true;
-end
-$function$;
-
-revoke all on function public.get_my_achievement_shop_catalogue(),
-  public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid),
-  public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  from public,anon,authenticated,service_role;
-
-grant execute on function public.get_my_achievement_shop_catalogue() to authenticated;
-grant execute on function public.owner_get_achievement_shop_admin_data(),
-  public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
-  public.owner_set_achievement_shop_item(text,boolean,text),
-  public.owner_set_achievement_shop_policy(boolean,boolean,boolean,boolean,text)
-  to authenticated;
-grant execute on function public.list_achievement_shop_offers(),
-  public.prepare_achievement_shop_checkout(uuid,text),
-  public.bind_achievement_shop_session(uuid,uuid,text),
-  public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
-  public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid)
-  to service_role;
-
-comment on table snoozer.achievement_shop_prices is
-  'Owner-approved one-time Stripe Price mappings for cosmetic-only achievement shop items. Prices are read back and verified against Stripe before Checkout.';
-comment on table snoozer.achievement_shop_purchases is
-  'Verified one-time cosmetic badge purchases. An award is granted only after a paid live Stripe Checkout is read back and reconciled.';
-comment on table snoozer.achievement_shop_policy is
-  'Cosmetic badge shop release gates. Checkout is disabled until Owner tax and legal review and Stripe offer configuration are complete.';
-
-commit;
-
+    or p_product !~ '^prod_[A-Za-z0-9]{1,128}$'
+    or p_price !~ '^price_[A-Za-z0-9]{1,128}$'
     or p_amount not between 50 and 1000000
     or p_tax_behavior not in ('inclusive','exclusive')
     or char_length(btrim(p_reason)) not between 8 and 500 then
@@ -1272,10 +456,11 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare actor uuid := snoozer.admin_actor(true);
+declare
+  actor uuid := snoozer.admin_actor(true);
 begin
-  if p_slug is null or p_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
+  if p_slug is null or p_enabled is null or p_reason is null
+    or char_length(btrim(p_reason)) not between 8 and 500 then
     raise exception 'Invalid shop item decision' using errcode='22023';
   end if;
   if not exists(
@@ -1306,11 +491,12 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare actor uuid := snoozer.admin_actor(true);
+declare
+  actor uuid := snoozer.admin_actor(true);
 begin
   if p_checkout_enabled is null or p_tax_reviewed is null or p_legal_reviewed is null
-    or p_automatic_tax_enabled is null
-    or char_length(btrim(coalesce(p_reason,''))) not between 8 and 500 then
+    or p_automatic_tax_enabled is null or p_reason is null
+    or char_length(btrim(p_reason)) not between 8 and 500 then
     raise exception 'Invalid shop policy decision' using errcode='22023';
   end if;
   if p_checkout_enabled and (
