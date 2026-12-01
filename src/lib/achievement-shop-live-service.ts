@@ -6,6 +6,7 @@ import { achievementShopLiveConfig } from "./achievement-shop-config";
 import { siteUrl } from "./env";
 import { storageAdmin } from "./supabase";
 import { verifiedLiveStripeUrl } from "./premium-live-proof";
+import { sendOwnerMail } from "./owner/mail-readiness";
 
 const slugSchema = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/);
 const priceId = z.string().regex(/^price_[A-Za-z0-9]{1,128}$/);
@@ -294,6 +295,40 @@ export async function completeAchievementShopPurchase(
     currency: attemptRecord.data.currency,
     taxBehavior: attemptRecord.data.taxBehavior,
   }, false);
+
+  if (!session.metadata?.snoozer_digital_content_confirmation_sent_at) {
+    const recipient = z.email().max(254).safeParse(session.customer_details?.email);
+    if (!recipient.success) throw new Error("A purchase-confirmation email address is missing.");
+    const itemName = slug.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+    const acceptedAt = metadata.data.snoozer_digital_content_consent_at;
+    const amount = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" })
+      .format(session.amount_total / 100);
+    const emailBody = [
+      "Thank you for your Snoozer cosmetic purchase.",
+      "",
+      "Item: " + itemName,
+      "Amount paid: " + amount,
+      "Payment reference: " + session.id,
+      "",
+      "Digital delivery consent recorded:",
+      "You expressly requested immediate digital delivery and acknowledged that you lose your 14-day right to cancel once supply begins.",
+      "Consent accepted at: " + acceptedAt,
+      "Consent terms version: " + metadata.data.snoozer_digital_content_consent_version,
+      "",
+      "The cosmetic is permanent and bound to the Snoozer account used for this order. It cannot be transferred, resold or redeemed for cash.",
+      "Terms and Conditions: " + new URL("/terms", siteUrl()).href,
+      "For purchase support, contact snoozersupport@snoozer.uk.",
+    ].join("\n");
+    const sent = await sendOwnerMail(recipient.data, "Snoozer cosmetic purchase confirmation", emailBody);
+    if (!sent) throw new Error("The mandatory digital-content purchase confirmation email was not accepted by the mail provider.");
+    const marked = await stripe.checkout.sessions.update(id, {
+      metadata: { snoozer_digital_content_confirmation_sent_at: new Date().toISOString() },
+    });
+    if (!marked.livemode || marked.id !== id
+      || !marked.metadata?.snoozer_digital_content_confirmation_sent_at) {
+      throw new Error("Purchase confirmation was sent but its delivery marker could not be recorded.");
+    }
+  }
 
   const result = await storageAdmin().rpc("complete_achievement_shop_purchase", {
     p_owner: owner,
