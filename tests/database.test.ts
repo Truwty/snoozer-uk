@@ -2737,8 +2737,8 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       entranceAnimations: { enabled: true, elements: { avatar: "fade" } },
     };
     const saveDesignerProfile = (revision: number, value: unknown) => result<number>(
-      "select public.save_profile($1::uuid,$2::integer,'Designer save','Bio','lagoon',false,'[]'::jsonb,false,false,'[]'::jsonb,$3::jsonb,'{\\"title\\":\\"\\",\\"description\\":\\"\\"}'::jsonb,$4::jsonb,$5::jsonb,'[]'::jsonb) as value",
-      [profileId, revision, JSON.stringify(value), JSON.stringify(defaultProfileWidgets), JSON.stringify({ version: 1, items: [] })],
+      "select public.save_profile($1::uuid,$2::integer,'Designer save','Bio','lagoon',false,'[]'::jsonb,false,false,'[]'::jsonb,$3::jsonb,$6::jsonb,$4::jsonb,$5::jsonb,'[]'::jsonb) as value",
+      [profileId, revision, JSON.stringify(value), JSON.stringify(defaultProfileWidgets), JSON.stringify({ version: 1, items: [] }), JSON.stringify({ title: "", description: "" })],
     );
     expect(await saveDesignerProfile(0, designerAppearance)).toBe(1);
     expect(await draft()).toMatchObject({ revision: 1, appearance: designerAppearance });
