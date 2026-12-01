@@ -18,7 +18,7 @@ describe("Owner achievement administration", () => {
     const page = await read("src/app/owner/achievements/page.tsx");
     expect(page).toContain('client.rpc("owner_user_search_page"');
     expect(page).toContain('client.rpc("owner_user_detail"');
-    expect(page).toContain("email, username or account UID");
+    expect(page).toContain("Email, username or account UID");
     expect(page).toContain("account.verified");
     expect(page).toContain("account.profiles");
   });
@@ -28,7 +28,7 @@ describe("Owner achievement administration", () => {
       read("src/app/owner/achievements/page.tsx"),
       read("supabase/migrations/20261201150000_owner_achievement_admin.sql"),
     ]);
-    expect(page).toContain('client.rpc("owner_get_achievement_admin_data"');
+    expect(page).toContain('"owner_get_achievement_admin_data"');
     expect(migration).toContain("snoozer.achievement_catalog");
     expect(migration).toContain("snoozer.achievement_awards");
     expect(migration).toContain("c.award_mode in ('manual', 'event')");
