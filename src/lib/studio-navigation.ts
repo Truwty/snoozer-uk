@@ -96,13 +96,6 @@ export const studioNavigationGroups = [
         keywords: "growth invite share referral verified accounts",
         description: "Share your referral link and view aggregate results.",
       },
-      {
-        label: "Badges",
-        href: "/studio/badges",
-        icon: "✧",
-        keywords: "achievements collection custom badges order visibility milestones",
-        description: "Manage earned badges and your public badge collection.",
-      },
     ],
   },
   {
