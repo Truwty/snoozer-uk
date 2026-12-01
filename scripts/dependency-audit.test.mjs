@@ -20,8 +20,17 @@ const productionFinding = {
 
 test("only clean full and production reports pass", () => {
   assert.match(assessAudit(empty, empty), /zero vulnerabilities/);
-  assert.throws(() => assessAudit(developmentFinding, empty), /Development and production/);
-  assert.throws(() => assessAudit(productionFinding, productionFinding), /Production/);
+  assert.throws(() => assessAudit(developmentFinding, empty), (error) => {
+    assert.match(error.message, /Development and production/);
+    assert.match(error.message, /picomatch/);
+    assert.match(error.message, /GHSA-fc5q-39xc-vjpf/);
+    return true;
+  });
+  assert.throws(() => assessAudit(productionFinding, productionFinding), (error) => {
+    assert.match(error.message, /Production/);
+    assert.match(error.message, /next/);
+    return true;
+  });
 });
 
 test("incomplete and unavailable audit responses fail closed", () => {
