@@ -81,7 +81,8 @@ test("homepage feature explorer changes its feature description and demonstratio
   await expect(page.getByRole("heading", { name: "Bring your online world together." })).toBeVisible();
   await expect(page.locator(".homepage-feature-social-list .profile-social-mark svg")).toHaveCount(0);
   await expect(page.locator(".homepage-feature-social-icon svg")).toHaveCount(4);
-  await expect(page.getByText("Discord activity connected")).toBeVisible();
+  await expect(page.getByText("Example Discord presence")).toBeVisible();
+  await expect(page.getByText("PREVIEW", { exact: true })).toBeVisible();
 
   const insights = page.getByRole("tab", { name: /Insights/ });
   await insights.click();
