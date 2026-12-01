@@ -116,6 +116,37 @@ describe("Cosmetic achievement shop", () => {
     expect(completion).toContain("}, false);");
   });
 
+  it("requires a recorded express request for immediate digital delivery before live checkout", async () => {
+    const [action, service, page, terms] = await Promise.all([
+      read("src/app/studio/shop/actions.ts"),
+      read("src/lib/achievement-shop-live-service.ts"),
+      read("src/app/studio/shop/page.tsx"),
+      read("src/app/terms/page.tsx"),
+    ]);
+    expect(action).toContain('form.get("digital_content_consent") !== "on"');
+    expect(service).toContain("digitalContentConsent !== true");
+    expect(service).toContain('snoozer_digital_content_consent: "accepted"');
+    expect(service).toContain('snoozer_digital_content_consent_version: "2026-12-01"');
+    expect(service).toContain("snoozer_digital_content_consent_at");
+    expect(page).toContain('name="digital_content_consent"');
+    expect(page).toContain("I expressly request immediate digital delivery");
+    expect(terms).toContain("One-time digital cosmetic purchases");
+    expect(terms).toContain("14-day right to cancel once supply begins");
+  });
+
+  it("prevents non-UK purchases from receiving a cosmetic and automatically refunds them", async () => {
+    const [service, webhook] = await Promise.all([
+      read("src/lib/achievement-shop-live-service.ts"),
+      read("src/lib/premium-live-webhook.ts"),
+    ]);
+    expect(service).toContain('session.customer_details?.address?.country !== "GB"');
+    expect(service).toContain("snoozer-achievement-shop-non-gb-");
+    expect(service).toContain('p_reason: "refund"');
+    expect(service).toContain("rawEventId: string");
+    expect(webhook).toContain("completeAchievementShopPurchase(stripe, objectId, id)");
+    expect(service).toContain('pi.metadata.snoozer_digital_content_consent !== "accepted"');
+  });
+
   it("makes purchase reconciliation idempotent and binds attempts to the buyer and session", async () => {
     const [migration, service] = await Promise.all([
       read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
