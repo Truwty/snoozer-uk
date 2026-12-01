@@ -3455,6 +3455,14 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         "select count(*)::integer as value from snoozer.admin_audit_events where target_id=$1 and action='achievement.award'",
         [ownerId],
       )).toBe(2);
+      expect(await result<number>(
+        "select count(*)::integer as value from snoozer.admin_audit_events where target_id=$1 and action='achievement.revoke'",
+        [ownerId],
+      )).toBe(1);
+      expect(await result<number>(
+        "select count(*)::integer as value from snoozer.achievement_events where owner_id=$1 and event_type='achievement.revoked'",
+        [ownerId],
+      )).toBe(1);
       expect(await result<string>(
         "select award_source as value from snoozer.achievement_awards where id=$1",
         [eventAward],
