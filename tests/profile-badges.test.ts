@@ -23,7 +23,7 @@ describe("legacy badge system retirement", () => {
   });
 
   it("keeps the retired Owner badge manager redirected to the Owner dashboard", () => {
-    expect(read("src/app/owner/badges/page.tsx")).toContain('redirect("/owner")');
+    expect(read("src/app/owner/badges/page.tsx")).toContain('redirect("/owner/achievements")');
   });
 
   it("removes user-created badge editing and artwork delivery code", () => {
