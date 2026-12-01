@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import type { CSSProperties } from "react";
 import { profileMetadata } from "@/lib/profile-metadata";
 import Link from "next/link";
@@ -69,7 +70,7 @@ export default async function Page({ params }: Props) {
     </section>
   </main>
   <div className="public-related-stage">
-    <RelatedCreators username={profile.username}/>
+    <Suspense fallback={null}><RelatedCreators username={profile.username}/></Suspense>
   </div>
   </>;
 }
