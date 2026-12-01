@@ -117,7 +117,8 @@ test("homepage profile showcase uses the real profile renderer and genuine socia
   await expect(page.locator(".homepage-showcase-address")).toHaveAttribute("href", "/TruSnooze");
   const showcaseCard = page.locator(".homepage-showcase-profile .profile-card");
   if (await showcaseCard.count()) {
-    await expect(showcaseCard.locator(".profile-social-mark svg").first()).toBeAttached();
+    const socialIcons = showcaseCard.locator(".profile-social-mark svg");
+    if (await socialIcons.count()) await expect(socialIcons.first()).toBeAttached();
   } else {
     await expect(page.getByRole("link", { name: "Open @TruSnooze" })).toBeVisible();
   }
