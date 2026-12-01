@@ -58,7 +58,7 @@ function requirementLabel(entry: AchievementCatalogueEntry) {
   if (entry.awardMode === "manual") return "Awarded by the Snoozer team after review";
   if (entry.awardMode === "event") return "Granted for verified event participation or an approved contribution";
   if (entry.awardMode === "cosmetic") {
-    return entry.shopEnabled ? "Cosmetic collectible" : "Planned cosmetic · the badge shop is not open yet";
+    return "Optional cosmetic collectible. It is not an earned performance or trust milestone.";
   }
   return "Earn this by meeting the requirement above";
 }
@@ -115,6 +115,9 @@ function AchievementCard({
             </div>
           </div>
         : <p className="studio-achievement-requirement">{requirementLabel(entry)}</p>}
+      {entry.isShopItem && <p className="studio-achievement-requirement">
+        <Link href="/studio/shop">View cosmetic shop and availability</Link>
+      </p>}
       <div className="studio-achievement-footer">
         <span className="studio-achievement-holder" title="Holder percentage uses verified Snoozer accounts as its denominator">
           {holderLabel}
