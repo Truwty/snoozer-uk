@@ -90,6 +90,13 @@ export const studioNavigationGroups = [
         description: "Browse the achievement catalogue and track your progress.",
       },
       {
+        label: "Cosmetic Shop",
+        href: "/studio/shop",
+        icon: "◇",
+        keywords: "shop collectibles cosmetic badges one-time purchases",
+        description: "Browse optional cosmetic achievement collectibles.",
+      },
+      {
         label: "Discover",
         href: "/studio/discovery",
         icon: "⌕",
