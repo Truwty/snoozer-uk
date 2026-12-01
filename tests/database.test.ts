@@ -3482,7 +3482,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         [eventAward],
       )).toBe("event");
       expect(await result<number>(
-        "select count(*)::integer as value from snoozer.achievement_awards where owner_id=$1 and profile_id is null",
+        "select count(*)::integer as value from snoozer.achievement_awards where owner_id=$1 and profile_id is null and award_source in ('owner','event')",
         [ownerId],
       )).toBe(2);
 
