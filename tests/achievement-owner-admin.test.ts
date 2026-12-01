@@ -5,13 +5,15 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Owner achievement administration", () => {
   it("adds the management page to the privileged Owner navigation", async () => {
-    const [navigation, page] = await Promise.all([
+    const [navigation, page, retiredRoute] = await Promise.all([
       read("src/components/owner-navigation.tsx"),
       read("src/app/owner/achievements/page.tsx"),
+      read("src/app/owner/badges/page.tsx"),
     ]);
     expect(navigation).toContain('href: "/owner/achievements"');
     expect(page).toContain("await requireOwner()");
     expect(page).toContain('robots: { index: false, follow: false }');
+    expect(retiredRoute).toContain('redirect("/owner/achievements")');
   });
 
   it("uses the existing paginated Owner account search and detail RPCs", async () => {
