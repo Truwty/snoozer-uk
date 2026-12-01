@@ -22,7 +22,8 @@ describe("Snoozer V2 published profile experience", () => {
     expect(source).toContain("readPublished(name)");
     expect(source).toContain("permanentRedirect(`/${profile.username}`)");
     expect(source).toContain("profileBackgroundImage(profile)");
-    expect(source).toContain('"is_owner_profile"');
+    expect(source).not.toContain('"is_owner_profile"');
+    expect(source).not.toContain("profile-owner-badge");
     expect(source).toContain("discordPresencePublic.safeParse");
     expect(source).toContain("ProfileAnalyticsConsent");
     expect(source).toContain("RelatedCreators username={profile.username}");
