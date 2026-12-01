@@ -582,7 +582,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.getByText("Connections", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Last 7 days", exact: true })).toBeVisible();
 
-    const referenceLinks = ["Overview","Page Builder","Appearance","Links","Widgets","Templates","Analytics","Discover","Referrals","Badges","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
+    const referenceLinks = ["Overview","Page Builder","Appearance","Links","Widgets","Templates","Analytics","Achievements","Cosmetic Shop","Discover","Referrals","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
     await expect(page.locator(".studio-sidebar-nav a")).toHaveCount(referenceLinks.length);
     for (const label of referenceLinks) await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: label, exact: true })).toBeVisible();
     await expect(page.locator(".studio-sidebar-nav")).toContainText("Page Builder");
@@ -593,13 +593,14 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     }
     await expect(page.locator(".analytics-metric")).toHaveCount(4);
 
-    await page.getByRole("link", { name: "Badges", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Badges", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "All badges", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Badge catalogue", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Custom badges", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Purchase", exact: true })).toHaveAttribute("href", /\/studio\/plan/);
-    await expect(page.getByRole("button", { name: "Preview Custom Badge", exact: true })).toBeVisible();
+    await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: "Badges", exact: true })).toHaveCount(0);
+    await page.goto("/studio/badges");
+    await expect(page).toHaveURL(/\/studio\/badges(?:\?|$)/);
+    await expect(page.getByRole("heading", { name: "Achievements", exact: true })).toBeVisible();
+
+    await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Cosmetic Shop", exact: true }).click();
+    await expect(page).toHaveURL(/\/studio\/shop$/);
+    await expect(page.getByRole("heading", { name: "Cosmetic shop", exact: true })).toBeVisible();
 
     await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Account Settings", exact: true }).click();
     for (const heading of ["General Information","Language Settings","Security Settings","Connections","Gift Links","Email Marketing","Account Actions"]) {
@@ -1059,7 +1060,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await expect(publicPage.locator("figcaption")).toHaveCount(0);
     await expect(publicPage.getByText("Literal <em>markup</em>.", { exact: false })).toHaveCount(0);
     const bioCard = publicPage.locator(".profile-card");
-    await expect(publicPage.locator(".profile-official-badges")).toHaveCount(0);
+    await expect(publicPage.locator(".profile-badge-group, .profile-owner-badge")).toHaveCount(0);
     await expect(bioCard).toHaveAttribute("data-background-video", "true");
     const viewportVideo = publicPage.locator(".profile-page-background video.profile-background-video--viewport");
     await expect(viewportVideo).toBeVisible();

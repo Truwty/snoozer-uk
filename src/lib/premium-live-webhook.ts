@@ -7,6 +7,7 @@ import { verifyLiveCheckoutSession } from "./premium-live-proof";
 import { reconcilePremiumLiveSubscription, holdPremiumLiveRiskEvent } from "./premium-live-reconciliation";
 import { storageAdmin } from "./supabase";
 import { completeImageHostLifetimePurchase, expireImageHostCheckout, holdImageHostLifetimePayment } from "./image-host-live-service";
+import { completeAchievementShopPurchase, expireAchievementShopCheckout, holdAchievementShopLifetimePayment } from "./achievement-shop-live-service";
 
 const eventId = z.string().regex(/^evt_[A-Za-z0-9]{1,128}$/);
 const types = new Set([
@@ -33,7 +34,13 @@ export async function processPremiumLiveEvent(stripe: Stripe, event: Stripe.Even
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = await stripe.checkout.sessions.retrieve(objectId);
     const imageHostAttempt = session.metadata?.snoozer_image_host_purchase;
-    if (imageHostAttempt) {
+    const achievementShopAttempt = session.metadata?.snoozer_achievement_shop_purchase;
+    if (imageHostAttempt && achievementShopAttempt) {
+      throw new Error("Checkout cannot belong to two Snoozer purchase flows.");
+    }
+    if (achievementShopAttempt) {
+      await completeAchievementShopPurchase(stripe, objectId);
+    } else if (imageHostAttempt) {
       await completeImageHostLifetimePurchase(stripe, objectId);
     } else {
       const owner = session.metadata?.snoozer_owner;
@@ -67,7 +74,11 @@ export async function processPremiumLiveEvent(stripe: Stripe, event: Stripe.Even
   } else if (event.type === "checkout.session.expired") {
     const session = await stripe.checkout.sessions.retrieve(objectId);
     if (!session.livemode || session.status !== "expired") throw new Error("Checkout expiry not confirmed.");
-    if (session.metadata?.snoozer_image_host_purchase) {
+    if (session.metadata?.snoozer_image_host_purchase && session.metadata?.snoozer_achievement_shop_purchase) {
+      throw new Error("Checkout cannot belong to two Snoozer purchase flows.");
+    } else if (session.metadata?.snoozer_achievement_shop_purchase) {
+      await expireAchievementShopCheckout(stripe, objectId);
+    } else if (session.metadata?.snoozer_image_host_purchase) {
       await expireImageHostCheckout(stripe, objectId);
     } else if (session.mode === "subscription" && session.subscription === null
       && typeof session.customer === "string" && typeof session.client_reference_id === "string") {
@@ -86,7 +97,10 @@ export async function processPremiumLiveEvent(stripe: Stripe, event: Stripe.Even
   } else {
     if (event.type === "charge.refunded" || event.type.startsWith("charge.dispute.")
       || event.type === "radar.early_fraud_warning.created") {
-      await holdImageHostLifetimePayment(stripe, event);
+      await Promise.all([
+        holdImageHostLifetimePayment(stripe, event),
+        holdAchievementShopLifetimePayment(stripe, event),
+      ]);
     }
     await holdPremiumLiveRiskEvent(stripe, { id, type: event.type, objectId });
   }

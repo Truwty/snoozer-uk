@@ -38,7 +38,7 @@ function templatePreviewProfile(theme:typeof themes[number],appearance:z.infer<t
   return {
     seo:{title:"",description:""},username:"snoozer-preview",display_name:"Your name",
     bio:"A little space on the internet that feels like you.",theme,indexable:false,avatar:null,
-    appearance,blocks:[],pageLayout:{version:1 as const,items:[]},gallery:[],badges:[],
+    appearance,blocks:[],pageLayout:{version:1 as const,items:[]},gallery:[],
     widgets:defaultProfileWidgets,links:[{label:"Your website",url:"https://example.com/"}],sections
   };
 }

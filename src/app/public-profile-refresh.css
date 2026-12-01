@@ -675,3 +675,71 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Replacement achievement marks: original vector symbols, without initials or emoji. */
+.public-page-refresh .profile-achievement-strip {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  gap:7px; width:100%; min-width:0; margin:-2px 0 1px;
+}
+.public-page-refresh .profile-achievement-list {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  gap:7px; min-width:0; margin:0; padding:0; list-style:none;
+}
+.public-page-refresh .profile-achievement-item {
+  --achievement-ink:#d8e3de; --achievement-tile:rgba(216,227,222,.11); --achievement-edge:rgba(216,227,222,.25);
+  display:grid; place-items:center; flex:0 0 auto;
+}
+.public-page-refresh .profile-achievement-item[data-category="identity"] {
+  --achievement-ink:#e8c98d; --achievement-tile:rgba(232,201,141,.12); --achievement-edge:rgba(232,201,141,.3);
+}
+.public-page-refresh .profile-achievement-item[data-category="contribution"] {
+  --achievement-ink:#c4b5fd; --achievement-tile:rgba(196,181,253,.12); --achievement-edge:rgba(196,181,253,.3);
+}
+.public-page-refresh .profile-achievement-item[data-category="community"] {
+  --achievement-ink:#f0a7bd; --achievement-tile:rgba(240,167,189,.12); --achievement-edge:rgba(240,167,189,.3);
+}
+.public-page-refresh .profile-achievement-item[data-category="reach"] {
+  --achievement-ink:#8bd8df; --achievement-tile:rgba(139,216,223,.12); --achievement-edge:rgba(139,216,223,.3);
+}
+.public-page-refresh .profile-achievement-item[data-category="activity"] {
+  --achievement-ink:#b4c5f5; --achievement-tile:rgba(180,197,245,.12); --achievement-edge:rgba(180,197,245,.3);
+}
+.public-page-refresh .profile-achievement-item[data-category="growth"] {
+  --achievement-ink:#a6d7a9; --achievement-tile:rgba(166,215,169,.12); --achievement-edge:rgba(166,215,169,.3);
+}
+.public-page-refresh .profile-achievement-item[data-category="seasonal"] {
+  --achievement-ink:#f0ba91; --achievement-tile:rgba(240,186,145,.12); --achievement-edge:rgba(240,186,145,.3);
+}
+.public-page-refresh .profile-achievement-item[data-category="collectible"] {
+  --achievement-ink:#d6a4ed; --achievement-tile:rgba(214,164,237,.12); --achievement-edge:rgba(214,164,237,.3);
+}
+.public-page-refresh .profile-achievement-icon {
+  display:grid; place-items:center; width:34px; height:34px;
+  border:1px solid var(--achievement-edge); border-radius:9px;
+  background:var(--achievement-tile); color:var(--achievement-ink);
+  box-shadow:inset 0 1px rgba(255,255,255,.055); cursor:help;
+}
+.public-page-refresh .profile-achievement-icon svg { display:block; overflow:visible; }
+.public-page-refresh .profile-achievement-item[data-rarity="epic"] .profile-achievement-icon,
+.public-page-refresh .profile-achievement-item[data-rarity="legendary"] .profile-achievement-icon,
+.public-page-refresh .profile-achievement-item[data-rarity="mythic"] .profile-achievement-icon {
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 13px color-mix(in srgb,var(--achievement-ink) 15%,transparent);
+}
+.public-page-refresh .profile-achievement-overflow { position:relative; flex:0 0 auto; }
+.public-page-refresh .profile-achievement-overflow > summary {
+  display:grid; place-items:center; min-width:34px; height:34px; padding-inline:6px;
+  border:1px solid rgba(255,255,255,.17); border-radius:9px;
+  background:rgba(255,255,255,.075); color:rgba(255,255,255,.88);
+  font-size:.7rem; font-weight:750; line-height:1; list-style:none; cursor:pointer;
+}
+.public-page-refresh .profile-achievement-overflow > summary::-webkit-details-marker { display:none; }
+.public-page-refresh .profile-achievement-overflow[open] { display:contents; }
+.public-page-refresh .profile-achievement-list--overflow { display:contents; }
+@media (max-width:40rem) {
+  .public-page-refresh .profile-achievement-strip,
+  .public-page-refresh .profile-achievement-list { gap:6px; }
+  .public-page-refresh .profile-achievement-icon,
+  .public-page-refresh .profile-achievement-overflow > summary { width:32px; height:32px; min-width:32px; }
+  .public-page-refresh .profile-achievement-icon svg { width:19px; height:19px; }
+}

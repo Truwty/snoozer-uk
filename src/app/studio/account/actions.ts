@@ -111,7 +111,6 @@ export async function verifyAccountMfa(_:MfaState,form:FormData):Promise<MfaStat
  const {client}=await requireAccount();
  const {error}=await client.auth.mfa.challengeAndVerify({factorId:factor.data,code:code.data});
  if(error)return {...emptyMfa,factorId:factor.data,error:"That code was not accepted. Check the time on your device and try again."};
- await client.rpc("refresh_my_profile_badges");
  revalidatePath("/studio/account");
  return {...emptyMfa,success:"Authenticator MFA is enabled. New sign-ins will now require a one-time code."};
 }
@@ -144,7 +143,8 @@ export async function verifyLoginMfa(form:FormData){
   if(!valid)redirect("/auth/mfa?failed=1&next="+encodeURIComponent(next));
   const {error}=await client.auth.mfa.challengeAndVerify({factorId:factor.data,code:raw.data});
   if(error)redirect("/auth/mfa?failed=1&next="+encodeURIComponent(next));
-  await client.rpc("refresh_my_profile_badges");
+  try { await client.rpc("record_my_achievement_activity"); }
+  catch { /* Achievement telemetry must never block MFA sign-in. */ }
   redirect(next);
  }
 
@@ -153,6 +153,8 @@ export async function verifyLoginMfa(form:FormData){
  const hash=createHash("sha256").update(normalised).digest("hex");
  const {data,error}=await client.rpc("consume_my_mfa_recovery_code",{p_hash:hash});
  if(error||data!==true)redirect("/auth/mfa?failed=1&next="+encodeURIComponent(next));
+ try { await client.rpc("record_my_achievement_activity"); }
+ catch { /* Achievement telemetry must never block recovery sign-in. */ }
  // Recovery restores only password-verified AAL1 access. Do not continue to a
  // protected destination until the user registers and verifies a new TOTP.
  redirect("/studio/account?mfa=recovered");
@@ -165,7 +167,6 @@ export async function claimGiftLink(_:ActionState,form:FormData):Promise<ActionS
  const {data,error}=await client.rpc("claim_gift_link",{p_token:token.data.toLowerCase()});
  if(error)return fail("Could not claim this gift right now. Try again later.");
  if(!data)return fail("This gift link has already been claimed, expired or been revoked.");
- await client.rpc("refresh_my_profile_badges");
  const details=z.object({plan:z.enum(["plus","pro","studio"]),duration_days:z.number().int(),expires_at:z.string()}).safeParse(data);
  if(!details.success)return fail("The gift was processed, but its confirmation could not be read. Check your plan page.");
  revalidatePath("/studio/plan");

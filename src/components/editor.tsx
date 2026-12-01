@@ -760,8 +760,6 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
                   onChange={(event)=>set("appearance",{...content.appearance,usernameGlow:event.target.checked})}/> Username</label>
                 <label className="check"><input type="checkbox" checked={content.appearance.socialGlow??false}
                   onChange={(event)=>set("appearance",{...content.appearance,socialGlow:event.target.checked})}/> Socials</label>
-                <label className="check"><input type="checkbox" checked={content.appearance.badgeGlow??false}
-                  onChange={(event)=>set("appearance",{...content.appearance,badgeGlow:event.target.checked})}/> Badges</label>
               </div>
             </div>
           </div>

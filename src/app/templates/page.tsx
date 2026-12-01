@@ -72,7 +72,7 @@ export default async function Templates({ searchParams }: { searchParams: Promis
             seo: { title: "", description: "" }, username: "snoozer-preview", display_name: "Your name",
             bio: "A little space on the internet that feels like you.", theme: template.theme, indexable: false,
             avatar: null, appearance: template.appearance, blocks: [], pageLayout: { version: 1, items: [] },
-            gallery: [], badges: [], widgets: defaultProfileWidgets,
+            gallery: [], widgets: defaultProfileWidgets,
             links: [{ label: "Your website", url: "https://example.com/" }], sections: template.sections,
           }} />
         </div>

@@ -17,12 +17,13 @@ describe("Snoozer V2 published profile experience", () => {
     expect(css).toContain("flex: 0 0 auto;");
   });
 
-  it("keeps publication, canonical redirects, owner checks and live presence in the existing route", async () => {
+  it("keeps publication, canonical redirects and live presence in the existing route without exposing the retired Owner badge flag", async () => {
     const source = await read("src/app/[username]/page.tsx");
     expect(source).toContain("readPublished(name)");
     expect(source).toContain("permanentRedirect(`/${profile.username}`)");
     expect(source).toContain("profileBackgroundImage(profile)");
-    expect(source).toContain('"is_owner_profile"');
+    expect(source).not.toContain('"is_owner_profile"');
+    expect(source).not.toContain("profile-owner-badge");
     expect(source).toContain("discordPresencePublic.safeParse");
     expect(source).toContain("ProfileAnalyticsConsent");
     expect(source).toContain("RelatedCreators username={profile.username}");
@@ -79,11 +80,10 @@ describe("Snoozer V2 published profile experience", () => {
     expect(css).toContain(".discovery-profile-grid");
   });
 
-  it("retains entry-gate, music, badges and widget behaviour in the renderer", async () => {
-    const [renderer, widgets, badges, consent] = await Promise.all([
+  it("retains entry-gate, music and widget behaviour without legacy badges", async () => {
+    const [renderer, widgets, consent] = await Promise.all([
       read("src/components/profile-card.tsx"),
       read("src/components/interactive-profile-widgets.tsx"),
-      read("src/components/profile-badge-list.tsx"),
       read("src/components/profile-analytics-consent.tsx"),
     ]);
     expect(renderer).toContain('className="profile-entry-shell"');
@@ -93,12 +93,11 @@ describe("Snoozer V2 published profile experience", () => {
     expect(renderer).toContain("syncEntryFromNativeDisclosure();");
     expect(renderer).toContain("function enterProfile(event: MouseEvent<HTMLElement>)");
     expect(renderer).toContain("ProfileAudioPlayer");
-    expect(renderer).toContain("ProfileBadgeList");
+    expect(renderer).not.toContain("ProfileBadgeList");
+    expect(renderer).not.toContain("profile-owner-badge");
     expect(renderer).toContain("InteractiveProfileWidgets");
     expect(widgets).toContain("<GuestbookWidget");
     expect(widgets).toContain("<PollWidget");
-    expect(badges).toContain("MAX_VISIBLE_PROFILE_BADGES");
-    expect(badges).toContain('role="dialog"');
     expect(consent).toContain("saveCountryAnalyticsConsent");
     expect(consent).toContain("hasPrivacySignal");
   });

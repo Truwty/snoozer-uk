@@ -30,9 +30,10 @@ describe("Studio 2.0 navigation", () => {
       "/studio/widgets",
       "/studio/templates",
       "/studio/analytics",
+      "/studio/badges",
+      "/studio/shop",
       "/studio/discovery",
       "/studio/growth",
-      "/studio/badges",
       "/studio/image-host",
       "/studio/history",
       "/studio/discord",
@@ -66,6 +67,8 @@ describe("Studio 2.0 navigation", () => {
     expect(matchStudioNavigation("/studio")?.item.label).toBe("Overview");
     expect(matchStudioNavigation("/studio/customize")?.item.label).toBe("Appearance");
     expect(matchStudioNavigation("/studio/history/42")?.item.label).toBe("Publish History");
+    expect(matchStudioNavigation("/studio/badges")?.item.label).toBe("Achievements");
+    expect(matchStudioNavigation("/studio/shop")?.item.label).toBe("Cosmetic Shop");
     expect(matchStudioNavigation("/studio/templates/preview")?.item.label).toBe("Templates");
     expect(matchStudioNavigation("/studio/plan/gifts")?.item.label).toBe("Plan & Usage");
     expect(matchStudioNavigation("/studio/widgets/guestbook")?.item.label).toBe("Guestbook Moderation");
@@ -95,6 +98,8 @@ describe("Studio 2.0 navigation", () => {
       .toContain("/studio/plan");
     expect(filterStudioNavigation("achievement badge").flatMap((group) => group.items).map((item) => item.href))
       .toContain("/studio/badges");
+    expect(filterStudioNavigation("cosmetic collectible").flatMap((group) => group.items).map((item) => item.href))
+      .toContain("/studio/shop");
     expect(filterStudioNavigation("spotify embeds").flatMap((group) => group.items).map((item) => item.href))
       .toContain("/studio/spotify");
     expect(filterStudioNavigation("guestbook moderation").flatMap((group) => group.items).map((item) => item.href))

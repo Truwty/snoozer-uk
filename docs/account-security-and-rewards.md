@@ -28,10 +28,17 @@ Claim tokens travel in the `/gift` URL fragment, are moved into tab session stor
 
 Existing Stripe gift-code and paid-gift processes remain separate and unchanged.
 
-## Official badge programme
+## Badge system replacement
 
-The private `snoozer.badge_catalog` is the source of badge definitions; `snoozer.profile_badges` stores awards. The seeded catalogue covers automatic profile/account milestones, manual staff/community awards and future seasonal, anniversary, audience, leaderboard, creator, Premium and unique rewards.
+The legacy badge renderer and user-created badge system have been retired. The replacement is a measured achievement programme with original vector artwork, public profile marks, a creator collection and privileged Owner controls.
 
-**Temporary status (26 November 2026):** achievement badges are hidden from public profiles, and the Studio/Owner badge-management pages and navigation are disabled. Stored award records, catalogue definitions, migrations and private database history are retained; no badge records or images were deleted. The badge UI can be restored later without reconstructing past awards. Awarding/trigger history remains in the database but is not exposed through the application UI during this pause.
-
-**Badge UI status (27 November 2026):** Achievement badges remain hidden from public profiles and Studio/Owner badge-management navigation is disabled. Existing definitions, award records, private images and migrations are retained. The badge UI should not be described as currently available to creators.
+- Public profiles use the new achievement projection; the old legacy badge payload and artwork are not restored.
+- Studio → Achievements (`/studio/badges`) shows account and selected-profile achievements, current progress, criteria, rarity and verified-account holder percentages.
+- Owner Control Centre → Recognition → Achievements (`/owner/achievements`) allows AAL2-protected Owner award and revocation of manual/event achievements. Every grant or revocation requires a reason and is audited.
+- The account inbox at `/account/notifications` receives generic notices for automatic awards, manual/event grants, restorations and revocations. The notice does not include the private award reason or moderation details. The existing optional email outbox can deliver the same generic message when separately configured.
+- Automatic milestones are evaluated from Snoozer profile, analytics, activity, identity, referral and entitlement facts. They are not user-claimable.
+- Cosmetic collectibles have a separate one-time GBP storefront at `/studio/shop`; Owner Control Centre → Recognition → Badge shop (`/owner/achievements/shop`) configures their Stripe mapping and listing. Only catalogue entries explicitly marked as cosmetic shop items can be priced or listed. Owner, Staff, Verified, contribution, event and measured achievements remain non-purchasable.
+- The shop checks a live Stripe Product and one-time Price, requires an exact Product metadata mapping to the cosmetic slug, and grants the account award only after a signed live webhook verifies a paid Checkout session, PaymentIntent and single line item. Refund, dispute and fraud events place the purchase on hold and revoke its cosmetic award.
+- Checkout remains disabled by default. Owner tax/legal review, an approved live Price, a listed item, the database shop policy and separate server-only release flags must all be enabled. No live cosmetic Price has been configured as part of this branch work; the Phase 7 migration is staged, not applied.
+- Existing official legacy award rows and catalogue definitions remain privately archived. They are not automatically converted into replacement achievements; mapping or exclusion must be an explicit decision.
+- The forward Supabase migrations required by the implemented phases are staged on the feature branch for later review. They have not been applied to production as part of the branch work.

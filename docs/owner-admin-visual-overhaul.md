@@ -52,6 +52,10 @@ The new source-level regression suite checks:
 
 The test file has been added but requires execution with the repository test suite. A full build and browser checks at desktop, tablet and narrow-phone widths remain release gates.
 
+## Current navigation status
+
+**Updated 1 December 2026:** the legacy Owner Badges destination described in this historical visual-overhaul document has since been retired as part of the badge-system replacement. It is no longer linked from Owner navigation, and its compatibility route redirects to the Owner overview. The replacement Owner badge administration interface belongs to the new achievement programme and is not yet implemented.
+
 ## Release constraints
 
 No main-branch merge, Render deployment, database migration, moderation action, privacy fulfilment or other production data operation is part of this phase.

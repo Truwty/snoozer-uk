@@ -1,0 +1,343 @@
+import "server-only";
+
+import Stripe from "stripe";
+import { z } from "zod";
+import { achievementShopLiveConfig } from "./achievement-shop-config";
+import { siteUrl } from "./env";
+import { storageAdmin } from "./supabase";
+import { verifiedLiveStripeUrl } from "./premium-live-proof";
+
+const slugSchema = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/);
+const priceId = z.string().regex(/^price_[A-Za-z0-9]{1,128}$/);
+const productId = z.string().regex(/^prod_[A-Za-z0-9]{1,128}$/);
+const sessionId = z.string().regex(/^cs_live_[A-Za-z0-9]{1,128}$/);
+const paymentIntentId = z.string().regex(/^pi_[A-Za-z0-9]{1,128}$/);
+
+const offerSchema = z.object({
+  achievement_slug: slugSchema,
+  product_id: productId,
+  price_id: priceId,
+  currency: z.literal("gbp"),
+  unit_amount: z.number().int().min(50).max(1_000_000),
+  tax_behavior: z.enum(["inclusive", "exclusive"]),
+  automatic_tax_enabled: z.boolean(),
+});
+
+const attemptSchema = z.object({
+  id: z.uuid(),
+  slug: slugSchema,
+  priceId,
+  productId,
+  amount: z.number().int().min(50).max(1_000_000),
+  currency: z.literal("gbp"),
+  taxBehavior: z.enum(["inclusive", "exclusive"]),
+  automaticTaxEnabled: z.boolean(),
+  sessionId: sessionId.nullable(),
+  expires: z.number().int().positive(),
+});
+
+async function stripeForShop() {
+  const config = achievementShopLiveConfig();
+  if (!config) throw new Error("Cosmetic badge Checkout is not enabled.");
+  const stripe = new Stripe(config.key, { timeout: 8000, maxNetworkRetries: 1 });
+  const account = await stripe.accounts.retrieve(config.accountId);
+  if (account.id !== config.accountId || !account.charges_enabled || !account.details_submitted) {
+    throw new Error("The Snoozer Stripe account is not ready for cosmetic purchases.");
+  }
+  return { stripe, accountId: config.accountId };
+}
+
+export async function achievementShopCatalogueOffers() {
+  if (!achievementShopLiveConfig()) return [];
+  const { data, error } = await storageAdmin().rpc("list_achievement_shop_offers");
+  if (error || !data) return [];
+  const parsed = z.array(offerSchema).max(50).safeParse(data);
+  return parsed.success ? parsed.data : [];
+}
+
+async function verifyShopPrice(
+  stripe: Stripe,
+  offer: {
+    priceId: string;
+    productId: string;
+    slug: string;
+    amount: number;
+    currency: "gbp";
+    taxBehavior: "inclusive" | "exclusive";
+  },
+  requireActive = true,
+) {
+  const price = await stripe.prices.retrieve(offer.priceId);
+  const actualProduct = typeof price.product === "string" ? price.product : price.product.id;
+  if (!price.livemode || (requireActive && !price.active) || price.type !== "one_time"
+    || price.currency !== offer.currency || price.unit_amount !== offer.amount
+    || price.tax_behavior !== offer.taxBehavior || actualProduct !== offer.productId) {
+    throw new Error("Stripe Price does not match the Owner-approved cosmetic offer.");
+  }
+
+  const product = await stripe.products.retrieve(actualProduct);
+  if (!product.livemode || (requireActive && !product.active)
+    || (requireActive && (
+      product.metadata.snoozer_badge_shop !== "true"
+      || product.metadata.snoozer_achievement_slug !== offer.slug
+    ))) {
+    throw new Error("Stripe Product is not marked for this Snoozer cosmetic achievement.");
+  }
+  return { price, product };
+}
+
+export async function openAchievementShopCheckout(ownerId: string, rawSlug: unknown, email: string | null) {
+  const slug = slugSchema.parse(rawSlug);
+  const { stripe } = await stripeForShop();
+  const offers = await achievementShopCatalogueOffers();
+  const offer = offers.find((item) => item.achievement_slug === slug);
+  if (!offer) throw new Error("This cosmetic is not currently available for purchase.");
+
+  const prepared = await storageAdmin().rpc("prepare_achievement_shop_checkout", {
+    p_owner: ownerId,
+    p_slug: slug,
+  });
+  if (prepared.error || !prepared.data) {
+    throw new Error("This cosmetic cannot be purchased by this account.");
+  }
+  const attempt = attemptSchema.parse(prepared.data);
+  if (attempt.slug !== slug || attempt.priceId !== offer.price_id
+    || attempt.productId !== offer.product_id || attempt.amount !== offer.unit_amount
+    || attempt.currency !== offer.currency || attempt.taxBehavior !== offer.tax_behavior
+    || attempt.automaticTaxEnabled !== offer.automatic_tax_enabled) {
+    throw new Error("The approved cosmetic offer changed. Refresh and try again.");
+  }
+  await verifyShopPrice(stripe, {
+    priceId: offer.price_id, productId: offer.product_id, slug,
+    amount: offer.unit_amount, currency: offer.currency, taxBehavior: offer.tax_behavior,
+  });
+
+  const metadata = {
+    snoozer_achievement_shop_purchase: attempt.id,
+    snoozer_achievement_shop_owner: ownerId,
+    snoozer_achievement_shop_slug: slug,
+  };
+  let session: Stripe.Checkout.Session;
+  if (attempt.sessionId) {
+    session = await stripe.checkout.sessions.retrieve(attempt.sessionId);
+  } else {
+    const returnTo = new URL("/studio/shop", siteUrl());
+    session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      client_reference_id: ownerId,
+      ...(email ? { customer_email: email } : {}),
+      customer_creation: "always",
+      line_items: [{ price: attempt.priceId, quantity: 1 }],
+      billing_address_collection: "required",
+      ...(attempt.automaticTaxEnabled ? { automatic_tax: { enabled: true } } : {}),
+      success_url: new URL("?purchase=processing", returnTo).href,
+      cancel_url: new URL("?purchase=cancelled", returnTo).href,
+      expires_at: attempt.expires,
+      metadata,
+      payment_intent_data: { metadata },
+    }, { idempotencyKey: "snoozer-achievement-shop-" + attempt.id });
+  }
+
+  const checked = z.object({
+    id: sessionId,
+    livemode: z.literal(true),
+    mode: z.literal("payment"),
+    client_reference_id: z.literal(ownerId),
+    status: z.enum(["open", "complete", "expired"]),
+    payment_status: z.enum(["paid", "unpaid", "no_payment_required"]),
+    currency: z.literal("gbp"),
+    amount_total: z.number().int(),
+    url: z.string().nullable(),
+    metadata: z.object({
+      snoozer_achievement_shop_purchase: z.literal(attempt.id),
+      snoozer_achievement_shop_owner: z.literal(ownerId),
+      snoozer_achievement_shop_slug: z.literal(slug),
+    }),
+  }).parse(session);
+
+  if (checked.amount_total !== attempt.amount) {
+    throw new Error("Stripe Checkout total does not match the approved cosmetic price.");
+  }
+  if (attempt.sessionId && checked.id !== attempt.sessionId) {
+    throw new Error("Cosmetic Checkout session identity mismatch.");
+  }
+  const bound = await storageAdmin().rpc("bind_achievement_shop_session", {
+    p_owner: ownerId,
+    p_attempt: attempt.id,
+    p_session: checked.id,
+  });
+  if (bound.error || bound.data !== true) {
+    throw new Error("Cosmetic Checkout session could not be safely bound.");
+  }
+  if (checked.status !== "open" || !checked.url) {
+    throw new Error("Cosmetic Checkout is not open.");
+  }
+  return verifiedLiveStripeUrl(checked.url, "checkout.stripe.com");
+}
+
+export async function completeAchievementShopPurchase(stripe: Stripe, rawSessionId: string) {
+  const id = sessionId.parse(rawSessionId);
+  const session = await stripe.checkout.sessions.retrieve(id);
+  const metadata = z.object({
+    snoozer_achievement_shop_purchase: z.uuid(),
+    snoozer_achievement_shop_owner: z.uuid(),
+    snoozer_achievement_shop_slug: slugSchema,
+  }).safeParse(session.metadata);
+  if (!metadata.success) throw new Error("Cosmetic Checkout metadata is missing.");
+
+  const { snoozer_achievement_shop_purchase: attempt, snoozer_achievement_shop_owner: owner,
+    snoozer_achievement_shop_slug: slug } = metadata.data;
+  const paymentIntent = typeof session.payment_intent === "string"
+    ? session.payment_intent : session.payment_intent?.id;
+  if (!paymentIntent) throw new Error("Cosmetic PaymentIntent is missing.");
+
+  const [pi, lineItems] = await Promise.all([
+    stripe.paymentIntents.retrieve(paymentIntent),
+    stripe.checkout.sessions.listLineItems(id, { limit: 2 }),
+  ]);
+  if (!session.livemode || session.id !== id || session.mode !== "payment"
+    || session.status !== "complete" || session.payment_status !== "paid"
+    || session.client_reference_id !== owner || session.currency !== "gbp"
+    || !session.amount_total || !pi.livemode || pi.status !== "succeeded"
+    || pi.currency !== "gbp" || pi.amount !== session.amount_total
+    || pi.metadata.snoozer_achievement_shop_purchase !== attempt
+    || pi.metadata.snoozer_achievement_shop_owner !== owner
+    || pi.metadata.snoozer_achievement_shop_slug !== slug
+    || lineItems.data.length !== 1 || lineItems.has_more
+    || lineItems.data[0].quantity !== 1
+    || lineItems.data[0].amount_total !== session.amount_total
+    || lineItems.data[0].currency !== "gbp") {
+    throw new Error("Cosmetic purchase payment proof is incomplete.");
+  }
+
+  const linePrice = typeof lineItems.data[0].price === "string"
+    ? lineItems.data[0].price : lineItems.data[0].price?.id;
+  if (!linePrice) throw new Error("Cosmetic Stripe Price identity is missing.");
+  const attemptData = await storageAdmin().rpc("get_achievement_shop_checkout_attempt", {
+    p_owner: owner,
+    p_attempt: attempt,
+  });
+  const attemptRecord = z.object({
+    id: z.uuid(),
+    slug: slugSchema,
+    priceId,
+    productId,
+    amount: z.number().int().min(50).max(1_000_000),
+    currency: z.literal("gbp"),
+    taxBehavior: z.enum(["inclusive", "exclusive"]),
+    status: z.enum(["pending", "active", "refunded", "disputed", "fraud"]),
+  }).safeParse(attemptData.data);
+  if (attemptData.error || !attemptRecord.success
+    || attemptRecord.data.slug !== slug
+    || attemptRecord.data.priceId !== linePrice
+    || attemptRecord.data.amount !== session.amount_total) {
+    throw new Error("The recorded cosmetic Checkout attempt does not match the Stripe payment.");
+  }
+  // A refund/dispute/fraud event may be delivered before checkout.session.completed.
+  // The signed PaymentIntent metadata already bound that risk event to this attempt.
+  // Acknowledge completion without restoring an award or retrying the Stripe event.
+  if (["refunded", "disputed", "fraud"].includes(attemptRecord.data.status)) return true;
+
+  await verifyShopPrice(stripe, {
+    priceId: attemptRecord.data.priceId,
+    productId: attemptRecord.data.productId,
+    slug: attemptRecord.data.slug,
+    amount: attemptRecord.data.amount,
+    currency: attemptRecord.data.currency,
+    taxBehavior: attemptRecord.data.taxBehavior,
+  }, false);
+
+  const result = await storageAdmin().rpc("complete_achievement_shop_purchase", {
+    p_owner: owner,
+    p_attempt: attempt,
+    p_session: id,
+    p_payment_intent: paymentIntentId.parse(paymentIntent),
+    p_slug: slug,
+    p_price: linePrice,
+    p_currency: "gbp",
+    p_amount: session.amount_total,
+    p_paid: true,
+  });
+  if (result.error || result.data !== true) {
+    throw new Error("Verified cosmetic purchase could not be recorded.");
+  }
+  return true;
+}
+
+export async function expireAchievementShopCheckout(stripe: Stripe, rawSessionId: string) {
+  const id = sessionId.parse(rawSessionId);
+  const session = await stripe.checkout.sessions.retrieve(id);
+  const metadata = z.object({
+    snoozer_achievement_shop_purchase: z.uuid(),
+    snoozer_achievement_shop_owner: z.uuid(),
+  }).safeParse(session.metadata);
+  if (!metadata.success || !session.livemode || session.id !== id
+    || session.mode !== "payment" || session.status !== "expired") {
+    throw new Error("Cosmetic Checkout expiry could not be verified.");
+  }
+  const result = await storageAdmin().rpc("expire_achievement_shop_checkout", {
+    p_owner: metadata.data.snoozer_achievement_shop_owner,
+    p_attempt: metadata.data.snoozer_achievement_shop_purchase,
+    p_session: id,
+  });
+  if (result.error) throw new Error("Cosmetic Checkout expiry could not be recorded.");
+}
+
+export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: Stripe.Event) {
+  let paymentIntent: string | null = null;
+  let reason: "refund" | "dispute" | "fraud";
+
+  if (event.type === "charge.refunded") {
+    const charge = event.data.object as Stripe.Charge;
+    if (!charge.livemode || charge.amount_refunded <= 0) return false;
+    paymentIntent = typeof charge.payment_intent === "string"
+      ? charge.payment_intent : charge.payment_intent?.id ?? null;
+    reason = "refund";
+  } else if (event.type.startsWith("charge.dispute.")) {
+    const disputeId = (event.data.object as Stripe.Dispute).id;
+    const dispute = await stripe.disputes.retrieve(disputeId);
+    if (!dispute.livemode || dispute.id !== disputeId) return false;
+    if (event.type === "charge.dispute.closed" && dispute.status === "won") return false;
+    const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
+    if (!chargeId) return false;
+    const charge = await stripe.charges.retrieve(chargeId);
+    if (!charge.livemode) return false;
+    paymentIntent = typeof charge.payment_intent === "string"
+      ? charge.payment_intent : charge.payment_intent?.id ?? null;
+    reason = "dispute";
+  } else if (event.type === "radar.early_fraud_warning.created") {
+    const warningId = (event.data.object as Stripe.Radar.EarlyFraudWarning).id;
+    const warning = await stripe.radar.earlyFraudWarnings.retrieve(warningId);
+    if (!warning.livemode || warning.id !== warningId) return false;
+    const chargeId = typeof warning.charge === "string" ? warning.charge : warning.charge?.id;
+    if (!chargeId) return false;
+    const charge = await stripe.charges.retrieve(chargeId);
+    if (!charge.livemode) return false;
+    paymentIntent = typeof charge.payment_intent === "string"
+      ? charge.payment_intent : charge.payment_intent?.id ?? null;
+    reason = "fraud";
+  } else {
+    return false;
+  }
+
+  if (!paymentIntent) return false;
+
+  const payment = await stripe.paymentIntents.retrieve(paymentIntent);
+  const metadata = z.object({
+    snoozer_achievement_shop_purchase: z.uuid(),
+    snoozer_achievement_shop_owner: z.uuid(),
+    snoozer_achievement_shop_slug: slugSchema,
+  }).safeParse(payment.metadata);
+  if (!payment.livemode || payment.status !== "succeeded" || payment.currency !== "gbp"
+    || !metadata.success) return false;
+
+  const result = await storageAdmin().rpc("hold_achievement_shop_payment", {
+    p_event: event.id,
+    p_payment_intent: paymentIntent,
+    p_reason: reason,
+    p_attempt: metadata.data.snoozer_achievement_shop_purchase,
+    p_owner: metadata.data.snoozer_achievement_shop_owner,
+  });
+  if (result.error) throw new Error("Cosmetic purchase payment hold could not be recorded.");
+  return result.data === true;
+}

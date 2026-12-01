@@ -153,6 +153,8 @@ export async function GET(request: Request) {
         p_avatar_url: identity.avatarUrl,
       });
       if (linked.error || linked.data !== data.user.id) return fail();
+      try { await client.rpc("record_my_achievement_activity"); }
+      catch { /* Achievement telemetry must never block account linking. */ }
       clearYapperTransaction(jar);
       clearPending(jar);
       return destination("/studio/account?yapper=linked");
@@ -192,7 +194,10 @@ export async function GET(request: Request) {
     clearPending(jar);
     const assurance = await activeClient.auth.mfa.getAuthenticatorAssuranceLevel();
     const needsMfa = assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2";
-    if (!needsMfa) await activeClient.rpc("refresh_my_profile_badges");
+    if (!needsMfa) {
+      try { await activeClient.rpc("record_my_achievement_activity"); }
+      catch { /* Achievement telemetry must never block sign-in. */ }
+    }
     const safeNext = safeNextPath(transaction.next);
     const next = needsMfa ? "/auth/mfa?next=" + encodeURIComponent(safeNext) : safeNext;
     return destination(next);

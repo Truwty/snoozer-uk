@@ -14,7 +14,6 @@ const archive=z.object({
  profile_links:z.array(z.record(z.string(),z.unknown())),
  gallery_metadata:z.array(z.record(z.string(),z.unknown())),
  media_folders:z.array(z.record(z.string(),z.unknown())),
- custom_profile_badges:z.array(z.record(z.string(),z.unknown())),
  entitlement_grants:z.array(z.record(z.string(),z.unknown())),
  premium_live_checkout_metadata:z.array(z.record(z.string(),z.unknown())),
  premium_live_customer_reference:z.array(z.record(z.string(),z.unknown())),

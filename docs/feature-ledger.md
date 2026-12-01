@@ -1,6 +1,6 @@
 # Snoozer feature ledger
 
-**Reviewed:** 30 November 2026  
+**Reviewed:** 1 December 2026  
 **Purpose:** Current product capability map, not a historical task log or a guarantee that every provider-dependent flow has passed production acceptance.
 
 Use the relevant feature guide and current source for implementation details. Distinguish these states:
@@ -23,6 +23,7 @@ A check in one category does not prove the others.
 | Widgets and embeds | Guestbook, polls, public metadata widgets, YouTube/Twitch/Spotify embeds and optional Discord presence | `src/app/api/v1/widgets`, `src/lib/widget*`, `src/lib/discord-presence*` |
 | Analytics | Automatic aggregate first-party views/clicks, coarse source/device/campaign reports, optional country totals and leaderboard | `src/app/studio/analytics`, `src/lib/analytics*`, `supabase/migrations` |
 | Discovery | Profile discovery preferences, bounded search and collections | `src/app/discover`, `src/lib/discovery*` |
+| Achievements | Source includes the replacement achievement catalogue, public profile marks, Studio progress collection, audited Owner/event award controls, generic account notices and a cosmetic-only shop. The shop remains gated and has no live offer configured or hosted acceptance recorded. | `src/app/studio/badges`, `src/app/studio/shop`, `src/app/owner/achievements`, `src/lib/achievement-shop-live-service.ts`, `supabase/migrations` |
 | Billing | Snoozer-owned Plus, Pro and Studio subscriptions through Stripe Billing | `src/app/api/v1/billing`, `src/lib/premium-live*` |
 | Trust and safety | Reporting, moderation cases, appeals, account restrictions and Owner actions | `src/app/report`, `src/app/owner`, `src/lib/owner` |
 | Privacy | Self-service account snapshots, media export, reviewed export/deletion workflows and fulfilment evidence | `src/app/account`, `src/app/api/v1/account`, `supabase/migrations` |

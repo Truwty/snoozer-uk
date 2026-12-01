@@ -13,7 +13,10 @@ const groups = [
   { label: "Trust & safety", items: [
     { label: "Moderation", href: "/owner/moderation" },
     { label: "Templates", href: "/owner/community-templates" },
-    { label: "Badges", href: "/owner/badges" },
+  ] },
+  { label: "Recognition", items: [
+    { label: "Achievements", href: "/owner/achievements" },
+    { label: "Badge shop", href: "/owner/achievements/shop" },
   ] },
   { label: "Discovery & revenue", items: [
     { label: "Discovery", href: "/owner/discovery" },
@@ -36,6 +39,13 @@ function selectedPath(pathname: string, href: string) {
 
 export function OwnerNavigation() {
   const pathname = usePathname();
+  const navigationItems: { label: string; href: string }[] = [];
+  for (const group of groups) {
+    for (const item of group.items) navigationItems.push({ label: item.label, href: item.href });
+  }
+  const activeHref = navigationItems
+    .filter((item) => selectedPath(pathname, item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return <aside className="owner-sidebar">
     <div className="owner-sidebar-brand"><Brand/><span className="owner-access-mark">OWNER ACCESS</span></div>
     <div className="owner-sidebar-intro">
@@ -47,7 +57,7 @@ export function OwnerNavigation() {
         <h2>{group.label}</h2>
         <ul>
           {group.items.map((item) => {
-            const active = selectedPath(pathname, item.href);
+            const active = item.href === activeHref;
             return <li key={item.href}>
               <Link href={item.href} className={active ? "owner-nav-link is-active" : "owner-nav-link"} aria-current={active ? "page" : undefined}>
                 <span>{item.label}</span><span className="owner-nav-indicator" aria-hidden="true"/>

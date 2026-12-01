@@ -1,0 +1,250 @@
+import { readFile } from "node:fs/promises";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string) => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+describe("Cosmetic achievement shop", () => {
+  it("keeps the shop limited to the seeded cosmetic candidate catalogue", async () => {
+    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    expect(migration).toContain("c.enabled and c.is_shop_item and c.award_mode='cosmetic'");
+    expect(migration).toContain("where c.enabled and c.is_shop_item and c.award_mode='cosmetic'");
+    expect(migration).toContain("c.shop_enabled");
+    expect(migration).not.toContain("subject_scope='profile'");
+    expect(migration).not.toContain("owner_award_achievement");
+  });
+
+  it("defaults every database checkout and price release gate to disabled", async () => {
+    const [migration, config] = await Promise.all([
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("src/lib/achievement-shop-config.ts"),
+    ]);
+    expect(migration).toContain("checkout_enabled boolean not null default false");
+    expect(migration).toContain("tax_reviewed boolean not null default false");
+    expect(migration).toContain("legal_reviewed boolean not null default false");
+    expect(migration).toContain("automatic_tax_enabled boolean not null default false");
+    expect(config).toContain('SNOOZER_ACHIEVEMENT_SHOP_LIVE_ENABLED !== "true"');
+    expect(config).toContain('SNOOZER_ACHIEVEMENT_SHOP_LEGAL_CONFIRMED !== "true"');
+    expect(config).toContain("premiumLiveWebhookConfig()");
+  });
+
+  it("keeps the price and purchase ledgers private and revokes direct table access", async () => {
+    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    for (const table of [
+      "achievement_shop_policy",
+      "achievement_shop_prices",
+      "achievement_shop_purchases",
+      "achievement_shop_payment_holds",
+    ]) {
+      expect(migration).toContain("alter table snoozer." + table + " enable row level security");
+      expect(migration).toContain("snoozer." + table);
+    }
+    expect(migration).toContain("from public,anon,authenticated,service_role");
+    expect(migration).toContain("to service_role");
+  });
+
+  it("accepts only one-time GBP offers with bounded amounts and explicit tax behaviour", async () => {
+    const [migration, service, ownerActions] = await Promise.all([
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("src/lib/achievement-shop-live-service.ts"),
+      read("src/app/owner/achievements/shop/actions.ts"),
+    ]);
+    expect(migration).toContain("currency text not null check (currency = 'gbp')");
+    expect(migration).toContain("unit_amount integer not null check (unit_amount between 50 and 1000000)");
+    expect(migration).toContain("tax_behavior text not null check (tax_behavior in ('inclusive','exclusive'))");
+    expect(service).toContain('price.type !== "one_time"');
+    expect(service).toContain('price.currency !== offer.currency');
+    expect(service).toContain("price.tax_behavior !== offer.taxBehavior");
+    expect(ownerActions).toContain('price.type !== "one_time"');
+    expect(ownerActions).toContain('price.currency !== "gbp"');
+  });
+
+  it("requires the Stripe Product metadata to match the exact cosmetic slug", async () => {
+    const [service, ownerActions] = await Promise.all([
+      read("src/lib/achievement-shop-live-service.ts"),
+      read("src/app/owner/achievements/shop/actions.ts"),
+    ]);
+    for (const source of [service, ownerActions]) {
+      expect(source).toContain('metadata.snoozer_badge_shop !== "true"');
+      expect(source).toContain("metadata.snoozer_achievement_slug");
+    }
+  });
+
+  it("requires verified accounts and the closed policy before preparing Checkout", async () => {
+    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    const prepare = migration.slice(
+      migration.indexOf("create function public.prepare_achievement_shop_checkout"),
+      migration.indexOf("create function public.bind_achievement_shop_session"),
+    );
+    expect(prepare).toContain("u.email_confirmed_at is not null");
+    expect(prepare).toContain("checkout_enabled and p.tax_reviewed and p.legal_reviewed");
+    expect(prepare).toContain("c.enabled and c.is_shop_item and c.shop_enabled and c.award_mode='cosmetic'");
+    expect(prepare).toContain("a.revoked_at is null");
+    expect(prepare).toContain("for update");
+  });
+
+  it("grants cosmetic ownership only after a service-verified paid Checkout", async () => {
+    const [migration, service] = await Promise.all([
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("src/lib/achievement-shop-live-service.ts"),
+    ]);
+    const complete = migration.slice(
+      migration.indexOf("create function public.complete_achievement_shop_purchase"),
+      migration.indexOf("create function public.expire_achievement_shop_checkout"),
+    );
+    expect(complete).toContain("auth.jwt()->>'role' is distinct from 'service_role'");
+    expect(complete).toContain("p_paid is not true");
+    expect(complete).toContain("status='active'");
+    expect(complete).toContain("award_source='shop'");
+    expect(complete).toContain("Purchased cosmetic collectible");
+    expect(service).toContain('session.status !== "complete"');
+    expect(service).toContain('session.payment_status !== "paid"');
+    expect(service).toContain('pi.status !== "succeeded"');
+    expect(service).toContain("listLineItems(id, { limit: 2 })");
+    expect(service).toContain("lineItems.data.length !== 1");
+    expect(service).toContain("get_achievement_shop_checkout_attempt");
+  });
+
+  it("does not strand a verified historical payment when a listed Price is later retired", async () => {
+    const service = await read("src/lib/achievement-shop-live-service.ts");
+    expect(service).toContain("requireActive = true");
+    expect(service).toContain("(requireActive && !price.active)");
+    expect(service).toContain("(requireActive && !product.active)");
+    const completion = service.slice(
+      service.indexOf("export async function completeAchievementShopPurchase"),
+      service.indexOf("export async function expireAchievementShopCheckout"),
+    );
+    expect(completion).toContain("}, false);");
+  });
+
+  it("makes purchase reconciliation idempotent and binds attempts to the buyer and session", async () => {
+    const [migration, service] = await Promise.all([
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("src/lib/achievement-shop-live-service.ts"),
+    ]);
+    expect(migration).toContain("where id=p_attempt and owner_id=p_owner and achievement_slug=p_slug");
+    expect(migration).toContain("and price_id=p_price and session_id=p_session");
+    expect(migration).toContain("attempt.status='active' and attempt.payment_intent_id=p_payment_intent then return true");
+    expect(migration).toContain("get_achievement_shop_checkout_attempt");
+    expect(service).toContain("idempotencyKey: \"snoozer-achievement-shop-\" + attempt.id");
+  });
+
+  it("holds and revokes purchased cosmetics after verified refund, dispute or fraud events", async () => {
+    const [migration, service, webhook] = await Promise.all([
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("src/lib/achievement-shop-live-service.ts"),
+      read("src/lib/premium-live-webhook.ts"),
+    ]);
+    expect(migration).toContain("p_reason not in ('refund','dispute','fraud')");
+    expect(migration).toContain("select 1 from snoozer.premium_live_receipts r where r.event_id=p_event");
+    expect(migration).toContain("revocation_reason='Cosmetic purchase is on hold");
+    expect(service).toContain("hold_achievement_shop_payment");
+    expect(service).toContain('reason = "refund"');
+    expect(service).toContain('reason = "dispute"');
+    expect(service).toContain('event.type === "charge.dispute.closed" && dispute.status === "won"');
+    expect(service).toContain('reason = "fraud"');
+    expect(webhook).toContain("holdAchievementShopLifetimePayment(stripe, event)");
+  });
+
+  it("keeps Owner price, listing and policy changes behind AAL2 and the audit ledger", async () => {
+    const [migration, actions, page] = await Promise.all([
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("src/app/owner/achievements/shop/actions.ts"),
+      read("src/app/owner/achievements/shop/page.tsx"),
+    ]);
+    expect(migration).toContain("perform snoozer.admin_actor(true)");
+    expect(migration).toContain("'achievement.shop.price_configured'");
+    expect(migration).toContain("'achievement.shop.item_changed'");
+    expect(migration).toContain("'achievement.shop.policy_changed'");
+    expect(actions).toContain('currentLevel === "aal2"');
+    expect(actions).toContain('client.rpc("owner_set_achievement_shop_price"');
+    expect(actions).toContain('client.rpc("owner_set_achievement_shop_item"');
+    expect(actions).toContain('client.rpc("owner_set_achievement_shop_policy"');
+    expect(page).toContain('robots: { index: false, follow: false }');
+    expect(page).toContain("await requireOwner()");
+  });
+
+  it("masks displayed prices until both database and server release gates are enabled", async () => {
+    const [page, config, migration] = await Promise.all([
+      read("src/app/studio/shop/page.tsx"),
+      read("src/lib/achievement-shop-config.ts"),
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+    ]);
+    expect(page).toContain("achievementShopLiveConfig()");
+    expect(page).toContain("available: item.available && serverCheckoutReady");
+    expect(page).toContain("price: item.available && serverCheckoutReady ? item.price : null");
+    expect(config).toContain("SNOOZER_ACHIEVEMENT_SHOP_LIVE_ENABLED");
+    expect(migration).toContain("coalesce(policy_ready,false)");
+  });
+
+  it("provides an authenticated storefront and navigation links without a client-side award claim", async () => {
+    const [page, action, studioNavigation, ownerNavigation] = await Promise.all([
+      read("src/app/studio/shop/page.tsx"),
+      read("src/app/studio/shop/actions.ts"),
+      read("src/lib/studio-navigation.ts"),
+      read("src/components/owner-navigation.tsx"),
+    ]);
+    expect(page).toContain('if (!auth.user?.email_confirmed_at) redirect("/sign-in")');
+    expect(page).toContain('client.rpc("get_my_achievement_shop_catalogue")');
+    expect(page).toContain("startAchievementShopCheckout");
+    expect(action).toContain("openAchievementShopCheckout");
+    expect(action).toContain("await requireAccount()");
+    expect(studioNavigation).toContain('href: "/studio/shop"');
+    expect(ownerNavigation).toContain('href: "/owner/achievements/shop"');
+    expect(page).not.toContain("owner_award_achievement");
+  });
+
+  it("binds early Stripe risk events to pending attempts and never grants after a prior hold", async () => {
+    const [migration, service] = await Promise.all([
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("src/lib/achievement-shop-live-service.ts"),
+    ]);
+    const hold = migration.slice(
+      migration.indexOf("create function public.hold_achievement_shop_payment"),
+      migration.indexOf("create function public.get_achievement_shop_checkout_attempt"),
+    );
+    expect(hold).toContain("p_attempt uuid,p_owner uuid");
+    expect(hold).toContain("status in ('pending','active','refunded','disputed','fraud')");
+    expect(hold).toContain("payment_intent_id=coalesce(payment_intent_id,p_payment_intent)");
+    expect(service).toContain("stripe.paymentIntents.retrieve(paymentIntent)");
+    expect(service).toContain("snoozer_achievement_shop_purchase: z.uuid()");
+    expect(service).toContain("p_attempt: metadata.data.snoozer_achievement_shop_purchase");
+    expect(service).toContain('["refunded", "disputed", "fraud"].includes(attemptRecord.data.status)');
+    expect(service).toContain("Acknowledge completion without restoring an award");
+  });
+
+  it("keeps the existing Premium products, subscriptions and checkout implementation separate", async () => {
+    const [service, webhook, migration] = await Promise.all([
+      read("src/lib/achievement-shop-live-service.ts"),
+      read("src/lib/premium-live-webhook.ts"),
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+    ]);
+    expect(service).not.toContain("snoozerPremiumLiveProducts");
+    expect(service).not.toContain("mode: \"subscription\"");
+    expect(migration).not.toContain("snoozer.premium_live_prices");
+    expect(migration).not.toContain("snoozer.entitlement_grants");
+    expect(webhook).toContain("completeAchievementShopPurchase");
+    expect(webhook).toContain("completeImageHostLifetimePurchase");
+    expect(webhook).toContain("reconcilePremiumLiveSubscription");
+  });
+  it("keeps the staged SQL migration structurally complete with one transaction boundary", async () => {
+    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    expect(migration.split("begin;")).toHaveLength(2);
+    expect(migration.split("commit;")).toHaveLength(2);
+    expect(migration).toContain("p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}$'");
+    expect(migration).toContain("left(p_product,5) <> 'prod_'");
+    expect(migration).toContain("left(p_price,6) <> 'price_'");
+    expect(migration.trimEnd().endsWith("commit;")).toBe(true);
+  });
+
+  it("makes Owner Stripe price mapping idempotent without allowing price identity reuse", async () => {
+    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    const ownerPrice = migration.slice(
+      migration.indexOf("create function public.owner_set_achievement_shop_price"),
+      migration.indexOf("create function public.owner_set_achievement_shop_item"),
+    );
+    expect(ownerPrice).toContain("where price_id=p_price for update");
+    expect(ownerPrice).toContain("prior_price.product_id<>p_product");
+    expect(ownerPrice).toContain("prior_price.achievement_slug<>p_slug");
+    expect(ownerPrice).toContain("set retired_at=null,created_by=actor");
+  });
+});

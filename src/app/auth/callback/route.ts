@@ -55,17 +55,19 @@ export async function GET(request: Request) {
       saveAccount(jar, slot, data.user.id, data.user.email);
     }
     clearPending(jar);
+    const assurance = await activeClient.auth.mfa.getAuthenticatorAssuranceLevel();
+    const needsMfa = assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2";
+    if (!needsMfa) {
+      try { await activeClient.rpc("record_my_achievement_activity"); }
+      catch { /* Achievement telemetry must never block sign-in or account linking. */ }
+    }
     if (presenceFlow) {
       presenceTarget.searchParams.set("linked", "1");
       return NextResponse.redirect(presenceTarget, 303);
     }
     if (googleLinkFlow) {
-      await activeClient.rpc("refresh_my_profile_badges");
       return NextResponse.redirect(new URL("/studio/account?google=linked", siteUrl()), 303);
     }
-    const assurance = await activeClient.auth.mfa.getAuthenticatorAssuranceLevel();
-    const needsMfa = assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2";
-    if (!needsMfa) await activeClient.rpc("refresh_my_profile_badges");
     const destination = needsMfa ? "/auth/mfa?next=" + encodeURIComponent(next) : next;
     return NextResponse.redirect(new URL(destination, siteUrl()), 303);
   } catch {

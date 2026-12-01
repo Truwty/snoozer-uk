@@ -7,6 +7,7 @@ import { anonymousClient, sessionClient } from "./supabase";
 import { canonicalUsername, draftProfile, publishedProfile, username } from "./profile";
 import { resolveEffects, type EffectTier } from "./profile-effects";
 import { resetLockedProfileDesignerOptions } from "./profile-designer";
+import { publicAchievements, type PublicAchievement } from "./achievement-badges";
 
 export async function requireAccount(nextPath = "/studio") {
   const client = await sessionClient();
@@ -68,6 +69,27 @@ async function enforcePublicProfileTier(profile: z.infer<typeof publishedProfile
   // available on the owner's verified plan.
   return { ...profile, appearance };
 }
+
+export const readPublicAchievements = cache(async (name: string): Promise<PublicAchievement[]> => {
+  const canonical = canonicalUsername(name);
+  if (!username.safeParse(canonical).success) return [];
+
+  const { data, error } = await anonymousClient().rpc("get_public_profile_achievements", {
+    p_username: canonical,
+  });
+  if (error) {
+    // A staged database migration must never make the public profile unavailable.
+    console.error("Public achievement projection unavailable:", error.message);
+    return [];
+  }
+
+  const parsed = publicAchievements.safeParse(data);
+  if (!parsed.success) {
+    console.error("Public achievement projection returned an invalid payload.");
+    return [];
+  }
+  return parsed.data;
+});
 
 export const readPublished = cache(async (name: string) => {
   const canonical = canonicalUsername(name);

@@ -11,11 +11,11 @@ describe("Snoozer Phase 6 Owner administration experience", () => {
     expect(layout).toContain("owner-admin-main");
   });
 
-  it("keeps every Owner page destination in the navigation, including badges", async () => {
+  it("keeps every active Owner page destination in the navigation", async () => {
     const navigation = await read("src/components/owner-navigation.tsx");
     for (const route of [
       "/owner", "/owner/users", "/owner/profiles", "/owner/moderation",
-      "/owner/community-templates", "/owner/badges", "/owner/discovery",
+      "/owner/community-templates", "/owner/discovery",
       "/owner/premium", "/owner/gifts", "/owner/analytics", "/owner/privacy",
       "/owner/audit", "/owner/system", "/owner/settings", "/owner/security",
     ]) expect(navigation).toContain('href: "' + route + '"');
