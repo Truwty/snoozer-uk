@@ -193,7 +193,6 @@ export const publishedProfile = profileContent.extend({
   username,
   avatar: z.uuid().nullable(),
   gallery: z.array(galleryItem).max(galleryLimit).default([]),
-  badges: z.array(z.object({ slug:z.string(), name:z.string(), description:z.string(), icon:z.string(), category:z.string(), rarity:z.string(), awarded_at:z.string(), color:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), image_id:z.uuid().nullable().optional() })).default([]),
 });
 
 export const draftProfile = publishedProfile.extend({
