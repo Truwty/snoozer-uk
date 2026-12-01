@@ -31,7 +31,7 @@ const catalogueSchema = z.array(z.object({
   ownedAt: z.string().nullable(),
 })).max(100);
 
-type CatalogueItem = z.infer<typeof catalogueSchema>;
+type CatalogueItem = z.infer<typeof catalogueSchema>[number];
 
 function CosmeticCard({ item }: { item: CatalogueItem }) {
   const price = item.price
