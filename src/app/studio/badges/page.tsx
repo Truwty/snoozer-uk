@@ -4,6 +4,7 @@ import {
   achievementCollection,
   achievementHolderStats,
   type AchievementCatalogueEntry,
+  type AchievementHolderStat,
 } from "@/lib/achievement-badges";
 import { readStudioDraft, type StudioProfileQuery } from "@/lib/profiles-server";
 import { sessionClient } from "@/lib/supabase";
@@ -158,8 +159,9 @@ export default async function AchievementsPage({ searchParams }: { searchParams:
   ]);
   const parsedCollection = achievementCollection.safeParse(collectionResponse.data);
   const parsedHolderStats = achievementHolderStats.safeParse(holderResponse.data);
-  const holderMap = new Map((parsedHolderStats.success ? parsedHolderStats.data : [])
-    .map((item) => [item.slug, item]));
+  const holderMap = new Map<string, AchievementHolderStat>(
+    (parsedHolderStats.success ? parsedHolderStats.data : []).map((item) => [item.slug, item] as const),
+  );
   const collection = parsedCollection.success ? parsedCollection.data : null;
   const allEntries: AchievementCardEntry[] = collection
     ? [
