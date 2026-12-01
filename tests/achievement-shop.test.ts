@@ -180,6 +180,25 @@ describe("Cosmetic achievement shop", () => {
     expect(page).not.toContain("owner_award_achievement");
   });
 
+  it("binds early Stripe risk events to pending attempts and never grants after a prior hold", async () => {
+    const [migration, service] = await Promise.all([
+      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("src/lib/achievement-shop-live-service.ts"),
+    ]);
+    const hold = migration.slice(
+      migration.indexOf("create function public.hold_achievement_shop_payment"),
+      migration.indexOf("create function public.get_achievement_shop_checkout_attempt"),
+    );
+    expect(hold).toContain("p_attempt uuid,p_owner uuid");
+    expect(hold).toContain("status in ('pending','active','refunded','disputed','fraud')");
+    expect(hold).toContain("payment_intent_id=coalesce(payment_intent_id,p_payment_intent)");
+    expect(service).toContain("stripe.paymentIntents.retrieve(paymentIntent)");
+    expect(service).toContain("snoozer_achievement_shop_purchase: z.uuid()");
+    expect(service).toContain("p_attempt: metadata.data.snoozer_achievement_shop_purchase");
+    expect(service).toContain('["refunded", "disputed", "fraud"].includes(attemptRecord.data.status)');
+    expect(service).toContain("Acknowledge completion without restoring an award");
+  });
+
   it("keeps the existing Premium products, subscriptions and checkout implementation separate", async () => {
     const [service, webhook, migration] = await Promise.all([
       read("src/lib/achievement-shop-live-service.ts"),
