@@ -104,7 +104,7 @@ function AchievementCard({
       </div>
       {entry.awardSource === "owner"
         ? <p className="studio-achievement-requirement">
-            Included through the platform owner's complete collection access. This does not change milestone statistics or create a purchase.
+            Included through the platform owner&apos;s complete collection access. This does not change milestone statistics or create a purchase.
           </p>
         : entry.awardMode === "automatic" && entry.target !== null
           ? <div className="studio-achievement-progress">
