@@ -35,13 +35,13 @@ describe("Studio save conflict recovery", () => {
     });
   });
 
-  it("compares nested objects and arrays structurally", () => {
+  it("compares nested objects and arrays structurally when checking changed fields", () => {
     const base = { appearance: { density: "balanced", colors: { text: "#111111" } }, links: [{ url: "https://old.example" }] };
     const local = { appearance: { density: "airy", colors: { text: "#111111" } }, links: [{ url: "https://old.example" }] };
-    const remote = { appearance: { density: "balanced", colors: { text: "#eeeeee" } }, links: [{ url: "https://old.example" }] };
+    const remote = { appearance: { density: "balanced", colors: { text: "#111111" } }, links: [{ url: "https://new.example" }] };
 
     expect(rebaseProfileContent(base, local, remote)).toEqual({
-      content: { appearance: local.appearance, links: base.links },
+      content: { appearance: local.appearance, links: remote.links },
       conflicts: [],
     });
   });
