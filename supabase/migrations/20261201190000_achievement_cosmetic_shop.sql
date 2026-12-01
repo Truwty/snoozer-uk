@@ -310,7 +310,7 @@ end
 $function$;
 
 create function public.hold_achievement_shop_payment(
-  p_event text,p_payment_intent text,p_reason text
+  p_event text,p_payment_intent text,p_reason text,p_attempt uuid,p_owner uuid
 )
 returns boolean
 language plpgsql
@@ -322,6 +322,7 @@ declare
 begin
   if auth.jwt()->>'role' is distinct from 'service_role'
     or p_event is null or p_payment_intent is null or p_reason is null
+    or p_attempt is null or p_owner is null
     or p_event !~ '^evt_[A-Za-z0-9]{1,128}$'
     or p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}$'
     or p_reason not in ('refund','dispute','fraud') then
@@ -334,8 +335,12 @@ begin
     raise exception 'Verified Stripe event receipt required' using errcode='42501';
   end if;
 
+  -- A risk event can arrive before checkout.session.completed. Bind the PI
+  -- from its signed Stripe metadata to the pending purchase before completion.
   select * into purchase from snoozer.achievement_shop_purchases
-  where payment_intent_id=p_payment_intent and status in ('active','refunded','disputed','fraud')
+  where id=p_attempt and owner_id=p_owner
+    and status in ('pending','active','refunded','disputed','fraud')
+    and (payment_intent_id is null or payment_intent_id=p_payment_intent)
   for update;
   if not found then return false; end if;
 
@@ -344,7 +349,9 @@ begin
   on conflict(payment_intent_id) do nothing;
 
   update snoozer.achievement_shop_purchases
-  set status=case p_reason when 'refund' then 'refunded' when 'dispute' then 'disputed' else 'fraud' end,
+  set payment_intent_id=coalesce(payment_intent_id,p_payment_intent),
+      status=case p_reason when 'refund' then 'refunded' when 'dispute' then 'disputed' else 'fraud' end,
+      verified_at=coalesce(verified_at,now()),
       last_checked_at=now()
   where id=purchase.id;
 
@@ -547,7 +554,7 @@ revoke all on function public.get_my_achievement_shop_catalogue(),
   public.bind_achievement_shop_session(uuid,uuid,text),
   public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
   public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
+  public.hold_achievement_shop_payment(text,text,text,uuid,uuid),
   public.get_achievement_shop_checkout_attempt(uuid,uuid),
   public.owner_get_achievement_shop_admin_data(),
   public.owner_set_achievement_shop_price(text,text,text,integer,text,text),
@@ -566,7 +573,7 @@ grant execute on function public.list_achievement_shop_offers(),
   public.bind_achievement_shop_session(uuid,uuid,text),
   public.complete_achievement_shop_purchase(uuid,uuid,text,text,text,text,text,integer,boolean),
   public.expire_achievement_shop_checkout(uuid,uuid,text),
-  public.hold_achievement_shop_payment(text,text,text),
+  public.hold_achievement_shop_payment(text,text,text,uuid,uuid),
   public.get_achievement_shop_checkout_attempt(uuid,uuid)
   to service_role;
 
