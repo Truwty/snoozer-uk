@@ -39,7 +39,10 @@ function selectedPath(pathname: string, href: string) {
 
 export function OwnerNavigation() {
   const pathname = usePathname();
-  const navigationItems: { label: string; href: string }[] = groups.flatMap((group) => group.items);
+  const navigationItems: { label: string; href: string }[] = [];
+  for (const group of groups) {
+    for (const item of group.items) navigationItems.push({ label: item.label, href: item.href });
+  }
   const activeHref = navigationItems
     .filter((item) => selectedPath(pathname, item.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
