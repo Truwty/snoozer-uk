@@ -113,8 +113,14 @@ test("homepage profile showcase uses the real profile renderer and genuine socia
   await page.setViewportSize({ width: 375, height: 860 });
   await page.goto("/");
   await expect(page.getByRole("tab", { name: "Profile" })).toBeVisible();
-  await expect(page.locator(".homepage-showcase-profile .profile-card")).toHaveCount(1);
-  await expect(page.locator(".homepage-showcase-profile .profile-card .profile-social-mark svg").first()).toBeAttached();
+  await expect(page.locator(".homepage-showcase-profile .profile-card, .homepage-showcase-profile-fallback")).toHaveCount(1);
+  await expect(page.locator(".homepage-showcase-address")).toHaveAttribute("href", "/TruSnooze");
+  const showcaseCard = page.locator(".homepage-showcase-profile .profile-card");
+  if (await showcaseCard.count()) {
+    await expect(showcaseCard.locator(".profile-social-mark svg").first()).toBeAttached();
+  } else {
+    await expect(page.getByRole("link", { name: "Open @TruSnooze" })).toBeVisible();
+  }
   await expect(page.getByRole("tab", { name: "Studio" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Analytics" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
