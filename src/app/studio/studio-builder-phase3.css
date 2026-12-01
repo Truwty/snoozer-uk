@@ -455,6 +455,10 @@
   .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) {
     grid-template-columns: minmax(12rem,.66fr) minmax(0,1.34fr);
     grid-template-rows: auto auto;
+    /* The shared stylesheet assigns named desktop areas; clear them before
+       switching to the two-column inspector / full-width preview layout. */
+    grid-template-areas: none;
+    grid-auto-flow: row;
   }
 
   /* Keep the inspector and canvas in separate rows. Explicit placement avoids
@@ -487,6 +491,8 @@
   .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) {
     grid-template-columns: minmax(0,1fr);
     grid-template-rows: auto auto auto;
+    grid-template-areas: none;
+    grid-auto-flow: row;
   }
 
   .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) > .editor-sidebar {
