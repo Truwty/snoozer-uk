@@ -3411,6 +3411,16 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       expect(ownerAward).toMatch(/^[0-9a-f-]{36}$/);
       expect(eventAward).toMatch(/^[0-9a-f-]{36}$/);
 
+      const earnedProjection=(await result<{
+        account:{catalogue:Array<{slug:string;state:string}>};
+      }>("select public.get_my_achievements($1) as value",[profile]))!;
+      expect(earnedProjection.account.catalogue).toContainEqual(
+        expect.objectContaining({slug:"owner",state:"earned"}),
+      );
+      expect(earnedProjection.account.catalogue).toContainEqual(
+        expect.objectContaining({slug:"bug-hunter",state:"earned"}),
+      );
+
       await act("anon");
       const publicAwards=await result<Array<{slug:string;category:string;awardedAt:string}>>(
         "select public.get_public_profile_achievements('achievement-owner') as value",
@@ -3419,6 +3429,26 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         expect.objectContaining({slug:"owner",category:"identity"}),
         expect.objectContaining({slug:"bug-hunter",category:"contribution"}),
       ]));
+
+      await act("authenticated",ownerId);
+      await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({aal:"aal2"})]);
+      expect(await result<boolean>(
+        "select public.owner_revoke_achievement($1,$2) as value",
+        [eventAward,"Attendance evidence was withdrawn after the event review"],
+      )).toBe(true);
+      const revokedProjection=(await result<{
+        account:{catalogue:Array<{slug:string;state:string}>};
+      }>("select public.get_my_achievements($1) as value",[profile]))!;
+      expect(revokedProjection.account.catalogue).toContainEqual(
+        expect.objectContaining({slug:"bug-hunter",state:"revoked"}),
+      );
+      await act("anon");
+      const publicAfterRevocation=await result<Array<{slug:string}>>(
+        "select public.get_public_profile_achievements('achievement-owner') as value",
+      );
+      expect(publicAfterRevocation).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({slug:"bug-hunter"})]),
+      );
 
       await db.exec("reset role");
       expect(await result<number>(
