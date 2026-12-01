@@ -127,7 +127,7 @@ export function useDraftEditor(draft: DraftProfile) {
           setConflicted(true);
           setMessage({
             status: "error",
-            message: "Your draft changed elsewhere in the same fields. Your edits are safe; copy them or load the saved draft.",
+            message: "Some of your edits overlap with newer saved changes. Your edits are safe; copy them or load the saved draft.",
           });
           return;
         }
@@ -170,7 +170,7 @@ export function useDraftEditor(draft: DraftProfile) {
           setConflicted(true);
           setMessage({
             status: "error",
-            message: "Your draft changed again while saving. Your edits are still here; copy them or load the saved draft.",
+            message: "The draft changed again while saving. Your edits are still here; copy them or load the saved draft.",
           });
         } else {
           setMessage(result);
