@@ -11,13 +11,18 @@ describe("legacy badge system retirement", () => {
     expect(read("src/lib/profile.ts")).not.toContain("badges: z.array");
   });
 
-  it("removes the retired badge entry from creator and Owner navigation", () => {
-    expect(read("src/lib/studio-navigation.ts")).not.toContain('href: "/studio/badges"');
+  it("repurposes the Studio badge route for the new achievement collection", () => {
+    const navigation = read("src/lib/studio-navigation.ts");
+    const page = read("src/app/studio/badges/page.tsx");
+    expect(navigation).toContain('label: "Achievements"');
+    expect(navigation).toContain('href: "/studio/badges"');
+    expect(page).toContain('title: "Achievements"');
+    expect(page).toContain("achievementCollection");
+    expect(page).not.toContain("Custom badges");
     expect(read("src/components/owner-navigation.tsx")).not.toContain('href: "/owner/badges"');
   });
 
-  it("redirects old badge pages instead of showing the retired manager", () => {
-    expect(read("src/app/studio/badges/page.tsx")).toContain('redirect("/studio")');
+  it("keeps the retired Owner badge manager redirected to the Owner dashboard", () => {
     expect(read("src/app/owner/badges/page.tsx")).toContain('redirect("/owner")');
   });
 
