@@ -1138,8 +1138,9 @@ grant execute on function public.record_achievement_event(text,uuid,uuid,text,te
 -- Re-evaluate current Snoozer facts against the new criteria. This is a
 -- fresh achievement evaluation, not a conversion of any legacy badge row.
 do $block$
-declare account record;
-declare profile record;
+declare
+  account record;
+  profile record;
 begin
   for account in
     select u.id from auth.users u where u.email_confirmed_at is not null
