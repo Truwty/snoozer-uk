@@ -28,7 +28,7 @@ describe("Owner achievement administration", () => {
   it("loads only the manual/event catalogue and the selected account's award ledger", async () => {
     const [page, migration] = await Promise.all([
       read("src/app/owner/achievements/page.tsx"),
-      read("supabase/migrations/20261201150000_owner_achievement_admin.sql"),
+      read("supabase/migrations/20261201091351_owner_achievement_admin.sql"),
     ]);
     expect(page).toContain('"owner_get_achievement_admin_data"');
     expect(migration).toContain("snoozer.achievement_catalog");
@@ -41,7 +41,7 @@ describe("Owner achievement administration", () => {
 
   it("gates the projection and mutations on Owner AAL2", async () => {
     const [migration, actions] = await Promise.all([
-      read("supabase/migrations/20261201150000_owner_achievement_admin.sql"),
+      read("supabase/migrations/20261201091351_owner_achievement_admin.sql"),
       read("src/app/owner/achievements/actions.ts"),
     ]);
     expect(migration).toContain("snoozer.admin_actor(true)");
@@ -57,7 +57,7 @@ describe("Owner achievement administration", () => {
   it("validates award reasons and delegates writes to the audited database RPCs", async () => {
     const [actions, phaseTwo] = await Promise.all([
       read("src/app/owner/achievements/actions.ts"),
-      read("supabase/migrations/20261201110000_achievement_engine_and_catalogue.sql"),
+      read("supabase/migrations/20261201091329_achievement_engine_and_catalogue.sql"),
     ]);
     expect(actions).toContain("z.string().trim().min(8).max(500)");
     expect(actions).toContain("p_owner: owner.data");
@@ -74,7 +74,7 @@ describe("Owner achievement administration", () => {
   it("keeps automatic milestones and cosmetics outside the manual Owner award catalogue", async () => {
     const [page, migration] = await Promise.all([
       read("src/app/owner/achievements/page.tsx"),
-      read("supabase/migrations/20261201150000_owner_achievement_admin.sql"),
+      read("supabase/migrations/20261201091351_owner_achievement_admin.sql"),
     ]);
     expect(page).toContain("Automatic milestones and future cosmetics are not manually claimable.");
     expect(migration).toContain("and not c.is_shop_item");
