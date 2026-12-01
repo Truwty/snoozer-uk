@@ -26,7 +26,7 @@ describe("Studio 2.0 final cross-phase integration", () => {
     for (const href of [
       "/studio", "/studio/builder", "/studio/customize", "/studio/links",
       "/studio/widgets", "/studio/templates", "/studio/analytics",
-      "/studio/discovery", "/studio/growth",
+      "/studio/discovery", "/studio/growth", "/studio/badges",
       "/studio/image-host", "/studio/history", "/studio/discord",
       "/studio/spotify", "/studio/settings", "/studio/widgets/guestbook",
       "/studio/plan", "/studio/account",
