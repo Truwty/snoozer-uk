@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const migration = read("supabase/migrations/20261201110000_achievement_engine_and_catalogue.sql");
+const migration = read("supabase/migrations/20261201091329_achievement_engine_and_catalogue.sql");
 
 describe("replacement achievement engine", () => {
   it("keeps the catalogue, event journal, progress and award ledger private", () => {

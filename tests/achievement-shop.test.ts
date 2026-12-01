@@ -5,7 +5,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Cosmetic achievement shop", () => {
   it("keeps the shop limited to the seeded cosmetic candidate catalogue", async () => {
-    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    const migration = await read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql");
     expect(migration).toContain("c.enabled and c.is_shop_item and c.award_mode='cosmetic'");
     expect(migration).toContain("where c.enabled and c.is_shop_item and c.award_mode='cosmetic'");
     expect(migration).toContain("c.shop_enabled");
@@ -15,7 +15,7 @@ describe("Cosmetic achievement shop", () => {
 
   it("defaults every database checkout and price release gate to disabled", async () => {
     const [migration, config] = await Promise.all([
-      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
       read("src/lib/achievement-shop-config.ts"),
     ]);
     expect(migration).toContain("checkout_enabled boolean not null default false");
@@ -28,7 +28,7 @@ describe("Cosmetic achievement shop", () => {
   });
 
   it("keeps the price and purchase ledgers private and revokes direct table access", async () => {
-    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    const migration = await read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql");
     for (const table of [
       "achievement_shop_policy",
       "achievement_shop_prices",
@@ -44,7 +44,7 @@ describe("Cosmetic achievement shop", () => {
 
   it("accepts only one-time GBP offers with bounded amounts and explicit tax behaviour", async () => {
     const [migration, service, ownerActions] = await Promise.all([
-      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
       read("src/lib/achievement-shop-live-service.ts"),
       read("src/app/owner/achievements/shop/actions.ts"),
     ]);
@@ -70,7 +70,7 @@ describe("Cosmetic achievement shop", () => {
   });
 
   it("requires verified accounts and the closed policy before preparing Checkout", async () => {
-    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    const migration = await read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql");
     const prepare = migration.slice(
       migration.indexOf("create function public.prepare_achievement_shop_checkout"),
       migration.indexOf("create function public.bind_achievement_shop_session"),
@@ -84,7 +84,7 @@ describe("Cosmetic achievement shop", () => {
 
   it("grants cosmetic ownership only after a service-verified paid Checkout", async () => {
     const [migration, service] = await Promise.all([
-      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
       read("src/lib/achievement-shop-live-service.ts"),
     ]);
     const complete = migration.slice(
@@ -118,7 +118,7 @@ describe("Cosmetic achievement shop", () => {
 
   it("makes purchase reconciliation idempotent and binds attempts to the buyer and session", async () => {
     const [migration, service] = await Promise.all([
-      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
       read("src/lib/achievement-shop-live-service.ts"),
     ]);
     expect(migration).toContain("where id=p_attempt and owner_id=p_owner and achievement_slug=p_slug");
@@ -130,7 +130,7 @@ describe("Cosmetic achievement shop", () => {
 
   it("holds and revokes purchased cosmetics after verified refund, dispute or fraud events", async () => {
     const [migration, service, webhook] = await Promise.all([
-      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
       read("src/lib/achievement-shop-live-service.ts"),
       read("src/lib/premium-live-webhook.ts"),
     ]);
@@ -147,7 +147,7 @@ describe("Cosmetic achievement shop", () => {
 
   it("keeps Owner price, listing and policy changes behind AAL2 and the audit ledger", async () => {
     const [migration, actions, page] = await Promise.all([
-      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
       read("src/app/owner/achievements/shop/actions.ts"),
       read("src/app/owner/achievements/shop/page.tsx"),
     ]);
@@ -167,7 +167,7 @@ describe("Cosmetic achievement shop", () => {
     const [page, config, migration] = await Promise.all([
       read("src/app/studio/shop/page.tsx"),
       read("src/lib/achievement-shop-config.ts"),
-      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
     ]);
     expect(page).toContain("achievementShopLiveConfig()");
     expect(page).toContain("available: item.available && serverCheckoutReady");
@@ -195,7 +195,7 @@ describe("Cosmetic achievement shop", () => {
 
   it("binds early Stripe risk events to pending attempts and never grants after a prior hold", async () => {
     const [migration, service] = await Promise.all([
-      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
       read("src/lib/achievement-shop-live-service.ts"),
     ]);
     const hold = migration.slice(
@@ -216,7 +216,7 @@ describe("Cosmetic achievement shop", () => {
     const [service, webhook, migration] = await Promise.all([
       read("src/lib/achievement-shop-live-service.ts"),
       read("src/lib/premium-live-webhook.ts"),
-      read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql"),
+      read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
     ]);
     expect(service).not.toContain("snoozerPremiumLiveProducts");
     expect(service).not.toContain("mode: \"subscription\"");
@@ -227,7 +227,7 @@ describe("Cosmetic achievement shop", () => {
     expect(webhook).toContain("reconcilePremiumLiveSubscription");
   });
   it("keeps the staged SQL migration structurally complete with one transaction boundary", async () => {
-    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    const migration = await read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql");
     expect(migration.split("begin;")).toHaveLength(2);
     expect(migration.split("commit;")).toHaveLength(2);
     expect(migration).toContain("p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}$'");
@@ -237,7 +237,7 @@ describe("Cosmetic achievement shop", () => {
   });
 
   it("makes Owner Stripe price mapping idempotent without allowing price identity reuse", async () => {
-    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    const migration = await read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql");
     const ownerPrice = migration.slice(
       migration.indexOf("create function public.owner_set_achievement_shop_price"),
       migration.indexOf("create function public.owner_set_achievement_shop_item"),

@@ -45,12 +45,12 @@ Until that review is complete:
 ## 4. Production migration order
 
 Apply the six migrations in timestamp order after the new application version is live:
-1. `20261201090000_retire_legacy_badges_and_custom_badges.sql`
-2. `20261201110000_achievement_engine_and_catalogue.sql`
-3. `20261201130000_achievement_holder_stats.sql`
-4. `20261201150000_owner_achievement_admin.sql`
-5. `20261201170000_achievement_notifications.sql`
-6. `20261201190000_achievement_cosmetic_shop.sql`
+1. `20261201091315_retire_legacy_badges_and_custom_badges.sql`
+2. `20261201091329_achievement_engine_and_catalogue.sql`
+3. `20261201091342_achievement_holder_stats.sql`
+4. `20261201091351_owner_achievement_admin.sql`
+5. `20261201091401_achievement_notifications.sql`
+6. `20261201091410_achievement_cosmetic_shop.sql`
 
 The legacy official awards are archived by the achievement-engine migration rather than automatically re-awarded. The production preflight on 1 December 2026 found 155 legacy award rows, 123 legacy catalogue rows, zero custom-badge rows, seven verified accounts and eight profiles. The retired custom-badge feature has no production rows or Storage objects to preserve. The SQL migration removes the legacy tables and quota, but leaves the empty private `custom-badges` bucket in place because Supabase Storage metadata must be deleted through the Storage API, not direct SQL. Remove that empty bucket through the Storage API as a separate post-release cleanup.
 

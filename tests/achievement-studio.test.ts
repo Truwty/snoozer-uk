@@ -31,7 +31,7 @@ describe("Studio achievement collection", () => {
 
   it("calculates holder percentages from aggregate verified-account counts only", async () => {
     const [migration, page, schema] = await Promise.all([
-      read("supabase/migrations/20261201130000_achievement_holder_stats.sql"),
+      read("supabase/migrations/20261201091342_achievement_holder_stats.sql"),
       read("src/app/studio/badges/page.tsx"),
       read("src/lib/achievement-badges.ts"),
     ]);
@@ -51,7 +51,7 @@ describe("Studio achievement collection", () => {
   it("does not introduce a client claim or cosmetics purchase path", async () => {
     const [page, migration] = await Promise.all([
       read("src/app/studio/badges/page.tsx"),
-      read("supabase/migrations/20261201130000_achievement_holder_stats.sql"),
+      read("supabase/migrations/20261201091342_achievement_holder_stats.sql"),
     ]);
     expect(page).not.toContain("owner_award_achievement");
     expect(page).not.toContain("checkout");

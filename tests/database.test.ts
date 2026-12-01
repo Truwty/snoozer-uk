@@ -43,7 +43,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     `);
     const migrations = await readdir(new URL("../supabase/migrations/", import.meta.url));
     for (const filename of migrations.filter((entry) => entry.endsWith(".sql")).sort()) {
-      if (filename.startsWith("20261201090000")) {
+      if (filename.startsWith("20261201091315")) {
         const profile = await result<string>(
           "select id::text as value from snoozer.profiles where username='legacy'",
         );

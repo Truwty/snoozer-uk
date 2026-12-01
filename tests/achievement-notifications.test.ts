@@ -5,7 +5,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Achievement account notifications", () => {
   it("extends the private account inbox with achievement award and revocation kinds", async () => {
-    const migration = await read("supabase/migrations/20261201170000_achievement_notifications.sql");
+    const migration = await read("supabase/migrations/20261201091401_achievement_notifications.sql");
     expect(migration).toContain("'achievement_awarded'");
     expect(migration).toContain("'achievement_revoked'");
     expect(migration).toContain("alter table snoozer.account_notifications");
@@ -14,8 +14,8 @@ describe("Achievement account notifications", () => {
 
   it("notifies automatic, Owner and event awards using the award ledger trigger", async () => {
     const [migration, phaseTwo] = await Promise.all([
-      read("supabase/migrations/20261201170000_achievement_notifications.sql"),
-      read("supabase/migrations/20261201110000_achievement_engine_and_catalogue.sql"),
+      read("supabase/migrations/20261201091401_achievement_notifications.sql"),
+      read("supabase/migrations/20261201091329_achievement_engine_and_catalogue.sql"),
     ]);
     expect(migration).toContain("after insert or update on snoozer.achievement_awards");
     expect(migration).toContain("new.owner_id");
@@ -28,8 +28,8 @@ describe("Achievement account notifications", () => {
 
   it("notifies on revocation and restoration without deleting award history", async () => {
     const [migration, phaseTwo] = await Promise.all([
-      read("supabase/migrations/20261201170000_achievement_notifications.sql"),
-      read("supabase/migrations/20261201110000_achievement_engine_and_catalogue.sql"),
+      read("supabase/migrations/20261201091401_achievement_notifications.sql"),
+      read("supabase/migrations/20261201091329_achievement_engine_and_catalogue.sql"),
     ]);
     expect(migration).toContain("old.revoked_at is null and new.revoked_at is not null");
     expect(migration).toContain("old.revoked_at is not null and new.revoked_at is null");
@@ -39,7 +39,7 @@ describe("Achievement account notifications", () => {
   });
 
   it("keeps award reasons and private award data out of the notification payload", async () => {
-    const migration = await read("supabase/migrations/20261201170000_achievement_notifications.sql");
+    const migration = await read("supabase/migrations/20261201091401_achievement_notifications.sql");
     expect(migration).toContain("generic account inbox notices");
     expect(migration).not.toContain("award_reason");
     expect(migration).not.toContain("revocation_reason");
@@ -49,7 +49,7 @@ describe("Achievement account notifications", () => {
 
   it("uses the existing account notification email outbox without exposing credentials", async () => {
     const [notifications, outbox] = await Promise.all([
-      read("supabase/migrations/20261201170000_achievement_notifications.sql"),
+      read("supabase/migrations/20261201091401_achievement_notifications.sql"),
       read("supabase/migrations/20261122082150_owner_notification_delivery.sql"),
     ]);
     expect(notifications).toContain("insert into snoozer.account_notifications");
@@ -71,7 +71,7 @@ describe("Achievement account notifications", () => {
   });
 
   it("retains the existing Owner action and Guestbook notification kinds", async () => {
-    const migration = await read("supabase/migrations/20261201170000_achievement_notifications.sql");
+    const migration = await read("supabase/migrations/20261201091401_achievement_notifications.sql");
     for (const kind of [
       "restriction", "reinstatement", "premium_granted", "premium_revoked",
       "appeal_review", "guestbook_message",
