@@ -30,11 +30,13 @@ Existing Stripe gift-code and paid-gift processes remain separate and unchanged.
 
 ## Badge system replacement
 
-The legacy badge presentation is retired while the replacement achievement and collectible programme is built.
+The legacy badge renderer and user-created badge system have been retired. The replacement is a measured achievement programme with original vector artwork, public profile marks, a creator collection and privileged Owner controls.
 
-- Public profiles no longer receive the legacy badge payload.
-- The old Studio badge manager and Owner badge entry are unavailable.
-- The user-created badge feature is being removed, including its editing controls, artwork route, private media bucket and plan quota.
-- Existing official award rows and legacy catalogue definitions are retained privately as migration source data. They are not currently displayed or issued; the replacement work must explicitly map or exclude them.
-- A future shop may offer approved cosmetic collectibles. Owner, Staff, Verified, Founder, trust, contribution and earned performance achievements are not purchasable.
-- Production database changes are not applied as part of the branch work. The forward migration is staged for later review and release.
+- Public profiles use the new achievement projection; the old legacy badge payload and artwork are not restored.
+- Studio → Achievements (`/studio/badges`) shows account and selected-profile achievements, current progress, criteria, rarity and verified-account holder percentages.
+- Owner Control Centre → Recognition → Achievements (`/owner/achievements`) allows AAL2-protected Owner award and revocation of manual/event achievements. Every grant or revocation requires a reason and is audited.
+- The account inbox at `/account/notifications` receives generic notices for automatic awards, manual/event grants, restorations and revocations. The notice does not include the private award reason or moderation details. The existing optional email outbox can deliver the same generic message when separately configured.
+- Automatic milestones are evaluated from Snoozer profile, analytics, activity, identity, referral and entitlement facts. They are not user-claimable.
+- Cosmetic collectibles remain catalogue candidates only. Their shop flag remains disabled, and no checkout or purchase flow is available.
+- Existing official legacy award rows and catalogue definitions remain privately archived. They are not automatically converted into replacement achievements; mapping or exclusion must be an explicit decision.
+- The Phase 1–6 Supabase migrations are staged on the feature branch for later review. They have not been applied to production as part of the branch work.
