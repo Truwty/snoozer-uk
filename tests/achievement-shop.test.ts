@@ -126,9 +126,9 @@ describe("Cosmetic achievement shop", () => {
     expect(migration).toContain("select 1 from snoozer.premium_live_receipts r where r.event_id=p_event");
     expect(migration).toContain("revocation_reason='Cosmetic purchase is on hold");
     expect(service).toContain("hold_achievement_shop_payment");
-    expect(service).toContain('reason="refund"');
-    expect(service).toContain('reason="dispute"');
-    expect(service).toContain('reason="fraud"');
+    expect(service).toContain('reason = "refund"');
+    expect(service).toContain('reason = "dispute"');
+    expect(service).toContain('reason = "fraud"');
     expect(webhook).toContain("holdAchievementShopLifetimePayment(stripe, event)");
   });
 
@@ -194,4 +194,26 @@ describe("Cosmetic achievement shop", () => {
     expect(webhook).toContain("completeImageHostLifetimePurchase");
     expect(webhook).toContain("reconcilePremiumLiveSubscription");
   });
+  it("keeps the staged SQL migration structurally complete with one transaction boundary", async () => {
+    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    expect((migration.match(/\\bbegin;/g) ?? [])).toHaveLength(1);
+    expect((migration.match(/\\bcommit;/g) ?? [])).toHaveLength(1);
+    expect(migration).toContain("p_payment_intent !~ '^pi_[A-Za-z0-9]{1,128}");
+    expect(migration).toContain("p_product !~ '^prod_[A-Za-z0-9]{1,128}");
+    expect(migration).toContain("p_price !~ '^price_[A-Za-z0-9]{1,128}");
+    expect(migration.trimEnd().endsWith("commit;")).toBe(true);
+  });
+
+  it("makes Owner Stripe price mapping idempotent without allowing price identity reuse", async () => {
+    const migration = await read("supabase/migrations/20261201190000_achievement_cosmetic_shop.sql");
+    const ownerPrice = migration.slice(
+      migration.indexOf("create function public.owner_set_achievement_shop_price"),
+      migration.indexOf("create function public.owner_set_achievement_shop_item"),
+    );
+    expect(ownerPrice).toContain("where price_id=p_price for update");
+    expect(ownerPrice).toContain("prior_price.product_id<>p_product");
+    expect(ownerPrice).toContain("prior_price.achievement_slug<>p_slug");
+    expect(ownerPrice).toContain("set retired_at=null,created_by=actor");
+  });
+
 });
