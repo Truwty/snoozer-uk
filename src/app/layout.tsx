@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { siteUrl } from "@/lib/env";
 import { browserThemeColour } from "@/lib/tokens";
-import { sessionClient } from "@/lib/supabase";
 import { accountLocale } from "@/lib/account-locale";
 import { cookies } from "next/headers";
-import { supabaseUrl, supabaseKey } from "@/lib/env";
 import "./styles.css";
 import "./design-system.css";
 import "./launch-offer.css";
@@ -15,9 +13,6 @@ import "./public-refresh.css";
 import "./public-profile-refresh.css";
 import "./auth-experience.css";
 import "./utility-pages.css";
-
-export const dynamic = "force-dynamic";
-
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
@@ -42,17 +37,10 @@ export const viewport: Viewport = { themeColor: browserThemeColour, viewportFit:
 export default async function Layout({ children }: { children: ReactNode }) {
   const jar = await cookies();
   const savedLocale = jar.get("snoozer_locale")?.value;
-  let locale = accountLocale(savedLocale);
-  if (!savedLocale && supabaseUrl && supabaseKey) {
-    try {
-      const client = await sessionClient();
-      const { data } = await client.auth.getUser();
-      if (data.user?.user_metadata?.snoozer_locale) {
-        locale = accountLocale(data.user.user_metadata.snoozer_locale);
-      }
-    } catch {
-      // Public pages remain available with the default document language.
-    }
-  }
-  return <html lang={locale}><body>{children}</body></html>;
+  const locale = accountLocale(savedLocale);
+  return <html lang={locale}><body>
+    <ViewTransition default="none" enter="snoozer-page-enter" exit="snoozer-page-exit">
+      {children}
+    </ViewTransition>
+  </body></html>;
 }
