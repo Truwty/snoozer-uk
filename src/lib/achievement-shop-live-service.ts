@@ -57,20 +57,27 @@ export async function achievementShopCatalogueOffers() {
 
 async function verifyShopPrice(
   stripe: Stripe,
-  offer: z.infer<typeof offerSchema> | z.infer<typeof attemptSchema>,
+  offer: {
+    priceId: string;
+    productId: string;
+    slug: string;
+    amount: number;
+    currency: "gbp";
+    taxBehavior: "inclusive" | "exclusive";
+  },
 ) {
-  const price = await stripe.prices.retrieve(offer.price_id ?? offer.priceId);
+  const price = await stripe.prices.retrieve(offer.priceId);
   const actualProduct = typeof price.product === "string" ? price.product : price.product.id;
   if (!price.livemode || !price.active || price.type !== "one_time"
-    || price.currency !== "gbp" || price.unit_amount !== offer.unit_amount
-    || price.tax_behavior !== offer.tax_behavior || actualProduct !== (offer.product_id ?? offer.productId)) {
+    || price.currency !== offer.currency || price.unit_amount !== offer.amount
+    || price.tax_behavior !== offer.taxBehavior || actualProduct !== offer.productId) {
     throw new Error("Stripe Price does not match the Owner-approved cosmetic offer.");
   }
 
   const product = await stripe.products.retrieve(actualProduct);
   if (!product.livemode || !product.active
     || product.metadata.snoozer_badge_shop !== "true"
-    || product.metadata.snoozer_achievement_slug !== offer.achievement_slug && product.metadata.snoozer_achievement_slug !== offer.slug) {
+    || product.metadata.snoozer_achievement_slug !== offer.slug) {
     throw new Error("Stripe Product is not marked for this Snoozer cosmetic achievement.");
   }
   return { price, product };
@@ -97,7 +104,10 @@ export async function openAchievementShopCheckout(ownerId: string, rawSlug: unkn
     || attempt.automaticTaxEnabled !== offer.automatic_tax_enabled) {
     throw new Error("The approved cosmetic offer changed. Refresh and try again.");
   }
-  await verifyShopPrice(stripe, offer);
+  await verifyShopPrice(stripe, {
+    priceId: offer.price_id, productId: offer.product_id, slug,
+    amount: offer.unit_amount, currency: offer.currency, taxBehavior: offer.tax_behavior,
+  });
 
   const metadata = {
     snoozer_achievement_shop_purchase: attempt.id,
@@ -200,11 +210,34 @@ export async function completeAchievementShopPurchase(stripe: Stripe, rawSession
   const linePrice = typeof lineItems.data[0].price === "string"
     ? lineItems.data[0].price : lineItems.data[0].price?.id;
   if (!linePrice) throw new Error("Cosmetic Stripe Price identity is missing.");
-  const offer = (await achievementShopCatalogueOffers()).find((item) =>
-    item.achievement_slug === slug && item.price_id === linePrice
-      && item.unit_amount === session.amount_total);
-  if (!offer) throw new Error("This cosmetic offer is no longer approved for the verified payment.");
-  await verifyShopPrice(stripe, offer);
+  const attemptData = await storageAdmin().rpc("get_achievement_shop_checkout_attempt", {
+    p_owner: owner,
+    p_attempt: attempt,
+  });
+  const attemptRecord = z.object({
+    id: z.uuid(),
+    slug: slugSchema,
+    priceId,
+    productId,
+    amount: z.number().int().min(50).max(1_000_000),
+    currency: z.literal("gbp"),
+    taxBehavior: z.enum(["inclusive", "exclusive"]),
+    status: z.enum(["pending", "active"]),
+  }).safeParse(attemptData.data);
+  if (attemptData.error || !attemptRecord.success
+    || attemptRecord.data.slug !== slug
+    || attemptRecord.data.priceId !== linePrice
+    || attemptRecord.data.amount !== session.amount_total) {
+    throw new Error("The recorded cosmetic Checkout attempt does not match the Stripe payment.");
+  }
+  await verifyShopPrice(stripe, {
+    priceId: attemptRecord.data.priceId,
+    productId: attemptRecord.data.productId,
+    slug: attemptRecord.data.slug,
+    amount: attemptRecord.data.amount,
+    currency: attemptRecord.data.currency,
+    taxBehavior: attemptRecord.data.taxBehavior,
+  });
 
   const result = await storageAdmin().rpc("complete_achievement_shop_purchase", {
     p_owner: owner,
