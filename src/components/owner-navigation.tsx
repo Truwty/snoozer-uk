@@ -13,7 +13,6 @@ const groups = [
   { label: "Trust & safety", items: [
     { label: "Moderation", href: "/owner/moderation" },
     { label: "Templates", href: "/owner/community-templates" },
-    { label: "Badges", href: "/owner/badges" },
   ] },
   { label: "Discovery & revenue", items: [
     { label: "Discovery", href: "/owner/discovery" },
