@@ -418,12 +418,56 @@ security definer
 set search_path = ''
 as $function$
 declare
-  actor uuid := snoozer.admin_actor(true);
+  actor uuid;
   prior_price snoozer.achievement_shop_prices;
 begin
+  actor := snoozer.admin_actor(true);
   if p_slug is null or p_product is null or p_price is null
     or p_amount is null or p_tax_behavior is null or p_reason is null
-    or p_product !~ '^prod_[A-Za-z0-9]{1,128}
+    or left(p_product,5) <> 'prod_' or char_length(p_product) not between 6 and 133
+    or left(p_price,6) <> 'price_' or char_length(p_price) not between 7 and 134
+    or p_amount not between 50 and 1000000
+    or p_tax_behavior not in ('inclusive','exclusive')
+    or char_length(btrim(p_reason)) not between 8 and 500 then
+    raise exception 'Invalid shop price configuration' using errcode='22023';
+  end if;
+  if not exists(
+    select 1 from snoozer.achievement_catalog c
+    where c.slug=p_slug and c.enabled and c.is_shop_item and c.award_mode='cosmetic'
+  ) then raise exception 'Only cosmetic shop candidates may be priced' using errcode='42501'; end if;
+
+  select * into prior_price from snoozer.achievement_shop_prices
+    where price_id=p_price for update;
+  if found then
+    if prior_price.product_id<>p_product
+      or prior_price.achievement_slug<>p_slug
+      or prior_price.currency<>'gbp'
+      or prior_price.unit_amount<>p_amount
+      or prior_price.tax_behavior<>p_tax_behavior then
+      raise exception 'Stripe Price is already mapped to a different offer' using errcode='23505';
+    end if;
+    update snoozer.achievement_shop_prices
+      set retired_at=now()
+      where achievement_slug=p_slug and retired_at is null and price_id<>p_price;
+    update snoozer.achievement_shop_prices
+      set retired_at=null,created_by=actor
+      where price_id=p_price;
+  else
+    update snoozer.achievement_shop_prices
+      set retired_at=now()
+      where achievement_slug=p_slug and retired_at is null;
+    insert into snoozer.achievement_shop_prices(
+      price_id,product_id,achievement_slug,currency,unit_amount,tax_behavior,created_by
+    ) values(p_price,p_product,p_slug,'gbp',p_amount,p_tax_behavior,actor);
+  end if;
+
+  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
+  values(actor,actor,'achievement.shop.price_configured',btrim(p_reason),
+    jsonb_build_object('slug',p_slug,'price_id',p_price,'product_id',p_product,
+      'currency','gbp','amount',p_amount,'tax_behavior',p_tax_behavior));
+  return true;
+end
+$function$;
 
 create function public.owner_set_achievement_shop_item(p_slug text,p_enabled boolean,p_reason text)
 returns boolean
