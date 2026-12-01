@@ -81,6 +81,45 @@ drop function if exists snoozer.refresh_image_host_badges_after_change();
 drop function if exists snoozer.refresh_image_host_badges_for_new_profile();
 drop function if exists snoozer.refresh_image_host_profile_badges(uuid);
 
+-- Homepage upload totals no longer include the retired user-created badge bucket.
+-- Keep the established invoker security and service-role-only grants unchanged.
+create or replace function public.get_public_homepage_stats()
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = pg_catalog, public, snoozer, auth, storage
+as $function$
+  select jsonb_build_object(
+    'members', (
+      select count(*)::bigint
+      from auth.users u
+      where u.email_confirmed_at is not null
+    ),
+    'profiles', (
+      select count(distinct pp.profile_id)::bigint
+      from snoozer.published_profiles pp
+      join snoozer.profiles p
+        on p.id = pp.profile_id
+       and p.published_revision = pp.revision
+    ),
+    'views', (
+      select coalesce(sum(l.total_views), 0)::bigint
+      from snoozer.profile_view_leaderboard l
+    ),
+    'uploads', (
+      select count(*)::bigint
+      from storage.objects o
+      where o.bucket_id in (
+        'avatar-images',
+        'gallery-images',
+        'profile-audio',
+        'profile-background-videos'
+      )
+    )
+  );
+$function$;
+
 -- Remove the user-created badge feature and its private artwork API entirely.
 drop function if exists public.list_my_custom_badges(uuid);
 drop function if exists public.create_my_custom_badge(uuid, text, text, text, text);
