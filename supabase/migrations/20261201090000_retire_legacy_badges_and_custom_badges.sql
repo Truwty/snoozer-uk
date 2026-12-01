@@ -130,8 +130,10 @@ drop function if exists public.update_my_custom_badge(uuid, uuid, text, text, te
 drop function if exists public.set_my_custom_badge_artwork(uuid, uuid, uuid);
 drop function if exists public.profile_badge_artwork(uuid);
 
-delete from storage.objects where bucket_id = 'custom-badges';
-delete from storage.buckets where id = 'custom-badges';
+-- Supabase Storage owns its metadata tables and rejects direct SQL DELETEs.
+-- The audited production preflight found this private bucket contains zero
+-- objects. Keep the empty bucket private and inaccessible; final bucket removal
+-- must use the authenticated Storage API after this migration is deployed.
 drop table if exists snoozer.custom_profile_badges;
 
 -- Stop exposing the retired custom-badge quota in the account-plan API.
