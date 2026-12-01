@@ -12,7 +12,10 @@ for (const width of [320, 375, 768, 1440]) {
     await expect(page.getByRole("heading", { name: "See what your page can become." })).toBeVisible();
 
     await expect(page.locator(".homepage-showcase")).toHaveCount(1);
-    await expect(page.locator(".homepage-showcase-profile .profile-card")).toHaveCount(1);
+    await expect(page.locator(".homepage-showcase-address")).toHaveAttribute("href", "/TruSnooze");
+    await expect(page.locator(".homepage-showcase-address")).toHaveText("snoozer.uk/TruSnooze");
+    await expect(page.locator(".homepage-showcase-profile")).toHaveAttribute("data-example-username", "trusnooze");
+    await expect(page.locator(".homepage-showcase-profile .profile-card, .homepage-showcase-profile-fallback")).toHaveCount(1);
     await expect(page.getByRole("tab", { name: "Profile" })).toHaveAttribute("aria-selected", "true");
 
     await expect(page.getByRole("heading", { name: "More than a link in your bio." })).toBeVisible();
@@ -51,7 +54,7 @@ test("homepage profile, Studio and analytics previews switch without leaving the
   const studioTab = page.getByRole("tab", { name: "Studio" });
   const analyticsTab = page.getByRole("tab", { name: "Analytics" });
 
-  await expect(page.locator(".homepage-showcase-profile .profile-card")).toBeVisible();
+  await expect(page.locator(".homepage-showcase-profile .profile-card, .homepage-showcase-profile-fallback")).toBeVisible();
   await studioTab.click();
   await expect(studioTab).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "Make it yours." })).toBeVisible();
@@ -69,7 +72,7 @@ test("homepage profile, Studio and analytics previews switch without leaving the
 
   await profileTab.click();
   await expect(profileTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".homepage-showcase-profile .profile-card")).toBeVisible();
+  await expect(page.locator(".homepage-showcase-profile .profile-card, .homepage-showcase-profile-fallback")).toBeVisible();
   await expect(page).toHaveURL("/");
 });
 

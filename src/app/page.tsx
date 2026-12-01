@@ -7,6 +7,7 @@ import { HomeFaq } from "@/components/home-faq";
 import { HomeScrollMotion } from "@/components/home-scroll-motion";
 import { HomepageFeatureExplorer } from "@/components/homepage/homepage-feature-explorer";
 import { HomepageShowcase } from "@/components/homepage/homepage-showcase";
+import { readPublicAchievements, readPublished } from "@/lib/profiles-server";
 import { PricingPlans } from "@/components/pricing-plans";
 import { LaunchOfferBanner } from "@/components/launch-offer-banner";
 import { SiteFooter } from "@/components/site-footer";
@@ -56,6 +57,19 @@ async function getCheckoutAvailability() {
   }
 }
 
+async function getHomepageShowcaseProfile() {
+  try {
+    const [profile, achievements] = await Promise.all([
+      readPublished("TruSnooze"),
+      readPublicAchievements("TruSnooze"),
+    ]);
+    return profile ? { profile, achievements } : null;
+  } catch {
+    // Keep the homepage available if the example profile cannot be loaded.
+    return null;
+  }
+}
+
 async function getSignedInState() {
   try {
     const client = await sessionClient();
@@ -67,12 +81,13 @@ async function getSignedInState() {
 }
 
 export default async function Home() {
-  const [locale, stats, creatorProfiles, checkoutAvailable, signedIn] = await Promise.all([
+  const [locale, stats, creatorProfiles, checkoutAvailable, signedIn, exampleProfile] = await Promise.all([
     getCurrentAccountLocale(),
     getHomepageStats(),
     getFeaturedCreatorProfiles(),
     getCheckoutAvailability(),
     getSignedInState(),
+    getHomepageShowcaseProfile(),
   ]);
   const content = homeContent(locale);
   const copy = homepageRedesignCopy(locale);
@@ -126,7 +141,7 @@ export default async function Home() {
           <h2 id="homepage-showcase-title">{copy.showcaseTitle}</h2>
           <p>{copy.showcaseDescription}</p>
         </header>
-        <HomepageShowcase copy={copy} />
+        <HomepageShowcase copy={copy} profileData={exampleProfile} />
       </section>
 
       {stats && (
