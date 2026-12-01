@@ -138,6 +138,7 @@ drop table if exists snoozer.custom_profile_badges;
 -- snoozer.effective_plan returns that composite row type and is used by
 -- unrelated plan/entitlement functions. Removing the attribute safely requires
 -- a separate plan-record type migration, not this badge retirement.
+update snoozer.plan_versions set custom_badges = 0 where custom_badges <> 0;
 create or replace function public.get_my_plan()
 returns jsonb
 language sql
