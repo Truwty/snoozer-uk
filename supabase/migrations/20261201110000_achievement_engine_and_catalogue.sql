@@ -675,8 +675,8 @@ begin
     end if;
   end if;
 
-  perform snoozer.refresh_achievements(actor,null);
   if target is not null then perform snoozer.refresh_achievements(actor,target); end if;
+  perform snoozer.refresh_achievements(actor,null);
 
   return jsonb_build_object(
     'profileId',target,
@@ -832,7 +832,8 @@ begin
   insert into snoozer.achievement_events(
     event_key,owner_id,profile_id,event_type,event_source,details
   ) values (
-    'owner-award:'||award_id::text,p_owner,p_profile,'achievement.awarded','owner',
+    'owner-award:'||award_id::text||':'||gen_random_uuid()::text,
+    p_owner,p_profile,'achievement.awarded','owner',
     jsonb_build_object('slug',p_slug,'actor_id',actor,'reason',btrim(p_reason))
   ) on conflict(event_key) do nothing;
 
@@ -1143,12 +1144,12 @@ begin
   for account in
     select u.id from auth.users u where u.email_confirmed_at is not null
   loop
-    perform snoozer.refresh_achievements(account.id,null);
     for profile in
       select p.id from snoozer.profiles p where p.owner_id=account.id
     loop
       perform snoozer.refresh_achievements(account.id,profile.id);
     end loop;
+    perform snoozer.refresh_achievements(account.id,null);
   end loop;
 end
 $block$;
