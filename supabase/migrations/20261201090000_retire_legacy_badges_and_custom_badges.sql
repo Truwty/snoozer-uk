@@ -94,8 +94,11 @@ delete from storage.objects where bucket_id = 'custom-badges';
 delete from storage.buckets where id = 'custom-badges';
 drop table if exists snoozer.custom_profile_badges;
 
--- Remove the old plan quota from the account-plan response before dropping
--- the underlying column. No other entitlement is changed.
+-- Stop exposing the retired custom-badge quota in the account-plan API.
+-- Keep the deprecated physical field in snoozer.plan_versions for now:
+-- snoozer.effective_plan returns that composite row type and is used by
+-- unrelated plan/entitlement functions. Removing the attribute safely requires
+-- a separate plan-record type migration, not this badge retirement.
 create or replace function public.get_my_plan()
 returns jsonb
 language sql
@@ -152,7 +155,6 @@ revoke all on function public.get_my_plan()
   from public, anon, authenticated, service_role;
 grant execute on function public.get_my_plan() to authenticated;
 
-alter table snoozer.plan_versions drop column if exists custom_badges;
 
 -- Keep the established non-badge account archive contents while removing the
 -- retired custom badge collection from the archive response.
