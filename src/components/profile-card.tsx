@@ -19,7 +19,6 @@ import { SocialProviderIcon } from "./social-provider-icon";
 import { profileAudioCanShuffle } from "@/lib/profile-audio";
 import { canonicalProfileLinkDesignKey } from "@/lib/profile-designer";
 import { InteractiveProfileWidgets } from "./interactive-profile-widgets";
-import { ProfileBadgeList } from "./profile-badge-list";
 
 
 
@@ -392,13 +391,12 @@ function LayoutBlock({
   </div>;
 }
 
-export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, previewLabel = "Page preview", ownerBadge = false, discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, selectedLayoutKey, entryExperience = false }: {
+export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, previewLabel = "Page preview", discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, selectedLayoutKey, entryExperience = false }: {
   profile: PublishedProfile;
   avatarSrc?: string;
   galleryBase?: string;
   preview?: boolean;
   previewLabel?: string;
-  ownerBadge?: boolean;
   discordPresence?: DiscordPresencePublic | null;
   discordPresenceRetry?: boolean;
   reportBaseUrl?: string;
@@ -519,7 +517,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     ? <DiscordPresenceWidget key={profile.username} username={profile.username} initialPresence={discordPresence} />
     : null;
   const nameTextEffect = effects.enabled ? effects.text : "none";
-  const nameContent = <><ProfileNameText value={profile.display_name} effect={nameTextEffect}/><ProfileBadgeList badges={profile.badges}/>{discordBadge}{ownerBadge && <span className="profile-owner-badge" title="Verified Snoozer platform owner"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m2 8 5 4 5-8 5 8 5-4-2 11H4L2 8Z"/><path d="M7 22h10"/></svg> Owner</span>}</>;
+  const nameContent = <><ProfileNameText value={profile.display_name} effect={nameTextEffect}/>{discordBadge}</>;
 
   const identity = <>
     <span className="profile-avatar-frame" data-frame={frame.style} data-frame-motion={frame.motion ?? "none"}
