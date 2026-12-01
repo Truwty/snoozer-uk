@@ -47,7 +47,7 @@ The webhook grants the cosmetic achievement only after it reads back and verifie
 
 The completion RPC is service-role-only and idempotent. The award ledger records the source as `shop`; the existing Phase 6 achievement trigger creates a generic account notification. The return URL alone cannot grant ownership.
 
-Verified Stripe refund, dispute and early-fraud-warning events place the matching purchase on hold and revoke its cosmetic award. The optional email outbox uses the existing generic notification path. No mail credentials or delivery configuration were changed.
+Verified Stripe refund, dispute and early-fraud-warning events place the matching purchase on hold and revoke its cosmetic award. The risk path binds the signed PaymentIntent metadata to a pending purchase, so a risk event delivered before `checkout.session.completed` still blocks the later completion handler from granting an award. The optional email outbox uses the existing generic notification path. No mail credentials or delivery configuration were changed.
 
 ## 5. Release gates and operator configuration
 
