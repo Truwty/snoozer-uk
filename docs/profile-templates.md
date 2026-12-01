@@ -21,7 +21,7 @@ Each composition has its own validated `templateStyle` token and responsive CSS 
 
 ## Applying a design
 
-A selected template changes theme and appearance only. A user-uploaded gallery background and existing motion effects are preserved. Links, widgets, gallery items, text sections, blocks, SEO settings and publication state are not replaced. Official Snoozer awards and custom profile badges are displayed beside the profile name. The Studio badge manager controls which badges are public and their display order; custom badges remain visually distinct from verified awards. Sample text sections are offered separately and are only inserted when the profile has no existing sections.
+A selected template changes theme and appearance only. A user-uploaded gallery background and existing motion effects are preserved. Links, widgets, gallery items, text sections, blocks, SEO settings and publication state are not replaced. The legacy badge renderer and badge controls have been removed while the replacement programme is built. Sample text sections are offered separately and are only inserted when the profile has no existing sections.
 
 The public profile card, Studio preview and template gallery all use the same ProfileCard renderer. Older profiles without a `templateStyle` value retain the classic presentation.
 
