@@ -19,6 +19,8 @@ import { SocialProviderIcon } from "./social-provider-icon";
 import { profileAudioCanShuffle } from "@/lib/profile-audio";
 import { canonicalProfileLinkDesignKey } from "@/lib/profile-designer";
 import { InteractiveProfileWidgets } from "./interactive-profile-widgets";
+import { AchievementBadgeList } from "./achievement-badges";
+import type { PublicAchievement } from "@/lib/achievement-badges";
 
 
 
@@ -391,7 +393,7 @@ function LayoutBlock({
   </div>;
 }
 
-export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, previewLabel = "Page preview", discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, selectedLayoutKey, entryExperience = false }: {
+export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, previewLabel = "Page preview", discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, selectedLayoutKey, entryExperience = false, achievements = [] }: {
   profile: PublishedProfile;
   avatarSrc?: string;
   galleryBase?: string;
@@ -404,6 +406,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   onSelectLayoutItem?: (item: ProfilePageLayoutItem) => void;
   selectedLayoutKey?: string;
   entryExperience?: boolean;
+  achievements?: PublicAchievement[];
 }) {
   const [entered, setEntered] = useState(!entryExperience);
   const entryDetailsRef = useRef<HTMLDetailsElement>(null);
@@ -533,6 +536,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
       ? <h2 className="profile-name-heading" data-arrive={arrival("username")} style={arrivalStyle(1)}>{nameContent}</h2>
       : <h1 className="profile-name-heading" data-arrive={arrival("username")} style={arrivalStyle(1)}>{nameContent}</h1>}
     {entryExperience && <p className="profile-handle">@{profile.username}</p>}
+    {!preview && achievements.length > 0 && <AchievementBadgeList achievements={achievements} />}
     {profile.appearance.showLocation && profile.appearance.location && <p className="profile-location"><span aria-hidden="true">⌖</span>{profile.appearance.location}</p>}
     {profile.bio && (entryExperience
       ? <div data-arrive={arrival("bio")} style={arrivalStyle(2)}><TypewriterBio value={profile.bio} active={entered} /></div>
