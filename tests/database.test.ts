@@ -3264,8 +3264,8 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select to_regclass('snoozer.custom_profile_badges') is not null as value",
     )).toBe(false);
     expect(await result<boolean>(
-      "select exists(select 1 from storage.buckets where id='custom-badges') as value",
-    )).toBe(false);
+      "select exists(select 1 from storage.buckets where id='custom-badges' and public=false) as value",
+    )).toBe(true);
     expect(await result<number>(
       "select count(*)::integer as value from storage.objects where bucket_id='custom-badges'",
     )).toBe(0);
