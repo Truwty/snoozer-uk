@@ -17,7 +17,7 @@ describe("Snoozer V2 published profile experience", () => {
     expect(css).toContain("flex: 0 0 auto;");
   });
 
-  it("keeps publication, canonical redirects, owner checks and live presence in the existing route", async () => {
+  it("keeps publication, canonical redirects and live presence in the existing route without exposing the retired Owner badge flag", async () => {
     const source = await read("src/app/[username]/page.tsx");
     expect(source).toContain("readPublished(name)");
     expect(source).toContain("permanentRedirect(`/${profile.username}`)");
