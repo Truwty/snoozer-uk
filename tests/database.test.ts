@@ -43,6 +43,19 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     `);
     const migrations = await readdir(new URL("../supabase/migrations/", import.meta.url));
     for (const filename of migrations.filter((entry) => entry.endsWith(".sql")).sort()) {
+      if (filename.startsWith("20261201090000")) {
+        const profile = await result<string>(
+          "select id::text as value from snoozer.profiles where username='legacy'",
+        );
+        expect(profile).toBeTruthy();
+        await db.query(
+          "insert into snoozer.badge_catalog(slug,name,description,icon,category,rarity,award_mode,criterion_key,enabled,sort_order) values('phase-one-history-fixture','Historic Award','A retained historical award used by the migration test.','✦','community','rare','manual',null,true,9900)",
+        );
+        await db.query(
+          "insert into snoozer.profile_badges(profile_id,slug,name,description,icon,category,rarity,source,award_reason,is_public,awarded_at) values($1,'phase-one-history-fixture','Historic Award','A retained historical award used by the migration test.','✦','community','rare','owner','Historical award preservation test',true,'2026-11-27T00:00:00Z')",
+          [profile],
+        );
+      }
       if (filename.startsWith("20261110004600")) {
         await act("authenticated", alice);
         await claim("legacy");
@@ -66,6 +79,22 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect((await db.query<{count:number}>(
       "select count(*)::integer as count from snoozer.badge_catalog where enabled",
     )).rows[0]?.count).toBe(0);
+    const retainedAward = await result<{
+      name: string; award_reason: string; timestamp_preserved: boolean; remains_unrevoked: boolean;
+    }>(
+      `select jsonb_build_object(
+        'name',name,
+        'award_reason',award_reason,
+        'timestamp_preserved',awarded_at='2026-11-27T00:00:00Z'::timestamptz,
+        'remains_unrevoked',revoked_at is null
+      ) as value from snoozer.profile_badges where slug='phase-one-history-fixture'`,
+    );
+    expect(retainedAward).toEqual({
+      name: "Historic Award",
+      award_reason: "Historical award preservation test",
+      timestamp_preserved: true,
+      remains_unrevoked: true,
+    });
   });
 
   afterAll(async () => { await db?.close(); });
