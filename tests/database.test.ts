@@ -3507,6 +3507,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     } finally {
       await db.exec("reset role");
       await db.query("delete from snoozer.admin_audit_events where target_id=$1",[ownerId]);
+      await db.query("delete from auth.sessions where user_id=$1",[ownerId]);
       await db.query("delete from auth.users where id=$1",[ownerId]);
     }
   });
