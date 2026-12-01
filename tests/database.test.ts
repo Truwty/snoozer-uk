@@ -64,8 +64,8 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       }
     }
     expect((await db.query<{count:number}>(
-      "select count(*)::integer as count from snoozer.badge_catalog where slug='image-host-owner' and enabled",
-    )).rows[0]?.count).toBe(1);
+      "select count(*)::integer as count from snoozer.badge_catalog where enabled",
+    )).rows[0]?.count).toBe(0);
   });
 
   afterAll(async () => { await db?.close(); });
@@ -1557,7 +1557,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(await published("alice")).toEqual({
       username: "alice", display_name: "Published Alice", bio: "Bio", theme: "lagoon", avatar: null,
       indexable: false, blocks: [], links: links.map((link) => ({ ...link, hidden: false })),
-      sections: [], gallery: [], badges: [], seo: { title: "", description: "" },
+      sections: [], gallery: [], seo: { title: "", description: "" },
       widgets: defaultProfileWidgets, pageLayout: { version: 1, items: [] },
     });
     await expect(draft()).rejects.toMatchObject({ code: "42501" });
@@ -3200,9 +3200,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select public.get_my_plan() as value",
     );
     expect(plan.quotas).not.toHaveProperty("customBadges");
-    await expect(
-      result("select public.get_my_profile_badges($1) as value", [profileId]),
-    ).rejects.toMatchObject({ code: "42501" });
+    expect(await result<boolean>(
+      "select to_regprocedure('public.get_my_profile_badges(uuid)') is not null as value",
+    )).toBe(false);
 
     await db.exec("reset role");
     expect(await result<boolean>(
@@ -3349,15 +3349,10 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
   });
 
 
-  it("awards the Image Host badge only for a verified lifetime purchase and revokes it when payment is reversed", async () => {
+  it("keeps Image Host lifetime purchases independent of the retired badge programme", async () => {
     await act("authenticated",alice);
-    await claim("image-host-badge");
+    await claim("image-host-purchase-without-badge");
     await db.exec("reset role");
-    // TRUNCATE profiles CASCADE also clears badge_catalog via its optional
-    // unique_profile_id FK, so restore the migration-seeded catalogue fixture.
-    await db.query(
-      "insert into snoozer.badge_catalog(slug,name,description,icon,category,rarity,award_mode,criterion_key,enabled,sort_order) values('image-host-owner','Image Host','Lifetime Image Host access is active on this Snoozer account.','▧','premium','epic','automatic','image_host_purchase',true,161) on conflict(slug) do nothing",
-    );
     const profile=await result<string>("select id::text as value from snoozer.profiles where owner_id=$1",[alice]);
     expect(profile).toBeTruthy();
 
@@ -3370,49 +3365,37 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "insert into snoozer.image_host_purchases(owner_id,price_id,status) values($1,$2,'pending') returning id::text as value",
       [alice,priceId],
     );
-    expect(await result<number>(
-      "select count(*)::integer as value from snoozer.profile_badges where profile_id=$1 and slug='image-host-owner' and revoked_at is null",
-      [profile],
-    )).toBe(0);
-
     await db.query(
       "update snoozer.image_host_purchases set status='active',verified_at=now() where id=$1",
       [purchase],
     );
-    const awardState=await result<{
-      activePurchases:number;catalogueEntries:number;ownerProfiles:number;triggerCount:number;earnedRows:number;
-    }>(`select jsonb_build_object(
-      'activePurchases',(select count(*)::integer from snoozer.image_host_purchases where owner_id=$1 and status='active' and verified_at is not null),
-      'catalogueEntries',(select count(*)::integer from snoozer.badge_catalog where slug='image-host-owner' and enabled),
-      'ownerProfiles',(select count(*)::integer from snoozer.profiles where owner_id=$1),
-      'triggerCount',(select count(*)::integer from pg_trigger where tgrelid='snoozer.image_host_purchases'::regclass and tgname='image_host_purchase_badges_refresh' and not tgisinternal),
-      'earnedRows',(select count(*)::integer from snoozer.profile_badges where profile_id=$2 and slug='image-host-owner' and revoked_at is null)
-    ) as value`,[alice,profile]);
-    expect(awardState).toMatchObject({
-      activePurchases:1,catalogueEntries:1,ownerProfiles:1,triggerCount:1,earnedRows:1,
-    });
+    expect(await result<number>(
+      "select count(*)::integer as value from snoozer.image_host_purchases where owner_id=$1 and status='active' and verified_at is not null",
+      [alice],
+    )).toBe(1);
+    expect(await result<number>(
+      "select count(*)::integer as value from pg_trigger where tgrelid='snoozer.image_host_purchases'::regclass and tgname='image_host_purchase_badges_refresh' and not tgisinternal",
+    )).toBe(0);
+    expect(await result<number>(
+      "select count(*)::integer as value from snoozer.badge_catalog where enabled",
+    )).toBe(0);
+    expect(await result<number>(
+      "select count(*)::integer as value from snoozer.profile_badges where profile_id=$1",
+      [profile],
+    )).toBe(0);
 
     await db.query(
       "update snoozer.image_host_purchases set status='refunded' where id=$1",
       [purchase],
     );
     expect(await result<number>(
-      "select count(*)::integer as value from snoozer.profile_badges where profile_id=$1 and slug='image-host-owner' and revoked_at is not null",
-      [profile],
+      "select count(*)::integer as value from snoozer.image_host_purchases where id=$1 and status='refunded'",
+      [purchase],
     )).toBe(1);
     expect(await result<number>(
-      "select count(*)::integer as value from snoozer.profile_badges where profile_id=$1 and slug='image-host-owner' and revoked_at is null",
+      "select count(*)::integer as value from snoozer.profile_badges where profile_id=$1",
       [profile],
     )).toBe(0);
-
-    await db.query(
-      "update snoozer.image_host_purchases set status='active' where id=$1",
-      [purchase],
-    );
-    expect(await result<number>(
-      "select count(*)::integer as value from snoozer.profile_badges where profile_id=$1 and slug='image-host-owner' and revoked_at is null",
-      [profile],
-    )).toBe(1);
   });
 
 
