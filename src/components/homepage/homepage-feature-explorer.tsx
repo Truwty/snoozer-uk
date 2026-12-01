@@ -51,7 +51,7 @@ function FeatureVisual({ active }: { active: HomepageFeatureKey }) {
             </div>
           ))}
         </div>
-        <div className="homepage-feature-presence"><i /> Discord activity connected <span>LIVE</span></div>
+        <div className="homepage-feature-presence"><i /> Example Discord presence <span>PREVIEW</span></div>
       </div>
     );
   }
