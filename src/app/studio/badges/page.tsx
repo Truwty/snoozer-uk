@@ -102,19 +102,23 @@ function AchievementCard({
         <span data-rarity={entry.rarity}>{entry.rarity}</span>
         <span>{entry.category}</span>
       </div>
-      {entry.awardMode === "automatic" && entry.target !== null
-        ? <div className="studio-achievement-progress">
-            <div className="studio-achievement-progress-label">
-              <span>{entry.state === "earned" ? "Requirement met" : "Progress"}</span>
-              <strong>{compact(entry.progress)} / {compact(entry.target)}</strong>
+      {entry.awardSource === "owner"
+        ? <p className="studio-achievement-requirement">
+            Included through the platform owner&apos;s complete collection access. This does not change milestone statistics or create a purchase.
+          </p>
+        : entry.awardMode === "automatic" && entry.target !== null
+          ? <div className="studio-achievement-progress">
+              <div className="studio-achievement-progress-label">
+                <span>{entry.state === "earned" ? "Requirement met" : "Progress"}</span>
+                <strong>{compact(entry.progress)} / {compact(entry.target)}</strong>
+              </div>
+              <div className="studio-achievement-progress-track" role="progressbar"
+                aria-label={entry.name + " progress"} aria-valuemin={0} aria-valuemax={entry.target}
+                aria-valuenow={Math.min(entry.progress, entry.target)}>
+                <span style={{ width: progress + "%" }} />
+              </div>
             </div>
-            <div className="studio-achievement-progress-track" role="progressbar"
-              aria-label={entry.name + " progress"} aria-valuemin={0} aria-valuemax={entry.target}
-              aria-valuenow={Math.min(entry.progress, entry.target)}>
-              <span style={{ width: progress + "%" }} />
-            </div>
-          </div>
-        : <p className="studio-achievement-requirement">{requirementLabel(entry)}</p>}
+          : <p className="studio-achievement-requirement">{requirementLabel(entry)}</p>}
       {entry.isShopItem && <p className="studio-achievement-requirement">
         <Link href="/studio/shop">View cosmetic shop and availability</Link>
       </p>}
@@ -268,7 +272,7 @@ export default async function AchievementsPage({ searchParams }: { searchParams:
                   </div>
                 </section>}
               </>}
-          <p className="studio-achievement-disclaimer">Progress updates when Snoozer records a relevant activity or when this catalogue is refreshed. Team and event awards cannot be self-claimed. Cosmetic badge candidates are displayed for reference only; purchases are not enabled.</p>
+          <p className="studio-achievement-disclaimer">Progress updates when Snoozer records a relevant activity or when this catalogue is refreshed. Platform-owner collection access is complimentary and does not alter milestone statistics or create shop purchases. Team and event awards remain restricted to authorised review. Cosmetic collectibles are available in the shop when sales are open.</p>
         </>}
   </main>;
 }

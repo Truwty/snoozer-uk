@@ -31,6 +31,7 @@ export const achievementCatalogueEntry = z.object({
   progress: z.number().int().nonnegative(),
   state: z.enum(["locked", "in_progress", "earned", "revoked"]),
   earnedAt: z.string().nullable(),
+  awardSource: z.enum(["automatic", "owner", "event", "shop", "legacy"]).nullable().optional(),
 });
 
 const achievementAward = z.object({
