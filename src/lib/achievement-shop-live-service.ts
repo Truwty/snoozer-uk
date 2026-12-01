@@ -297,6 +297,7 @@ export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: 
     const disputeId = (event.data.object as Stripe.Dispute).id;
     const dispute = await stripe.disputes.retrieve(disputeId);
     if (!dispute.livemode || dispute.id !== disputeId) return false;
+    if (event.type === "charge.dispute.closed" && dispute.status === "won") return false;
     const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
     if (!chargeId) return false;
     const charge = await stripe.charges.retrieve(chargeId);
