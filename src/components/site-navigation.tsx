@@ -20,7 +20,15 @@ const destinations = [
   { href: "/pricing", key: "pricing" },
 ] as const;
 
-export function SiteNavigation({ labels }: { labels: Labels }) {
+export function SiteNavigation({
+  labels,
+  showFeatures = false,
+  featuresLabel = "Features",
+}: {
+  labels: Labels;
+  showFeatures?: boolean;
+  featuresLabel?: string;
+}) {
   const pathname = usePathname();
   const menuId = useId();
   const [openPath, setOpenPath] = useState<string | null>(null);
@@ -46,7 +54,11 @@ export function SiteNavigation({ labels }: { labels: Labels }) {
   }, [open]);
 
   const closeMenu = () => setOpenPath(null);
-  const active = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const active = (href: string) => href.startsWith("#") ? false : pathname === href || pathname.startsWith(href + "/");
+  const items = [
+    ...(showFeatures ? [{ href: "#features", label: featuresLabel }] : []),
+    ...destinations.map((item) => ({ href: item.href, label: labels[item.key] })),
+  ];
 
   return (
     <div className="snoozer-nav-wrap">
@@ -71,14 +83,14 @@ export function SiteNavigation({ labels }: { labels: Labels }) {
         aria-label="Primary navigation"
         data-open={open ? "true" : "false"}
       >
-        {destinations.map((item) => (
+        {items.map((item) => (
           <Link
             key={item.href}
             href={item.href}
             aria-current={active(item.href) ? "page" : undefined}
             onClick={closeMenu}
           >
-            {labels[item.key]}
+            {item.label}
           </Link>
         ))}
         <a
