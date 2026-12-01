@@ -19,6 +19,23 @@ describe("Studio achievement collection", () => {
     expect(layout).toContain('import "./studio-achievements.css";');
   });
 
+
+  it("distinguishes complete platform-owner collection grants from verified milestone progress", async () => {
+    const [page, schema, migration] = await Promise.all([
+      read("src/app/studio/badges/page.tsx"),
+      read("src/lib/achievement-badges.ts"),
+      read("supabase/migrations/20261201120000_owner_full_achievement_collection.sql"),
+    ]);
+    expect(schema).toContain('awardSource: z.enum(["automatic", "owner", "event", "shop", "legacy"]).nullable().optional()');
+    expect(page).toContain('entry.awardSource === "owner"');
+    expect(page).toContain("complete collection access");
+    expect(migration).toContain("cross join snoozer.achievement_catalog c");
+    expect(migration).toContain("'owner'");
+    expect(migration).toContain("'awardSource'");
+    expect(migration).toContain("get_my_achievements");
+    expect(migration).not.toContain("insert into snoozer.achievement_shop_purchases");
+  });
+
   it("uses the same catalogue SVG glyph registry as public profiles", async () => {
     const [page, renderer] = await Promise.all([
       read("src/app/studio/badges/page.tsx"),
