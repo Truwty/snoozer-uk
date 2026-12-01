@@ -66,7 +66,7 @@ export function HomepageShowcase({ copy }: { copy: HomepageRedesignCopy }) {
           <i /><i /><i />
         </div>
         <span className="homepage-showcase-address">snoozer.uk/mira</span>
-        <span className="homepage-showcase-live"><i /> LIVE PREVIEW</span>
+        <span className="homepage-showcase-live"><i /> INTERACTIVE PREVIEW</span>
       </div>
 
       <div
