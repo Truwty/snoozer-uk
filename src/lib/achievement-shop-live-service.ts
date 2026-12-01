@@ -86,7 +86,13 @@ async function verifyShopPrice(
   return { price, product };
 }
 
-export async function openAchievementShopCheckout(ownerId: string, rawSlug: unknown, email: string | null) {
+export async function openAchievementShopCheckout(
+  ownerId: string,
+  rawSlug: unknown,
+  email: string | null,
+  digitalContentConsent: boolean,
+) {
+  if (digitalContentConsent !== true) throw new Error("Digital content consent is required before Checkout.");
   const slug = slugSchema.parse(rawSlug);
   const { stripe } = await stripeForShop();
   const offers = await achievementShopCatalogueOffers();
@@ -116,6 +122,9 @@ export async function openAchievementShopCheckout(ownerId: string, rawSlug: unkn
     snoozer_achievement_shop_purchase: attempt.id,
     snoozer_achievement_shop_owner: ownerId,
     snoozer_achievement_shop_slug: slug,
+    snoozer_digital_content_consent: "accepted",
+    snoozer_digital_content_consent_version: "2026-12-01",
+    snoozer_digital_content_consent_at: new Date().toISOString(),
   };
   let session: Stripe.Checkout.Session;
   if (attempt.sessionId) {
@@ -152,6 +161,9 @@ export async function openAchievementShopCheckout(ownerId: string, rawSlug: unkn
       snoozer_achievement_shop_purchase: z.literal(attempt.id),
       snoozer_achievement_shop_owner: z.literal(ownerId),
       snoozer_achievement_shop_slug: z.literal(slug),
+      snoozer_digital_content_consent: z.literal("accepted"),
+      snoozer_digital_content_consent_version: z.literal("2026-12-01"),
+      snoozer_digital_content_consent_at: z.string().datetime(),
     }),
   }).parse(session);
 
@@ -175,13 +187,21 @@ export async function openAchievementShopCheckout(ownerId: string, rawSlug: unkn
   return verifiedLiveStripeUrl(checked.url, "checkout.stripe.com");
 }
 
-export async function completeAchievementShopPurchase(stripe: Stripe, rawSessionId: string) {
+export async function completeAchievementShopPurchase(
+  stripe: Stripe,
+  rawSessionId: string,
+  rawEventId: string,
+) {
   const id = sessionId.parse(rawSessionId);
+  const eventId = z.string().regex(/^evt_[A-Za-z0-9]{1,128}$/).parse(rawEventId);
   const session = await stripe.checkout.sessions.retrieve(id);
   const metadata = z.object({
     snoozer_achievement_shop_purchase: z.uuid(),
     snoozer_achievement_shop_owner: z.uuid(),
     snoozer_achievement_shop_slug: slugSchema,
+    snoozer_digital_content_consent: z.literal("accepted"),
+    snoozer_digital_content_consent_version: z.literal("2026-12-01"),
+    snoozer_digital_content_consent_at: z.string().datetime(),
   }).safeParse(session.metadata);
   if (!metadata.success) throw new Error("Cosmetic Checkout metadata is missing.");
 
@@ -203,6 +223,9 @@ export async function completeAchievementShopPurchase(stripe: Stripe, rawSession
     || pi.metadata.snoozer_achievement_shop_purchase !== attempt
     || pi.metadata.snoozer_achievement_shop_owner !== owner
     || pi.metadata.snoozer_achievement_shop_slug !== slug
+    || pi.metadata.snoozer_digital_content_consent !== "accepted"
+    || pi.metadata.snoozer_digital_content_consent_version !== metadata.data.snoozer_digital_content_consent_version
+    || pi.metadata.snoozer_digital_content_consent_at !== metadata.data.snoozer_digital_content_consent_at
     || lineItems.data.length !== 1 || lineItems.has_more
     || lineItems.data[0].quantity !== 1
     || lineItems.data[0].amount_total !== session.amount_total
@@ -233,6 +256,30 @@ export async function completeAchievementShopPurchase(stripe: Stripe, rawSession
     || attemptRecord.data.amount !== session.amount_total) {
     throw new Error("The recorded cosmetic Checkout attempt does not match the Stripe payment.");
   }
+  if (session.customer_details?.address?.country !== "GB") {
+    const refund = await stripe.refunds.create({
+      payment_intent: paymentIntent,
+      metadata: {
+        snoozer_achievement_shop_country_restriction: "non_gb",
+        snoozer_achievement_shop_purchase: attempt,
+      },
+    }, { idempotencyKey: "snoozer-achievement-shop-non-gb-" + attempt });
+    if (refund.status === "failed" || refund.status === "canceled") {
+      throw new Error("Non-UK cosmetic purchase refund has not succeeded; webhook must retry.");
+    }
+    const held = await storageAdmin().rpc("hold_achievement_shop_payment", {
+      p_event: eventId,
+      p_payment_intent: paymentIntent,
+      p_reason: "refund",
+      p_attempt: attempt,
+      p_owner: owner,
+    });
+    if (held.error || held.data !== true) {
+      throw new Error("Non-UK payment was refunded but its cosmetic fulfilment hold could not be recorded.");
+    }
+    return true;
+  }
+
   // A refund/dispute/fraud event may be delivered before checkout.session.completed.
   // The signed PaymentIntent metadata already bound that risk event to this attempt.
   // Acknowledge completion without restoring an award or retrying the Stripe event.
