@@ -66,7 +66,7 @@ const glyphPaths: Record<AchievementIconKey, string> = {
   "zap": "m13 2-9 12h7l-1 8 10-13h-7l1-7Z"
 };
 
-function AchievementBadgeGlyph({ iconKey }: { iconKey: string }) {
+export function AchievementBadgeGlyph({ iconKey }: { iconKey: string }) {
   if (!Object.prototype.hasOwnProperty.call(glyphPaths, iconKey)) return null;
   return <svg viewBox="0 0 24 24" width="21" height="21" fill="none"
     stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"

@@ -3506,6 +3506,46 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     }
   });
 
+  it("exposes aggregate holder percentages without exposing private award rows", async () => {
+    await act("authenticated", alice);
+    await claim("achievement-holder-stats");
+    const profile = (await draft() as { profile_id: string }).profile_id;
+    await db.exec("reset role");
+    await db.query(
+      "insert into snoozer.achievement_awards(owner_id,profile_id,achievement_slug,award_source,is_public) values($1,$2,'first-impression','automatic',false)",
+      [alice, profile],
+    );
+
+    await act("anon");
+    const stats = await result<Array<{
+      slug: string; holder_count: number; eligible_accounts: number; holder_percentage: number;
+    }>>(
+      `select coalesce(jsonb_agg(jsonb_build_object(
+        'slug',slug,'holder_count',holder_count,'eligible_accounts',eligible_accounts,
+        'holder_percentage',holder_percentage
+      )), '[]'::jsonb) as value
+      from public.get_public_achievement_holder_stats()
+      where slug='first-impression'`,
+    );
+    expect(stats).toHaveLength(1);
+    expect(stats![0]).toMatchObject({ slug: "first-impression", holder_count: 1 });
+    expect(stats![0]!.eligible_accounts).toBeGreaterThanOrEqual(2);
+    expect(stats![0]!.holder_percentage).toBe(
+      Math.round(1000 / stats![0]!.eligible_accounts) / 10,
+    );
+    await expect(db.query("select * from snoozer.achievement_awards"))
+      .rejects.toMatchObject({ code: "42501" });
+
+    await act("authenticated", alice);
+    expect(await result(
+      "select count(*)::integer as value from public.get_public_achievement_holder_stats()",
+    )).toBeGreaterThan(0);
+    await act("service_role");
+    await expect(db.query("select * from public.get_public_achievement_holder_stats()"))
+      .rejects.toMatchObject({ code: "42501" });
+    await db.exec("reset role");
+  });
+
   it("keeps template favourites and history private and gates community templates behind moderation", async () => {
     await act("authenticated", alice);
     await claim("template-owner");

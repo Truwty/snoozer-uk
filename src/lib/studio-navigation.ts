@@ -83,6 +83,13 @@ export const studioNavigationGroups = [
         description: "Understand recorded views, clicks and broad traffic trends.",
       },
       {
+        label: "Achievements",
+        href: "/studio/badges",
+        icon: "✧",
+        keywords: "badges achievements awards milestones collection earned progress rarity requirements",
+        description: "Browse the achievement catalogue and track your progress.",
+      },
+      {
         label: "Discover",
         href: "/studio/discovery",
         icon: "⌕",

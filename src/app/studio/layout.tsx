@@ -25,6 +25,7 @@ import "./studio-templates-phase5.css";
 import "./studio-links-phase6.css";
 import "./studio-widgets-phase7.css";
 import "./studio-security-refresh.css";
+import "./studio-achievements.css";
 
 export default async function StudioLayout({ children }: { children: ReactNode }) {
   const draft = await readStudioDraft(undefined);
