@@ -312,10 +312,22 @@ export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: 
   }
 
   if (!paymentIntent) return false;
+
+  const payment = await stripe.paymentIntents.retrieve(paymentIntent);
+  const metadata = z.object({
+    snoozer_achievement_shop_purchase: z.uuid(),
+    snoozer_achievement_shop_owner: z.uuid(),
+    snoozer_achievement_shop_slug: slugSchema,
+  }).safeParse(payment.metadata);
+  if (!payment.livemode || payment.status !== "succeeded" || payment.currency !== "gbp"
+    || !metadata.success) return false;
+
   const result = await storageAdmin().rpc("hold_achievement_shop_payment", {
     p_event: event.id,
     p_payment_intent: paymentIntent,
     p_reason: reason,
+    p_attempt: metadata.data.snoozer_achievement_shop_purchase,
+    p_owner: metadata.data.snoozer_achievement_shop_owner,
   });
   if (result.error) throw new Error("Cosmetic purchase payment hold could not be recorded.");
   return result.data === true;
