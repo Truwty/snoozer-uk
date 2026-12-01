@@ -40,6 +40,33 @@ describe("Snoozer V2 published profile experience", () => {
     expect(source).toContain("style={pageStyle}");
   });
 
+  it("streams recommendations without delaying the profile and uses reduced-motion-aware route transitions", async () => {
+    const [page, layout, css] = await Promise.all([
+      read("src/app/[username]/page.tsx"),
+      read("src/app/layout.tsx"),
+      read("src/app/styles.css"),
+    ]);
+    expect(page).toContain('import { Suspense } from "react";');
+    expect(page).toContain("<Suspense fallback={null}><RelatedCreators username={profile.username}/></Suspense>");
+    expect(layout).toContain('<ViewTransition default="none" enter="snoozer-page-enter" exit="snoozer-page-exit">');
+    expect(layout).not.toContain("sessionClient");
+    expect(layout).not.toContain('export const dynamic = "force-dynamic"');
+    expect(css).toContain("::view-transition-new(.snoozer-page-enter)");
+    expect(css).toContain("prefers-reduced-motion: reduce");
+    expect(css).toContain("snoozer-tab-enter");
+  });
+
+  it("provides descriptive alt text for public profile and music artwork images", async () => {
+    const renderer = await read("src/components/profile-card.tsx");
+    const discovery = await read("src/components/discovery-profile-card.tsx");
+    const leaderboard = await read("src/app/leaderboard/page.tsx");
+    expect(renderer).toContain('alt={"Profile picture of " + profile.display_name');
+    expect(renderer).toContain('alt={"Cover artwork for " + track.title + " by " + track.artist}');
+    expect(renderer).toContain('alt={providerLabel + " icon for " + label}');
+    expect(discovery).toContain('alt={"Profile picture of " + profile.display_name');
+    expect(leaderboard).toContain('alt={"Profile picture of " + entry.display_name');
+  });
+
   it("loads additive public-profile styles after the shared design foundation", async () => {
     const layout = await read("src/app/layout.tsx");
     expect(layout.indexOf('import "./public-profile-refresh.css"')).toBeGreaterThan(

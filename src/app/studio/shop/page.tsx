@@ -40,8 +40,8 @@ function CosmeticCard({ item }: { item: CatalogueItem }) {
     : null;
   return <article className="studio-shop-card" data-rarity={item.rarity}>
     <div className="studio-shop-card-top">
-      <span className="studio-shop-icon" aria-hidden="true">
-        <AchievementBadgeGlyph iconKey={item.iconKey} />
+      <span className="studio-shop-icon">
+        <AchievementBadgeGlyph iconKey={item.iconKey} label={item.name + ". " + item.description} />
       </span>
       <span className="studio-shop-rarity">{item.rarity}</span>
     </div>

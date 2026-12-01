@@ -29,6 +29,21 @@ describe("Studio achievement collection", () => {
     expect(ACHIEVEMENT_ICON_KEYS.length).toBe(60);
   });
 
+  it("gives achievement glyphs a descriptive accessible name wherever they are displayed", async () => {
+    const [renderer, publicPage, ownerPage, shopPage] = await Promise.all([
+      read("src/components/achievement-badges.tsx"),
+      read("src/app/studio/badges/page.tsx"),
+      read("src/app/owner/achievements/page.tsx"),
+      read("src/app/studio/shop/page.tsx"),
+    ]);
+    expect(renderer).toContain('role={label ? "img" : undefined}');
+    expect(renderer).toContain('aria-label={label}');
+    expect(publicPage).toContain('label={entry.name + ". " + entry.description}');
+    expect(ownerPage).toContain('label={entry.name + ". " + entry.description}');
+    expect(ownerPage).toContain('label={award.name + ". " + award.description}');
+    expect(shopPage).toContain('label={item.name + ". " + item.description}');
+  });
+
   it("calculates holder percentages from aggregate verified-account counts only", async () => {
     const [migration, page, schema] = await Promise.all([
       read("supabase/migrations/20261201091342_achievement_holder_stats.sql"),

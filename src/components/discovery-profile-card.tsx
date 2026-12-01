@@ -19,7 +19,7 @@ export function DiscoveryProfileCard({ profile }: { profile: Profile }) {
         {profile.avatar
           // Use Snoozer's validated avatar route rather than an arbitrary remote URL.
           // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={"/media/avatar/" + profile.username + "/" + profile.avatar} alt="" loading="lazy" width={64} height={64}/>
+          ? <img src={"/media/avatar/" + profile.username + "/" + profile.avatar} alt={"Profile picture of " + profile.display_name + " (@" + profile.username + ")"} loading="lazy" decoding="async" width={64} height={64}/>
           : <span aria-hidden="true">{initial}</span>}
       </div>
       <div className="discovery-profile-identity">

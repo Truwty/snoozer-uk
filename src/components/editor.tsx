@@ -711,7 +711,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
               <div className="studio-asset-card-top"><span className="studio-asset-icon" aria-hidden="true">⌖</span><span className="studio-asset-kind">04 / CUSTOM CURSOR</span></div>
               <div className="studio-asset-preview studio-asset-cursor-preview">
                 {content.appearance.customCursorImage && previewGallery.some((image)=>image.id===content.appearance.customCursorImage)
-                  ? <img src={"/studio/gallery/image/"+content.appearance.customCursorImage} alt="" loading="lazy"/>
+                  ? <img src={"/studio/gallery/image/"+content.appearance.customCursorImage} alt={previewGallery.find((image)=>image.id===content.appearance.customCursorImage)?.alt || "Uploaded profile cursor image"} loading="lazy" decoding="async"/>
                   : <div className="studio-asset-placeholder"><span aria-hidden="true">↖</span><strong>Default cursor</strong></div>}
               </div>
               <h3>Custom Cursor</h3>

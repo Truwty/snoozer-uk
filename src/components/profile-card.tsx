@@ -230,7 +230,7 @@ function ProfileAudioPlayer({ tracks, cover, volume, audioRef }: {
       {artwork
         // Uploaded artwork is already a same-origin, resized profile asset.
         // eslint-disable-next-line @next/next/no-img-element
-        ? <img className="profile-audio-cover" src={artwork} alt="" width={68} height={68} />
+        ? <img className="profile-audio-cover" src={artwork} alt={"Cover artwork for " + track.title + " by " + track.artist} width={68} height={68} loading="lazy" decoding="async" />
         : <span className="profile-audio-cover profile-audio-cover--fallback" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
@@ -528,7 +528,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
       {avatarSrc
         // The server route serves an already resized raster.
         // eslint-disable-next-line @next/next/no-img-element
-        ? <img className="avatar" alt="" width={88} height={88} src={avatarSrc} />
+        ? <img className="avatar" alt={"Profile picture of " + profile.display_name + " (@" + profile.username + ")"} width={88} height={88} src={avatarSrc} decoding="async" fetchPriority="high" />
         : <div className="avatar avatar-fallback" aria-hidden="true">{Array.from(profile.display_name)[0]?.toUpperCase()}</div>}
     </span>
     {!entryExperience && <p className="profile-handle">@{profile.username}</p>}
@@ -615,7 +615,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
             {imageSrc
               // Uploaded image assets are processed and served through the published profile media route.
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img className="profile-social-custom-icon" src={imageSrc} alt="" width={26} height={26} loading="lazy"/>
+              ? <img className="profile-social-custom-icon" src={imageSrc} alt={providerLabel + " icon for " + label} width={26} height={26} loading="lazy" decoding="async"/>
               : <span aria-hidden="true" className="profile-social-mark"><SocialProviderIcon providerId={providerId} /></span>}
           </a>;
         })}

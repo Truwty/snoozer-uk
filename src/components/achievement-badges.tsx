@@ -66,11 +66,11 @@ const glyphPaths: Record<AchievementIconKey, string> = {
   "zap": "m13 2-9 12h7l-1 8 10-13h-7l1-7Z"
 };
 
-export function AchievementBadgeGlyph({ iconKey }: { iconKey: string }) {
+export function AchievementBadgeGlyph({ iconKey, label }: { iconKey: string; label?: string }) {
   if (!Object.prototype.hasOwnProperty.call(glyphPaths, iconKey)) return null;
   return <svg viewBox="0 0 24 24" width="21" height="21" fill="none"
     stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"
-    aria-hidden="true" focusable="false">
+    role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} focusable="false">
     <path d={glyphPaths[iconKey as AchievementIconKey]} fill={iconKey === "heart-filled" ? "currentColor" : "none"} />
   </svg>;
 }
@@ -79,8 +79,8 @@ function AchievementItem({ achievement }: { achievement: PublicAchievement }) {
   const label = achievement.name + ". " + achievement.description;
   return <li className="profile-achievement-item" data-category={achievement.category}
     data-rarity={achievement.rarity}>
-    <span className="profile-achievement-icon" role="img" aria-label={label} title={label}>
-      <AchievementBadgeGlyph iconKey={achievement.iconKey} />
+    <span className="profile-achievement-icon" title={label}>
+      <AchievementBadgeGlyph iconKey={achievement.iconKey} label={label} />
     </span>
   </li>;
 }
