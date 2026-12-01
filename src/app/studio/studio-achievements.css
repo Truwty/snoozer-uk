@@ -126,3 +126,53 @@
 @media (prefers-reduced-motion:reduce) {
   .studio-achievements-page * { transition-duration:0ms !important; animation-duration:0ms !important; }
 }
+
+
+/* Cosmetic badge shop — separate from measured and trust achievements. */
+.studio-shop-page { display:grid; gap:1.1rem; }
+.studio-shop-heading {
+  display:flex; align-items:flex-end; justify-content:space-between;
+  gap:1rem; flex-wrap:wrap;
+}
+.studio-shop-heading h1 { margin:0; }
+.studio-shop-heading p { max-width:68ch; margin:.35rem 0 0; }
+.studio-shop-grid {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem;
+}
+.studio-shop-card {
+  display:grid; align-content:space-between; gap:1rem; min-width:0;
+  padding:1rem; border:1px solid var(--studio-line); border-radius:11px;
+  background:linear-gradient(145deg,#1a1d22,#131519);
+}
+.studio-shop-card-top { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.studio-shop-icon {
+  display:grid; place-items:center; width:2.8rem; height:2.8rem;
+  border:1px solid rgba(214,164,237,.3); border-radius:9px;
+  background:rgba(214,164,237,.11); color:#d6a4ed;
+}
+.studio-shop-icon svg { width:1.45rem; height:1.45rem; }
+.studio-shop-rarity {
+  padding:.18rem .42rem; border:1px solid var(--studio-line);
+  border-radius:5px; color:var(--studio-muted); font-size:.62rem; text-transform:capitalize;
+}
+.studio-shop-copy { display:grid; gap:.3rem; min-width:0; }
+.studio-shop-copy h2 { margin:0; color:var(--studio-copy); font-size:.95rem; }
+.studio-shop-copy p { margin:0; color:var(--studio-muted); font-size:.72rem; line-height:1.55; }
+.studio-shop-card-bottom {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem;
+  padding-top:.7rem; border-top:1px solid rgba(255,255,255,.055);
+}
+.studio-shop-price { color:var(--studio-copy); font-size:1rem; font-weight:760; }
+.studio-shop-price span { color:var(--studio-muted); font-size:.65rem; font-weight:500; }
+.studio-shop-owned { color:#a8eac2; font-size:.72rem; font-weight:700; }
+.studio-shop-coming-soon { color:var(--studio-dim); font-size:.7rem; }
+.studio-shop-card-bottom .button { min-height:2.25rem; }
+.studio-shop-disclaimer { margin:0; color:var(--studio-dim); font-size:.67rem; line-height:1.65; }
+@media (max-width:64rem) { .studio-shop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:40rem) {
+  .studio-shop-grid { grid-template-columns:minmax(0,1fr); }
+  .studio-shop-heading { align-items:flex-start; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .studio-shop-page * { transition-duration:0ms !important; animation-duration:0ms !important; }
+}
