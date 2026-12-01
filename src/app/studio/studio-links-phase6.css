@@ -1,0 +1,206 @@
+/* Phase 6 — focused Link Manager controls, scoped to the Studio editor. */
+.studio-main-content .studio-link-manager-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+
+.studio-main-content .studio-link-manager-summary article {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .025);
+}
+
+.studio-main-content .studio-link-manager-summary article > span {
+  color: var(--muted, #a4aaa2);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.studio-main-content .studio-link-manager-summary article strong {
+  color: var(--text, #f1f3ee);
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.studio-main-content .studio-link-manager-summary article small {
+  color: var(--muted, #a4aaa2);
+  font-size: .76rem;
+  line-height: 1.4;
+}
+
+.studio-main-content .studio-link-manager-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.studio-main-content .studio-link-manager-toolbar > label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted, #a4aaa2);
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.studio-main-content .studio-link-manager-toolbar input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 3px;
+  padding: 9px 11px;
+  color: var(--text, #f1f3ee);
+  background: rgba(0, 0, 0, .2);
+}
+
+.studio-main-content .studio-link-visibility-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.studio-main-content .studio-link-visibility-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-color: rgba(255, 255, 255, .12);
+}
+
+.studio-main-content .studio-link-visibility-filters button[aria-pressed="true"] {
+  border-color: rgba(216, 251, 134, .55);
+  color: var(--text, #f1f3ee);
+  background: rgba(216, 251, 134, .1);
+}
+
+.studio-main-content .studio-link-visibility-filters button span {
+  color: var(--muted, #a4aaa2);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-main-content .studio-link-manager-filter-note {
+  margin: 0 0 8px;
+  color: var(--muted, #a4aaa2);
+  font-size: .78rem;
+}
+
+.studio-main-content .studio-link-manager-row {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 4px;
+  padding: 15px;
+  background: rgba(255, 255, 255, .022);
+}
+
+.studio-main-content .studio-link-manager-row[data-link-hidden="true"] {
+  border-style: dashed;
+  background: rgba(255, 255, 255, .012);
+}
+
+.studio-main-content .studio-link-manager-row .studio-link-item-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.studio-main-content .studio-link-visibility-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 7px;
+  border: 1px solid rgba(216, 251, 134, .25);
+  border-radius: 3px;
+  color: #d8fb86;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.studio-main-content .studio-link-manager-row[data-link-hidden="true"] .studio-link-visibility-pill {
+  border-color: rgba(255, 255, 255, .13);
+  color: var(--muted, #a4aaa2);
+}
+
+.studio-main-content .studio-link-manager-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 15px;
+  border: 1px dashed rgba(255, 255, 255, .16);
+  border-radius: 4px;
+  color: var(--muted, #a4aaa2);
+  font-size: .88rem;
+}
+
+.studio-main-content .studio-link-manager-empty button {
+  margin-left: auto;
+}
+
+.studio-main-content .studio-link-manager-toolbar input:focus-visible,
+.studio-main-content .studio-link-visibility-filters button:focus-visible,
+.studio-main-content .studio-link-manager-empty button:focus-visible {
+  outline: 2px solid #d8fb86;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .studio-main-content .studio-link-manager-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-main-content .studio-link-visibility-filters {
+    width: 100%;
+  }
+
+  .studio-main-content .studio-link-visibility-filters button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .studio-main-content .studio-link-manager-summary {
+    gap: 6px;
+  }
+
+  .studio-main-content .studio-link-manager-summary article {
+    padding: 10px 8px;
+  }
+
+  .studio-main-content .studio-link-manager-summary article > span {
+    font-size: .64rem;
+  }
+
+  .studio-main-content .studio-link-manager-summary article strong {
+    font-size: 1.2rem;
+  }
+
+  .studio-main-content .studio-link-manager-summary article small {
+    font-size: .66rem;
+  }
+
+  .studio-main-content .studio-link-manager-row {
+    padding: 12px;
+  }
+
+  .studio-main-content .studio-link-manager-empty button {
+    margin-left: 0;
+  }
+}

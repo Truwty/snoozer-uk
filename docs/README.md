@@ -2,7 +2,7 @@
 
 This directory contains the maintained product, engineering and operations guides. Use this index rather than relying on historical task notes or old implementation plans.
 
-**Documentation review date:** 27 November 2026. Feature guides describe intended contracts; the current source, migrations and CI results remain authoritative where a guide and implementation differ.
+**Index updated:** 30 November 2026. Individual feature guides retain their own review dates; the current source, migrations and CI results remain authoritative where a guide and implementation differ.
 
 ## Start here
 
@@ -14,6 +14,16 @@ This directory contains the maintained product, engineering and operations guide
 | [Architecture decisions](architecture-decisions.md) | Cross-cutting engineering decisions |
 | [Threat model](threat-model.md) | Assets, trust boundaries and threat controls |
 | [Security audit](security-audit.md) | Verified findings, residual risks and operator actions |
+| [Studio 2.0 Phase 0 audit](studio-2.0-phase0-audit.md) | Current Studio route, architecture, Supabase and test baseline |
+| [Studio 2.0 Phase 1 implementation](studio-2.0-phase1-implementation.md) | Five-workspace navigation, context toolbar and regression coverage |
+| [Studio 2.0 Phase 2 implementation](studio-2.0-phase2-implementation.md) | Owner-scoped profile switcher, dashboard overview and usage panels |
+| [Studio 2.0 Phase 3 implementation](studio-2.0-phase3-implementation.md) | Three-panel Page Builder, page layers, preview selection and responsive editor workspace |
+| [Studio 2.0 Phase 4 implementation](studio-2.0-phase4-implementation.md) | Advanced appearance panels, keyboard navigation, tier-safe designer and responsive styling |
+| [Studio 2.0 Phase 5 implementation](studio-2.0-phase5-implementation.md) | Template discovery, profile-aware preview, filter persistence and editor handoff |
+| [Studio 2.0 Phase 6 implementation](studio-2.0-phase6-implementation.md) | Link Manager summaries, search, visibility filters and safe ordering |
+| [Studio 2.0 Phase 7 implementation](studio-2.0-phase7-implementation.md) | Widget Manager panels, readiness summaries and Guestbook moderation filters |
+| [Studio 2.0 Phase 8 final acceptance](studio-2.0-phase8-final-acceptance.md) | Cross-phase browser acceptance, migration boundary and release gate |
+| [Studio 2.0 preservation matrix](studio-2.0-preservation-matrix.md) | Feature-by-feature preservation and regression requirements |
 
 ## Operations
 
@@ -40,7 +50,7 @@ This directory contains the maintained product, engineering and operations guide
 | Area | Documents |
 | --- | --- |
 | Account security and rewards | [Account security](account-security-and-rewards.md), [Google OAuth](google-oauth-setup.md), [referrals](referrals.md) |
-| Profiles and Studio | [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [profile templates](profile-templates.md), [profile widgets](profile-widgets.md), [Advanced Profile Designer](profile-designer.md), [compact public bio](compact-public-bio.md) |
+| Profiles and Studio | [Studio 2.0 Phase 0 audit](studio-2.0-phase0-audit.md), [Phase 1 implementation](studio-2.0-phase1-implementation.md), [Phase 2 implementation](studio-2.0-phase2-implementation.md), [preservation matrix](studio-2.0-preservation-matrix.md), [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [profile templates](profile-templates.md), [profile widgets](profile-widgets.md), [Advanced Profile Designer](profile-designer.md), [compact public bio](compact-public-bio.md) |
 | Discovery and analytics | [Discovery](profile-discovery.md), [analytics](analytics.md), [analytics API](analytics-api.md), [browser methodology](analytics-browsers.md), [campaigns](analytics-campaigns.md), [views leaderboard](views-leaderboard.md) |
 | Media and domains | [Custom domains](custom-domains.md), [scheduled publications](scheduled-publications.md), [public widgets](public-widgets.md) |
 | Integrations | [Discord presence](discord-presence.md), [Spotify embeds](spotify-integration.md), [YouTube widget](youtube-widget.md), [Ko-fi webhook](kofi-webhook.md), [Stripe sandbox](stripe-sandbox.md) |

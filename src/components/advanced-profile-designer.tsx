@@ -13,6 +13,15 @@ import {
 
 type Appearance = ProfileContent["appearance"];
 type LinkItem = ProfileContent["links"][number];
+type DesignerPanel = "avatar" | "background" | "links" | "motion" | "themes";
+
+const designerPanels: { id: DesignerPanel; label: string; description: string }[] = [
+  { id: "avatar", label: "Avatar frame", description: "Frame style, colour, glow and motion." },
+  { id: "background", label: "Background", description: "Adjust the existing image or video background." },
+  { id: "links", label: "Link styling", description: "Style each destination without changing its URL." },
+  { id: "motion", label: "Entrance motion", description: "Choose how profile elements arrive." },
+  { id: "themes", label: "Saved themes", description: "Save, reuse and transfer portable appearance settings." },
+];
 
 const rank: Record<EffectTier, number> = { free: 0, plus: 1, pro: 2, studio: 3 };
 const frameTier: Record<string, EffectTier> = {
@@ -49,6 +58,8 @@ export function AdvancedProfileDesigner({
   onApplyTheme: (theme: ProfileContent["theme"], appearance: Appearance) => void;
 }) {
   const [selectedUrl, setSelectedUrl] = useState(links[0]?.url ?? "");
+  const [activePanel, setActivePanel] = useState<DesignerPanel>("avatar");
+  const [themesLoading, setThemesLoading] = useState(true);
   const [themeName, setThemeName] = useState("");
   const [savedThemes, setSavedThemes] = useState<SavedProfileTheme[]>([]);
   const [themeLimit, setThemeLimit] = useState(1);
@@ -63,6 +74,11 @@ export function AdvancedProfileDesigner({
       if (!active) return;
       setSavedThemes(items);
       setThemeLimit(limit);
+      setThemesLoading(false);
+    }).catch(() => {
+      if (!active) return;
+      setThemesLoading(false);
+      setNotice("Saved themes are unavailable right now. Your current appearance remains unchanged.");
     });
     return () => { active = false; };
   }, []);
@@ -192,6 +208,30 @@ export function AdvancedProfileDesigner({
       }}>Reset locked options</button>
     </div>}
 
+    <nav className="profile-designer-nav" role="tablist" aria-label="Advanced appearance settings">
+      {designerPanels.map((panel, index) => <button key={panel.id} type="button" role="tab"
+        id={"profile-designer-tab-" + panel.id}
+        aria-selected={activePanel === panel.id}
+        aria-controls={"profile-designer-panel-" + panel.id}
+        tabIndex={activePanel === panel.id ? 0 : -1}
+        onClick={() => setActivePanel(panel.id)}
+        onKeyDown={(event) => {
+          const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+          const next = event.key === "Home" ? 0 : event.key === "End" ? designerPanels.length - 1
+            : direction ? (index + direction + designerPanels.length) % designerPanels.length : null;
+          if (next !== null) {
+            event.preventDefault();
+            const panelId = designerPanels[next].id;
+            setActivePanel(panelId);
+            document.getElementById("profile-designer-tab-" + panelId)?.focus();
+          }
+        }}>
+        <strong>{panel.label}</strong><small>{panel.description}</small>
+      </button>)}
+    </nav>
+
+    <section id="profile-designer-panel-avatar" role="tabpanel" aria-labelledby="profile-designer-tab-avatar"
+      hidden={activePanel !== "avatar"} className="profile-designer-tab-panel">
     <fieldset className="profile-designer-panel stack">
       <legend>Avatar frame</legend>
       <div className="profile-designer-avatar-demo" style={previewStyle} data-frame={frame.style} data-motion={frame.motion ?? "none"}>
@@ -228,7 +268,10 @@ export function AdvancedProfileDesigner({
       </div>
       {!allows(frameTier[frame.style] ?? "studio", tier) && <p className="message error">This frame needs a higher plan. <Link href="/pricing">Compare plans</Link>.</p>}
     </fieldset>
+    </section>
 
+    <section id="profile-designer-panel-background" role="tabpanel" aria-labelledby="profile-designer-tab-background"
+      hidden={activePanel !== "background"} className="profile-designer-tab-panel">
     <fieldset className="profile-designer-panel stack">
       <legend>Background adjustment</legend>
       <p className="muted">These controls affect the selected image or video background only. They do not blur your card, avatar or text.</p>
@@ -279,7 +322,10 @@ export function AdvancedProfileDesigner({
           Reset premium overlay settings
         </button>}
     </fieldset>
+    </section>
 
+    <section id="profile-designer-panel-links" role="tabpanel" aria-labelledby="profile-designer-tab-links"
+      hidden={activePanel !== "links"} className="profile-designer-tab-panel">
     <fieldset className="profile-designer-panel stack">
       <legend>Custom link designer</legend>
       {!links.length ? <p className="muted">Add a profile link first, then return here to style it.</p> : <>
@@ -328,7 +374,10 @@ export function AdvancedProfileDesigner({
         {selectedLink && <p className="sr-only" aria-live="polite">Editing {selectedLink.label}.</p>}
       </>}
     </fieldset>
+    </section>
 
+    <section id="profile-designer-panel-motion" role="tabpanel" aria-labelledby="profile-designer-tab-motion"
+      hidden={activePanel !== "motion"} className="profile-designer-tab-panel">
     <fieldset className="profile-designer-panel stack">
       <legend>Entrance animation builder</legend>
       <label className="check"><input type="checkbox" checked={entrance.enabled} onChange={(event) => setEntrance({ enabled: event.target.checked })}/> Enable entrance animations</label>
@@ -359,7 +408,10 @@ export function AdvancedProfileDesigner({
       </div>
       <p className="muted">Snoozer disables decorative motion for visitors who request reduced motion. Profile content remains visible.</p>
     </fieldset>
+    </section>
 
+    <section id="profile-designer-panel-themes" role="tabpanel" aria-labelledby="profile-designer-tab-themes"
+      hidden={activePanel !== "themes"} className="profile-designer-tab-panel">
     <fieldset className="profile-designer-panel stack">
       <legend>My saved themes</legend>
       <p className="muted">Save your current visual setup to reuse it across your profiles. Uploaded backgrounds, videos and private cursor assets are not copied into a theme.</p>
@@ -374,7 +426,8 @@ export function AdvancedProfileDesigner({
           <small>{savedThemes.length} / {themeLimit} theme slots used</small>
         </div>
       </div>
-      {savedThemes.length > 0 ? <div className="profile-designer-theme-list">
+      {themesLoading ? <p className="muted" role="status">Loading saved themes…</p>
+        : savedThemes.length > 0 ? <div className="profile-designer-theme-list">
         {savedThemes.map((item) => <article key={item.id} className="profile-designer-theme-item">
           <div><strong>{item.name}</strong><small>{item.theme} · saved theme</small></div>
           <div className="actions">
@@ -393,8 +446,9 @@ export function AdvancedProfileDesigner({
       <div className="actions">
         <button type="button" className="button small" disabled={!appearanceCode.trim()} onClick={importTheme}>Import appearance code</button>
       </div>
-      <p className="muted">Free: 1 · Plus: 5 · Pro: 20 · Studio: 50</p>
-      {notice && <p role="status" aria-live="polite" className="message">{notice}</p>}
+      <p className="muted">Saved theme limits are determined by your current verified plan: Free 1 · Plus 5 · Pro 20 · Studio 50.</p>
     </fieldset>
+    </section>
+    {notice && <p role="status" aria-live="polite" className="message profile-designer-notice">{notice}</p>}
   </section>;
 }

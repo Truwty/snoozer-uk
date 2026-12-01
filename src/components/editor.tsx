@@ -61,11 +61,14 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   const tabs = ["Profile", "Design", "Links", "Sections", "Blocks", "Widgets", "Settings"] as const;
   const [tab, setTab] = useState<typeof tabs[number]>(initialTemplateId ? "Design" : initialTab);
   const [previewSize, setPreviewSize] = useState("wide");
+  const [selectedLayerKey, setSelectedLayerKey] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState(initialTemplateId);
   const template = studioTemplates.find(({ id }) => id === templateId);
   const [announcement, setAnnouncement] = useState("");
   const [providerQuery, setProviderQuery] = useState("");
   const [providerCategory, setProviderCategory] = useState<SocialProviderCategory>("All");
+  const [linkSearch, setLinkSearch] = useState("");
+  const [linkVisibility, setLinkVisibility] = useState<"all" | "visible" | "hidden">("all");
   const [customUrlOpen, setCustomUrlOpen] = useState(false);
   const [customUrl, setCustomUrl] = useState("");
   const [customSocialMode, setCustomSocialMode] = useState<"icon" | "text">("icon");
@@ -80,10 +83,27 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   const linkLabels = useRef<Record<number, HTMLInputElement | null>>({});
   const addLink = useRef<HTMLButtonElement>(null);
   const content = edits?.content ?? saved;
+  const visibleLinkCount = content.links.filter((item) => item.hidden !== true).length;
+  const hiddenLinkCount = content.links.length - visibleLinkCount;
+  const linkSearchNeedle = linkSearch.trim().toLocaleLowerCase("en-GB");
+  const filteredLinks = content.links.map((item, index) => ({ item, index })).filter(({ item }) => {
+    const visibilityMatches = linkVisibility === "all"
+      || (linkVisibility === "visible" ? item.hidden !== true : item.hidden === true);
+    const searchMatches = !linkSearchNeedle || [item.label, item.url, socialProviderForUrl(item.url)?.label ?? ""]
+      .join(" ").toLocaleLowerCase("en-GB").includes(linkSearchNeedle);
+    return visibilityMatches && searchMatches;
+  });
+  const linkFiltersActive = linkVisibility !== "all" || linkSearchNeedle.length > 0;
+  const remainingLinkSlots = Math.max(0, linkLimit - content.links.length);
   const removeAvatar = edits?.removeAvatar ?? false;
   const customColours = content.appearance.colors ?? {};
   const previewGallery = [...saved.gallery, ...uploadedBackgroundImages.filter((image) => !saved.gallery.some((savedImage) => savedImage.id === image.id))];
   const pageLayout = normalizeProfilePageLayout(content.pageLayout, { ...content, gallery: saved.gallery });
+  const hiddenBlockItems: ProfilePageLayoutItem[] = content.blocks.filter((block) => block.hidden)
+    .map((block) => ({ type: "block", id: block.id }));
+  const layerItems: ProfilePageLayoutItem[] = [...pageLayout.items, ...hiddenBlockItems];
+  const selectedLayerItem = layerItems.find((item) => layoutItemKey(item) === selectedLayerKey);
+  const selectedLayerLabel = selectedLayerItem ? getLayerLabel(selectedLayerItem) : null;
   const { list: linkList, dropIndex: linkDropIndex, handle: linkHandle } = usePointerReorder(content.links, move);
 
   function set<K extends keyof ProfileContent>(field: K, value: ProfileContent[K]) {
@@ -104,6 +124,52 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         },
       };
     });
+  }
+
+  function layoutItemKey(item: ProfilePageLayoutItem): string {
+    return item.type === "section" ? `section:${item.index}`
+      : item.type === "block" ? `block:${item.id}` : item.type;
+  }
+
+  function getLayerLabel(item: ProfilePageLayoutItem): string {
+    if (item.type === "section") {
+      const heading = content.sections[item.index]?.heading;
+      return typeof heading === "string" && heading.trim() ? heading.trim() : `Section ${item.index + 1}`;
+    }
+    if (item.type === "block") {
+      const block = content.blocks.find((entry) => entry.id === item.id);
+      return block ? block.type[0].toUpperCase() + block.type.slice(1) + " block" : "Content block";
+    }
+    if (item.type === "links") {
+      const count = content.links.filter((link) => link.hidden !== true).length;
+      return `Social links · ${count}`;
+    }
+    if (item.type === "widgets") return "Interactive widgets";
+    return "Gallery";
+  }
+
+  function moveLayer(item: ProfilePageLayoutItem, direction: -1 | 1) {
+    const position = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(item));
+    const destination = position + direction;
+    if (position < 0 || destination < 0 || destination >= pageLayout.items.length) return;
+    set("pageLayout", moveProfilePageElement(pageLayout, position, destination, { ...content, gallery: saved.gallery }));
+    setAnnouncement(`${getLayerLabel(item)} moved to position ${destination + 1}.`);
+  }
+
+  function toggleLayerVisibility(item: ProfilePageLayoutItem) {
+    if (item.type === "section") {
+      const section = content.sections[item.index];
+      if (!section) return;
+      const hidden = section.hidden !== true;
+      set("sections", content.sections.map((entry, index) => index === item.index ? { ...entry, hidden } : entry));
+      setAnnouncement(`${getLayerLabel(item)} ${hidden ? "hidden from" : "shown on"} your page.`);
+    } else if (item.type === "block") {
+      const block = content.blocks.find((entry) => entry.id === item.id);
+      if (!block) return;
+      const hidden = block.hidden !== true;
+      set("blocks", content.blocks.map((entry) => entry.id === item.id ? { ...entry, hidden } : entry));
+      setAnnouncement(`${getLayerLabel(item)} ${hidden ? "hidden from" : "shown on"} your page.`);
+    }
   }
 
   function applyTemplate(includeSections: boolean) {
@@ -220,6 +286,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         label, url: parsed.href, hidden: false, mode: customSocialMode,
         ...(uploadedId ? { iconImage: uploadedId } : {}),
       };
+      setLinkSearch("");
+      setLinkVisibility("all");
       if (uploadedId) {
         const latest = await refreshSaved();
         edit((current) => ({
@@ -249,6 +317,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       return;
     }
     const index = content.links.length;
+    setLinkSearch("");
+    setLinkVisibility("all");
     set("links", [...content.links, { label: provider.label, url: provider.baseUrl, hidden: true }]);
     setAnnouncement(provider.label + " link added as hidden. Enter your profile or invite address, then switch Visible on when it is ready.");
     focusLink(index);
@@ -299,6 +369,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         setAnnouncement("Your current plan's link limit has been reached.");
         return;
       }
+      setLinkSearch("");
+      setLinkVisibility("all");
       set("links", [...content.links, { label: "New link", url: "https://snoozer.uk", hidden: true }]);
       setTab("Links");
       setAnnouncement("A new link has been added as hidden. Update its label and destination, then switch Visible on when it is ready.");
@@ -379,7 +451,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
     setDropActive(false);
   }
 
-  return <div className="studio-workspace" onPointerMove={trackBlockPointerDrag} onPointerUp={finishBlockPointerDrag} onPointerCancel={cancelBlockPointerDrag}>
+  return <div className="studio-workspace studio-builder-v2" onPointerMove={trackBlockPointerDrag} onPointerUp={finishBlockPointerDrag} onPointerCancel={cancelBlockPointerDrag}>
     <header className="editor-topbar">
       <div><strong>@{saved.username}</strong><p className="muted" aria-live="polite">{pending ? "Saving…" : edits ? "Unsaved changes" : saved.published_revision === null ? "Offline · Draft only" : saved.revision === saved.published_revision ? "Live · Up to date" : "Live · Unpublished changes"}</p><p className="editor-publish-hint">Drafts save privately. Publish page to update the profile visitors see.</p></div>
       <div className="actions">
@@ -430,8 +502,62 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
           </div>
           <p className="sr-only" aria-live="polite">{announcement}</p>
           </section>
+        <section className="studio-builder-layers" aria-labelledby="studio-builder-layers-title">
+          <div className="studio-builder-layers-heading">
+            <div><p className="eyebrow">PAGE STRUCTURE</p><h2 id="studio-builder-layers-title">Layers</h2></div>
+            <span>{layerItems.length} items</span>
+          </div>
+          <p className="muted studio-builder-layers-help">Select an element to edit it. Reorder or hide sections and blocks here.</p>
+          <div className="studio-builder-layer-list" role={layerItems.length ? "list" : undefined} aria-label={layerItems.length ? "Page layers" : undefined}>
+            {layerItems.length === 0
+              ? <p className="studio-builder-layer-empty">Your page is empty. Add a block to get started.</p>
+              : layerItems.map((item) => {
+                const key = layoutItemKey(item);
+                const label = getLayerLabel(item);
+                const position = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === key);
+                const hidden = item.type === "section" ? content.sections[item.index]?.hidden === true
+                  : item.type === "block" ? content.blocks.find((block) => block.id === item.id)?.hidden === true
+                  : false;
+                const selected = selectedLayerKey === key;
+                const canToggle = item.type === "section" || item.type === "block";
+                return <div className={"studio-builder-layer-row" + (selected ? " is-selected" : "")}
+                  key={key} role="listitem" data-layer-hidden={hidden ? "true" : undefined}>
+                  <button type="button" className="studio-builder-layer-select" aria-pressed={selected}
+                    onClick={() => {
+                      setSelectedLayerKey(key);
+                      if (item.type === "section") setTab("Sections");
+                      else if (item.type === "block") setTab("Blocks");
+                      else if (item.type === "links") setTab("Links");
+                      else if (item.type === "widgets") setTab("Widgets");
+                      else setTab("Design");
+                    }}>
+                    <span className="studio-builder-layer-grip" aria-hidden="true">{item.type === "section" ? "▤" : item.type === "block" ? "▦" : item.type === "links" ? "↗" : item.type === "widgets" ? "◉" : "▧"}</span>
+                    <span className="studio-builder-layer-copy"><strong>{label}</strong><small>{hidden ? "Hidden" : "On page"}</small></span>
+                  </button>
+                  <div className="studio-builder-layer-actions" role="group" aria-label={`Actions for ${label}`}>
+                    <button type="button" aria-label={`Move ${label} up`} title="Move up"
+                      disabled={hidden || position <= 0} onClick={() => moveLayer(item, -1)}>↑</button>
+                    <button type="button" aria-label={`Move ${label} down`} title="Move down"
+                      disabled={hidden || position < 0 || position >= pageLayout.items.length - 1}
+                      onClick={() => moveLayer(item, 1)}>↓</button>
+                    {canToggle && <button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${label}`}
+                      title={hidden ? "Show layer" : "Hide layer"} onClick={() => toggleLayerVisibility(item)}>
+                      {hidden ? "◌" : "◉"}
+                    </button>}
+                  </div>
+                </div>;
+              })}
+          </div>
+        </section>
       </aside>
       <div className="editor-column">
+        <div className="studio-builder-inspector-heading">
+          <div><p className="eyebrow">INSPECTOR</p><h2>{tab} settings</h2>
+            <p className="muted">{selectedLayerLabel ? `Selected: ${selectedLayerLabel}` : "Choose a layer or editing area to change your page."}</p></div>
+          <span className="studio-builder-draft-state" data-unsaved={Boolean(edits) || undefined}>
+            {pending ? "Saving" : edits ? "Unsaved draft" : "Draft saved"}
+          </span>
+        </div>
     <form id="profile-editor" className="editor-form stack" onInvalidCapture={(event) => {
       const panel = (event.target as HTMLElement).closest<HTMLElement>("[data-editor-panel]");
       if (panel) {
@@ -549,6 +675,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
                 onAssetsChanged={async () => (await refreshSaved()).revision}
                 onAddTrack={(track, revisionOverride) => {
                   let limitReached = false;
+                  setLinkSearch("");
+                  setLinkVisibility("all");
                   const link = {
                     label:track.title+" — "+track.artist,
                     url:track.url,
@@ -757,17 +885,35 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       <fieldset className="stack" ref={linkList}>
         <legend className="section-title">Links <small>{content.links.length}/{linkLimit}</small></legend>
         {content.links.length > linkLimit && <p>Remove links until you reach your current allowance before saving link edits or publishing.</p>}
-        {content.links.map((item, index) => <div className="link-editor link-row" key={index} data-reorder-index={index}
+        <div className="studio-link-manager-summary" aria-label="Link summary">
+          <article><span>Visible</span><strong>{visibleLinkCount.toLocaleString("en-GB")}</strong><small>Shown on your published profile</small></article>
+          <article><span>Hidden</span><strong>{hiddenLinkCount.toLocaleString("en-GB")}</strong><small>Saved in your draft only</small></article>
+          <article><span>Remaining slots</span><strong>{remainingLinkSlots.toLocaleString("en-GB")}</strong><small>{content.links.length > linkLimit ? "Over your current plan limit" : "Based on your current plan"}</small></article>
+        </div>
+        <div className="studio-link-manager-toolbar">
+          <label>Search existing links
+            <input type="search" value={linkSearch} placeholder="Search by name, platform or URL"
+              onChange={(event) => setLinkSearch(event.target.value)} aria-label="Search existing links"/>
+          </label>
+          <div className="studio-link-visibility-filters" role="group" aria-label="Filter links by visibility">
+            <button type="button" className="button small" aria-pressed={linkVisibility === "all"} onClick={() => setLinkVisibility("all")}>All <span>{content.links.length}</span></button>
+            <button type="button" className="button small" aria-pressed={linkVisibility === "visible"} onClick={() => setLinkVisibility("visible")}>Visible <span>{visibleLinkCount}</span></button>
+            <button type="button" className="button small" aria-pressed={linkVisibility === "hidden"} onClick={() => setLinkVisibility("hidden")}>Hidden <span>{hiddenLinkCount}</span></button>
+          </div>
+        </div>
+        {linkFiltersActive && content.links.length > 1 && <p className="studio-link-manager-filter-note">Clear search and filters to reorder the complete list.</p>}
+        {filteredLinks.map(({ item, index }) => <div className="link-editor link-row studio-link-manager-row" key={index} data-reorder-index={index} data-link-hidden={item.hidden === true ? "true" : "false"}
           data-drop-target={linkDropIndex === index || undefined}>
           <div className="studio-link-item-heading">
             <span className="studio-provider-mark" aria-hidden="true">
               <SocialProviderIcon providerId={socialProviderForUrl(item.url)?.id ?? "website"} />
             </span>
             <strong>Link {index + 1}</strong>
+            <span className="studio-link-visibility-pill">{item.hidden === true ? "Hidden" : "Visible"}</span>
             <label className="check"><input type="checkbox" checked={!item.hidden} onChange={(event) =>
               set("links", content.links.map((entry, i) => i === index ? { ...entry, hidden: !event.target.checked } : entry))}/> Visible on profile</label>
           </div>
-          {content.links.length > 1 && <span className="reorder-handle" aria-hidden="true" {...linkHandle}>Drag to move</span>}
+          {content.links.length > 1 && !linkFiltersActive && <span className="reorder-handle" aria-hidden="true" {...linkHandle}>Drag to move</span>}
           <label>Link {index + 1} label<input required maxLength={80} value={item.label}
             ref={(input) => { linkLabels.current[index] = input; }}
             onChange={(event) => set("links", content.links.map((entry, i) => i === index ? { ...entry, label: event.target.value } : entry))} /></label>
@@ -792,9 +938,9 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
             </label>
           ) : null}
           <div className="studio-link-actions" role="group" aria-label={`Actions for link ${index + 1}`}>
-            <button type="button" className="button small" disabled={index === 0}
+            <button type="button" className="button small" disabled={linkFiltersActive || index === 0}
               aria-label={`Move up (link ${index + 1})`} onClick={() => move(index, index - 1)}>Move up</button>
-            <button type="button" className="button small" disabled={index === content.links.length - 1}
+            <button type="button" className="button small" disabled={linkFiltersActive || index === content.links.length - 1}
               aria-label={`Move down (link ${index + 1})`} onClick={() => move(index, index + 1)}>Move down</button>
             <button type="button" className="button small studio-link-remove" aria-label={`Remove link ${index + 1}`}
               onClick={() => {
@@ -804,8 +950,14 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
               }}>Remove</button>
           </div>
         </div>)}
+        {filteredLinks.length === 0 && <p className="studio-link-manager-empty" role="status">
+          {content.links.length === 0 ? "No links yet. Add a provider above or create a custom URL." : "No links match your search and visibility filter."}
+          {linkFiltersActive && <button type="button" className="button small" onClick={() => { setLinkSearch(""); setLinkVisibility("all"); }}>Clear filters</button>}
+        </p>}
         <button className="button" type="button" ref={addLink} disabled={content.links.length >= linkLimit}
           onClick={() => {
+            setLinkSearch("");
+            setLinkVisibility("all");
             set("links", [...content.links, { label: "", url: "", hidden: false }]);
             focusLink(content.links.length);
           }}>Add link</button>
@@ -916,7 +1068,9 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         } : { ...saved, ...content, gallery: previewGallery }}
           avatarSrc={saved.avatar && !removeAvatar ? `/studio/avatar/${saved.avatar}` : undefined}
           onMoveLayoutItem={(from, to) => set("pageLayout", moveProfilePageElement(pageLayout, from, to, { ...content, gallery: saved.gallery }))}
+          selectedLayoutKey={selectedLayerKey ?? undefined}
           onSelectLayoutItem={(item: ProfilePageLayoutItem) => {
+            setSelectedLayerKey(layoutItemKey(item));
             if (item.type === "section") setTab("Sections");
             else if (item.type === "block") setTab("Blocks");
             else if (item.type === "links") setTab("Links");

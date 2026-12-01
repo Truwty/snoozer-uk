@@ -283,7 +283,7 @@ function ProfileAudioPlayer({ tracks, cover, volume, audioRef }: {
 }
 
 function LayoutBlock({
-  item, position, total, preview, onMove, onSelect, children, entrance, entranceStyle,
+  item, position, total, preview, onMove, onSelect, selected = false, children, entrance, entranceStyle,
 }: {
   item: ProfilePageLayoutItem;
   position: number;
@@ -291,6 +291,7 @@ function LayoutBlock({
   preview: boolean;
   onMove?: (from: number, to: number) => void;
   onSelect?: (item: ProfilePageLayoutItem) => void;
+  selected?: boolean;
   children: ReactNode;
   entrance?: string;
   entranceStyle?: CSSProperties;
@@ -358,7 +359,9 @@ function LayoutBlock({
     onSelect(item);
   }
 
-  return <div className="profile-layout-block" data-layout-type={item.type} data-layout-position={position}
+  return <div className={"profile-layout-block" + (selected ? " is-editor-selected" : "")}
+    data-editor-selected={preview && selected ? "true" : undefined}
+    data-layout-type={item.type} data-layout-position={position}
     data-arrive={entrance} style={entranceStyle}
     data-section-index={item.type === "section" ? item.index : undefined}
     data-block-id={item.type === "block" ? item.id : undefined}
@@ -389,7 +392,7 @@ function LayoutBlock({
   </div>;
 }
 
-export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, previewLabel = "Page preview", ownerBadge = false, discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, entryExperience = false }: {
+export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, previewLabel = "Page preview", ownerBadge = false, discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, selectedLayoutKey, entryExperience = false }: {
   profile: PublishedProfile;
   avatarSrc?: string;
   galleryBase?: string;
@@ -401,6 +404,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   reportBaseUrl?: string;
   onMoveLayoutItem?: (from: number, to: number) => void;
   onSelectLayoutItem?: (item: ProfilePageLayoutItem) => void;
+  selectedLayoutKey?: string;
   entryExperience?: boolean;
 }) {
   const [entered, setEntered] = useState(!entryExperience);
@@ -693,8 +697,10 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     if (!child) return null;
     const target = item.type === "section" ? "sections" : item.type === "block" ? "blocks"
       : item.type === "widgets" ? "widgets" : "links";
-    return <LayoutBlock key={item.type === "section" ? "section-" + item.index : item.type === "block" ? "block-" + item.id : item.type}
-      item={item} position={position} total={layout.items.length} preview={preview} onMove={onMoveLayoutItem}
+    const itemKey = item.type === "section" ? "section:" + item.index : item.type === "block" ? "block:" + item.id : item.type;
+    return <LayoutBlock key={itemKey}
+      item={item} position={position} total={layout.items.length} preview={preview}
+      selected={preview && selectedLayoutKey === itemKey} onMove={onMoveLayoutItem}
       onSelect={onSelectLayoutItem} entrance={arrival(target)} entranceStyle={arrivalStyle(position + 4)}>{child}</LayoutBlock>;
   }
 

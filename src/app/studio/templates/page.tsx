@@ -82,6 +82,7 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
     if(filters.category!=="all")query.set("category",filters.category);
     if(filters.palette!=="all")query.set("palette",filters.palette);
     if(selected)query.set("profile",selected);
+    if(params.sort==="newest")query.set("sort","newest");
     if(next>1)query.set("page",String(next));
     return "/studio/templates?"+query.toString();
   };
@@ -103,6 +104,9 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
     if(filters.category!=="all"&&(!style||templateStyleCategories[style]!==filters.category))return [];
     return [{...item,config:{theme:item.config.theme,appearance:appearance.data,sections:sections.data}}];
   }):[];
+  const communityForTab=tab==="favorites"?community.filter((item)=>favorites.includes(item.id))
+    :tab==="recent"?recent.flatMap((id)=>community.filter((item)=>item.id===id))
+    :community;
   const metricKeys=[...visible.map(item=>item.id),...community.map(item=>item.id)];
   const metricResponse=await client.rpc("get_template_catalogue_metrics",{p_keys:metricKeys});
   const metricParsed=templateMetricSchema.safeParse(metricResponse.data);
@@ -112,7 +116,7 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
     <header className="studio-page-heading">
       <div><p className="eyebrow">YOUR PROFILE / DESIGN LIBRARY</p><h1>Find your profile style.</h1>
         <p className="muted">Browse profile designs, save favourites, rate templates and return to your recent choices.</p>
-        <div className="template-library-stats"><span><strong>{studioTemplates.length}</strong> curated designs</span><span><strong>{favorites.length}</strong> favourites</span><span><strong>{uploads.length}</strong> uploads</span></div>
+        <div className="template-library-stats" aria-label="Template library summary"><span><strong>{studioTemplates.length}</strong> curated designs</span><span><strong>{favorites.length}</strong> favourites</span><span><strong>{uploads.length}</strong> submissions</span></div>
       </div>
       <Link className="button primary" href={"/studio/templates?tab=create"+profileQuery}>＋ Create Template</Link>
     </header>
@@ -121,17 +125,24 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
         <Link key={id} aria-current={tab===id?"page":undefined} className={"button small"+(tab===id?" is-active":"")}
           href={"/studio/templates?tab="+id+profileQuery}>{label}</Link>)}
     </nav>
+    {draft&&<div className="studio-template-profile-context">
+      <span className="studio-template-context-marker" aria-hidden="true">↳</span>
+      <div><small>APPLYING DESIGNS TO</small><strong>@{draft.username}</strong>
+        <p>Templates update your private draft. Your live page changes only when you publish.</p></div>
+      <Link className="button small" href={"/studio/builder"+(selected?"?profile="+encodeURIComponent(selected):"")}>Open builder</Link>
+    </div>}
     {params.error&&<p className="message error" role="alert">We couldn’t complete that template action. Refresh and try again.</p>}
     {params.rated==="1"&&<p className="message" role="status">Your template rating has been saved.</p>}
     {params.submitted==="1"&&<p className="message" role="status">Your template was submitted for review. It will appear in the community library after approval.</p>}
     {tab!=="uploads"&&tab!=="create"&&<form key={JSON.stringify(filters)+tab} action="/studio/templates" method="get" className="template-filters">
       <input type="hidden" name="tab" value={tab}/>{selected&&<input type="hidden" name="profile" value={selected}/>}
       <label>Search designs<input name="q" type="search" maxLength={80} defaultValue={filters.q} placeholder="Try anime, portfolio, terminal..."/></label>
+      <label>Theme<select name="theme" defaultValue={filters.theme}><option value="all">All themes</option>{themes.map(item=><option key={item} value={item}>{item[0].toUpperCase()+item.slice(1)}</option>)}</select></label>
       <label>Category<select name="category" defaultValue={filters.category}><option value="all">All categories</option>{templateCategories.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
       <label>Colour treatment<select name="palette" defaultValue={filters.palette}><option value="all">All treatments</option>{templatePalettes.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
       <label>Composition<select name="layout" defaultValue={filters.layout}><option value="all">All compositions</option>{profileLayouts.map(item=><option key={item} value={item}>{layoutLabels[item]}</option>)}</select></label>
       <label>Sort<select name="sort" defaultValue={params.sort==="newest"?"newest":"popular"}><option value="popular">Popular</option><option value="newest">Newest</option></select></label>
-      <button className="button" type="submit">Filter templates</button>{active&&<Link className="text-link" href={clearHref}>Clear filters</Link>}
+      <button className="button" type="submit">Apply filters</button>{active&&<Link className="text-link" href={clearHref}>Clear filters</Link>}
     </form>}
 
     {tab==="uploads"&&<section className="template-community-section stack" aria-labelledby="my-template-uploads-title">
@@ -161,7 +172,7 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
       <p className="muted" role="status">Showing {templates.length?start+1:0}–{Math.min(start+templatePageSize,templates.length)} of {templates.length} matching designs</p>
       <p className="muted">Page {page} of {pageCount}</p>
     </div>
-    {templates.length===0&&community.length===0&&<EmptyState
+    {templates.length===0&&communityForTab.length===0&&<EmptyState
       title={tab==="favorites"?"No favourite templates yet":tab==="recent"?"No recently used templates":"No matching designs"}
       description={tab==="library"?"Try another search or remove one of your filters.":"Save or use a design to see it here."}>
       <Link className="button" href={clearHref}>Browse designs</Link>
@@ -171,7 +182,7 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
       {visible.map(template=>{
         const metric=metrics.get(template.id);
         const uses=metric?.uses??0,weekly=metric?.weekly_uses??0,count=metric?.rating_count??0,average=metric?.rating_average??0;
-        const previewPath="/studio/templates/preview?template="+encodeURIComponent(template.id);
+        const previewPath="/studio/templates/preview?template="+encodeURIComponent(template.id)+(selected?"&profile="+encodeURIComponent(selected):"");
         return <li className="template-item stack" key={template.id}>
           <div className="template-item-heading"><p className="eyebrow">{template.categoryLabel} · {template.palette}</p><h2>{template.name}</h2><p className="muted">{template.description}</p></div>
           <div className="template-preview-frame" role="img" aria-label={template.name + " profile preview"} inert><ProfileCard avatarSrc="/icon.svg" preview previewLabel={template.name+" preview"} profile={templatePreviewProfile(template.theme,template.appearance,template.sections)}/></div>
@@ -200,16 +211,16 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
       <Link className={"button"+(page===pageCount?" is-disabled":"")} aria-disabled={page===pageCount} tabIndex={page===pageCount?-1:undefined} href={queryForPage(Math.min(pageCount,page+1))}>Next</Link>
     </nav>}
 
-    {tab!=="uploads"&&tab!=="create"&&community.length>0&&<section className="template-community-section stack">
+    {tab!=="uploads"&&tab!=="create"&&communityForTab.length>0&&<section className="template-community-section stack">
       <div className="template-results-heading"><div><h2>Community Templates</h2><p className="muted">Approved profile designs shared by Snoozer creators.</p></div>
-        <span className="muted">{communityParsed.success?communityParsed.data.total:0} approved designs</span></div>
+        <span className="muted">Showing {communityForTab.length} community designs</span></div>
       <ul className="template-grid" aria-label="Community templates">
-        {community.map(template=>{
+        {communityForTab.map(template=>{
           const metric=metrics.get(template.id);
           const uses=metric?.uses??template.usage_count;
           const ratingCount=metric?.rating_count??template.rating_count;
           const average=metric?.rating_average??template.rating_average;
-          const previewPath="/studio/templates/preview?template="+encodeURIComponent(template.id);
+          const previewPath="/studio/templates/preview?template="+encodeURIComponent(template.id)+(selected?"&profile="+encodeURIComponent(selected):"");
           const style=template.config.appearance.templateStyle;
           return <li className="template-item stack" key={template.id}>
             <div className="template-item-heading"><p className="eyebrow">COMMUNITY · {template.config.theme}</p><h2>{template.title}</h2><p className="muted">{template.description}</p></div>
@@ -225,7 +236,7 @@ export default async function StudioTemplates({ searchParams }: { searchParams: 
             </div>
             <form action={rateStudioTemplate} className="template-rating-form">
               <input type="hidden" name="template" value={template.id}/>
-              <label>Rate this template<select name="rating" defaultValue="5">
+              <label>Rate this template<select name="rating" defaultValue={String(metric?.my_rating??5)}>
                 <option value="5">★★★★★ · 5</option><option value="4">★★★★☆ · 4</option><option value="3">★★★☆☆ · 3</option><option value="2">★★☆☆☆ · 2</option><option value="1">★☆☆☆☆ · 1</option>
               </select></label><button className="button small" type="submit">Save rating</button>
             </form>

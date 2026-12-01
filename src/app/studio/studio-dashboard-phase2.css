@@ -1,0 +1,642 @@
+/*
+ * Snoozer Studio 2.0 — Phase 2 dashboard and verified profile context.
+ * Additive route-specific styling. Uses the existing Studio V2 palette.
+ */
+
+/* Profile context selector in the global toolbar. */
+.studio-profile-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 5px 9px;
+  border: 1px solid var(--studio-line-strong);
+  border-radius: 8px;
+  background: rgba(255,255,255,.025);
+  color: var(--studio-copy);
+}
+
+.studio-profile-switcher-label {
+  flex: 0 0 auto;
+  color: var(--studio-dim);
+  font-size: 8px;
+  font-weight: 780;
+  letter-spacing: .12em;
+}
+
+.studio-profile-switcher select {
+  width: auto;
+  max-width: 210px;
+  min-width: 92px;
+  min-height: 28px;
+  padding: 3px 23px 3px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--studio-copy);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 690;
+  cursor: pointer;
+}
+
+.studio-profile-switcher select:focus-visible {
+  outline: 2px solid var(--studio-lime);
+  outline-offset: 2px;
+}
+
+.studio-profile-switcher option {
+  background: #151a1e;
+  color: #f3f5f0;
+}
+
+.studio-profile-switcher-static {
+  gap: 7px;
+  padding-inline: 10px;
+}
+
+.studio-profile-switcher-static strong {
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--studio-copy);
+  font-size: 10px;
+  font-weight: 690;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Dashboard heading and active-profile summary. */
+.studio-overview-v2 {
+  gap: 16px;
+}
+
+.studio-overview-heading {
+  margin-block-end: 3px;
+}
+
+.studio-overview-heading .studio-page-heading-actions {
+  align-items: center;
+}
+
+.studio-dashboard-profile-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  min-width: 0;
+  padding: clamp(18px,2.4vw,28px);
+  border: 1px solid rgba(216,251,134,.14);
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 0% 0%,rgba(216,251,134,.075),transparent 44%),
+    linear-gradient(145deg,rgba(255,255,255,.025),rgba(255,255,255,.006)),
+    #14191c;
+}
+
+.studio-dashboard-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.studio-dashboard-profile-avatar {
+  display: grid;
+  flex: 0 0 58px;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 1px solid rgba(216,251,134,.24);
+  border-radius: 12px;
+  background: linear-gradient(145deg,rgba(216,251,134,.16),rgba(216,251,134,.045));
+  color: var(--studio-lime);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -.06em;
+}
+
+.studio-dashboard-profile-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.studio-dashboard-profile-copy .eyebrow {
+  margin: 0;
+}
+
+.studio-dashboard-profile-copy h2 {
+  margin: 0;
+  color: var(--studio-copy);
+  font-size: clamp(18px,2vw,23px);
+  font-weight: 760;
+  letter-spacing: -.05em;
+  overflow-wrap: anywhere;
+}
+
+.studio-dashboard-profile-url {
+  width: fit-content;
+  max-width: 100%;
+  color: var(--studio-muted);
+  font-size: 11px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.studio-dashboard-profile-url:hover {
+  color: var(--studio-lime);
+}
+
+.studio-dashboard-profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-block-start: 5px;
+}
+
+.studio-dashboard-profile-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  min-height: 24px;
+  padding: 3px 8px;
+  border: 1px solid var(--studio-line);
+  border-radius: 6px;
+  color: var(--studio-muted);
+  font-size: 9px;
+  font-weight: 680;
+}
+
+.studio-dashboard-profile-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #89948d;
+}
+
+.studio-dashboard-profile-status.is-live {
+  border-color: rgba(123,218,161,.2);
+  background: rgba(123,218,161,.055);
+  color: #a8eac2;
+}
+
+.studio-dashboard-profile-status.is-live i {
+  background: var(--studio-green);
+}
+
+.studio-dashboard-profile-status.is-changed {
+  border-color: rgba(240,195,107,.2);
+  background: rgba(240,195,107,.055);
+  color: #f0c36b;
+}
+
+.studio-dashboard-profile-status.is-changed i {
+  background: #f0c36b;
+}
+
+.studio-dashboard-profile-status.is-draft {
+  border-color: rgba(255,255,255,.11);
+  color: #b5beb7;
+}
+
+.studio-dashboard-profile-status.is-draft i {
+  background: #8b958f;
+}
+
+.studio-dashboard-profile-uid {
+  color: var(--studio-dim);
+  font-family: ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size: 9px;
+}
+
+.studio-dashboard-profile-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Metrics stay as sourced aggregates; no new visitor identity metrics. */
+.studio-overview-kpis {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 9px;
+}
+
+.studio-overview-kpis .studio-stat-card {
+  min-height: 105px;
+  padding: 15px;
+  background: linear-gradient(145deg,rgba(255,255,255,.028),rgba(255,255,255,.006)),#151a1e;
+}
+
+.studio-overview-kpis .studio-stat-card strong {
+  font-size: clamp(19px,2vw,25px);
+}
+
+.studio-overview-kpis .studio-stat-card small {
+  max-width: 28ch;
+  line-height: 1.5;
+}
+
+/* Plan and usage use only the existing get_my_plan contract. */
+.studio-dashboard-usage {
+  display: grid;
+  gap: 17px;
+}
+
+.studio-dashboard-usage .studio-panel-heading {
+  align-items: center;
+}
+
+.studio-dashboard-usage .studio-panel-heading > div {
+  margin-inline-end: auto;
+}
+
+.studio-dashboard-plan-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 3px 9px;
+  border: 1px solid rgba(216,251,134,.18);
+  border-radius: 6px;
+  background: rgba(216,251,134,.06);
+  color: #e2f2c7;
+  font-size: 9px;
+  font-weight: 760;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.studio-dashboard-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--studio-lime);
+  font-size: 10px;
+  font-weight: 680;
+  text-decoration: none;
+}
+
+.studio-dashboard-inline-link:hover {
+  color: #efffcf;
+}
+
+.studio-dashboard-usage-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: clamp(14px,2.4vw,30px);
+}
+
+.studio-dashboard-usage-item {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.studio-dashboard-usage-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.studio-dashboard-usage-heading span {
+  color: var(--studio-muted);
+  font-size: 11px;
+}
+
+.studio-dashboard-usage-heading strong {
+  color: var(--studio-copy);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.studio-dashboard-usage .studio-progress-track {
+  height: 6px;
+  background: rgba(255,255,255,.075);
+}
+
+.studio-dashboard-usage .studio-progress-track > span {
+  background: linear-gradient(90deg,#9dc95e,var(--studio-lime));
+  box-shadow: none;
+}
+
+.studio-dashboard-usage-unavailable {
+  margin: 0;
+  color: var(--studio-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+/* Checklist and direct-action column. */
+.studio-overview-main-grid {
+  grid-template-columns: minmax(0,1.35fr) minmax(270px,.85fr);
+  align-items: stretch;
+}
+
+.studio-overview-main-grid .studio-completion-panel {
+  gap: 13px;
+}
+
+.studio-overview-main-grid .studio-completion-panel .studio-panel-heading > div {
+  gap: 4px;
+}
+
+.studio-overview-main-grid .studio-completion-list {
+  gap: 2px 12px;
+}
+
+.studio-overview-main-grid .studio-completion-list li {
+  min-height: 42px;
+}
+
+.studio-overview-main-grid .studio-manage-panel {
+  gap: 7px;
+}
+
+.studio-dashboard-actions > a:not(.button) {
+  min-height: 39px;
+  padding: 7px 9px;
+  border-color: rgba(255,255,255,.065);
+  background: rgba(255,255,255,.014);
+  font-size: 10px;
+}
+
+.studio-dashboard-actions > a:not(.button):hover {
+  border-color: rgba(216,251,134,.24);
+  background: rgba(216,251,134,.045);
+}
+
+.studio-dashboard-actions > a:not(.button) > span {
+  font-size: 13px;
+}
+
+.studio-dashboard-connections {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 10px;
+  padding-block-start: 13px;
+  border-block-start: 1px solid var(--studio-line);
+}
+
+.studio-dashboard-connections-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.studio-dashboard-connections-heading > div {
+  display: grid;
+  gap: 3px;
+}
+
+.studio-dashboard-connections-heading strong {
+  color: var(--studio-copy);
+  font-size: 11px;
+}
+
+.studio-dashboard-connections-heading span {
+  color: var(--studio-dim);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.studio-dashboard-connections-heading > a {
+  color: var(--studio-lime);
+  font-size: 9px;
+  text-decoration: none;
+}
+
+.studio-dashboard-connections .studio-connection-status {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto 22px;
+  align-items: center;
+  gap: 7px;
+  padding-block: 5px;
+  border-top: 1px solid rgba(255,255,255,.045);
+}
+
+.studio-dashboard-connections .studio-connection-status > span {
+  color: var(--studio-muted);
+  font-size: 10px;
+}
+
+.studio-dashboard-connections .studio-connection-status > strong {
+  color: #abb4ad;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.studio-dashboard-connections .studio-connection-status > strong.is-connected {
+  color: #9fe2b8;
+}
+
+.studio-dashboard-connections .studio-connection-status > a {
+  color: var(--studio-dim);
+  font-size: 11px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.studio-dashboard-connections .studio-connection-status form button {
+  min-height: 27px;
+  padding: 3px 7px;
+  border: 1px solid rgba(216,251,134,.19);
+  border-radius: 5px;
+  background: rgba(216,251,134,.055);
+  color: var(--studio-lime);
+  font: inherit;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.studio-dashboard-connections .studio-connection-status form button:hover {
+  border-color: rgba(216,251,134,.4);
+  background: rgba(216,251,134,.1);
+}
+
+/* Performance panel inherits the current trusted analytics renderers. */
+.studio-dashboard-performance {
+  gap: 15px;
+}
+
+.studio-dashboard-performance > .studio-panel-heading {
+  align-items: flex-end;
+}
+
+.studio-dashboard-performance > .studio-panel-heading > div {
+  gap: 4px;
+}
+
+.studio-dashboard-performance > .studio-panel-heading > div > .muted {
+  max-width: 72ch;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.studio-dashboard-performance .studio-video-analytics-grid {
+  gap: 11px;
+}
+
+.studio-dashboard-performance .studio-video-analytics-card {
+  min-width: 0;
+  padding: clamp(13px,1.8vw,20px);
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  background: rgba(8,11,13,.22);
+}
+
+.studio-dashboard-performance .studio-video-analytics-card > h3 {
+  margin-block: 0 10px;
+}
+
+.studio-dashboard-performance .studio-video-analytics-card > .muted {
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+@media (max-width: 76rem) {
+  .studio-overview-kpis {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .studio-overview-main-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+@media (max-width: 60rem) {
+  .studio-profile-switcher {
+    min-height: 38px;
+  }
+
+  .studio-profile-switcher select {
+    max-width: 175px;
+  }
+
+  .studio-dashboard-profile-hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .studio-dashboard-profile-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 44rem) {
+  .studio-profile-switcher {
+    gap: 5px;
+    min-height: 36px;
+    padding: 4px 6px;
+  }
+
+  .studio-profile-switcher select {
+    max-width: 150px;
+    min-width: 84px;
+    font-size: 9px;
+  }
+
+  .studio-profile-switcher-static strong {
+    max-width: 110px;
+  }
+
+  .studio-dashboard-profile-hero {
+    gap: 15px;
+    padding: 15px;
+  }
+
+  .studio-dashboard-profile-identity {
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .studio-dashboard-profile-avatar {
+    flex-basis: 45px;
+    width: 45px;
+    height: 45px;
+    border-radius: 9px;
+    font-size: 18px;
+  }
+
+  .studio-dashboard-profile-actions {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .studio-dashboard-profile-actions .button {
+    width: 100%;
+  }
+
+  .studio-dashboard-usage-grid {
+    grid-template-columns: minmax(0,1fr);
+    gap: 17px;
+  }
+
+  .studio-dashboard-usage .studio-panel-heading {
+    flex-wrap: wrap;
+  }
+
+  .studio-dashboard-performance > .studio-panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .studio-dashboard-performance > .studio-panel-heading > .button {
+    width: fit-content;
+  }
+}
+
+@media (max-width: 24rem) {
+  .studio-profile-switcher-label {
+    display: none;
+  }
+
+  .studio-profile-switcher select {
+    max-width: 112px;
+    min-width: 75px;
+  }
+
+  .studio-overview-kpis {
+    gap: 7px;
+  }
+
+  .studio-overview-kpis .studio-stat-card {
+    min-height: 92px;
+    padding: 10px;
+  }
+
+  .studio-overview-kpis .studio-stat-card .studio-stat-icon {
+    display: none;
+  }
+
+  .studio-dashboard-profile-actions {
+    grid-template-columns: minmax(0,1fr);
+  }
+
+  .studio-dashboard-usage-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-dashboard-profile-hero,
+  .studio-dashboard-profile-hero *,
+  .studio-dashboard-usage,
+  .studio-dashboard-usage * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
