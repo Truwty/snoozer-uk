@@ -257,7 +257,7 @@ insert into snoozer.achievement_catalog(
   ('first-100-clicks','Click Through','Receive 100 eligible profile link clicks.','mouse-pointer-click','reach','common','profile','automatic','profile_clicks',100,0,false,false,true,150),
   ('clicks-1k','Click Momentum','Receive 1,000 eligible profile link clicks.','mouse-pointer-click','reach','uncommon','profile','automatic','profile_clicks',1000,0,false,false,true,160),
   ('clicks-5k','Click Magnet','Receive 5,000 eligible profile link clicks.','mouse-pointer-click','reach','rare','profile','automatic','profile_clicks',5000,0,false,false,true,170),
-  ('2clicks-5k','Traffic Driver','Receive 25,000 eligible profile link clicks.','mouse-pointer-click','reach','epic','profile','automatic','profile_clicks',25000,0,false,false,true,180),
+  ('clicks-25k','Traffic Driver','Receive 25,000 eligible profile link clicks.','mouse-pointer-click','reach','epic','profile','automatic','profile_clicks',25000,0,false,false,true,180),
   ('clicks-100k','Click Legend','Receive 100,000 eligible profile link clicks.','mouse-pointer-click','reach','legendary','profile','automatic','profile_clicks',100000,0,false,false,true,190),
   ('viral-week','Viral Week','Reach 10,000 eligible profile views within a rolling seven-day window.','flame','reach','legendary','profile','automatic','window_views',10000,7,false,false,true,200),
   ('trendsetter-one','Trendsetter I','Reach 2,000 eligible profile views in a rolling 30-day window.','chart-no-axes-combined','growth','uncommon','profile','automatic','window_views',2000,30,false,false,true,210),
