@@ -39,7 +39,7 @@ export default async function TemplatePreview({searchParams}:{searchParams:Promi
  if(!preview)notFound();
  const profile={seo:{title:"",description:""},username:"template-preview",display_name:"Your name",
   bio:"A preview of this Snoozer profile design.",theme:preview.theme,indexable:false,avatar:null,
-  appearance:preview.appearance,blocks:[],pageLayout:{version:1 as const,items:[]},gallery:[],badges:[],
+  appearance:preview.appearance,blocks:[],pageLayout:{version:1 as const,items:[]},gallery:[],
   widgets:defaultProfileWidgets,links:[{label:"Your website",url:"https://example.com/"}],sections:preview.sections};
  const profileQuery=typeof params.profile==="string"?"&profile="+encodeURIComponent(params.profile):"";
  const sharePath="/studio/templates/preview?template="+encodeURIComponent(preview.id)+profileQuery;
