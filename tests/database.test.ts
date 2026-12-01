@@ -3306,9 +3306,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     );
     expect(first?.longestStreak).toBe(7);
 
-    const snapshot=await result<{
+    const snapshot=(await result<{
       account:{catalogue:Array<{slug:string;state:string;progress:number;target:number}>;awards:Array<{slug:string;source:string}>};
-    }>("select public.get_my_achievements(null) as value");
+    }>("select public.get_my_achievements(null) as value"))!;
     expect(snapshot.account.catalogue).toContainEqual(
       expect.objectContaining({slug:"week-one",state:"earned",progress:7,target:7}),
     );
@@ -3345,9 +3345,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     );
 
     await act("authenticated",alice);
-    const snapshot=await result<{
+    const snapshot=(await result<{
       profile:{catalogue:Array<{slug:string;state:string;progress:number;target:number}>;awards:Array<{slug:string;source:string}>};
-    }>("select public.get_my_achievements($1) as value",[profile]);
+    }>("select public.get_my_achievements($1) as value",[profile]))!;
     const earned=snapshot.profile.awards.filter((award)=>award.source==="automatic").map((award)=>award.slug);
     expect(earned).toEqual(expect.arrayContaining([
       "first-250-views","2-5k-views","first-100-clicks",
@@ -3454,6 +3454,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       )).rejects.toMatchObject({code:"42501"});
     } finally {
       await db.exec("reset role");
+      await db.query("delete from snoozer.admin_audit_events where target_id=$1",[ownerId]);
       await db.query("delete from auth.users where id=$1",[ownerId]);
     }
   });
