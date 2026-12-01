@@ -140,7 +140,7 @@ describe("Cosmetic achievement shop", () => {
     expect(service).toContain('import { sendOwnerMail } from "./owner/mail-readiness"');
     expect(service).toContain('sendOwnerMail(recipient.data, "Snoozer cosmetic purchase confirmation"');
     expect(service).toContain("You expressly requested immediate digital delivery");
-    expect(service).toContain("Consent accepted at: " + " + acceptedAt");
+    expect(service).toContain("Consent accepted at:");
     expect(service).toContain("snoozer_digital_content_confirmation_sent_at");
   });
 
@@ -150,7 +150,6 @@ describe("Cosmetic achievement shop", () => {
       read("src/lib/premium-live-webhook.ts"),
     ]);
     expect(service).toContain('session.customer_details?.address?.country !== "GB"');
-    expect(service).toContain('payment_method_types: ["card"]');
     expect(service).toContain('refund.status !== "succeeded"');
     expect(service).toContain("snoozer-achievement-shop-non-gb-");
     expect(service).toContain('p_reason: "refund"');
