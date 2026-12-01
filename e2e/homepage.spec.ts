@@ -22,7 +22,7 @@ for (const width of [320, 375, 768, 1440]) {
     await expect(page.getByRole("tab", { name: /Insights/ })).toBeVisible();
 
     await expect(page.locator(".homepage-v2-pricing .pricing-card")).toHaveCount(4);
-    await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Frequently Asked Questions/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Ready to make it yours?" })).toBeVisible();
 
     const navigation = page.getByRole("navigation", { name: "Primary navigation" });
@@ -171,4 +171,20 @@ test("homepage translates new hero and retained sections for every supported lan
     await expect(page.getByRole("heading", { level: 1 })).toContainText(item.first);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(item.second);
   }
+});
+
+
+test("homepage pricing switch updates all Premium prices between monthly and yearly", async ({ page }) => {
+  await page.goto("/");
+  const billing = page.getByRole("group", { name: "Billing frequency" });
+  const monthly = billing.getByRole("button", { name: "Monthly" });
+  const yearly = billing.getByRole("button", { name: /Yearly Save more/ });
+  await expect(monthly).toHaveAttribute("aria-pressed", "true");
+  await yearly.click();
+  await expect(yearly).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".homepage-v2-pricing .pricing-card").nth(1)).toContainText("/year");
+  await expect(page.locator(".homepage-v2-pricing .pricing-card").nth(1)).toContainText("Save £6 per year");
+  await monthly.click();
+  await expect(monthly).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".homepage-v2-pricing .pricing-card").nth(1)).toContainText("/month");
 });
