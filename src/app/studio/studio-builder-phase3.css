@@ -464,14 +464,24 @@
   /* Keep the inspector and canvas in separate rows. Explicit placement avoids
      the legacy .editor-grid > .preview row assignment overlapping the form. */
   .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) > .editor-sidebar {
+    position: static;
+    top: auto;
     grid-column: 1;
     grid-row: 1;
+    max-height: none;
+    overflow: visible;
   }
 
   .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) > .editor-column {
+    /* Clear the shared desktop sticky inspector: it otherwise floats over
+       the full-width preview while the page scrolls into the lower form fields. */
+    position: static;
+    top: auto;
     grid-column: 2;
     grid-row: 1;
     min-width: 0;
+    max-height: none;
+    overflow: visible;
   }
 
   .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) > .preview {
