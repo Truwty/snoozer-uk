@@ -272,7 +272,7 @@ export default async function AchievementsPage({ searchParams }: { searchParams:
                   </div>
                 </section>}
               </>}
-          <p className="studio-achievement-disclaimer">Progress updates when Snoozer records a relevant activity or when this catalogue is refreshed. Platform-owner collection access is complimentary and does not alter milestone statistics or create shop purchases. Team and event awards remain restricted to authorised review. Cosmetic collectibles can be purchased when checkout is available in the shop.</p>
+          <p className="studio-achievement-disclaimer">Progress updates when Snoozer records a relevant activity or when this catalogue is refreshed. Platform-owner collection access is complimentary and does not alter milestone statistics or create shop purchases. Team and event awards remain restricted to authorised review. Cosmetic collectibles are available in the shop when sales are open.</p>
         </>}
   </main>;
 }
