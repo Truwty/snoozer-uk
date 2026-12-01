@@ -2,8 +2,6 @@
 .profile-audio-step { display:grid; place-items:center; min-width:2rem; min-height:2rem; padding:.2rem; border:1px solid currentColor; border-radius:6px; background:transparent; color:inherit; font-size:.56rem; font-weight:800; }
 .profile-audio-step:disabled { opacity:.35; cursor:not-allowed; }
 .profile-audio-step.is-active { background:color-mix(in srgb,var(--detail) 15%,transparent); }
-@media(max-width:600px) { .studio-custom-badge-create,.studio-custom-badge-edit { grid-template-columns:1fr; } }
-
 .profile-card[data-custom-cursor="true"],
 .profile-card[data-custom-cursor="true"] * {
   cursor:var(--profile-custom-cursor,auto) !important;
