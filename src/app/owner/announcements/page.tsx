@@ -124,6 +124,7 @@ export default async function OwnerAnnouncementsPage({
         <label>Schedule (Europe/London, optional)
           <input type="datetime-local" name="scheduledAt"/>
         </label>
+        <p className="muted">A schedule is applied when you publish. Saving as a draft stores the content only.</p>
         <div className="actions">
           <button className="button button-secondary" type="submit" name="mode" value="draft">Save as draft</button>
           <button className="button" type="submit" name="mode" value="publish">Publish or schedule</button>
