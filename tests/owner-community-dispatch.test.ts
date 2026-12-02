@@ -49,6 +49,10 @@ describe("Owner community support dispatch", () => {
     expect(yapper).toContain("SNOOZER_OWNER_DISPATCH:");
     expect(discordStore).toContain("owner_community_dispatch_claim");
     expect(yapperStore).toContain("owner_community_dispatch_finish");
+    const yapperWorker = await read("workers/yapper-bot/worker.mjs");
+    expect(yapperWorker).toContain("Owner support dispatch polling deferred");
+    expect(yapperWorker).toContain("await bot.flushAnnouncements?.();");
+
   });
 
   it("does not claim a reply is sent when it has only been queued", async () => {

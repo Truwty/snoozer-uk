@@ -125,3 +125,8 @@ Each rendered support reply form carries a fresh UUID idempotency token. The out
 ## Production dispatch hotfix
 
 The initial Owner 3.0 deploy exposed a PostgreSQL limitation in the worker claim query: a data-modifying CTE was nested inside a RETURN expression. The forward migration `20261202174600_fix_owner_dispatch_claim_cte.sql` rewrites the operation as one top-level CTE statement, retains the three-attempt abandoned-lease audit, and preserves service-role-only claim access. The web service and both community worker entrypoints were confirmed started on the 3.0 deployment; the hotfix is tracked separately so worker polling can resume once the migration is applied.
+
+
+## Yapper worker isolation hardening
+
+The Yapper main event loop now catches Owner outbox polling errors separately from normal event polling. A temporary issue in the Owner support dispatch queue is logged and deferred; it cannot abort ordinary Yapper event handling or delay the next event poll.
