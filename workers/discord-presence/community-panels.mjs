@@ -99,6 +99,7 @@ export class DiscordCommunityPanels{
     });
     this.timer=null;this.roadmapTimer=null;this.releaseAnnouncementTimer=null;this.roadmapSyncing=null;
     this.busy=false;this.lastRoleSync=0;this.dailyBackupScheduled=false;this.securitySettings={};
+    this.lastCommunityPreferenceBaselineAt=0;
     this.deferredInteractions=new Set();this.respondedInteractions=new Set();this.jobWakeTimers=new Map();this.jobWakeSequence=0;
   }
   async refreshResources(){
@@ -1449,8 +1450,10 @@ export class DiscordCommunityPanels{
         this.logger.warn("[discord-panels] community preference sync failed",item?.id,error?.message??error);
       }
     }
-    const baseline=await this.store.communityNotificationPreferenceBaselineTargets("discord",20);
-    for(const item of Array.isArray(baseline)?baseline:[]){
+    if(Date.now()-this.lastCommunityPreferenceBaselineAt>=60_000){
+      this.lastCommunityPreferenceBaselineAt=Date.now();
+      const baseline=await this.store.communityNotificationPreferenceBaselineTargets("discord",20);
+      for(const item of Array.isArray(baseline)?baseline:[]){
       try{
         const roleId=this.roleIds["notify_"+item.category];
         if(!SF.test(item.provider_user_id??"")||!SF.test(roleId??""))continue;
@@ -1459,6 +1462,7 @@ export class DiscordCommunityPanels{
         await this.store.setCommunityPreferenceFromProvider("discord",item.provider_user_id,item.category,enabled);
       }catch(error){
         this.logger.warn("[discord-panels] existing role preference import deferred",item?.provider_user_id,error?.message??error);
+      }
       }
     }
     return completed;
