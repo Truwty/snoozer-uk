@@ -2,6 +2,7 @@ import { DiscordServerRebuilder } from "./server-rebuilder.mjs";
 import { HELP_CENTRE_URL } from "../community-links.mjs";
 import {
   DEFAULT_ROADMAP_URL,
+  buildDeploymentEmbed,
   buildRoadmapEmbed,
   discordEmbedHash,
   fetchDeploymentDetails,
