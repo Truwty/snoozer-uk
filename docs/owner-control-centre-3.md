@@ -1,7 +1,7 @@
 # Owner Control Centre 3.0
 
-**Status:** In implementation — protected read models added, full release validation pending  
-**Branch:** \`feature/owner-control-centre-3\`  
+**Status:** Complete and deployed
+**Release branch:** `main`
 **Scope:** The approved 14-phase Owner Control Centre rebuild.
 
 ## Production baseline
@@ -11,8 +11,8 @@
 - Render region: Frankfurt
 - Production Supabase project: \`edgptbiwswcdmmxzwhxv\`
 - Database engine: PostgreSQL 17
-- Recorded production migrations at initial inspection: 217
-- Latest recorded production migration at initial inspection: \`20261202135726\` (\`cross_platform_community_notifications\`)
+- Initial baseline: 217 production migrations, latest `20261202135726` (`cross_platform_community_notifications`).
+- Owner 3.0 and the dispatch-claim hotfix are now applied (see production migration verification below).
 - The production application auto-deploys from \`main\`; this branch is isolated until merge.
 
 ## Preservation requirements
@@ -29,7 +29,7 @@
 
 The current production database already contains the cross-platform community data structures and the recorded migration history shows the community notification migration is applied. Owner 3.0 adds one migration containing ten Owner-checked SECURITY DEFINER read models. Direct access to private bot, identity, billing and Owner tables remains revoked; the web app calls the read models through the authenticated Owner session.
 
-The first implementation pass adds:
+The completed implementation includes:
 - A redesigned Owner command-centre homepage using existing platform overview, 30-day analytics, recent profile and audit RPCs.
 - A revised searchable navigation with Discord, Yapper and support destinations.
 - A Discord operations inventory backed by existing Discord resources, jobs, tickets, moderation, appeals, creator verification, events, backups and interaction receipts.
@@ -37,25 +37,29 @@ The first implementation pass adds:
 - A consolidated read-only support inbox across the existing Discord and Yapper ticket records.
 - A responsive violet/obsidian Owner design layer.
 
-## Known capability boundary
+## Current capability boundaries
 
-The existing worker stores and RPCs do not provide a safe website-to-worker dispatch contract for every provider action. The unified support inbox is intentionally read-only in this first pass; it must not claim a reply, assignment, close or moderation action has been sent unless the appropriate worker has performed it and returned a persisted result. A later action-dispatch extension must add idempotent job receipts, actor identity, AAL2 checks and worker-side provider confirmation.
+The support inbox supports Owner replies through an AAL2-gated, audited outbox. The existing Discord and Yapper workers deliver replies with their own Render-held credentials; a reply is marked delivered only after a provider message ID is recorded. The Owner website never receives bot credentials or writes directly to private bot tables.
 
-Worker database timestamps are evidence of recent persisted activity, not proof of a live provider connection. The dashboard labels those timestamps accordingly.
+The Owner registry remains read-only. Grant/revoke controls are deliberately withheld until a dedicated atomic database function can check AAL2, verify target accounts, record audit history, prevent self-removal and protect the final Owner.
 
-## Release gates
+The billing overview reports entitlement and verified purchase records, not gross subscription revenue or MRR. The local ledger does not contain complete invoice-line amounts and billing periods; Stripe remains the authoritative source for cash revenue.
 
-- Fresh CI on the feature branch.
-- Relevant Owner route browser tests.
-- Security check of service-role reads and Owner gating.
-- Supabase migration comparison before any future schema change.
-- PR review and merge to \`main\`.
-- Render production deploy and live Owner acceptance.
+Worker database timestamps are evidence of persisted activity, not proof of a live provider connection. The dashboard labels those timestamps accordingly.
 
+## Release verification
+
+- PR #196 merged Owner Control Centre 3.0 to `main` as `b02d2887547a14d94277075398906e6fa272ebdb`.
+- PR #201 merged Yapper worker failure isolation to `main` as `83cffcc9b8e05f2843fe4abd63d8a607d03f0254`.
+- Final GitHub Actions checks passed on the latest main commit: combined `validate`, security/quality, and all five Playwright shards.
+- Render deployment `dep-dc85m36j4ubc73f6csvg` is `live` on `83cffcc9b8e05f2843fe4abd63d8a607d03f0254`.
+- Render production build compiled Next.js, passed TypeScript, generated the Owner routes and pruned dependencies with zero reported vulnerabilities.
+- Startup health passed; the Premium startup check confirmed checkout enabled and all six configured prices verified.
+- Discord Gateway reached READY and the configured guild was listed. Yapper started online, refreshed all 12 startup panels, and began event polling.
 
 ## Additional command and attention workflows
 
-The next implementation pass adds:
+The release also includes:
 - A bounded 7/30/90-day analytics range using the existing Owner analytics RPC (which clamps to 1–90 days), an accessible daily view chart, aggregate totals and a semantic UTC table.
 - A Ctrl+K command palette for navigation across all existing Owner destinations.
 - A cross-platform attention inbox combining pending first-party moderation/privacy records, failed announcement/bot queues, public status bug reports and active public incidents.
@@ -64,7 +68,7 @@ The next implementation pass adds:
 
 ## Billing and Owner registry safeguards
 
-Further implementation adds:
+The released implementation also includes:
 - A billing overview based on active entitlement grants, current Premium price mappings, checkout reconciliation records, invoice holds and verified cosmetic purchase records.
 - Explicit separation between product entitlements and actual cash revenue. Gross subscription revenue and MRR are not reported because the current local database does not hold a complete invoice-line ledger.
 - A read-only Owner registry view. No grant/revoke mutation is exposed until an atomic audited database operation can enforce AAL2, verified targets, self-removal protection and last-Owner protection.
@@ -93,13 +97,17 @@ Migration \`20261202170000_owner_control_centre_3_read_models.sql\` adds ten \`S
 
 The global search ticket query excludes ticket bodies; the separate Owner support queue uses the protected read model. Account-level Discord/Yapper identity details and the full identity inventory also use Owner-checked RPCs.
 
-## Database release gate
+## Production migration and privilege verification
 
-- Migration has been added to the feature branch only.
-- Production has not yet received this migration.
-- The production migration history remains at the verified baseline until the code is merged.
-- After merge, verify migrations \`20261202170000\` and \`20261202173000\` are applied and execute the Owner read RPCs from an Owner AAL1 session plus unauthenticated/non-Owner denial checks. Verify the dispatch claim/finish functions reject non-service-role calls and the Owner create function rejects AAL1.
+Production migrations are applied and recorded as follows:
 
+| Migration file | Recorded production version | Purpose |
+|---|---:|---|
+| `20261202170000_owner_control_centre_3_read_models.sql` | `20261202174056` | Ten Owner-checked private read RPCs |
+| `20261202173000_owner_community_dispatch.sql` | `20261202174104` | AAL2 Owner reply outbox, worker claim/finish, idempotency and delivery history |
+| `20261202174600_fix_owner_dispatch_claim_cte.sql` | `20261202174757` | Correct PostgreSQL data-modifying CTE placement in the worker claim RPC |
+
+Production privilege checks confirmed that the private outbox is not directly readable by `service_role` or `authenticated`; Owner enqueue and read-history RPCs are authenticated-only; and worker claim/finish RPCs are service-role-only. No direct grants were added to private bot, identity, billing or Owner tables. The outbox was empty at final verification.
 
 ## Owner support reply dispatch
 
@@ -124,9 +132,17 @@ Each rendered support reply form carries a fresh UUID idempotency token. The out
 
 ## Production dispatch hotfix
 
-The initial Owner 3.0 deploy exposed a PostgreSQL limitation in the worker claim query: a data-modifying CTE was nested inside a RETURN expression. The forward migration `20261202174600_fix_owner_dispatch_claim_cte.sql` rewrites the operation as one top-level CTE statement, retains the three-attempt abandoned-lease audit, and preserves service-role-only claim access. The web service and both community worker entrypoints were confirmed started on the 3.0 deployment; the hotfix is tracked separately so worker polling can resume once the migration is applied.
-
+The initial Owner 3.0 deploy exposed a PostgreSQL limitation in the worker claim query: a data-modifying CTE was nested inside a RETURN expression. Forward migration `20261202174600_fix_owner_dispatch_claim_cte.sql` rewrote the operation as a top-level CTE statement, retained the three-attempt abandoned-lease audit, and preserved service-role-only claim access. It is applied in production (recorded version `20261202174757`). Post-fix Render logs show Discord Gateway READY and Yapper event polling without further claim-RPC errors.
 
 ## Yapper worker isolation hardening
 
 The Yapper main event loop now catches Owner outbox polling errors separately from normal event polling. A temporary issue in the Owner support dispatch queue is logged and deferred; it cannot abort ordinary Yapper event handling or delay the next event poll.
+
+
+## Final deployment record
+
+- Render service: `snoozer-uk-production` (`srv-dbts6jon74is73en2rjg`), Frankfurt.
+- Latest deployed commit: `83cffcc9b8e05f2843fe4abd63d8a607d03f0254`.
+- Latest deployment: `dep-dc85m36j4ubc73f6csvg`, status `live`, completed 2 December 2026 at 17:56:56 UTC.
+- Runtime logs confirm Next.js ready on port 10000; web startup health passed; Premium checkout remained enabled with all six prices verified; Discord Gateway READY; Yapper online and event polling started.
+- No real customer support message was sent as a deployment test; the dispatch queue was empty at cutover.
