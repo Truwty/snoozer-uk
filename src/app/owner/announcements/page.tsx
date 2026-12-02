@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
 import {
@@ -66,6 +67,10 @@ export default async function OwnerAnnouncementsPage({
   searchParams: Promise<{ result?: string }>;
 }) {
   const { client } = await requireOwner();
+  const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance.error || assurance.data?.currentLevel !== "aal2") {
+    redirect("/owner/security?reason=mfa_required");
+  }
   const params = await searchParams;
   const { data, error } = await client.rpc("owner_community_announcement_list", { p_limit: 50 });
   const parsed = announcementsSchema.safeParse(data);
