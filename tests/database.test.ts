@@ -3770,7 +3770,8 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const enabled = !initial;
     const createdIds: string[] = [];
 
-    await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [enabled]);
+    try {
+      await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [enabled]);
     let announcements = await db.query<{id:string;category:string;title:string;source:string;status:string}>(
       "select id::text,category,title,source,status from snoozer.community_announcements where source_event_key like 'maintenance:%' order by created_at desc",
     );
@@ -3818,7 +3819,12 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [second.id],
     )).toBe(3);
 
-    await db.query("delete from snoozer.community_announcements where id = any($1::uuid[])", [createdIds]);
+    } finally {
+      await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [initial]);
+      if(createdIds.length>0){
+        await db.query("delete from snoozer.community_announcements where id = any($1::uuid[])", [createdIds]);
+      }
+    }
   });
 
 
