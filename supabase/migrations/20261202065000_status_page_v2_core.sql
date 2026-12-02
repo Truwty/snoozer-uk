@@ -159,7 +159,9 @@ values
   ('profile', 'core', 'Public profiles', 'Public creator profile rendering.', 'user-round', 40, 300, true, true),
   ('database', 'core', 'Database', 'Read-only database RPC availability.', 'database', 50, 300, true, true),
   ('media-storage', 'core', 'Media storage', 'Required private media bucket availability.', 'images', 60, 300, true, true),
-  ('plans', 'core', 'Pricing and plans', 'Public pricing route availability.', 'credit-card', 70, 300, true, true)
+  ('plans', 'core', 'Pricing and plans', 'Public pricing route availability.', 'credit-card', 70, 300, true, true),
+  ('billing', 'core', 'Billing integration', 'Read-only verification of Snoozer’s configured Stripe account connection.', 'credit-card', 80, 300, true, true),
+  ('discord-presence', 'core', 'Discord presence worker', 'Discord gateway connectivity and guild readiness heartbeat.', 'message-circle', 90, 300, true, true)
 on conflict (id) do update set
   group_key = excluded.group_key,
   name = excluded.name,
