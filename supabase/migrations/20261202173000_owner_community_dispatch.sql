@@ -35,8 +35,8 @@ create or replace function public.owner_community_dispatch_create(
   p_platform text,
   p_ticket_id uuid,
   p_action text,
-  p_payload jsonb default '{}'::jsonb,
-  p_request_token uuid
+  p_request_token uuid,
+  p_payload jsonb default '{}'::jsonb
 ) returns uuid
 language plpgsql
 security definer
@@ -294,11 +294,11 @@ begin
 end
 $function$;
 
-revoke all on function public.owner_community_dispatch_create(text,uuid,text,jsonb,uuid) from public,anon,authenticated,service_role;
+revoke all on function public.owner_community_dispatch_create(text,uuid,text,uuid,jsonb) from public,anon,authenticated,service_role;
 revoke all on function public.owner_community_dispatch_claim(text,text,integer) from public,anon,authenticated,service_role;
 revoke all on function public.owner_community_dispatch_finish(uuid,boolean,text,text) from public,anon,authenticated,service_role;
 
-grant execute on function public.owner_community_dispatch_create(text,uuid,text,jsonb,uuid) to authenticated;
+grant execute on function public.owner_community_dispatch_create(text,uuid,text,uuid,jsonb) to authenticated;
 grant execute on function public.owner_community_dispatch_claim(text,text,integer) to service_role;
 grant execute on function public.owner_community_dispatch_finish(uuid,boolean,text,text) to service_role;
 
