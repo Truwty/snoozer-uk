@@ -432,3 +432,50 @@ test("deployment announcements remain disabled outside the configured Render rep
   assert.equal(await panels.announceDeployment(), false);
   assert.equal(api.calls.length, 0);
 });
+
+
+test("linked Discord accounts that are not guild members are marked as no-role and do not block baseline import", async () => {
+  const userId = "1574262035519115299";
+  const roleId = "1574262035519115300";
+  const imported = [];
+  const warnings = [];
+  const infos = [];
+  const store = {
+    async claimCommunityPreferenceSync() { return []; },
+    async communityNotificationPreferenceBaselineTargets(provider, limit) {
+      assert.equal(provider, "discord");
+      assert.equal(limit, 20);
+      return [{ provider_user_id: userId, category: "updates" }];
+    },
+    async setCommunityPreferenceFromProvider(provider, externalId, category, enabled) {
+      imported.push({ provider, externalId, category, enabled });
+      return true;
+    },
+  };
+  const api = {
+    async request(path) {
+      assert.equal(path, "/guilds/" + guildId + "/members/" + userId);
+      throw new Error("Discord API GET " + path + " failed with HTTP 404 (Discord code 10007): Unknown Member");
+    },
+  };
+  const panels = new DiscordCommunityPanels({
+    guildId, botUserId, applicationId: "1574262035519115290",
+    communityAnnouncementsEnabled: true,
+  }, {
+    api, store,
+    logger: {
+      info(...args) { infos.push(args.join(" ")); },
+      warn(...args) { warnings.push(args.join(" ")); },
+      error() {},
+    },
+  });
+  panels.roleIds.notify_updates = roleId;
+
+  await panels.flushCommunityPreferenceSync();
+
+  assert.deepEqual(imported, [{
+    provider: "discord", externalId: userId, category: "updates", enabled: false,
+  }]);
+  assert.equal(warnings.length, 0);
+  assert.match(infos[0], /not in this server/);
+});
