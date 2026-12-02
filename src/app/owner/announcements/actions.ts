@@ -52,14 +52,27 @@ function londonDateTimeToIso(value: string) {
 }
 
 export async function createCommunityAnnouncement(form: FormData) {
+  const mode = z.enum(["draft", "publish"]).safeParse(form.get("mode") ?? "publish");
   const category = z.enum(["updates", "events", "giveaways"]).safeParse(form.get("category"));
   const title = titleSchema.safeParse(form.get("title"));
   const body = bodySchema.safeParse(form.get("body"));
   const priority = z.enum(["normal", "important", "critical"]).safeParse(form.get("priority"));
   const destinations = destinationSchema.safeParse(form.getAll("destinations").map(String));
   const scheduledRaw = z.union([z.literal(""), z.string().min(16).max(16)]).safeParse(form.get("scheduledAt"));
-  if (!category.success || !title.success || !body.success || !priority.success || !destinations.success || !scheduledRaw.success) {
+  if (!mode.success || !category.success || !title.success || !body.success || !priority.success || !destinations.success || !scheduledRaw.success) {
     finish("invalid");
+  }
+
+  const client = await ownerAal2Client();
+  if (mode.data === "draft") {
+    const { data, error } = await client.rpc("owner_community_announcement_save_draft", {
+      p_category: category.data,
+      p_title: title.data,
+      p_body: body.data,
+      p_priority: priority.data,
+    });
+    if (error || !z.uuid().safeParse(data).success) finish(error?.code === "42501" ? "mfa_required" : "failed");
+    finish("draft_saved");
   }
 
   let scheduledAt: string | null = null;
@@ -74,7 +87,6 @@ export async function createCommunityAnnouncement(form: FormData) {
     }
   }
 
-  const client = await ownerAal2Client();
   const { data, error } = await client.rpc("owner_community_announcement_create", {
     p_category: category.data,
     p_title: title.data,
@@ -85,6 +97,34 @@ export async function createCommunityAnnouncement(form: FormData) {
   });
   if (error || !z.uuid().safeParse(data).success) finish(error?.code === "42501" ? "mfa_required" : "failed");
   finish(scheduledAt ? "scheduled" : "created");
+}
+
+export async function publishCommunityAnnouncementDraft(form: FormData) {
+  const id = z.uuid().safeParse(form.get("id"));
+  const destinations = destinationSchema.safeParse(form.getAll("destinations").map(String));
+  const scheduledRaw = z.union([z.literal(""), z.string().min(16).max(16)]).safeParse(form.get("scheduledAt"));
+  if (!id.success || !destinations.success || !scheduledRaw.success) finish("invalid");
+
+  let scheduledAt: string | null = null;
+  if (scheduledRaw.data) {
+    try {
+      scheduledAt = londonDateTimeToIso(scheduledRaw.data);
+    } catch {
+      finish("invalid");
+    }
+    if (Date.parse(scheduledAt) <= Date.now() + 60_000 || Date.parse(scheduledAt) > Date.now() + 90 * 24 * 60 * 60_000) {
+      finish("invalid");
+    }
+  }
+
+  const client = await ownerAal2Client();
+  const { data, error } = await client.rpc("owner_community_announcement_publish_draft", {
+    p_id: id.data,
+    p_destinations: [...new Set(destinations.data)],
+    p_scheduled_at: scheduledAt,
+  });
+  if (error || data !== true) finish(error?.code === "42501" ? "mfa_required" : "failed");
+  finish(scheduledAt ? "scheduled" : "published_draft");
 }
 
 export async function cancelCommunityAnnouncement(form: FormData) {
