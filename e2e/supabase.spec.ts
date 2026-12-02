@@ -298,11 +298,11 @@ test("Plus can claim and switch between independent profiles", async ({ page, re
     await page.getByRole("tab", { name: "Widgets" }).click();
     await expect(page.locator(".preview")).toBeVisible();
     const widgetTablist = page.getByRole("tablist", { name: "Widget configuration" });
-    await expect(widgetTablist.getByRole("tab")).toHaveCount(4);
+    await expect(widgetTablist.getByRole("tab")).toHaveCount(8);
     const guestbookWidgetTab = widgetTablist.getByRole("tab", { name: /Guestbook/ });
     const faqWidgetTab = widgetTablist.getByRole("tab", { name: /FAQ/ });
     await expect(guestbookWidgetTab).toHaveAttribute("aria-selected", "true");
-    for (const kind of ["guestbook", "testimonials", "poll", "faq"]) {
+    for (const kind of ["guestbook", "testimonials", "poll", "faq", "tabs", "updates", "availability", "reactions"]) {
       await expect(page.locator("#studio-widget-panel-" + kind)).toBeAttached();
     }
     await expect(page.locator("#studio-widget-panel-poll")).toBeHidden();
