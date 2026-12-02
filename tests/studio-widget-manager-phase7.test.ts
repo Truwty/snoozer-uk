@@ -51,9 +51,9 @@ describe("Studio 2.0 Phase 7 Widget Manager", () => {
     expect(widgets).toContain('state: !value.testimonials.enabled ? "off" : ready ? "ready" : "incomplete"');
     expect(widgets).toContain('state: !value.poll.enabled ? "off" : ready ? "ready" : "incomplete"');
     expect(widgets).toContain('state: !value.faq.enabled ? "off" : ready ? "ready" : "incomplete"');
-    expect(widgets).toContain('`${items.length}/6 testimonials`');
-    expect(widgets).toContain('`${value.poll.options.length}/6 choices`');
-    expect(widgets).toContain('`${items.length}/10 questions`');
+    expect(widgets).toContain('count: items.length + "/6 testimonials"');
+    expect(widgets).toContain('count: value.poll.options.length + "/6 choices"');
+    expect(widgets).toContain('count: items.length + "/10 questions"');
     expect(widgets).toContain("The Guestbook is hidden while the public profile is at its click-to-enter screen.");
     expect(profileCard).toContain("hideGuestbook={entryExperience && !entered}");
     expect(publicWidgets).toContain("<GuestbookWidget");
