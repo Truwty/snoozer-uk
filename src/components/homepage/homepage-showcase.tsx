@@ -87,7 +87,7 @@ export function HomepageShowcase({ copy, profileData }: { copy: HomepageRedesign
           <div className="homepage-showcase-profile" role="group" aria-label={copy.profilePreviewLabel} data-example-username="trusnooze">
             <div className="homepage-showcase-profile-backdrop" aria-hidden="true" />
             {profile ? (
-              <div inert>
+              <div className="homepage-showcase-profile-viewport" inert>
                 <ProfileCard
                   profile={profile}
                   avatarSrc={avatarSrc}
