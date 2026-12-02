@@ -1931,7 +1931,7 @@
     min-height: 0;
     padding: .45rem;
   }
-  .homepage-showcase-profile .profile-card {
+  .homepage-showcase-profile-viewport > .profile-card {
     width: 100%;
   }
   .homepage-showcase-studio {
