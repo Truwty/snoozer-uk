@@ -127,7 +127,7 @@ export default async function OwnerAnnouncementsPage({
 
     <section className="panel stack">
       <div className="owner-status-section-heading">
-        <div><h2>Delivery history</h2><p className="muted">Each provider has an independent receipt and retry state. Provider acceptance is recorded separately from delivery to members' devices.</p></div>
+        <div><h2>Delivery history</h2><p className="muted">Each provider has an independent receipt and retry state. Provider acceptance is recorded separately from delivery to members&apos; devices.</p></div>
       </div>
       {error || !parsed.success
         ? <p role="alert">Announcement history is unavailable. Check the database migration and Owner System diagnostics.</p>
