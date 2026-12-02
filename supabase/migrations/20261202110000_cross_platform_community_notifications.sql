@@ -384,7 +384,8 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
     'id',c.id,'announcement_id',c.announcement_id,'provider',c.provider,'attempts',c.attempts,
-    'category',a.category,'title',a.title,'body',a.body,'priority',a.priority
+    'category',a.category,'title',a.title,'body',a.body,'priority',a.priority,
+    'source',a.source,'source_event_key',a.source_event_key
   ) order by a.created_at,c.id),'[]'::jsonb)
   into v_result
   from claimed c join snoozer.community_announcements a on a.id=c.announcement_id;
