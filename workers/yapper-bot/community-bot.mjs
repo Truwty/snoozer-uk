@@ -356,7 +356,6 @@ export class YapperCommunityBot {
 
 
   async publishReleaseIfChanged() {
-    if(!this.communityAnnouncementsEnabled)return false;
     const commit = String(this.config.releaseCommit ?? "").trim();
     const previous = String(this.stateConfig?.last_release_commit ?? "").trim();
     if (!commit || !/^[0-9a-f]{7,40}$/i.test(commit)) return false;
@@ -384,12 +383,17 @@ export class YapperCommunityBot {
     } catch (error) {
       this.logger.warn("[yapper-bot] release details unavailable: " + (error?.message ?? error));
     }
-    const announcementId=await this.store.createCommunityAnnouncement({
-      category:"updates",title,body:description,priority:"normal",source:"system",
-      sourceEventKey:"release:"+commit,destinations:["website","discord","yapper"],
-    });
-    if(!UUID.test(announcementId??""))throw new Error("Supabase did not confirm the shared release announcement.");
-    this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: commit, last_release_announcement_id: announcementId };
+    if(this.communityAnnouncementsEnabled){
+      const announcementId=await this.store.createCommunityAnnouncement({
+        category:"updates",title,body:description,priority:"normal",source:"system",
+        sourceEventKey:"release:"+commit,destinations:["website","discord","yapper"],
+      });
+      if(!UUID.test(announcementId??""))throw new Error("Supabase did not confirm the shared release announcement.");
+      this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: commit, last_release_announcement_id: announcementId };
+    }else{
+      await this.post("changelog","🚀 **"+title+"**\n"+description);
+      this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: commit };
+    }
     await this.store.setState(this.serverId, this.botUserId, this.eventCursor ?? "0", this.stateConfig);
     return true;
   }
@@ -966,7 +970,10 @@ export class YapperCommunityBot {
     const title = clean(titleRaw, 100);
     const body = clean(bodyParts.join(" | "), 1800);
     if (title.length < 4 || body.length < 10) throw new Error("Usage: /snoozer-changelog title | details.");
-    if (!this.communityAnnouncementsEnabled) throw new Error("The shared announcement system is not enabled yet.");
+    if (!this.communityAnnouncementsEnabled) {
+      await this.post("changelog", "📰 **Snoozer update — " + title + "**\n" + body + "\n\nPublished by " + actor + ".");
+      return;
+    }
     const id = await this.store.createCommunityAnnouncement({
       category:"updates",title,body,priority:"normal",source:"yapper",sourceActorId:actor,
       destinations:["website","discord","yapper"],
