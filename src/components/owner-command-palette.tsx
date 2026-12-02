@@ -13,6 +13,7 @@ const commands = [
   { label: "Discord control", detail: "Inspect Discord resources, jobs and tickets", href: "/owner/discord", keywords: "bot server guild" },
   { label: "Yapper control", detail: "Inspect Yapper resources, state and queues", href: "/owner/yapper", keywords: "bot server" },
   { label: "Analytics", detail: "Review profile views and click activity", href: "/owner/analytics", keywords: "insights metrics charts" },
+  { label: "Billing overview", detail: "Inspect verified entitlements, prices and invoice holds", href: "/owner/revenue", keywords: "revenue premium stripe payments" },
   { label: "Notifications", detail: "Review platform items requiring attention", href: "/owner/notifications", keywords: "alerts inbox queue" },
   { label: "Premium", detail: "Open Premium entitlement administration", href: "/owner/premium", keywords: "plus pro studio billing" },
   { label: "Gift links", detail: "Issue and review Premium gifts", href: "/owner/gifts", keywords: "gifts rewards" },
@@ -22,6 +23,7 @@ const commands = [
   { label: "Privacy requests", detail: "Review export and deletion requests", href: "/owner/privacy", keywords: "gdpr export delete" },
   { label: "Platform settings", detail: "Manage global feature settings", href: "/owner/settings", keywords: "configuration maintenance" },
   { label: "Owner security", detail: "Review authentication and MFA", href: "/owner/security", keywords: "mfa access auth" },
+  { label: "Owner access registry", detail: "Inspect protected platform Owner principals", href: "/owner/security/registry", keywords: "registry roles owners permissions" },
   { label: "Audit log", detail: "Inspect privileged platform operations", href: "/owner/audit", keywords: "history events" },
   { label: "Return to Studio", detail: "Open creator Studio", href: "/studio", keywords: "creator editor" },
 ];

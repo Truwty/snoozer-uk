@@ -18,7 +18,7 @@ describe("Owner Control Centre 3.0", () => {
       "/owner/achievements/shop", "/owner/premium", "/owner/gifts",
       "/owner/analytics", "/owner/status", "/owner/announcements",
       "/owner/privacy", "/owner/audit", "/owner/system", "/owner/settings",
-      "/owner/security", "/owner/discord", "/owner/yapper", "/owner/support", "/owner/notifications",
+      "/owner/security", "/owner/discord", "/owner/yapper", "/owner/support", "/owner/notifications", "/owner/revenue", "/owner/security/registry",
     ]) expect(navigation).toContain(href);
     expect(navigation).toContain("Search Owner navigation");
     expect(navigation).toContain("aria-current");

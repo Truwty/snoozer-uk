@@ -60,3 +60,11 @@ The next implementation pass adds:
 - A Ctrl+K command palette for navigation across all existing Owner destinations.
 - A cross-platform attention inbox combining pending first-party moderation/privacy records, failed announcement/bot queues, public status bug reports and active public incidents.
 - Query failures are counted separately from zero-result queues. The inbox does not perform or pretend to perform actions; it links into the existing workflow pages.
+
+
+## Billing and Owner registry safeguards
+
+Further implementation adds:
+- A billing overview based on active entitlement grants, current Premium price mappings, checkout reconciliation records, invoice holds and verified cosmetic purchase records.
+- Explicit separation between product entitlements and actual cash revenue. Gross subscription revenue and MRR are not reported because the current local database does not hold a complete invoice-line ledger.
+- A read-only Owner registry view. No grant/revoke mutation is exposed until an atomic audited database operation can enforce AAL2, verified targets, self-removal protection and last-Owner protection.

@@ -22,7 +22,7 @@ const groups = [
     { label: "Premium", href: "/owner/premium" },
     { label: "Gift links", href: "/owner/gifts" },
   ] },
-  { label: "Insights", items: [{ label: "Analytics", href: "/owner/analytics" }] },
+  { label: "Insights", items: [{ label: "Analytics", href: "/owner/analytics" }, { label: "Billing overview", href: "/owner/revenue" }] },
   { label: "Platform operations", items: [
     { label: "Attention inbox", href: "/owner/notifications" },
     { label: "Status management", href: "/owner/status" },
@@ -30,7 +30,7 @@ const groups = [
     { label: "System health", href: "/owner/system" },
     { label: "Platform settings", href: "/owner/settings" },
   ] },
-  { label: "Security", items: [{ label: "Owner security", href: "/owner/security" }, { label: "Audit log", href: "/owner/audit" }] },
+  { label: "Security", items: [{ label: "Owner security", href: "/owner/security" }, { label: "Owner registry", href: "/owner/security/registry" }, { label: "Audit log", href: "/owner/audit" }] },
 ] as const;
 
 function selectedPath(pathname: string, href: string) {
