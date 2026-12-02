@@ -19,8 +19,9 @@ describe("Owner command palette and attention inbox", () => {
     expect(palette).toContain('href: "/owner/yapper"');
     const page = await read("src/app/owner/notifications/page.tsx");
     expect(page).toContain("await requireOwner()");
-    expect(page).toContain('eq("status", "failed")');
-    expect(page).toContain("sources.length");
+    expect(page).toContain('client.rpc("owner_attention_inbox")');
+    expect(page).toContain("categories.length");
+    expect(page).toContain("items.length");
   });
 
   it("filters analytics range through a bounded existing Owner RPC", async () => {
