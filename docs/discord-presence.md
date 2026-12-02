@@ -185,3 +185,29 @@ The community bot must be running with `DISCORD_BOT_ENABLED=true`, and its role 
 ### Future-goals roadmap
 
 The public `#roadmap` is deliberately future-facing. It contains upcoming website features and Discord community/server goals only; it is not a release history, feature-completion archive, engineering checklist or list of already-shipped work. The source is `docs/roadmap.json`, grouped into `website` and `discord` goals. The progress bar counts only those future goals that have actually shipped. Planned, in-progress and blocked goals do not count as complete. The team can reprioritise the roadmap at any time; entries do not promise delivery dates. Provider-dependent integrations stay blocked until the required permissions and commercial rights are in place.
+
+
+## Cross-platform community announcements
+
+The existing Discord community bot can act as a consumer of the shared Snoozer community announcement model. The central architecture, database objects, privacy rules and rollout procedure are documented in [Community notifications](community-notifications.md).
+
+The optional central delivery feature requires all of these Render flags:
+
+- `COMMUNITY_ANNOUNCEMENTS_ENABLED=true`
+- `DISCORD_COMMUNITY_ANNOUNCEMENTS_ENABLED=true`
+
+These flags do not start the Discord worker. Keep the existing `DISCORD_BOT_ENABLED=true`, Discord token, guild ID, resource registry and bot permissions configured independently.
+
+When the shared feature is enabled:
+
+- `/snoozer-announce` creates a canonical announcement and queues the selected category for the website, Discord and Yapper.
+- `/snoozer-changelog` creates the same canonical Updates record instead of publishing a second independent changelog message.
+- Scheduled Discord events create a shared Events record after Discord confirms the native scheduled event.
+- Discord giveaway creation and winner messages keep their existing interactive giveaway flow. The native Discord message is registered as an already-sent delivery; the shared record sends the companion notice to the website and Yapper without creating a duplicate plain Discord post.
+- Provider deliveries are claimed independently. A stable announcement marker in the channel is checked before sending after an ambiguous timeout.
+- The three existing notification roles are retained. Only an explicitly mentionable role is pinged, using an explicit allowed-role list. Non-mentionable roles receive no ping.
+- Existing linked-account role selections are imported in batches before the member's external preference switches become editable. Only explicit member preference changes enqueue subsequent role reconciliation.
+
+The old direct status polling announcement path remains available only when the central announcement feature is disabled. With the central feature enabled, public Status 2.0 incident/update/maintenance triggers are the status-event source. The existing service-status command still returns the current status as an on-demand response.
+
+The worker keeps processing the legacy Discord announcement job queue so pending pre-rollout records can drain. Do not delete legacy job records during rollout.
