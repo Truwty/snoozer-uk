@@ -3216,3 +3216,47 @@ body:has(> .public-page[data-background-image="true"]) {
     transition: none !important;
   }
 }
+;
+
+/* Interactive Widgets 2.0 */
+.profile-widget-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin-block:.6rem; }
+.profile-widget-tabs [role="tab"] { min-height:2.4rem; padding:.45rem .75rem; border:1px solid color-mix(in srgb,var(--detail) 32%,transparent); border-radius:999px; background:transparent; color:var(--ink); cursor:pointer; }
+.profile-widget-tabs [role="tab"][aria-selected="true"] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); }
+.profile-tab-panel { padding:.8rem 0; outline-offset:4px; }
+.profile-widget-action { display:inline-flex; align-items:center; gap:.35rem; margin-top:.55rem; font-weight:650; }
+.profile-updates-list { list-style:none; margin:0; padding:0; display:grid; gap:.65rem; }
+.profile-updates-list li { min-width:0; padding:.8rem; border:1px solid color-mix(in srgb,var(--detail) 22%,transparent); border-radius:var(--profile-radius, .85rem); background:color-mix(in srgb,var(--page) 55%,transparent); overflow-wrap:anywhere; }
+.profile-updates-list h3 { margin:0 0 .35rem; font-size:1rem; }
+.profile-updates-list p { margin:0; white-space:pre-wrap; }
+.profile-update-pin { display:inline-block; margin-bottom:.35rem; color:var(--accent); font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+.profile-widget-expand { margin-top:.7rem; border:0; background:none; color:var(--accent); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.profile-availability-state { display:flex; align-items:center; gap:.5rem; font-weight:700; }
+.profile-availability-dot { width:.65rem; height:.65rem; display:inline-block; border-radius:50%; background:var(--detail); }
+.profile-availability-widget[data-status="available"] .profile-availability-dot { background:#22c55e; }
+.profile-availability-widget[data-status="limited"] .profile-availability-dot { background:#eab308; }
+.profile-availability-widget[data-status="unavailable"] .profile-availability-dot { background:#ef4444; }
+.profile-availability-widget p { overflow-wrap:anywhere; }
+.profile-availability-next { color:var(--detail); font-size:.85rem; }
+.profile-reaction-list { display:flex; flex-wrap:wrap; gap:.45rem; }
+.profile-reaction-list button,.profile-reaction-list > span { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; min-width:3.2rem; min-height:2.7rem; padding:.45rem .7rem; border:1px solid color-mix(in srgb,var(--detail) 28%,transparent); border-radius:999px; background:transparent; color:var(--ink); }
+.profile-reaction-list button { cursor:pointer; }
+.profile-reaction-list button[aria-pressed="true"] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 15%,transparent); }
+.profile-reaction-list button:disabled { opacity:.65; cursor:default; }
+.profile-reactions-widget[data-style="compact"] .profile-reaction-list { gap:.2rem; }
+.profile-reactions-widget[data-style="compact"] .profile-reaction-list button { min-width:2.7rem; min-height:2.25rem; padding:.25rem .45rem; }
+.profile-widget-status { margin-top:.45rem; font-size:.82rem; }
+.profile-widget-footnote { margin-top:.55rem; color:var(--detail); font-size:.72rem; }
+.profile-testimonials[data-presentation="carousel"] .testimonial-list { display:flex; gap:.65rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:.4rem; }
+.profile-testimonials[data-presentation="carousel"] .testimonial-list figure { flex:0 0 min(84%, 19rem); scroll-snap-align:start; }
+.profile-faq[data-presentation="compact"] details { border:0; border-bottom:1px solid color-mix(in srgb,var(--detail) 20%,transparent); border-radius:0; padding:.45rem 0; }
+.profile-poll[data-presentation="grid"] .poll-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+.profile-guestbook[data-presentation="compact"] .guestbook-entries li { padding-block:.45rem; }
+@media (max-width: 540px) {
+  .profile-widget-tabs { flex-wrap:nowrap; overflow-x:auto; padding-bottom:.35rem; }
+  .profile-widget-tabs [role="tab"] { flex:0 0 auto; }
+  .profile-poll[data-presentation="grid"] .poll-options { grid-template-columns:minmax(0,1fr); }
+  .profile-reaction-list button { min-height:2.85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-widget-tabs [role="tab"],.profile-reaction-list button { scroll-behavior:auto; transition:none; }
+}

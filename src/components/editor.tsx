@@ -32,7 +32,7 @@ import { useDraftEditor } from "./use-draft-editor";
 import { usePointerReorder } from "./use-pointer-reorder";
 import { moveProfilePageElement, normalizeProfilePageLayout, remapProfileSectionPositions, type ProfilePageLayoutItem } from "@/lib/profile-layout";
 
-type BuilderBlock = "text" | "callout" | "quote" | "link" | "guestbook" | "testimonials" | "poll" | "faq"
+type BuilderBlock = "text" | "callout" | "quote" | "link" | "guestbook" | "testimonials" | "poll" | "faq" | "tabs" | "updates" | "availability" | "reactions"
   | ProfileBlock["type"] | "block-callout" | "block-quote";
 
 const blockLibrary: { id: BuilderBlock; label: string; description: string; symbol: string }[] = [
@@ -44,6 +44,10 @@ const blockLibrary: { id: BuilderBlock; label: string; description: string; symb
   { id: "testimonials", label: "Testimonials", description: "Show trusted feedback", symbol: "★" },
   { id: "poll", label: "Poll", description: "Ask visitors a question", symbol: "◉" },
   { id: "faq", label: "FAQ", description: "Answer common questions", symbol: "?" },
+  { id: "tabs", label: "Tabbed Content", description: "Organise information into tabs", symbol: "▤" },
+  { id: "updates", label: "Creator Updates", description: "Publish profile announcements", symbol: "↗" },
+  { id: "availability", label: "Availability", description: "Show your current availability", symbol: "◷" },
+  { id: "reactions", label: "Profile Reactions", description: "Let visitors react to your profile", symbol: "♥" },
   { id: "heading", label: "Heading", description: "Add a page title", symbol: "H" },
   { id: "about", label: "About", description: "Tell your story", symbol: "Aa" },
   { id: "project", label: "Project", description: "Feature your work", symbol: "↗" },
@@ -378,7 +382,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       return;
     }
 
-    if (kind !== "guestbook" && kind !== "testimonials" && kind !== "poll" && kind !== "faq") return;
+    if (kind !== "guestbook" && kind !== "testimonials" && kind !== "poll" && kind !== "faq"
+      && kind !== "tabs" && kind !== "updates" && kind !== "availability" && kind !== "reactions") return;
     const widgets = { ...content.widgets };
     if (widgets[kind].enabled) {
       setTab("Widgets");
@@ -402,13 +407,32 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
         question: widgets.poll.question.length >= 5 ? widgets.poll.question : "What would you like to see next?",
         options,
       };
-    } else {
+    } else if (kind === "faq") {
       widgets.faq = {
         ...widgets.faq, enabled: true,
         items: widgets.faq.items.length ? widgets.faq.items : [
           { id: crypto.randomUUID(), question: "Add your first question", answer: "Add your answer here." },
         ],
       };
+    } else if (kind === "tabs") {
+      widgets.tabs = {
+        ...widgets.tabs, enabled: true,
+        items: widgets.tabs.items.length ? widgets.tabs.items : [
+          { id: crypto.randomUUID(), title: "About", body: "Add details about yourself." },
+          { id: crypto.randomUUID(), title: "Work", body: "Share what you do." },
+        ],
+      };
+    } else if (kind === "updates") {
+      widgets.updates = {
+        ...widgets.updates, enabled: true,
+        items: widgets.updates.items.length ? widgets.updates.items : [
+          { id: crypto.randomUUID(), title: "Welcome", body: "Share your latest news here.", pinned: false },
+        ],
+      };
+    } else if (kind === "availability") {
+      widgets.availability = { ...widgets.availability, enabled: true };
+    } else {
+      widgets.reactions = { ...widgets.reactions, enabled: true };
     }
     set("widgets", widgets);
     setTab("Widgets");
