@@ -20,7 +20,7 @@ test("central notification migration isolates tables and requires Owner AAL2", a
     assert.match(sql, new RegExp("create table snoozer\\." + table));
     assert.match(sql, new RegExp("alter table snoozer\\." + table + " enable row level security"));
   }
-  assert.match(sql, /auth\.jwt\(\)->>'aal'\s+is\s+distinct\s+from\s+'aal2'/i);
+  assert.match(sql, /coalesce\(auth\.jwt\(\)->>'aal',''\)\s*<>\s*'aal2'/i);
   assert.match(sql, /public\.is_platform_owner\(\)/);
   assert.match(sql, /community_announcement_delivery_claim/);
   assert.match(sql, /community_announcement_delivery_register_external/);
