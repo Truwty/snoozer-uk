@@ -90,6 +90,7 @@ export const SNOOZER_REBUILD_COMMAND={
 export class DiscordCommunityPanels{
   constructor(config,deps={}){
     this.guildId=config.guildId;this.botUserId=config.botUserId;this.applicationId=config.applicationId;
+    this.communityAnnouncementsEnabled=config.communityAnnouncementsEnabled===true;
     this.api=deps.api;this.store=deps.store;this.logger=deps.logger??console;this.logEvent=deps.logEvent??null;
     this.fetcher=deps.fetcher??null;this.repositorySlug=config.repositorySlug??"";this.deployedCommit=config.deployedCommit??"";
     this.roadmapUrl=config.roadmapUrl??deps.roadmapUrl??DEFAULT_ROADMAP_URL;
