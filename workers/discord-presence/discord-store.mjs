@@ -181,6 +181,11 @@ export class DiscordStore {
       p_id:id,p_success:success,p_provider_message_id:messageId,p_error:error,
     });
   }
+  registerExternalCommunityAnnouncementDelivery(announcementId,provider,messageId) {
+    return this.rpc("community_announcement_delivery_register_external", {
+      p_announcement_id:announcementId,p_provider:provider,p_provider_message_id:messageId,
+    });
+  }
   setCommunityPreferenceFromProvider(provider,externalUserId,category,enabled) {
     return this.rpc("community_notification_preference_set_from_provider", {
       p_provider:provider,p_external_user_id:externalUserId,p_category:category,p_enabled:enabled,
