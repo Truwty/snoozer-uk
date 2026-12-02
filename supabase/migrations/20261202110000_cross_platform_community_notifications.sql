@@ -533,6 +533,7 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object(
       'provider',x.provider,'category',x.category,
       'enabled',coalesce(p.enabled,x.default_enabled),
+      'configured',p.owner_id is not null,
       'connected',x.connected
     ) order by x.category,x.provider),'[]'::jsonb)
     from (
@@ -586,6 +587,55 @@ begin
       lease_until=null,last_error=null,updated_at=now();
   end if;
   return true;
+end
+$function$;
+
+create or replace function public.community_notification_preference_baseline_targets(
+  p_provider text,p_limit integer default 100
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_result jsonb;
+begin
+  if auth.jwt()->>'role' is distinct from 'service_role'
+    or p_provider not in ('discord','yapper') then
+    raise exception 'Service role and a valid provider are required' using errcode='42501';
+  end if;
+  if p_provider='discord' then
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'owner_id',x.owner_id,'provider_user_id',x.provider_user_id,'category',x.category
+    )),'[]'::jsonb)
+    into v_result
+    from (
+      select i.user_id as owner_id,i.provider_id as provider_user_id,c.category
+      from auth.identities i
+      cross join unnest(array['updates','events','giveaways']::text[]) c(category)
+      left join snoozer.community_notification_preferences p
+        on p.owner_id=i.user_id and p.provider='discord' and p.category=c.category
+      where i.provider='discord' and p.owner_id is null
+      order by i.user_id,c.category
+      limit least(greatest(coalesce(p_limit,100),1),500)
+    ) x;
+  else
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'owner_id',x.owner_id,'provider_user_id',x.provider_user_id,'category',x.category
+    )),'[]'::jsonb)
+    into v_result
+    from (
+      select y.user_id as owner_id,y.yapper_user_id as provider_user_id,c.category
+      from snoozer.yapper_auth_identities y
+      cross join unnest(array['updates','events','giveaways']::text[]) c(category)
+      left join snoozer.community_notification_preferences p
+        on p.owner_id=y.user_id and p.provider='yapper' and p.category=c.category
+      where p.owner_id is null
+      order by y.user_id,c.category
+      limit least(greatest(coalesce(p_limit,100),1),500)
+    ) x;
+  end if;
+  return v_result;
 end
 $function$;
 
@@ -698,7 +748,7 @@ begin
   if new.name is distinct from 'maintenance_enabled' or old.value is not distinct from new.value then
     return new;
   end if;
-  v_enabled := coalesce(new.value='true'::jsonb,false);
+  v_enabled := new.value;
   if v_enabled then
     v_title := 'Snoozer maintenance mode enabled';
     v_body := 'Snoozer has entered maintenance mode while the team carries out platform work. Some website features may be temporarily unavailable. We will post here when normal service resumes.';
@@ -735,11 +785,9 @@ declare
   v_priority text;
 begin
   if not coalesce(new.public_visible,false) then return new; end if;
-  if tg_op='UPDATE' and old.public_visible is false and new.public_visible is false then return new; end if;
-  if tg_op='UPDATE' and old.title is not distinct from new.title
-    and old.description is not distinct from new.description
-    and old.severity is not distinct from new.severity
-    and old.status is not distinct from new.status then
+  -- Incident updates are announced by the public incident-update trigger below.
+  -- This trigger announces only initial publication or a deliberate visibility change.
+  if tg_op='UPDATE' and (coalesce(old.public_visible,false) or not new.public_visible) then
     return new;
   end if;
   v_priority := case when new.severity='critical' then 'critical' when new.severity='major' then 'important' else 'normal' end;
@@ -849,6 +897,8 @@ revoke all on function public.set_my_community_notification_preference(text,text
   from public,anon,service_role;
 revoke all on function public.community_notification_preference_set_from_provider(text,text,text,boolean)
   from public,anon,authenticated,service_role;
+revoke all on function public.community_notification_preference_baseline_targets(text,integer)
+  from public,anon,authenticated,service_role;
 revoke all on function public.community_notification_sync_claim(text,integer)
   from public,anon,authenticated,service_role;
 revoke all on function public.community_notification_sync_finish(uuid,boolean,text)
@@ -877,6 +927,8 @@ grant execute on function public.my_community_notification_preferences()
 grant execute on function public.set_my_community_notification_preference(text,text,boolean)
   to authenticated;
 grant execute on function public.community_notification_preference_set_from_provider(text,text,text,boolean)
+  to service_role;
+grant execute on function public.community_notification_preference_baseline_targets(text,integer)
   to service_role;
 grant execute on function public.community_notification_sync_claim(text,integer)
   to service_role;
