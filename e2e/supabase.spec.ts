@@ -1401,7 +1401,16 @@ test("autosave keeps the public page stable and recovers a stale tab", async ({ 
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.getByLabel("Username").fill(name);
   await page.getByRole("button", { name: "Claim address" }).click();
+
+  // The claim action redirects to Studio only after the profile RPC commits.
+  // Wait for that completed state before navigating directly to the editor;
+  // otherwise CI can race the server action and be redirected back to Overview.
+  await expect(page).toHaveURL(/\/studio\/?$/);
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+  await expect(page.getByText("@" + name, { exact: true })).toBeVisible();
+
   await page.goto("/studio/builder");
+  await expect(page.getByRole("heading", { name: "Page Builder", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Publish page" }).click();
   await expect(page.getByRole("link", { name: "View live page", exact: true })).toBeVisible();
 
