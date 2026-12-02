@@ -213,9 +213,8 @@ begin
             'direction','staff','actor_id',v_item.actor_id,'content',v_item.payload->>'body',
             'dispatch_id',v_item.id,'provider_message_id',p_provider_message_id,'at',v_now
           )),
-          status='waiting_member',updated_at=v_now
+          status=case when t.status in ('closed','resolved') then t.status else 'waiting_member' end,updated_at=v_now
       where t.id=v_item.ticket_id and t.server_id=v_item.server_id
-        and t.status in ('open','claimed','waiting_member','waiting_staff')
         and not exists (
           select 1 from jsonb_array_elements(t.transcript) m
           where m->>'dispatch_id'=v_item.id::text
