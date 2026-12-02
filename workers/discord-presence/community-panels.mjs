@@ -1508,7 +1508,9 @@ export class DiscordCommunityPanels{
             allowed_mentions:{parse:[],users:winnerIds},
           }});
           if(this.communityAnnouncementsEnabled&&SF.test(winnerMessage?.id??"")){
-            const winnerText=winnerIds.length?"Winner(s): "+winnerIds.join(", "):"No valid entries were received.";
+            const winnerText=winnerIds.length
+              ?"The winner list is available in the Discord Snoozer Giveaways channel."
+              :"No valid entries were received.";
             const announcementId=await this.store.createCommunityAnnouncement({
               category:"giveaways",title:"Giveaway ended: "+clean(result.title,140),
               body:"Prize: "+clean(result.prize,250)+"\n"+winnerText,
