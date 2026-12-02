@@ -62,9 +62,9 @@ export const SNOOZER_ADMIN_COMMANDS=[
   {name:"snoozer-settings",description:"Open the Snoozer Discord administration controls.",type:1,default_member_permissions:String(1n<<5n)},
   {name:"snoozer-automod-setup",description:"Install the official Snoozer Discord AutoMod rules.",type:1,default_member_permissions:String(1n<<5n)},
   {name:"snoozer-announce",description:"Post or schedule an official Snoozer announcement.",type:1,default_member_permissions:String(1n<<5n),options:[
-    {type:3,name:"channel_key",description:"Where the announcement should appear.",required:true,choices:[
-      {name:"Announcements",value:"announcements"},{name:"Changelog",value:"changelog"},
-      {name:"Maintenance log",value:"maintenance_log"},{name:"Service status",value:"service_status"},
+    {type:3,name:"channel_key",description:"Announcement category; the shared system delivers to the selected platforms.",required:true,choices:[
+      {name:"Snoozer Updates",value:"updates"},{name:"Community Events",value:"events"},
+      {name:"Giveaways",value:"giveaways"},
     ]},
     {type:3,name:"title",description:"Announcement title.",required:true,min_length:4,max_length:180},
     {type:3,name:"message",description:"Announcement message.",required:true,min_length:10,max_length:2000},
@@ -181,6 +181,7 @@ export class DiscordCommunityPanels{
     return true;
   }
   async announceDeployment(){
+    if(!this.communityAnnouncementsEnabled)return false;
     if(typeof this.fetcher!=="function"||!this.deployedCommit||!this.repositorySlug)return false;
     if(this.repositorySlug.toLowerCase()!=="truwty/snoozer-uk")return false;
     const commitSha=this.deployedCommit.toLowerCase();
@@ -191,16 +192,17 @@ export class DiscordCommunityPanels{
     if(config?.release_announcement?.last_commit===commitSha)return false;
     const details=await fetchDeploymentDetails(this.fetcher,this.repositorySlug,commitSha);
     if(!details)return false;
-    const message=await this.api.request("/channels/"+channelId+"/messages",{
-      method:"POST",
-      body:{embeds:[buildDeploymentEmbed(details)],allowed_mentions:{parse:[]}},
+    const announcementId=await this.store.createCommunityAnnouncement({
+      category:"updates",title:details.subject,body:details.body||"A new Snoozer version has been deployed.",
+      priority:"normal",source:"system",sourceEventKey:"release:"+commitSha,
+      destinations:["website","discord","yapper"],
     });
-    if(!SF.test(message?.id??""))throw new Error("Discord did not confirm the deployed changelog message.");
+    if(!UUID.test(announcementId??""))throw new Error("Supabase did not confirm the shared release announcement.");
     const saved=await this.store.setConfig(this.guildId,"release_announcement",{
-      last_commit:commitSha,message_id:message.id,published_at:new Date().toISOString(),
+      last_commit:commitSha,announcement_id:announcementId,published_at:new Date().toISOString(),
     });
-    if(saved!==true)throw new Error("The changelog was published but the deployed commit receipt could not be saved in Supabase.");
-    this.logger.info("[discord-panels] published deployed commit "+commitSha.slice(0,7)+" to #changelog.");
+    if(saved!==true)throw new Error("The release announcement was queued but the deployment receipt could not be saved in Supabase.");
+    this.logger.info("[discord-panels] queued deployed commit "+commitSha.slice(0,7)+" across the community.");
     return true;
   }
 
@@ -731,8 +733,15 @@ export class DiscordCommunityPanels{
     const roles=new Set(member.roles??[]);
     for(const key of ["notify_updates","notify_events","notify_giveaways"]){const id=this.roleIds[key];if(!id)continue;if(values.has(key))roles.add(id);else roles.delete(id);}
     await this.api.request("/guilds/"+this.guildId+"/members/"+uid(i),{method:"PATCH",body:{roles:[...roles]}});
+    if(this.communityAnnouncementsEnabled){
+      for(const category of ["updates","events","giveaways"]){
+        try{await this.store.setCommunityPreferenceFromProvider("discord",uid(i),category,values.has("notify_"+category));}
+        catch(error){this.logger.warn("[discord-panels] community preference record failed",error?.message??error);}
+      }
+    }
     return this.reply(i,{content:"Your notification roles have been updated."},true);
   }
+
   async creatorModal(i){return this.showModal(i,mkModal("creator:submit","Creator verification",[
     {id:"profile",label:"Snoozer profile URL",min:8,max:300,placeholder:"https://snoozer.uk/yourname"},
     {id:"reason",label:"Tell us about your creator work",min:15,max:1500,style:2,placeholder:"Explain what you create."},
@@ -1228,23 +1237,22 @@ export class DiscordCommunityPanels{
 
   async createAnnouncement(i){
     this.requireStaff(i,["admin","community_manager"]);
-    const channelKey=opt(i,"channel_key"),title=clean(opt(i,"title"),180),body=clean(opt(i,"message"),2000);
+    if(!this.communityAnnouncementsEnabled)throw new Error("The shared announcement system is not enabled yet.");
+    const category=opt(i,"channel_key"),title=clean(opt(i,"title"),180),body=clean(opt(i,"message"),2000);
     const scheduleAt=opt(i,"schedule_at");
-    if(!["announcements","changelog","maintenance_log","service_status"].includes(channelKey)||title.length<4||body.length<10)throw new Error("Complete all announcement fields with a valid channel.");
-    const channelId=this.resources[channelKey];
-    if(!SF.test(channelId??""))throw new Error("The selected announcement channel has not been configured.");
+    if(!["updates","events","giveaways"].includes(category)||title.length<4||body.length<10)throw new Error("Complete all announcement fields with a valid category.");
+    let scheduledAt=null;
     if(scheduleAt){
       const runAt=Date.parse(scheduleAt);
       if(!Number.isFinite(runAt)||runAt<Date.now()+60_000||runAt>Date.now()+90*24*60*60_000)throw new Error("Scheduled announcements must be 1 minute to 90 days in the future. Use an ISO-8601 UTC timestamp.");
-      const jobId=await this.store.enqueueJob({guildId:this.guildId,jobType:"announcement",
-        dedupeKey:"announcement:"+i.id,payload:{channel_key:channelKey,title,body},runAt:new Date(runAt).toISOString()});
-      await this.reply(i,{content:"Announcement scheduled for <t:"+Math.floor(runAt/1000)+":F>. Reference: "+jobId+"."},true);
-      return;
+      scheduledAt=new Date(runAt).toISOString();
     }
-    await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:{
-      embeds:[{title,description:body,color:0x8b72d9,timestamp:new Date().toISOString()}],allowed_mentions:{parse:[]},
-    }});
-    await this.reply(i,{content:"Announcement posted in <#"+channelId+">."},true);
+    const id=await this.store.createCommunityAnnouncement({
+      category,title,body,priority:"normal",source:"discord",sourceActorId:uid(i),
+      sourceEventKey:null,destinations:["website","discord","yapper"],scheduledAt,
+    });
+    if(!UUID.test(id??""))throw new Error("Supabase did not return a valid announcement reference.");
+    await this.reply(i,{content:(scheduledAt?"Announcement scheduled":"Announcement created")+" for Snoozer, Discord and Yapper. Reference: "+id+"."},true);
   }
 
   async showUsageStats(i){
@@ -1356,6 +1364,86 @@ export class DiscordCommunityPanels{
     }
     this.lastRoleSync=Date.now();
   }
+  async flushCommunityAnnouncements(){
+    if(!this.communityAnnouncementsEnabled)return 0;
+    const queue=await this.store.claimCommunityAnnouncementDeliveries("discord",5);
+    let delivered=0;
+    for(const item of Array.isArray(queue)?queue:[]){
+      try{
+        const channelKey=({updates:"announcements",events:"events",giveaways:"giveaways"})[item.category];
+        const channelId=this.resources[channelKey];
+        if(!SF.test(channelId??""))throw new Error("The destination channel is not registered: "+clean(channelKey,60));
+        const marker="SNOOZER_ANNOUNCEMENT:"+item.announcement_id;
+        const recent=await this.api.request("/channels/"+channelId+"/messages?limit=100");
+        const existing=Array.isArray(recent)?recent.find(message=>(message.embeds??[]).some(embed=>embed.footer?.text===marker)):null;
+        if(existing?.id){
+          await this.store.finishCommunityAnnouncementDelivery(item.id,true,existing.id);
+          delivered+=1;
+          continue;
+        }
+        const roleId=this.roleIds["notify_"+item.category];
+        let mention="";
+        if(SF.test(roleId??"")){
+          const roles=await this.api.request("/guilds/"+this.guildId+"/roles");
+          const configuredRole=Array.isArray(roles)?roles.find(role=>role.id===roleId):null;
+          if(configuredRole?.mentionable===true)mention="<@&"+roleId+">";
+        }
+        const message=await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:{
+          content:mention,
+          embeds:[{title:clean(item.title,180),description:clean(item.body,3500),color:item.priority==="critical"?0xd65a68:item.priority==="important"?0xd5a33c:0x35a79b,
+            footer:{text:marker},timestamp:new Date().toISOString()}],
+          allowed_mentions:{parse:[],roles:mention?[roleId]:[]},
+        }});
+        if(!SF.test(message?.id??""))throw new Error("Discord did not confirm the announcement message.");
+        await this.store.finishCommunityAnnouncementDelivery(item.id,true,message.id);
+        delivered+=1;
+      }catch(error){
+        const detail=clean(error?.message??"Discord delivery failed",900);
+        await this.store.finishCommunityAnnouncementDelivery(item.id,false,null,detail).catch(()=>{});
+        this.logger.error("[discord-panels] central announcement delivery failed",item?.id,detail);
+      }
+    }
+    return delivered;
+  }
+
+  async flushCommunityPreferenceSync(){
+    if(!this.communityAnnouncementsEnabled)return 0;
+    let completed=0;
+    const queue=await this.store.claimCommunityPreferenceSync("discord",10);
+    for(const item of Array.isArray(queue)?queue:[]){
+      try{
+        const userId=item.provider_user_id;
+        const category=item.category;
+        const roleId=this.roleIds["notify_"+category];
+        if(!SF.test(userId??"")||!SF.test(roleId??""))throw new Error("The linked member or notification role is not configured.");
+        const member=await this.api.request("/guilds/"+this.guildId+"/members/"+userId);
+        const roles=new Set(member.roles??[]);
+        const hasRole=roles.has(roleId);
+        if(item.enabled&&!hasRole)roles.add(roleId);
+        if(!item.enabled&&hasRole)roles.delete(roleId);
+        if(item.enabled!==hasRole)await this.api.request("/guilds/"+this.guildId+"/members/"+userId,{method:"PATCH",body:{roles:[...roles]}});
+        await this.store.finishCommunityPreferenceSync(item.id,true);
+        completed+=1;
+      }catch(error){
+        await this.store.finishCommunityPreferenceSync(item.id,false,clean(error?.message??"Discord preference sync failed",900)).catch(()=>{});
+        this.logger.warn("[discord-panels] community preference sync failed",item?.id,error?.message??error);
+      }
+    }
+    const baseline=await this.store.communityNotificationPreferenceBaselineTargets("discord",20);
+    for(const item of Array.isArray(baseline)?baseline:[]){
+      try{
+        const roleId=this.roleIds["notify_"+item.category];
+        if(!SF.test(item.provider_user_id??"")||!SF.test(roleId??""))continue;
+        const member=await this.api.request("/guilds/"+this.guildId+"/members/"+item.provider_user_id);
+        const enabled=(member.roles??[]).includes(roleId);
+        await this.store.setCommunityPreferenceFromProvider("discord",item.provider_user_id,item.category,enabled);
+      }catch(error){
+        this.logger.warn("[discord-panels] existing role preference import deferred",item?.provider_user_id,error?.message??error);
+      }
+    }
+    return completed;
+  }
+
   async runJob(job){
     try{
       if(["premium_role_sync","creator_role_sync","role_reconcile"].includes(job.job_type))await this.roleSync();
@@ -1497,6 +1585,10 @@ export class DiscordCommunityPanels{
       if(Date.now()-this.lastRoleSync>300000)try{await this.roleSync();}catch(e){this.logger.error("[discord-panels] role sync failed",e?.message??e);}
       try{await this.scheduleRecurringJob("backup","daily_backup",24*60*60_000);}catch(error){this.logger.error("[discord-panels] daily backup scheduling failed",error?.message??error);}
       try{await this.scheduleRecurringJob("health_check","health_check",5*60_000);}catch(error){this.logger.error("[discord-panels] health check scheduling failed",error?.message??error);}
+      if(this.communityAnnouncementsEnabled){
+        try{await this.flushCommunityAnnouncements();}catch(e){this.logger.error("[discord-panels] central announcements failed",e?.message??e);}
+        try{await this.flushCommunityPreferenceSync();}catch(e){this.logger.error("[discord-panels] community preference sync failed",e?.message??e);}
+      }
       const jobs=await this.store.claimJobs(this.guildId,20);if(Array.isArray(jobs))for(const job of jobs)await this.runJob(job);
     }catch(e){this.logger.error("[discord-panels] automation tick failed",e?.message??e);}finally{
       this.busy=false;
@@ -1600,6 +1692,12 @@ export class DiscordCommunityPanels{
         const chosen=new Set(i.data?.values??[]);const m=await this.api.request("/guilds/"+this.guildId+"/members/"+uid(i));const roles=new Set(m.roles??[]);
         for(const key of ["notify_updates","notify_events","notify_giveaways"]){const rid=this.roleIds[key];if(!rid)continue;if(chosen.has(key))roles.add(rid);else roles.delete(rid);}
         await this.api.request("/guilds/"+this.guildId+"/members/"+uid(i),{method:"PATCH",body:{roles:[...roles]}});
+        if(this.communityAnnouncementsEnabled){
+          for(const category of ["updates","events","giveaways"]){
+            try{await this.store.setCommunityPreferenceFromProvider("discord",uid(i),category,chosen.has("notify_"+category));}
+            catch(error){this.logger.warn("[discord-panels] community preference record failed",error?.message??error);}
+          }
+        }
         await this.reply(i,{content:"Your optional notification roles have been updated."},true);
       }else if(id==="member:creator")await this.showModal(i,mkModal("creator:submit","Creator verification",[
         {id:"profile",label:"Snoozer profile URL",min:8,max:300,placeholder:"https://snoozer.uk/yourname"},
