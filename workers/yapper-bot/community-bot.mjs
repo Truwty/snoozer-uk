@@ -400,7 +400,11 @@ export class YapperCommunityBot {
     let delivered = 0;
     for (const item of Array.isArray(queue) ? queue : []) {
       try {
-        const channelKey = ({ updates: "announcements", events: "events", giveaways: "giveaways" })[item.category];
+        const eventKey = String(item.source_event_key ?? "");
+        const channelKey = eventKey.startsWith("release:") ? "changelog"
+          : eventKey.startsWith("status-incident:") || eventKey.startsWith("status-update:") ? "service_status"
+          : eventKey.startsWith("maintenance:") || eventKey.startsWith("status-maintenance:") ? "maintenance_log"
+          : ({ updates: "announcements", events: "events", giveaways: "giveaways" })[item.category];
         const channelId = this.channel(channelKey);
         if (!UUID.test(channelId ?? "")) throw new Error("The Yapper destination channel is not registered: " + clean(channelKey, 60));
         const marker = "SNOOZER_ANNOUNCEMENT:" + item.announcement_id;
