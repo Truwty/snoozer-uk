@@ -12,6 +12,9 @@ describe("Owner community support dispatch", () => {
     const sql = await read("supabase/migrations/20261202173000_owner_community_dispatch.sql");
     expect(sql).toContain("snoozer.admin_actor(true)");
     expect(sql).toContain("community.ticket.reply.queued");
+    expect(sql).toContain("unique (actor_id, request_token)");
+    expect(sql).toContain("on conflict (actor_id,request_token) do nothing");
+    expect(action).toContain("p_request_token: requestToken.data");
   });
 
   it("restricts queue claims and delivery acknowledgements to the service role", async () => {
@@ -21,6 +24,8 @@ describe("Owner community support dispatch", () => {
     expect(sql).toContain("grant execute on function public.owner_community_dispatch_finish(uuid,boolean,text,text) to service_role");
     expect(sql).toContain("provider_message_id");
     expect(sql).toContain("attempts>=3");
+    expect(sql).toContain("Worker lease expired after the maximum delivery attempts");
+    expect(sql).toContain("as target_member_id");
     expect(sql).toContain("function public.owner_community_dispatch_recent");
   });
 
@@ -40,6 +45,8 @@ describe("Owner community support dispatch", () => {
     expect(page).toContain("Reply queued");
     expect(page).toContain("marked delivered only after the platform confirms a message ID");
     expect(page).toContain("Queue reply · Owner MFA required");
+    expect(page).toContain('name="request_token"');
+    expect(page).toContain("randomUUID()");
     expect(page).toContain('client.rpc("owner_community_dispatch_recent"');
     expect(page).toContain("Provider confirmed");
     expect(page).toContain("Recent conversation");

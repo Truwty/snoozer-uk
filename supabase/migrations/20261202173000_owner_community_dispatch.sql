@@ -88,9 +88,15 @@ begin
     p_platform,v_server_id,v_destination_id,p_ticket_id,v_actor,p_request_token,'reply',
     jsonb_build_object('body',trim(v_body))
   )
-  on conflict (actor_id,request_token) do update
-    set request_token=excluded.request_token
+  on conflict (actor_id,request_token) do nothing
   returning id into v_dispatch_id;
+
+  if v_dispatch_id is null then
+    select id into v_dispatch_id
+    from snoozer.owner_community_dispatch_queue
+    where actor_id=v_actor and request_token=p_request_token;
+    return v_dispatch_id;
+  end if;
 
   insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
   values(

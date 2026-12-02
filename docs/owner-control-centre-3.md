@@ -115,3 +115,8 @@ The Owner support inbox now supports ticket replies through a private worker out
 ## Support inbox transcript and delivery status
 
 The support inbox now displays a bounded recent transcript per ticket and joins the most recent Owner dispatch records through \`owner_community_dispatch_recent\`. It distinguishes queued, processing, delivered and failed states. Only a persisted provider message ID with a delivery timestamp is presented as delivered. Delivery history is marked unavailable separately if its read model fails.
+
+
+### Duplicate-submit and worker-crash safeguards
+
+Each rendered support reply form carries a fresh UUID idempotency token. The outbox has a unique `(actor_id, request_token)` constraint, and repeated posts with the same form token return the original dispatch rather than queueing a second provider message. Expired processing leases at the three-attempt ceiling are moved to a terminal failed state and audited, rather than remaining stuck as `processing`.
