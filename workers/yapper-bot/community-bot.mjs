@@ -468,21 +468,28 @@ export class YapperCommunityBot {
   }
 
   async flushAnnouncements() {
-    if (!this.channel("maintenance_log")) return 0;
-    const queue = await this.store.claimAnnouncements(this.serverId, 5);
     let delivered = 0;
-    for (const item of Array.isArray(queue) ? queue : []) {
-      try {
-        const channelId = this.channel(item.channel_key);
-        if (!channelId) throw new Error("The destination channel has not been configured yet.");
-        await this.api.send(channelId, "🔔 **" + clean(item.title, 150) + "**\n" + clean(item.body, 1800));
-        await this.store.finishAnnouncement(item.id, true);
-        delivered += 1;
-      } catch (error) {
-        await this.store.finishAnnouncement(item.id, false, clean(error?.message ?? "Delivery failed.", 900)).catch(() => {});
-        this.logger.error("[yapper-bot] announcement delivery failed:", error?.message ?? error);
-        await this.post("bot_logs", "⚠️ Announcement delivery failed for " + clean(item.channel_key, 60) + ": " + clean(error?.message ?? error, 500));
+    if (this.channel("maintenance_log")) {
+      const queue = await this.store.claimAnnouncements(this.serverId, 5);
+      for (const item of Array.isArray(queue) ? queue : []) {
+        try {
+          const channelId = this.channel(item.channel_key);
+          if (!channelId) throw new Error("The destination channel has not been configured yet.");
+          await this.api.send(channelId, "🔔 **" + clean(item.title, 150) + "**\n" + clean(item.body, 1800));
+          await this.store.finishAnnouncement(item.id, true);
+          delivered += 1;
+        } catch (error) {
+          await this.store.finishAnnouncement(item.id, false, clean(error?.message ?? "Delivery failed.", 900)).catch(() => {});
+          this.logger.error("[yapper-bot] legacy announcement delivery failed:", error?.message ?? error);
+          await this.post("bot_logs", "⚠️ Legacy announcement delivery failed for " + clean(item.channel_key, 60) + ": " + clean(error?.message ?? error, 500));
+        }
       }
+    }
+    if (this.communityAnnouncementsEnabled) {
+      try { await this.flushCommunityAnnouncements(); }
+      catch (error) { this.logger.error("[yapper-bot] central announcement queue failed:", error?.message ?? error); }
+      try { await this.flushCommunityPreferenceSync(); }
+      catch (error) { this.logger.warn("[yapper-bot] community preference queue failed:", error?.message ?? error); }
     }
     return delivered;
   }
