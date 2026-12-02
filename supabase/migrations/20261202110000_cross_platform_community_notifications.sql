@@ -845,8 +845,9 @@ begin
     return new;
   end if;
   v_priority := case when new.severity='critical' then 'critical' when new.severity='major' then 'important' else 'normal' end;
-  v_body := 'Status: '||upper(replace(new.status,'_',' '))||E'\n'
-    ||'Severity: '||upper(new.severity)||E'\n\n'||new.description;
+  v_body := left('Status: '||upper(replace(new.status,'_',' '))||E'\n'
+    ||'Severity: '||upper(new.severity)||E'\n\n'||new.description,2000);
+
   v_key := 'status-incident:'||new.id::text||':'||new.updated_at::text;
   perform snoozer.community_announcement_create_internal(
     'updates','Snoozer service incident: '||new.title,v_body,v_priority,'system',null,v_key,
@@ -873,9 +874,13 @@ begin
   if new.visibility<>'public' then return new; end if;
   select * into v_incident from public.status_incidents where id=new.incident_id and public_visible=true;
   if not found then return new; end if;
+  -- The Owner create-incident RPC writes a public update that repeats the
+  -- incident description. The incident INSERT trigger already published it.
+  if new.status=v_incident.status and new.message=v_incident.description then return new; end if;
   perform snoozer.community_announcement_create_internal(
     'updates','Snoozer service incident update',
-    'Incident: '||v_incident.title||E'\nStatus: '||upper(replace(new.status,'_',' '))||E'\n\n'||new.message,
+    left('Incident: '||v_incident.title||E'\nStatus: '||upper(replace(new.status,'_',' '))||E'\n\n'||new.message,2000),
+
     case when v_incident.severity='critical' then 'critical' when v_incident.severity='major' then 'important' else 'normal' end,
     'system',null,'status-update:'||new.id::text,null,
     array['website','discord','yapper']::text[],null
@@ -910,9 +915,10 @@ begin
     when 'in_progress' then 'Snoozer maintenance underway'
     when 'completed' then 'Snoozer maintenance complete'
     else 'Snoozer maintenance update' end;
-  v_body := new.description||E'\n\n'||'Start: '||
+  v_body := left(new.description||E'\n\n'||'Start: '||
     to_char(new.starts_at at time zone 'Europe/London','DD Mon YYYY HH24:MI "UK time"')||E'\n'||'End: '||
-    to_char(new.ends_at at time zone 'Europe/London','DD Mon YYYY HH24:MI "UK time"');
+    to_char(new.ends_at at time zone 'Europe/London','DD Mon YYYY HH24:MI "UK time"'),2000);
+
   perform snoozer.community_announcement_create_internal(
     'updates',v_title,v_body,'important','system',null,
     'status-maintenance:'||new.id::text||':'||new.status||':'||new.updated_at::text,
