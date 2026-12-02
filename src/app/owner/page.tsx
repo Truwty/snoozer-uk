@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
-import { storageAdmin } from "@/lib/supabase";
 
 export const metadata = { title: "Owner Control Centre 3.0", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -32,6 +31,15 @@ const auditSchema = z.array(z.object({
   details: z.record(z.string(), z.unknown()),
   occurred_at: z.string(),
 }));
+const operationsSchema = z.object({
+  discord_failed_jobs: z.number().int().nonnegative(),
+  yapper_failed_announcements: z.number().int().nonnegative(),
+  failed_community_deliveries: z.number().int().nonnegative(),
+  discord_open_tickets: z.number().int().nonnegative(),
+  yapper_open_tickets: z.number().int().nonnegative(),
+  discord_latest_interaction: z.string().nullable(),
+  yapper_latest_state: z.string().nullable(),
+});
 
 type Metric = { label: string; value: string; hint: string; href?: string };
 const number = (value: number) => value.toLocaleString("en-GB");
@@ -41,33 +49,21 @@ const shortDate = (value?: string | null) => value
 
 export default async function OwnerPage() {
   const { client } = await requireOwner();
-  const [overviewResult, activityResult, recentResult, auditResult] = await Promise.all([
+  const [overviewResult, activityResult, recentResult, auditResult, operationsResult] = await Promise.all([
     client.rpc("owner_overview"),
     client.rpc("owner_analytics_days", { p_days: 30 }),
     client.rpc("owner_recent_profiles", { p_limit: 8 }),
     client.rpc("owner_audit_page", { p_before: null, p_limit: 8 }),
+    client.rpc("owner_control_centre_dashboard"),
   ]);
 
   const overview = overviewSchema.safeParse(overviewResult.data);
   const activity = activitySchema.safeParse(activityResult.data);
   const recent = profileSchema.safeParse(recentResult.data);
   const audit = auditSchema.safeParse(auditResult.data);
+  const operations = operationsSchema.safeParse(operationsResult.data);
   const views30 = activity.success ? activity.data.reduce((sum, day) => sum + day.views, 0) : null;
   const clicks30 = activity.success ? activity.data.reduce((sum, day) => sum + day.clicks, 0) : null;
-
-  // The service-role client is used only after the Owner session is verified.
-  // Counts are deliberately queried independently so one integration outage
-  // cannot make the rest of the control centre unavailable.
-  const db = storageAdmin().schema("snoozer");
-  const [discordJobs, yapperQueue, deliveryFailures, discordTickets, yapperTickets, discordHeartbeat, yapperHeartbeat] = await Promise.all([
-    db.from("discord_bot_jobs").select("id", { count: "exact", head: true }).eq("status", "failed"),
-    db.from("yapper_bot_announcement_queue").select("id", { count: "exact", head: true }).eq("status", "failed"),
-    db.from("community_announcement_deliveries").select("id", { count: "exact", head: true }).eq("status", "failed"),
-    db.from("discord_bot_tickets").select("id", { count: "exact", head: true }).not("status", "in", '("closed","resolved")'),
-    db.from("yapper_bot_tickets").select("id", { count: "exact", head: true }).not("status", "in", '("closed","resolved")'),
-    db.from("discord_bot_interaction_receipts").select("processed_at").order("processed_at", { ascending: false }).limit(1).maybeSingle(),
-    db.from("yapper_bot_state").select("updated_at").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
-  ]);
 
   const metrics: Metric[] = [
     { label: "Registered accounts", value: overview.success ? number(overview.data.accounts) : "Unavailable", hint: "All Snoozer accounts", href: "/owner/users" },
@@ -77,11 +73,11 @@ export default async function OwnerPage() {
   ];
 
   const alerts = [
-    { label: "Failed Discord jobs", value: discordJobs.error ? "Unavailable" : number(discordJobs.count ?? 0), hint: "Bot job queue", href: "/owner/discord", failed: (discordJobs.count ?? 0) > 0 },
-    { label: "Failed Yapper announcements", value: yapperQueue.error ? "Unavailable" : number(yapperQueue.count ?? 0), hint: "Yapper legacy announcement queue", href: "/owner/yapper", failed: (yapperQueue.count ?? 0) > 0 },
-    { label: "Failed community deliveries", value: deliveryFailures.error ? "Unavailable" : number(deliveryFailures.count ?? 0), hint: "Website, Discord and Yapper", href: "/owner/announcements", failed: (deliveryFailures.count ?? 0) > 0 },
-    { label: "Open Discord tickets", value: discordTickets.error ? "Unavailable" : number(discordTickets.count ?? 0), hint: "Awaiting support action", href: "/owner/support", failed: false },
-    { label: "Open Yapper tickets", value: yapperTickets.error ? "Unavailable" : number(yapperTickets.count ?? 0), hint: "Awaiting support action", href: "/owner/support", failed: false },
+    { label: "Failed Discord jobs", value: operations.success ? number(operations.data.discord_failed_jobs) : "Unavailable", hint: "Bot job queue", href: "/owner/discord", failed: operations.success && operations.data.discord_failed_jobs > 0 },
+    { label: "Failed Yapper announcements", value: operations.success ? number(operations.data.yapper_failed_announcements) : "Unavailable", hint: "Yapper legacy announcement queue", href: "/owner/yapper", failed: operations.success && operations.data.yapper_failed_announcements > 0 },
+    { label: "Failed community deliveries", value: operations.success ? number(operations.data.failed_community_deliveries) : "Unavailable", hint: "Website, Discord and Yapper", href: "/owner/announcements", failed: operations.success && operations.data.failed_community_deliveries > 0 },
+    { label: "Open Discord tickets", value: operations.success ? number(operations.data.discord_open_tickets) : "Unavailable", hint: "Awaiting support action", href: "/owner/support", failed: false },
+    { label: "Open Yapper tickets", value: operations.success ? number(operations.data.yapper_open_tickets) : "Unavailable", hint: "Awaiting support action", href: "/owner/support", failed: false },
   ];
 
   return <main className="owner-dashboard stack">
@@ -110,7 +106,7 @@ export default async function OwnerPage() {
         <section className="panel stack" aria-labelledby="owner-attention-title">
           <div className="owner-section-heading">
             <div><p className="eyebrow">OPERATIONS</p><h2 id="owner-attention-title">Attention required</h2></div>
-            <span className="owner-section-note">Live database queue counts</span>
+            <span className="owner-section-note">Owner-verified queue counts</span>
           </div>
           <div className="owner-alert-list">
             {alerts.map((alert) => <Link href={alert.href} className="owner-alert-row" key={alert.label}>
@@ -120,7 +116,7 @@ export default async function OwnerPage() {
               <span aria-hidden="true" className="owner-alert-arrow">↗</span>
             </Link>)}
           </div>
-          <p className="owner-dashboard-footnote">Unavailable means the source query failed; it is not treated as zero. Provider worker health is shown separately from the existence of queued records.</p>
+          <p className="owner-dashboard-footnote">A failed Owner read model is shown as unavailable, never as a zero count. Queue counts are not a live provider connection guarantee.</p>
         </section>
 
         <section className="panel stack" aria-labelledby="owner-activity-title">
@@ -128,7 +124,7 @@ export default async function OwnerPage() {
             <div><p className="eyebrow">ADMINISTRATION</p><h2 id="owner-activity-title">Recent Owner activity</h2></div>
             <Link href="/owner/audit">Full audit log ↗</Link>
           </div>
-          {audit.error || !audit.success
+          {auditResult.error || !audit.success
             ? <p role="alert">The administrative activity feed is unavailable.</p>
             : audit.data.length === 0
               ? <p className="muted">No audited Owner actions have been recorded yet.</p>
@@ -148,7 +144,7 @@ export default async function OwnerPage() {
             <div><p className="eyebrow">CREATORS</p><h2 id="owner-recent-profiles-title">Recently created profiles</h2></div>
             <Link href="/owner/profiles">All profiles ↗</Link>
           </div>
-          {recent.error || !recent.success
+          {recentResult.error || !recent.success
             ? <p role="alert">The profile inventory is unavailable.</p>
             : recent.data.length === 0
               ? <p className="muted">No creator profiles have been created yet.</p>
@@ -167,12 +163,12 @@ export default async function OwnerPage() {
           <div><p className="eyebrow">COMMUNITY</p><h2 id="owner-community-title">Discord & Yapper</h2></div>
           <article className="owner-integration-summary">
             <div><strong>Discord</strong><small>Last persisted interaction</small></div>
-            <span>{discordHeartbeat.error ? "Unavailable" : shortDate(discordHeartbeat.data?.processed_at)}</span>
+            <span>{operations.error || !operations.success ? "Unavailable" : shortDate(operations.data.discord_latest_interaction)}</span>
             <Link href="/owner/discord">Open Discord control ↗</Link>
           </article>
           <article className="owner-integration-summary">
             <div><strong>Yapper</strong><small>Last persisted bot state update</small></div>
-            <span>{yapperHeartbeat.error ? "Unavailable" : shortDate(yapperHeartbeat.data?.updated_at)}</span>
+            <span>{operations.error || !operations.success ? "Unavailable" : shortDate(operations.data.yapper_latest_state)}</span>
             <Link href="/owner/yapper">Open Yapper control ↗</Link>
           </article>
           <p className="owner-dashboard-footnote">These timestamps are database activity evidence, not a live provider connection guarantee.</p>

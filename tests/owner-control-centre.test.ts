@@ -34,9 +34,7 @@ describe("Owner Control Centre 3.0", () => {
     expect(page).toContain('client.rpc("owner_overview")');
     expect(page).toContain('client.rpc("owner_analytics_days"');
     expect(page).toContain('client.rpc("owner_audit_page"');
-    expect(page).toContain('from("discord_bot_jobs")');
-    expect(page).toContain('from("yapper_bot_announcement_queue")');
-    expect(page).toContain('from("community_announcement_deliveries")');
+    expect(page).toContain('client.rpc("owner_control_centre_dashboard")');
     expect(page).toContain("Unavailable");
     expect(page).toContain("not a live provider connection guarantee");
   });
@@ -46,7 +44,7 @@ describe("Owner Control Centre 3.0", () => {
     const yapper = await read("src/app/owner/yapper/page.tsx");
     for (const page of [discord, yapper]) {
       expect(page).toContain("await requireOwner()");
-      expect(page).toContain('storageAdmin().schema("snoozer")');
+      expect(page).toContain(page.includes("discord") ? 'client.rpc("owner_discord_control_snapshot")' : 'client.rpc("owner_yapper_control_snapshot")');
       expect(page).not.toContain("YAPPER_BOT_TOKEN");
       expect(page).not.toContain("DISCORD_BOT_TOKEN");
     }

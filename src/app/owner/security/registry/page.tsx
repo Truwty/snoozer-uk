@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
-import { storageAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Owner · Access registry", robots: { index: false, follow: false } };
@@ -12,11 +11,8 @@ const registrySchema = z.array(z.object({
 }));
 
 export default async function OwnerRegistryPage() {
-  const { user } = await requireOwner();
-  const { data, error } = await storageAdmin().schema("snoozer")
-    .from("platform_owners")
-    .select("owner_id,granted_at")
-    .order("granted_at", { ascending: true });
+  const { client, user } = await requireOwner();
+  const { data, error } = await client.rpc("owner_registry_list");
   const parsed = registrySchema.safeParse(data);
   const registry = parsed.success ? parsed.data : [];
   const current = registry.find((item) => item.owner_id === user.id);

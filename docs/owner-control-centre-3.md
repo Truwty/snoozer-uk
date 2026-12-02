@@ -1,6 +1,6 @@
 # Owner Control Centre 3.0
 
-**Status:** In implementation  
+**Status:** In implementation — protected read models added, full release validation pending  
 **Branch:** \`feature/owner-control-centre-3\`  
 **Scope:** The approved 14-phase Owner Control Centre rebuild.
 
@@ -27,7 +27,7 @@
 
 ## Implementation notes
 
-The current production database already contains the cross-platform community data structures and the recorded migration history shows the community notification migration is applied. The first Owner 3.0 implementation therefore reuses existing tables and RPCs for its new operational read models; it does not introduce duplicate ticket, bot, announcement or identity tables.
+The current production database already contains the cross-platform community data structures and the recorded migration history shows the community notification migration is applied. Owner 3.0 adds one migration containing ten Owner-checked SECURITY DEFINER read models. Direct access to private bot, identity, billing and Owner tables remains revoked; the web app calls the read models through the authenticated Owner session.
 
 The first implementation pass adds:
 - A redesigned Owner command-centre homepage using existing platform overview, 30-day analytics, recent profile and audit RPCs.
@@ -83,3 +83,19 @@ The final identity view adds:
 - Exact external-ID, Snoozer account-ID and Yapper username/display-name search.
 - A visible distinction between real database relationships and unverified name/avatar matches.
 - No OAuth or bot credentials, access tokens or provider secrets are exposed.
+
+
+## Private data access correction
+
+A production permission review confirmed that \`service_role\` and authenticated client roles do not have direct SELECT access to the private bot, billing, Owner-registry or identity tables. The Owner 3.0 pages therefore do not query those tables directly.
+
+Migration \`20261202170000_owner_control_centre_3_read_models.sql\` adds ten \`SECURITY DEFINER\` RPCs. Each invokes \`snoozer.admin_actor(false)\` before reading private records. Execute is revoked from public, anon and service_role and granted only to authenticated; the functions are called with the active Owner session. The migration does not widen table grants, expose provider secrets or alter Stripe entitlements.
+
+The global search ticket query excludes ticket bodies; the separate Owner support queue uses the protected read model. Account-level Discord/Yapper identity details and the full identity inventory also use Owner-checked RPCs.
+
+## Database release gate
+
+- Migration has been added to the feature branch only.
+- Production has not yet received this migration.
+- The production migration history remains at the verified baseline until the code is merged.
+- After merge, verify migration \`20261202170000\` is applied and execute the Owner RPCs from an Owner AAL1 read session plus an unauthenticated/non-Owner denial check.

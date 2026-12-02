@@ -14,9 +14,7 @@ describe("Owner global search", () => {
 
   it("searches support subject and identity references without indexing ticket bodies", async () => {
     const page = await read("src/app/owner/search/page.tsx");
-    expect(page).toContain('ilike("subject", pattern)');
-    expect(page).toContain('eq("owner_discord_id", query)');
-    expect(page).toContain('eq("owner_id", query)');
+    expect(page).toContain('client.rpc("owner_ticket_search")');
     expect(page).toContain("Conversation bodies and private staff notes are not indexed");
   });
 });
