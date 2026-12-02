@@ -24,6 +24,10 @@ const providerMessages:Record<string,string>={
  "reconciliation-required":"Provider response could not be reconciled with the audit. Stop and investigate.",
  "denied":"The provider operation was denied. Check the readiness checklist and Owner MFA.",
 };
+const linkedIdentitySchema=z.object({
+ discord:z.object({discord_user_id:z.string(),linked_at:z.string()}).nullable(),
+ yapper:z.object({yapper_user_id:z.string(),username:z.string(),display_name:z.string().nullable(),linked_at:z.string(),last_authenticated_at:z.string()}).nullable(),
+});
 const detailSchema=z.object({
  id:uuid,email:z.string().nullable(),verified:z.boolean(),created_at:z.string(),is_owner:z.boolean(),
  profiles:z.array(z.object({id:uuid,username:z.string(),published:z.boolean()})),
@@ -40,11 +44,13 @@ export default async function Account({params,searchParams}:{params:Promise<{id:
  const parsed=detailSchema.safeParse(data);
  if(!parsed.success)notFound();
  const u=parsed.data;
- const [sessionResult,banResult,mfaResult]=await Promise.all([
+ const [sessionResult,banResult,mfaResult,identityResult]=await Promise.all([
   client.rpc("owner_session_summary",{p_user:id}),
   client.rpc("owner_provider_ban_preflight",{p_user:id}),
   client.auth.mfa.getAuthenticatorAssuranceLevel(),
+  client.rpc("owner_user_linked_identities",{p_user:id}),
  ]);
+ const linkedIdentities=linkedIdentitySchema.safeParse(identityResult.data);
  const sessionData=sessionResult.data;
  const readiness=banPreflightSchema.safeParse(banResult.data);
  const banState=readiness.success?readiness.data:null;
@@ -61,6 +67,17 @@ export default async function Account({params,searchParams}:{params:Promise<{id:
   <p className="muted">{u.verified?"Verified":"Not verified"} · Created {new Date(u.created_at).toLocaleDateString("en-GB")}</p>
   {admin&&<p role="status">Result: {providerMessages[admin]??(admin==="denied"?"Operation denied. Check MFA, permissions and inputs.":admin)}</p>}
   <section className="panel stack"><h2>Profiles</h2>{u.profiles.length===0?<p>None</p>:u.profiles.map(p=><p key={p.id}>@{p.username} — {p.published?"Published":"Draft"} {p.published&&<Link href={"/"+p.username}>View</Link>}</p>)}</section>
+  <section className="panel stack"><h2>Linked community identities</h2>
+   {identityResult.error||!linkedIdentities.success?<p role="alert">Linked identity records are unavailable.</p>:<>
+    {linkedIdentities.data.discord?
+     <p>Discord · <code>{linkedIdentities.data.discord.discord_user_id}</code> · Linked {new Date(linkedIdentities.data.discord.linked_at).toLocaleDateString("en-GB")}</p>:
+     <p className="muted">No Discord identity is linked.</p>}
+    {linkedIdentities.data.yapper?
+     <p>Yapper · <strong>{linkedIdentities.data.yapper.display_name||linkedIdentities.data.yapper.username}</strong> · @{linkedIdentities.data.yapper.username} · Linked {new Date(linkedIdentities.data.yapper.linked_at).toLocaleDateString("en-GB")} · Last authenticated {new Date(linkedIdentities.data.yapper.last_authenticated_at).toLocaleDateString("en-GB")}</p>:
+     <p className="muted">No Yapper OAuth identity is linked.</p>}
+   </>}
+   <Link href="/owner/identities">Open full linked-identity inventory ↗</Link>
+  </section>
   <section className="panel stack"><h2>Session security</h2>
    <p>{sessions.success?`${sessions.data.active_sessions} active session(s)`:"Session metrics unavailable"}</p>
    {sessions.success&&sessions.data.latest_login&&<p className="muted">Most recent sign-in: {new Date(sessions.data.latest_login).toLocaleString("en-GB")}</p>}

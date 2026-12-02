@@ -1644,12 +1644,42 @@ export class DiscordCommunityPanels{
     return true;
   }
 
+  async flushOwnerSupportDispatches(){
+    const queue=await this.store.claimOwnerCommunityDispatches("discord",this.guildId,5);
+    for(const item of Array.isArray(queue)?queue:[]){
+      try{
+        if(!UUID.test(item.ticket_id??"")||!SF.test(item.destination_id??"")||item.action!=="reply")throw new Error("Invalid Owner support dispatch.");
+        const ticket=await this.store.getTicket(item.ticket_id);
+        if(!ticket||ticket.guild_id!==this.guildId||ticket.channel_id!==item.destination_id||["closed","resolved"].includes(ticket.status))throw new Error("Discord support ticket or destination changed before delivery.");
+        const marker="SNOOZER_OWNER_DISPATCH:"+item.id;
+        const history=await this.api.request("/channels/"+ticket.channel_id+"/messages?limit=50");
+        let sent=Array.isArray(history)?history.find(message=>String(message?.content??"").includes(marker)):null;
+        if(!sent){
+          const body=clean(item.payload?.body,1800);
+          if(!body)throw new Error("Owner support reply is empty.");
+          sent=await this.api.request("/channels/"+ticket.channel_id+"/messages",{method:"POST",body:{
+            content:"**Snoozer Support**\n"+body+"\n\n-# "+marker,
+            allowed_mentions:{parse:[]},
+          }});
+        }
+        if(!SF.test(sent?.id??""))throw new Error("Discord did not confirm a provider message ID.");
+        await this.store.finishOwnerCommunityDispatch(item.id,true,sent.id,null);
+      }catch(error){
+        await this.store.finishOwnerCommunityDispatch(item.id,false,null,String(error?.message??error).slice(0,700)).catch(finishError=>{
+          this.logger.error("[discord-panels] Owner support dispatch could not be reconciled",item?.id,finishError?.message??finishError);
+        });
+        this.logger.warn("[discord-panels] Owner support reply delivery failed",item?.id,error?.message??error);
+      }
+    }
+  }
+
   async tick(){
     if(this.busy)return;this.busy=true;
     try{
       if(Date.now()-this.lastRoleSync>300000)try{await this.roleSync();}catch(e){this.logger.error("[discord-panels] role sync failed",e?.message??e);}
       try{await this.scheduleRecurringJob("backup","daily_backup",24*60*60_000);}catch(error){this.logger.error("[discord-panels] daily backup scheduling failed",error?.message??error);}
       try{await this.scheduleRecurringJob("health_check","health_check",5*60_000);}catch(error){this.logger.error("[discord-panels] health check scheduling failed",error?.message??error);}
+      try{await this.flushOwnerSupportDispatches();}catch(error){this.logger.error("[discord-panels] Owner support dispatch polling failed",error?.message??error);}
       if(this.communityAnnouncementsEnabled){
         try{await this.flushCommunityAnnouncements();}catch(e){this.logger.error("[discord-panels] central announcements failed",e?.message??e);}
         try{await this.flushCommunityPreferenceSync();}catch(e){this.logger.error("[discord-panels] community preference sync failed",e?.message??e);}
