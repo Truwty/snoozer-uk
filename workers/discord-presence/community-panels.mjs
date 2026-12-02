@@ -190,9 +190,20 @@ export class DiscordCommunityPanels{
     if(!SF.test(channelId??""))throw new Error("The configured #changelog channel is missing from the Discord resource registry.");
     await this.sanitiseDeploymentAnnouncement(channelId,config?.release_announcement);
     if(config?.release_announcement?.last_commit===commitSha)return false;
-    if(!this.communityAnnouncementsEnabled)return false;
     const details=await fetchDeploymentDetails(this.fetcher,this.repositorySlug,commitSha);
     if(!details)return false;
+    if(!this.communityAnnouncementsEnabled){
+      const message=await this.api.request("/channels/"+channelId+"/messages",{
+        method:"POST",body:{embeds:[buildDeploymentEmbed(details)],allowed_mentions:{parse:[]}},
+      });
+      if(!SF.test(message?.id??""))throw new Error("Discord did not confirm the legacy deployment changelog message.");
+      const saved=await this.store.setConfig(this.guildId,"release_announcement",{
+        last_commit:commitSha,message_id:message.id,published_at:new Date().toISOString(),
+      });
+      if(saved!==true)throw new Error("The legacy changelog was posted but its deployment receipt could not be saved.");
+      this.logger.info("[discord-panels] published deployed commit "+commitSha.slice(0,7)+" to #changelog (central delivery disabled).");
+      return true;
+    }
     const announcementId=await this.store.createCommunityAnnouncement({
       category:"updates",title:details.subject,body:details.body||"A new Snoozer version has been deployed.",
       priority:"normal",source:"system",sourceEventKey:"release:"+commitSha,
