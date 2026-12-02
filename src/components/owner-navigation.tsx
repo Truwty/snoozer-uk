@@ -13,6 +13,7 @@ const groups = [
   { label: "Operations", items: [
     { label: "Analytics", href: "/owner/analytics" },
     { label: "Status", href: "/owner/status" },
+    { label: "Announcements", href: "/owner/announcements" },
     { label: "Privacy requests", href: "/owner/privacy" },
     { label: "Audit log", href: "/owner/audit" },
     { label: "System", href: "/owner/system" },
