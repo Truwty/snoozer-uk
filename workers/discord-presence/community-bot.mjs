@@ -192,6 +192,7 @@ export class DiscordCommunityBot {
     this.logger = dependencies.logger ?? console;
     this.logEvent = dependencies.logEvent ?? null;
     this.store = dependencies.store ?? null;
+    this.communityAnnouncementsEnabled = config.communityAnnouncementsEnabled === true;
     this.scheduleJobWake = dependencies.scheduleJobWake ?? null;
     this.channelIds = config.channelIds ?? SNOOZER_CHANNEL_IDS;
     this.categoryIds = config.categoryIds ?? {};
@@ -413,10 +414,20 @@ async announceServerBoost(member) {
     if (!hasPermission(interaction.member?.permissions, PERMISSIONS.manageMessages)) {
       throw new Error("You need Manage Messages (or Administrator) to publish an official changelog entry.");
     }
+    const actor = interaction.member?.user ?? interaction.user ?? {};
+    if(this.communityAnnouncementsEnabled){
+      const id=await this.store?.createCommunityAnnouncement({
+        category:"updates",title,body:details,priority:"normal",source:"discord",
+        sourceActorId:actor.id??null,destinations:["website","discord","yapper"],
+      });
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id??""))){
+        throw new Error("Supabase did not return a valid shared announcement reference.");
+      }
+      return "The Snoozer update has been queued for the website, Discord and Yapper. Reference: " + id + ".";
+    }
     const channels = await this.api.request("/guilds/" + this.guildId + "/channels");
     const channel = this.findChannel(channels, "changelog", "changelog");
     if (!channel?.id) throw new Error("The configured #changelog channel was not found. Ask an Administrator to run /snoozer-reconcile.");
-    const actor = interaction.member?.user ?? interaction.user ?? {};
     await this.api.request("/channels/" + channel.id + "/messages", {
       method: "POST",
       body: {

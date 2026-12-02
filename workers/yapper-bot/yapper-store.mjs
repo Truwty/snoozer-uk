@@ -12,7 +12,18 @@ export class YapperStore {
   }
 
   async rpc(name, args = {}) {
-    if (!/^yapper_bot_[a-z0-9_]{1,90}$/.test(name)) throw new Error("Invalid Yapper storage RPC.");
+    const allowedCommunityRpc = new Set([
+      "community_announcement_create_service",
+      "community_announcement_delivery_claim",
+      "community_announcement_delivery_finish",
+      "community_notification_preference_set_from_provider",
+      "community_notification_preference_baseline_targets",
+      "community_notification_sync_claim",
+      "community_notification_sync_finish",
+    ]);
+    if (!/^yapper_bot_[a-z0-9_]{1,90}$/.test(name) && !allowedCommunityRpc.has(name)) {
+      throw new Error("Invalid Yapper storage RPC.");
+    }
     const response = await this.fetcher(this.url + "/rest/v1/rpc/" + name, {
       method: "POST",
       headers: {
@@ -114,4 +125,36 @@ export class YapperStore {
   finishAnnouncement(id, success, error = null) {
     return this.rpc("yapper_bot_announcement_finish", { p_id: id, p_success: success, p_error: error });
   }
+  createCommunityAnnouncement(input) {
+    return this.rpc("community_announcement_create_service", {
+      p_category:input.category,p_title:input.title,p_body:input.body,
+      p_priority:input.priority??"normal",p_source:input.source??"yapper",
+      p_source_actor_id:input.sourceActorId??null,p_source_event_key:input.sourceEventKey??null,
+      p_destinations:input.destinations??["website","discord","yapper"],
+      p_scheduled_at:input.scheduledAt??null,
+    });
+  }
+  claimCommunityAnnouncementDeliveries(provider="yapper",limit=5) {
+    return this.rpc("community_announcement_delivery_claim", { p_provider:provider,p_limit:limit });
+  }
+  finishCommunityAnnouncementDelivery(id,success,messageId=null,error=null) {
+    return this.rpc("community_announcement_delivery_finish", {
+      p_id:id,p_success:success,p_provider_message_id:messageId,p_error:error,
+    });
+  }
+  setCommunityPreferenceFromProvider(provider,externalUserId,category,enabled) {
+    return this.rpc("community_notification_preference_set_from_provider", {
+      p_provider:provider,p_external_user_id:externalUserId,p_category:category,p_enabled:enabled,
+    });
+  }
+  communityNotificationPreferenceBaselineTargets(provider="yapper",limit=100) {
+    return this.rpc("community_notification_preference_baseline_targets", { p_provider:provider,p_limit:limit });
+  }
+  claimCommunityPreferenceSync(provider="yapper",limit=10) {
+    return this.rpc("community_notification_sync_claim", { p_provider:provider,p_limit:limit });
+  }
+  finishCommunityPreferenceSync(id,success,error=null) {
+    return this.rpc("community_notification_sync_finish", { p_id:id,p_success:success,p_error:error });
+  }
+
 }

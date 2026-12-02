@@ -3761,47 +3761,70 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
   });
 
 
-  it("queues one Discord maintenance announcement for each real maintenance-mode transition", async () => {
+  it("creates one canonical cross-platform maintenance announcement for each real maintenance-mode transition", async () => {
     await db.exec("reset role");
-    const guildId = "1574262035519115299";
-    await db.query("delete from snoozer.discord_bot_jobs where guild_id=$1", [guildId]);
-    await db.query("delete from snoozer.discord_bot_resources where guild_id=$1", [guildId]);
-    await db.query(
-      "insert into snoozer.discord_bot_resources(guild_id,resource_key,resource_type,discord_id,name) values($1,'guild','category',$1,'Snoozer test guild')",
-      [guildId],
+    const baselineCount = await result<number>(
+      "select count(*)::integer as value from snoozer.community_announcements where source_event_key like 'maintenance:%'",
     );
     const initial = await result<boolean>("select value as value from snoozer.platform_settings where name='maintenance_enabled'");
     const enabled = !initial;
-    await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [enabled]);
-    let jobs = await db.query<{payload:Record<string,unknown>;job_type:string}>(
-      "select job_type,payload from snoozer.discord_bot_jobs where guild_id=$1 and dedupe_key like 'maintenance:%' order by created_at",
-      [guildId],
+    const createdIds: string[] = [];
+
+    try {
+      await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [enabled]);
+    let announcements = await db.query<{id:string;category:string;title:string;source:string;status:string}>(
+      "select id::text,category,title,source,status from snoozer.community_announcements where source_event_key like 'maintenance:%' order by created_at desc",
     );
-    expect(jobs.rows).toHaveLength(1);
-    expect(jobs.rows[0]).toMatchObject({
-      job_type: "announcement",
-      payload: {channel_key:"maintenance_log"},
+    expect(announcements.rows).toHaveLength(baselineCount + 1);
+    const first = announcements.rows[0]!;
+    createdIds.push(first.id);
+    expect(first).toMatchObject({
+      category: "updates",
+      source: "system",
+      title: enabled ? "Snoozer maintenance mode enabled" : "Snoozer maintenance complete",
+      status: "publishing",
     });
-    expect(jobs.rows[0]?.payload.title).toBe(enabled ? "Snoozer maintenance mode enabled" : "Snoozer maintenance complete");
+    const firstDeliveries = await db.query<{provider:string;status:string}>(
+      "select provider,status from snoozer.community_announcement_deliveries where announcement_id=$1 order by provider",
+      [first.id],
+    );
+    expect(firstDeliveries.rows).toEqual([
+      { provider: "discord", status: "pending" },
+      { provider: "website", status: "sent" },
+      { provider: "yapper", status: "pending" },
+    ]);
 
     // Saving the same value again is not a state transition and must not duplicate a notice.
     await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [enabled]);
-    jobs = await db.query<{payload:Record<string,unknown>;job_type:string}>(
-      "select job_type,payload from snoozer.discord_bot_jobs where guild_id=$1 and dedupe_key like 'maintenance:%'",
-      [guildId],
+    const afterSameValue = await result<number>(
+      "select count(*)::integer as value from snoozer.community_announcements where source_event_key like 'maintenance:%'",
     );
-    expect(jobs.rows).toHaveLength(1);
+    expect(afterSameValue).toBe(baselineCount + 1);
 
     await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [initial]);
-    jobs = await db.query<{payload:Record<string,unknown>;job_type:string}>(
-      "select job_type,payload from snoozer.discord_bot_jobs where guild_id=$1 and dedupe_key like 'maintenance:%'",
-      [guildId],
+    announcements = await db.query<{id:string;category:string;title:string;source:string;status:string}>(
+      "select id::text,category,title,source,status from snoozer.community_announcements where source_event_key like 'maintenance:%' order by created_at desc",
     );
-    expect(jobs.rows).toHaveLength(2);
-    expect(jobs.rows.filter(row => row.payload.channel_key==="maintenance_log")).toHaveLength(2);
+    expect(announcements.rows).toHaveLength(baselineCount + 2);
+    const second = announcements.rows[0]!;
+    createdIds.push(second.id);
+    expect(second).toMatchObject({
+      category: "updates",
+      source: "system",
+      title: initial ? "Snoozer maintenance mode enabled" : "Snoozer maintenance complete",
+      status: "publishing",
+    });
+    expect(await result<number>(
+      "select count(*)::integer as value from snoozer.community_announcement_deliveries where announcement_id=$1",
+      [second.id],
+    )).toBe(3);
 
-    await db.query("delete from snoozer.discord_bot_jobs where guild_id=$1", [guildId]);
-    await db.query("delete from snoozer.discord_bot_resources where guild_id=$1", [guildId]);
+    } finally {
+      await db.query("update snoozer.platform_settings set value=$1 where name='maintenance_enabled'", [initial]);
+      if(createdIds.length>0){
+        await db.query("delete from snoozer.community_announcements where id = any($1::uuid[])", [createdIds]);
+      }
+    }
   });
 
 

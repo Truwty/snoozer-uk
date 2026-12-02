@@ -31,6 +31,8 @@ export async function runYapperWorker(options = {}) {
     serverId,
     ownerId,
     roadmapUrl: env.SNOOZER_ROADMAP_URL,
+    communityAnnouncementsEnabled: env.COMMUNITY_ANNOUNCEMENTS_ENABLED === "true"
+      && env.YAPPER_COMMUNITY_ANNOUNCEMENTS_ENABLED === "true",
     releaseCommit: env.RENDER_GIT_COMMIT,
     repoSlug: env.RENDER_GIT_REPO_SLUG,
   }, { api, store, fetcher: options.fetcher, logger });

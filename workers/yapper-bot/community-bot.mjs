@@ -29,6 +29,7 @@ export const YAPPER_COMMANDS = [
   ["snoozer-appeals", "Show pending moderation appeals (staff only)."],
   ["snoozer-appeal-review", "Review an appeal: appeal UUID | accepted or rejected | response (staff only)."],
   ["snoozer-role", "Toggle optional updates, events or giveaway notifications."],
+  ["snoozer-announce", "Create a shared website, Discord and Yapper announcement (staff only)."],
   ["snoozer-changelog", "Publish an official Snoozer changelog entry (staff only)."],
   ["snoozer-roadmap", "Publish the current public Snoozer roadmap."],
   ["snoozer-status", "Publish the Snoozer status page link."],
@@ -78,6 +79,7 @@ const HELP = [
   "/snoozer-ticket category | subject | details — private DM support ticket.",
   "/snoozer-suggest title | details and /snoozer-bug title | details — submit ideas and bugs.",
   "/snoozer-role updates|events|giveaways — toggle notification roles.",
+  "/snoozer-announce category | title | details | optional ISO-8601 time — publish across all selected community destinations.",
   "/snoozer-roadmap and /snoozer-status — official Snoozer links.",
   "/snoozer-panels — publish or refresh the permanent channel panels (Admin).",
   "Staff: /snoozer-setup, /snoozer-backup, /snoozer-rebuild, /snoozer-restore, /snoozer-ticket-queue, /snoozer-ticket-reply, /snoozer-ticket-close, /snoozer-warn, /snoozer-timeout, /snoozer-kick, /snoozer-ban, /snoozer-appeals, /snoozer-appeal-review, /snoozer-changelog, /snoozer-event.",
@@ -97,6 +99,8 @@ export class YapperCommunityBot {
     this.botUserId = null;
     this.memberCache = new Map();
     this.config = config;
+    this.communityAnnouncementsEnabled = config.communityAnnouncementsEnabled === true;
+    this.lastCommunityPreferenceBaselineAt = 0;
   }
 
   async start() {
@@ -354,13 +358,13 @@ export class YapperCommunityBot {
   async publishReleaseIfChanged() {
     const commit = String(this.config.releaseCommit ?? "").trim();
     const previous = String(this.stateConfig?.last_release_commit ?? "").trim();
-    if (!commit || !/^[0-9a-f]{7,40}$/i.test(commit)) return;
+    if (!commit || !/^[0-9a-f]{7,40}$/i.test(commit)) return false;
     if (!previous) {
       this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: commit };
       await this.store.setState(this.serverId, this.botUserId, this.eventCursor ?? "0", this.stateConfig);
-      return;
+      return false;
     }
-    if (previous === commit || !this.channel("changelog")) return;
+    if (previous === commit || !this.channel("changelog")) return false;
     const repo = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(this.config.repoSlug ?? "")
       ? this.config.repoSlug : "Truwty/snoozer-uk";
     let title = "Snoozer platform update";
@@ -379,27 +383,121 @@ export class YapperCommunityBot {
     } catch (error) {
       this.logger.warn("[yapper-bot] release details unavailable: " + (error?.message ?? error));
     }
-    await this.post("changelog", "🚀 **" + title + "**\n" + description);
-    this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: commit };
+    if(this.communityAnnouncementsEnabled){
+      const announcementId=await this.store.createCommunityAnnouncement({
+        category:"updates",title,body:description,priority:"normal",source:"system",
+        sourceEventKey:"release:"+commit,destinations:["website","discord","yapper"],
+      });
+      if(!UUID.test(announcementId??""))throw new Error("Supabase did not confirm the shared release announcement.");
+      this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: commit, last_release_announcement_id: announcementId };
+    }else{
+      await this.post("changelog","🚀 **"+title+"**\n"+description);
+      this.stateConfig = { ...(this.stateConfig ?? {}), last_release_commit: commit };
+    }
     await this.store.setState(this.serverId, this.botUserId, this.eventCursor ?? "0", this.stateConfig);
+    return true;
   }
 
-  async flushAnnouncements() {
-    if (!this.channel("maintenance_log")) return 0;
-    const queue = await this.store.claimAnnouncements(this.serverId, 5);
+  async flushCommunityAnnouncements() {
+    if (!this.communityAnnouncementsEnabled) return 0;
+    const queue = await this.store.claimCommunityAnnouncementDeliveries("yapper", 5);
     let delivered = 0;
     for (const item of Array.isArray(queue) ? queue : []) {
       try {
-        const channelId = this.channel(item.channel_key);
-        if (!channelId) throw new Error("The destination channel has not been configured yet.");
-        await this.api.send(channelId, "🔔 **" + clean(item.title, 150) + "**\n" + clean(item.body, 1800));
-        await this.store.finishAnnouncement(item.id, true);
+        const eventKey = String(item.source_event_key ?? "");
+        const channelKey = eventKey.startsWith("release:") ? "changelog"
+          : eventKey.startsWith("status-incident:") || eventKey.startsWith("status-update:") ? "service_status"
+          : eventKey.startsWith("maintenance:") || eventKey.startsWith("status-maintenance:") ? "maintenance_log"
+          : ({ updates: "announcements", events: "events", giveaways: "giveaways" })[item.category];
+        const channelId = this.channel(channelKey);
+        if (!UUID.test(channelId ?? "")) throw new Error("The Yapper destination channel is not registered: " + clean(channelKey, 60));
+        const marker = "SNOOZER_ANNOUNCEMENT:" + item.announcement_id;
+        const recent = await this.api.request("/channels/" + channelId + "/messages?limit=100");
+        const existing = extractYapperMessages(recent).find(message => String(message?.content ?? "").includes(marker));
+        if (existing) {
+          await this.store.finishCommunityAnnouncementDelivery(item.id, true, extractYapperMessageId(existing));
+          delivered += 1;
+          continue;
+        }
+        const sent = await this.api.send(channelId,
+          "🔔 **" + clean(item.title, 150) + "**\n" + clean(item.body, 1_750) + "\n\n||" + marker + "||");
+        await this.store.finishCommunityAnnouncementDelivery(item.id, true, extractYapperMessageId(sent));
         delivered += 1;
       } catch (error) {
-        await this.store.finishAnnouncement(item.id, false, clean(error?.message ?? "Delivery failed.", 900)).catch(() => {});
-        this.logger.error("[yapper-bot] announcement delivery failed:", error?.message ?? error);
-        await this.post("bot_logs", "⚠️ Announcement delivery failed for " + clean(item.channel_key, 60) + ": " + clean(error?.message ?? error, 500));
+        const detail = clean(error?.message ?? "Yapper delivery failed.", 900);
+        await this.store.finishCommunityAnnouncementDelivery(item.id, false, null, detail).catch(() => {});
+        this.logger.error("[yapper-bot] central announcement delivery failed:", item?.id, detail);
+        await this.post("bot_logs", "⚠️ Central announcement delivery failed: " + detail);
       }
+    }
+    return delivered;
+  }
+
+  async flushCommunityPreferenceSync() {
+    if (!this.communityAnnouncementsEnabled) return 0;
+    let completed = 0;
+    const queue = await this.store.claimCommunityPreferenceSync("yapper", 10);
+    for (const item of Array.isArray(queue) ? queue : []) {
+      try {
+        const userId = item.provider_user_id;
+        const roleId = this.roleIds["notify_" + item.category];
+        if (!UUID.test(userId ?? "") || !UUID.test(roleId ?? "")) throw new Error("The linked member or notification role is not configured.");
+        const member = await this.api.getMember(this.serverId, userId);
+        const roles = extractYapperMemberRoleIds(member);
+        const hasRole = roles.has(String(roleId).toLowerCase());
+        if (item.enabled && !hasRole) await this.api.addRole(this.serverId, userId, roleId);
+        if (!item.enabled && hasRole) await this.api.removeRole(this.serverId, userId, roleId);
+        this.memberCache.delete(userId);
+        await this.store.finishCommunityPreferenceSync(item.id, true);
+        completed += 1;
+      } catch (error) {
+        await this.store.finishCommunityPreferenceSync(item.id, false, clean(error?.message ?? "Yapper preference sync failed.", 900)).catch(() => {});
+        this.logger.warn("[yapper-bot] community preference sync failed:", item?.id, error?.message ?? error);
+      }
+    }
+
+    if (Date.now() - this.lastCommunityPreferenceBaselineAt >= 60_000) {
+      this.lastCommunityPreferenceBaselineAt = Date.now();
+      const baseline = await this.store.communityNotificationPreferenceBaselineTargets("yapper", 20);
+      for (const item of Array.isArray(baseline) ? baseline : []) {
+        try {
+          const roleId = this.roleIds["notify_" + item.category];
+          if (!UUID.test(item.provider_user_id ?? "") || !UUID.test(roleId ?? "")) continue;
+          const member = await this.api.getMember(this.serverId, item.provider_user_id);
+          const roles = extractYapperMemberRoleIds(member);
+          await this.store.setCommunityPreferenceFromProvider("yapper", item.provider_user_id, item.category,
+            roles.has(String(roleId).toLowerCase()));
+        } catch (error) {
+          this.logger.warn("[yapper-bot] existing role preference import deferred:", item?.provider_user_id, error?.message ?? error);
+        }
+      }
+    }
+    return completed;
+  }
+
+  async flushAnnouncements() {
+    let delivered = 0;
+    if (this.channel("maintenance_log")) {
+      const queue = await this.store.claimAnnouncements(this.serverId, 5);
+      for (const item of Array.isArray(queue) ? queue : []) {
+        try {
+          const channelId = this.channel(item.channel_key);
+          if (!channelId) throw new Error("The destination channel has not been configured yet.");
+          await this.api.send(channelId, "🔔 **" + clean(item.title, 150) + "**\n" + clean(item.body, 1800));
+          await this.store.finishAnnouncement(item.id, true);
+          delivered += 1;
+        } catch (error) {
+          await this.store.finishAnnouncement(item.id, false, clean(error?.message ?? "Delivery failed.", 900)).catch(() => {});
+          this.logger.error("[yapper-bot] legacy announcement delivery failed:", error?.message ?? error);
+          await this.post("bot_logs", "⚠️ Legacy announcement delivery failed for " + clean(item.channel_key, 60) + ": " + clean(error?.message ?? error, 500));
+        }
+      }
+    }
+    if (this.communityAnnouncementsEnabled) {
+      try { await this.flushCommunityAnnouncements(); }
+      catch (error) { this.logger.error("[yapper-bot] central announcement queue failed:", error?.message ?? error); }
+      try { await this.flushCommunityPreferenceSync(); }
+      catch (error) { this.logger.warn("[yapper-bot] community preference queue failed:", error?.message ?? error); }
     }
     return delivered;
   }
@@ -836,8 +934,17 @@ export class YapperCommunityBot {
       serverId: this.serverId, kind: "event", authorId: actor, title, body: details,
       metadata: { scheduled_at: scheduledAt.toISOString(), timezone: "UTC" },
     });
-    await this.post("events", "📅 **" + title + "**\nWhen: " + scheduledAt.toISOString() + "\nHosted by: " + actor + "\n\n" + details);
-    await this.api.send(event.channel_id, "✅ Event published and recorded as " + record.id + ".");
+    if(this.communityAnnouncementsEnabled){
+      await this.store.createCommunityAnnouncement({
+        category:"events",title,body:"When: "+scheduledAt.toISOString()+"\nHosted by: "+actor+"\n\n"+details,
+        priority:"normal",source:"yapper",sourceActorId:actor,sourceEventKey:"yapper-event:"+record.id,
+        destinations:["website","discord","yapper"],
+      });
+      await this.api.send(event.channel_id, "✅ Event recorded and queued for the Snoozer website, Discord and Yapper. Reference: " + record.id + ".");
+    }else{
+      await this.post("events", "📅 **" + title + "**\nWhen: " + scheduledAt.toISOString() + "\nHosted by: " + actor + "\n\n" + details);
+      await this.api.send(event.channel_id, "✅ Event published and recorded as " + record.id + ".");
+    }
   }
 
   async publishRoadmap() {
@@ -863,7 +970,16 @@ export class YapperCommunityBot {
     const title = clean(titleRaw, 100);
     const body = clean(bodyParts.join(" | "), 1800);
     if (title.length < 4 || body.length < 10) throw new Error("Usage: /snoozer-changelog title | details.");
-    await this.post("changelog", "📰 **Snoozer update — " + title + "**\n" + body + "\n\nPublished by " + actor + ".");
+    if (!this.communityAnnouncementsEnabled) {
+      await this.post("changelog", "📰 **Snoozer update — " + title + "**\n" + body + "\n\nPublished by " + actor + ".");
+      return;
+    }
+    const id = await this.store.createCommunityAnnouncement({
+      category:"updates",title,body,priority:"normal",source:"yapper",sourceActorId:actor,
+      destinations:["website","discord","yapper"],
+    });
+    if (!UUID.test(id ?? "")) throw new Error("Supabase did not return a valid announcement reference.");
+    await this.api.send(event.channel_id, "✅ Changelog announcement queued for all selected destinations. Reference: " + id + ".");
   }
   async toggleRole(event, args) {
     const key = clean(args, 30).toLowerCase();
@@ -872,7 +988,8 @@ export class YapperCommunityBot {
     if (!role || !this.roleIds[role]) throw new Error("Choose one: updates, events or giveaways.");
     const user = event.author_id;
     const member = await this.member(user);
-    if ((member.roles ?? []).includes(this.roleIds[role])) {
+    const enabled = !((member.roles ?? []).includes(this.roleIds[role]));
+    if (!enabled) {
       await this.api.removeRole(this.serverId, user, this.roleIds[role]);
       await this.api.send(event.channel_id, "🔕 " + key + " notifications disabled.");
     } else {
@@ -880,6 +997,11 @@ export class YapperCommunityBot {
       await this.api.send(event.channel_id, "🔔 " + key + " notifications enabled.");
     }
     this.memberCache.delete(user);
+    if(this.communityAnnouncementsEnabled){
+      await this.store.setCommunityPreferenceFromProvider("yapper",user,key,enabled).catch(error=>{
+        this.logger.warn("[yapper-bot] could not persist community preference",error?.message??error);
+      });
+    }
   }
   async caseHistory(event, args) {
     await this.requireStaff(event);
@@ -1000,7 +1122,31 @@ export class YapperCommunityBot {
         case "snoozer-appeals": await this.appeals(event); break;
         case "snoozer-appeal-review": await this.reviewAppeal(event, args); await this.api.send(event.channel_id, "✅ Appeal decision recorded."); break;
         case "snoozer-role": await this.toggleRole(event, args); break;
-        case "snoozer-changelog": await this.changelog(event, args); await this.api.send(event.channel_id, "✅ Changelog entry published."); break;
+        case "snoozer-announce": {
+          const actor=await this.requireStaff(event);
+          if(!this.communityAnnouncementsEnabled)throw new Error("The shared announcement system is not enabled yet.");
+          const [categoryRaw,titleRaw,detailsRaw,scheduledRaw]=split(args);
+          const category=clean(categoryRaw,30).toLowerCase();
+          const title=clean(titleRaw,180);
+          const body=clean(detailsRaw,1600);
+          if(!["updates","events","giveaways"].includes(category)||title.length<4||body.length<10)
+            throw new Error("Usage: /snoozer-announce updates|events|giveaways | title | details | optional ISO-8601 time.");
+          let scheduledAt=null;
+          if(scheduledRaw){
+            const time=Date.parse(scheduledRaw);
+            if(!Number.isFinite(time)||time<Date.now()+60_000||time>Date.now()+90*24*60*60_000)
+              throw new Error("Scheduled announcements must be at least one minute and no more than 90 days in the future.");
+            scheduledAt=new Date(time).toISOString();
+          }
+          const id=await this.store.createCommunityAnnouncement({
+            category,title,body,priority:"normal",source:"yapper",sourceActorId:actor,
+            destinations:["website","discord","yapper"],scheduledAt,
+          });
+          if(!UUID.test(id??""))throw new Error("Supabase did not return a valid announcement reference.");
+          await this.api.send(event.channel_id,(scheduledAt?"✅ Announcement scheduled":"✅ Announcement queued")+" for all selected destinations. Reference: "+id+".");
+          break;
+        }
+        case "snoozer-changelog": await this.changelog(event, args); break;
         case "snoozer-roadmap": await this.publishRoadmap(); await this.api.send(event.channel_id, "✅ Current roadmap published."); break;
         case "snoozer-status": await this.publishStatus(); await this.api.send(event.channel_id, "✅ Status page link published."); break;
         default: await this.api.send(event.channel_id, "Unknown Snoozer command. Use /snoozer-help.");
@@ -1046,6 +1192,11 @@ export class YapperCommunityBot {
         if (enabled) await this.api.removeRole(this.serverId, event.user_id, roleId);
         else await this.api.addRole(this.serverId, event.user_id, roleId);
         this.memberCache.delete(event.user_id);
+        if(this.communityAnnouncementsEnabled){
+          await this.store.setCommunityPreferenceFromProvider("yapper",event.user_id,id,!enabled).catch(error=>{
+            this.logger.warn("[yapper-bot] could not persist community preference",error?.message??error);
+          });
+        }
         await this.api.callback(event, {
           type: "ephemeral",
           content: (enabled ? "🔕 " : "🔔 ") + id + " notifications " + (enabled ? "disabled." : "enabled."),

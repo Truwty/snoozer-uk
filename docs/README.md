@@ -26,6 +26,7 @@ This index lists the maintained product, engineering, security and operating gui
 | [Avatar and media cleanup](avatar-cleanup.md) | Private Storage cleanup queue and safe operator command |
 | [Scheduled publications](scheduled-publications.md) | Immutable scheduled snapshots and the active Supabase cron job |
 | [Status 2.0 integration](status-page.md) | Separate public frontend, Supabase probes, cron jobs and Owner controls |
+| [Community notifications](community-notifications.md) | Shared announcement model, website feed, Discord/Yapper delivery, preference synchronisation and operations |
 
 ## Product and account guides
 

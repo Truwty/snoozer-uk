@@ -191,3 +191,26 @@ This integration intentionally adapts to Yapper rather than pretending it is Dis
 - Yapper supports message embeds, button rows and button interaction callbacks. The Yapper panels use those supported controls; Discord-only modal/select-menu workflows are replaced with command instructions or direct role-toggle buttons.
 
 These API limitations are why the Yapper setup is not a byte-for-byte Discord clone. Private category-level permissions are not exposed by Yapper, so the staff/internal channels themselves are role-filtered even if their category headings remain visible. The category/channel structure and supported community workflows are implemented; unsupported Yapper features are explicitly left manual or adapted.
+
+
+## Cross-platform community announcements
+
+The Yapper community bot consumes the same canonical announcement and delivery records as the website and Discord. See [Community notifications](community-notifications.md) for the shared model, access rules, delivery lifecycle and rollout procedure.
+
+The optional central delivery feature requires these Render flags:
+
+- `COMMUNITY_ANNOUNCEMENTS_ENABLED=true`
+- `YAPPER_COMMUNITY_ANNOUNCEMENTS_ENABLED=true`
+
+These flags do not start the Yapper worker. Keep `YAPPER_BOT_ENABLED=true`, the existing server UUID, bot token, Supabase URL/service-role secret, manually-created roles and Yapper resource registry configured independently. Yapper Login OAuth credentials remain separate from the community bot token.
+
+When enabled:
+
+- `/snoozer-announce updates|events|giveaways | title | details | optional ISO-8601 time` creates one canonical announcement and queues the configured destinations.
+- `/snoozer-changelog` and `/snoozer-event` create shared announcement records rather than direct duplicate broadcasts.
+- Deployment release announcements use the stable Render commit SHA as an event key so Discord and Yapper create one canonical record even if both workers start.
+- Yapper posts ordinary channel messages with a stable announcement marker and stores its provider message reference when returned.
+- The integration deliberately does not assume undocumented role-mention syntax or use bulk DMs. Existing `notify_updates`, `notify_events` and `notify_giveaways` roles remain available and continue to be synchronised for linked Snoozer accounts.
+- Existing linked role memberships are imported in small batches before website provider controls become editable. Only an explicit member preference change queues role reconciliation.
+
+The legacy Yapper maintenance queue continues to drain pre-rollout records. New maintenance transitions are created by one canonical Supabase trigger and no longer enqueue separate Discord and Yapper maintenance announcements. Retain the legacy table and records through rollout and rollback.

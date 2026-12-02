@@ -300,6 +300,7 @@ test("deployment announcement is posted once per Render commit", async () => {
     botUserId,
     repositorySlug: "Truwty/snoozer-uk",
     deployedCommit: commitSha,
+    communityAnnouncementsEnabled: true,
   }, {
     api,
     store,
@@ -313,10 +314,19 @@ test("deployment announcement is posted once per Render commit", async () => {
     logger: { info() {}, warn() {}, error() {} },
   });
   panels.resources.changelog = changelogChannelId;
+  panels.communityAnnouncementsEnabled = true;
+  const centralCalls = [];
+  store.createCommunityAnnouncement = async input => {
+    centralCalls.push(input);
+    return "30000000-0000-4000-8000-000000000321";
+  };
   assert.equal(await panels.announceDeployment(), true);
   assert.equal(await panels.announceDeployment(), false);
   assert.equal(commitRequests, 1);
-  assert.equal(api.calls.filter(call => call.method === "POST").length, 1);
+  assert.equal(api.calls.filter(call => call.method === "POST").length, 0);
+  assert.equal(centralCalls.length, 1);
+  assert.equal(centralCalls[0].sourceEventKey, "release:" + commitSha);
+  assert.deepEqual(centralCalls[0].destinations, ["website", "discord", "yapper"]);
   assert.equal(store.config.release_announcement.last_commit, commitSha);
 });
 
