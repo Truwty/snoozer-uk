@@ -21,20 +21,13 @@ export async function GET() {
         method: "GET",
         cache: "no-store",
         redirect: "error",
-        headers: {
-          Accept: "application/json",
-          Authorization: "Bearer " + config.key,
-        },
+        headers: { Accept: "application/json", Authorization: "Bearer " + config.key },
         signal: AbortSignal.timeout(6000),
       },
     );
     if (!response.ok) return unavailable();
-
     const payload: unknown = await response.json();
-    if (!payload || typeof payload !== "object" || (payload as { id?: unknown }).id !== config.accountId) {
-      return unavailable();
-    }
-
+    if (!payload || typeof payload !== "object" || (payload as { id?: unknown }).id !== config.accountId) return unavailable();
     return Response.json(
       { status: "ready" },
       { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
