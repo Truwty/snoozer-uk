@@ -297,6 +297,89 @@ begin
 end
 $function$;
 
+create or replace function public.owner_community_announcement_save_draft(
+  p_category text,p_title text,p_body text,p_priority text default 'normal'
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := public.assert_community_owner_aal2();
+  v_id uuid;
+begin
+  if p_category not in ('updates','events','giveaways')
+    or p_priority not in ('normal','important','critical')
+    or char_length(btrim(coalesce(p_title,''))) not between 4 and 180
+    or char_length(btrim(coalesce(p_body,''))) not between 10 and 2000 then
+    raise exception 'Invalid community announcement draft' using errcode='22023';
+  end if;
+  insert into snoozer.community_announcements(
+    category,title,body,priority,status,source,created_by
+  ) values (
+    p_category,btrim(p_title),btrim(p_body),p_priority,'draft','owner',v_actor
+  ) returning id into v_id;
+  return v_id;
+end
+$function$;
+
+create or replace function public.owner_community_announcement_publish_draft(
+  p_id uuid,p_destinations text[],p_scheduled_at timestamptz default null
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := public.assert_community_owner_aal2();
+  v_category text;
+  v_due boolean := p_scheduled_at is null or p_scheduled_at<=now();
+  v_provider text;
+begin
+  if p_id is null
+    or p_destinations is null
+    or cardinality(p_destinations)<1
+    or cardinality(p_destinations)>3
+    or exists(select 1 from unnest(p_destinations) destination
+      where destination not in ('website','discord','yapper'))
+    or cardinality(p_destinations)<>(select count(distinct destination) from unnest(p_destinations) destination)
+    or p_scheduled_at>now()+interval '90 days'
+    or (p_scheduled_at is not null and p_scheduled_at<now()+interval '1 minute') then
+    raise exception 'Invalid community announcement publication' using errcode='22023';
+  end if;
+
+  update snoozer.community_announcements
+    set status=case when v_due then 'publishing' else 'scheduled' end,
+        scheduled_at=p_scheduled_at,
+        published_at=case when v_due and 'website'=any(p_destinations) then now() else null end,
+        updated_at=now()
+    where id=p_id and status='draft' and source='owner'
+    returning category into v_category;
+  if not found then return false; end if;
+
+  foreach v_provider in array p_destinations loop
+    insert into snoozer.community_announcement_deliveries(
+      announcement_id,provider,status,next_attempt_at,delivered_at
+    ) values (
+      p_id,v_provider,
+      case when v_provider='website' and v_due then 'sent' else 'pending' end,
+      coalesce(p_scheduled_at,now()),
+      case when v_provider='website' and v_due then now() else null end
+    );
+  end loop;
+
+  if not exists (
+    select 1 from snoozer.community_announcement_deliveries
+    where announcement_id=p_id and status in ('pending','processing')
+  ) then
+    update snoozer.community_announcements
+      set status='published',published_at=coalesce(published_at,now()),updated_at=now()
+      where id=p_id;
+  end if;
+  return true;
+end
+$function$;
+
 create or replace function public.owner_community_announcement_cancel(p_id uuid)
 returns boolean
 language plpgsql
@@ -940,6 +1023,10 @@ revoke all on function public.owner_community_announcement_create(text,text,text
   from public,anon,service_role;
 revoke all on function public.owner_community_announcement_list(integer)
   from public,anon,service_role;
+revoke all on function public.owner_community_announcement_save_draft(text,text,text,text)
+  from public,anon,service_role;
+revoke all on function public.owner_community_announcement_publish_draft(uuid,text[],timestamptz)
+  from public,anon,service_role;
 revoke all on function public.owner_community_announcement_cancel(uuid)
   from public,anon,service_role;
 revoke all on function public.owner_community_announcement_retry(uuid,text)
@@ -972,6 +1059,10 @@ grant execute on function public.community_announcement_create_service(text,text
 grant execute on function public.owner_community_announcement_create(text,text,text,text,text[],timestamptz)
   to authenticated;
 grant execute on function public.owner_community_announcement_list(integer)
+  to authenticated;
+grant execute on function public.owner_community_announcement_save_draft(text,text,text,text)
+  to authenticated;
+grant execute on function public.owner_community_announcement_publish_draft(uuid,text[],timestamptz)
   to authenticated;
 grant execute on function public.owner_community_announcement_cancel(uuid)
   to authenticated;
