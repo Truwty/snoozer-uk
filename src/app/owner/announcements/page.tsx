@@ -4,6 +4,7 @@ import { requireOwner } from "@/lib/owner/auth";
 import {
   cancelCommunityAnnouncement,
   createCommunityAnnouncement,
+  publishCommunityAnnouncementDraft,
   retryCommunityAnnouncement,
 } from "./actions";
 
@@ -51,6 +52,8 @@ function label(value: string) {
 function resultMessage(value?: string) {
   const messages: Record<string, string> = {
     created: "Announcement created and queued for its selected destinations.",
+    draft_saved: "Draft saved. No platform deliveries have been created.",
+    published_draft: "Draft published and queued for its selected destinations.",
     scheduled: "Announcement scheduled successfully.",
     cancelled: "Scheduled announcement cancelled.",
     retried: "Failed delivery has been queued for another attempt.",
@@ -121,7 +124,10 @@ export default async function OwnerAnnouncementsPage({
         <label>Schedule (Europe/London, optional)
           <input type="datetime-local" name="scheduledAt"/>
         </label>
-        <button className="button" type="submit">Create announcement</button>
+        <div className="actions">
+          <button className="button button-secondary" type="submit" name="mode" value="draft">Save as draft</button>
+          <button className="button" type="submit" name="mode" value="publish">Publish or schedule</button>
+        </div>
       </form>
     </section>
 
@@ -142,7 +148,23 @@ export default async function OwnerAnnouncementsPage({
                   <small className="muted">Created {londonDate(item.created_at)} · {label(item.status)}{item.scheduled_at ? " · Scheduled " + londonDate(item.scheduled_at) : ""}</small>
                 </div>
               </div>
-              <div className="owner-status-checks">
+              {item.status === "draft" ? <form action={publishCommunityAnnouncementDraft} className="owner-status-form stack">
+                <input type="hidden" name="id" value={item.id}/>
+                <fieldset>
+                  <legend>Publish destinations</legend>
+                  <div className="owner-status-checks">
+                    <label><input type="checkbox" name="destinations" value="website" defaultChecked/> Snoozer website</label>
+                    <label><input type="checkbox" name="destinations" value="discord" defaultChecked/> Discord</label>
+                    <label><input type="checkbox" name="destinations" value="yapper" defaultChecked/> Yapper</label>
+                  </div>
+                </fieldset>
+                <label>Schedule (Europe/London, optional)
+                  <input type="datetime-local" name="scheduledAt"/>
+                </label>
+                <div className="actions">
+                  <button className="button" type="submit">Publish draft</button>
+                </div>
+              </form> : <div className="owner-status-checks">
                 {item.deliveries.map((delivery) => <div key={delivery.id}>
                   <strong>{label(delivery.provider)}: {label(delivery.status)}</strong>
                   <p className="muted">Attempts: {delivery.attempts} · {delivery.delivered_at ? "Accepted " + londonDate(delivery.delivered_at) : "Next attempt " + londonDate(delivery.next_attempt_at)}</p>
@@ -154,10 +176,10 @@ export default async function OwnerAnnouncementsPage({
                     <button className="button button-small" type="submit">Retry {label(delivery.provider)}</button>
                   </form>}
                 </div>)}
-              </div>
+              </div>}
               {["draft", "scheduled"].includes(item.status) && <form action={cancelCommunityAnnouncement}>
                 <input type="hidden" name="id" value={item.id}/>
-                <button className="button button-small" type="submit">Cancel scheduled announcement</button>
+                <button className="button button-small" type="submit">Cancel {item.status === "draft" ? "draft" : "scheduled announcement"}</button>
               </form>}
             </article>)}
     </section>
