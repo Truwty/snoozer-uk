@@ -21,6 +21,7 @@ describe("Owner community support dispatch", () => {
     expect(sql).toContain("grant execute on function public.owner_community_dispatch_finish(uuid,boolean,text,text) to service_role");
     expect(sql).toContain("provider_message_id");
     expect(sql).toContain("attempts>=3");
+    expect(sql).toContain("function public.owner_community_dispatch_recent");
   });
 
   it("keeps bot credentials and delivery inside the existing platform workers", async () => {

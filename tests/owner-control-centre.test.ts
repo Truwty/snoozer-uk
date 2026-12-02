@@ -50,12 +50,15 @@ describe("Owner Control Centre 3.0", () => {
     }
   });
 
-  it("labels the unified ticket inbox as read-only until a platform worker accepts a dispatched reply", async () => {
+  it("keeps the unified ticket inbox Owner-gated and routes actual replies through the audited worker outbox", async () => {
     const support = await read("src/app/owner/support/page.tsx");
     expect(support).toContain("await requireOwner()");
     expect(support).toContain("Discord");
     expect(support).toContain("Yapper");
-    expect(support).toContain("read-only view");
+    expect(support).toContain("dispatchSupportReply");
+    expect(support).toContain('client.rpc("owner_community_dispatch_recent"');
+    expect(support).toContain("Recent conversation");
+    expect(support).toContain("Provider confirmed");
   });
 
   it("loads the Owner 3.0 design layer after the existing Owner styles", async () => {

@@ -98,7 +98,7 @@ The global search ticket query excludes ticket bodies; the separate Owner suppor
 - Migration has been added to the feature branch only.
 - Production has not yet received this migration.
 - The production migration history remains at the verified baseline until the code is merged.
-- After merge, verify migration \`20261202170000\` is applied and execute the Owner RPCs from an Owner AAL1 read session plus an unauthenticated/non-Owner denial check.
+- After merge, verify migrations \`20261202170000\` and \`20261202173000\` are applied and execute the Owner read RPCs from an Owner AAL1 session plus unauthenticated/non-Owner denial checks. Verify the dispatch claim/finish functions reject non-service-role calls and the Owner create function rejects AAL1.
 
 
 ## Owner support reply dispatch

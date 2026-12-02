@@ -38,9 +38,10 @@ const date = (value: string) => {
     ? "Date unavailable"
     : new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London" }).format(parsed);
 };
-const dispatchLabel = (status: string) => ({
+const dispatchLabels: Record<z.infer<typeof dispatchSchema>[number]["status"], string> = {
   queued: "Queued", processing: "Sending", delivered: "Delivered", failed: "Failed",
-}[status] ?? "Unknown");
+};
+const dispatchLabel = (status: z.infer<typeof dispatchSchema>[number]["status"]) => dispatchLabels[status];
 
 export default async function OwnerSupportPage({ searchParams }: { searchParams: Promise<{ dispatch?: string }> }) {
   const query = await searchParams;
