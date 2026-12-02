@@ -117,6 +117,12 @@ test("homepage profile showcase uses the real profile renderer and genuine socia
   await expect(page.locator(".homepage-showcase-address")).toHaveAttribute("href", "/TruSnooze");
   const showcaseCard = page.locator(".homepage-showcase-profile .profile-card");
   if (await showcaseCard.count()) {
+    const previewViewport = page.locator(".homepage-showcase-profile-viewport");
+    const viewportBox = await previewViewport.boundingBox();
+    const cardBox = await showcaseCard.boundingBox();
+    expect(viewportBox?.width ?? 0).toBeGreaterThan(200);
+    expect(cardBox?.width ?? 0).toBeGreaterThan(200);
+    expect(viewportBox?.height ?? 9999).toBeLessThanOrEqual(580);
     const socialIcons = showcaseCard.locator(".profile-social-mark svg");
     if (await socialIcons.count()) await expect(socialIcons.first()).toBeAttached();
   } else {

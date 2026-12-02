@@ -324,14 +324,14 @@
 .homepage-v2-showcase-section {
   position: relative;
   z-index: 2;
-  margin: clamp(4rem, 8vw, 7rem) auto 0;
+  margin: clamp(2.5rem, 5vw, 4rem) auto 0;
 }
 .homepage-v2-section-heading {
   display: grid;
   justify-items: center;
   max-width: 54rem;
   gap: .85rem;
-  margin: 0 auto clamp(1.7rem, 3vw, 2.6rem);
+  margin: 0 auto clamp(1.2rem, 2vw, 1.8rem);
   text-align: center;
 }
 .homepage-v2-section-heading .home-eyebrow {
@@ -471,7 +471,7 @@
   font-size: .65rem;
 }
 .homepage-showcase-panel {
-  min-height: 35rem;
+  min-height: 0;
   padding: clamp(1rem, 3vw, 2rem);
   background:
     radial-gradient(ellipse at 50% 0%, rgba(216,251,134,.055), transparent 58%),
@@ -481,7 +481,7 @@
   display: grid;
   position: relative;
   isolation: isolate;
-  min-height: 33rem;
+  min-height: 0;
   place-items: center;
   overflow: hidden;
   padding: 1.7rem;
@@ -500,10 +500,20 @@
   background-size: 30px 30px;
   mask-image: linear-gradient(to bottom,#000,transparent 80%);
 }
-.homepage-showcase-profile .profile-card {
+.homepage-showcase-profile-viewport {
   width: min(100%, 34rem);
   min-width: 0;
-  margin: 0 auto;
+  max-height: min(36rem, 68vh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-radius: 1rem;
+}
+.homepage-showcase-profile-viewport > .profile-card {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
   box-shadow: 0 2rem 5rem #0008;
 }
 .homepage-showcase-profile-fallback {
@@ -825,7 +835,7 @@
   grid-template-columns: minmax(13rem,.85fr) minmax(0,1.65fr);
   align-items: center;
   gap: clamp(1.5rem,4vw,3rem);
-  margin: clamp(4rem, 7vw, 6rem) 0;
+  margin: clamp(2.5rem, 4.5vw, 4rem) 0;
   padding: clamp(1.4rem, 3vw, 2.3rem);
   border-block: 1px solid var(--home-border);
 }
@@ -884,7 +894,7 @@
   line-height: 1.45;
 }
 .homepage-feature-explorer {
-  margin: clamp(4rem, 8vw, 7rem) 0 0;
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0;
   scroll-margin-top: 2rem;
 }
 .homepage-feature-layout {
@@ -1311,7 +1321,7 @@
   font-weight: 800;
 }
 .homepage-v2-community {
-  margin: clamp(4rem, 8vw, 7rem) 0 0;
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0;
 }
 .homepage-v2-community-heading {
   display: flex;
@@ -1416,7 +1426,7 @@
   color: var(--home-accent);
 }
 .homepage-v2-pricing {
-  margin: clamp(4rem, 8vw, 7rem) 0 0;
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0;
   padding: clamp(2rem, 5vw, 3.5rem);
   border: 1px solid var(--home-border);
   border-radius: 1rem;
@@ -1588,7 +1598,7 @@
   text-decoration: none;
 }
 .homepage-v2-faq {
-  margin: clamp(4rem, 8vw, 7rem) auto 0;
+  margin: clamp(2.5rem, 5vw, 4rem) auto 0;
   width: min(100%, 57rem);
 }
 .homepage-v2-faq .home-section-heading {
@@ -1650,7 +1660,7 @@
   justify-content: space-between;
   gap: 2rem;
   overflow: hidden;
-  margin: clamp(4rem, 8vw, 7rem) 0 0;
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0;
   padding: clamp(2rem, 5vw, 3.8rem);
   border: 1px solid rgba(216,251,134,.22);
   border-radius: 1rem;
@@ -1712,7 +1722,7 @@
   flex: none;
 }
 .snoozer-home-v2 .home-footer-redesign {
-  margin-top: clamp(3rem, 6vw, 5rem);
+  margin-top: clamp(2.25rem, 4vw, 3.5rem);
   padding-top: 2rem;
   border-top-color: var(--home-border);
 }
@@ -1878,7 +1888,7 @@
   .homepage-v2-pricing,
   .homepage-v2-faq,
   .homepage-v2-final-cta {
-    margin-top: 3.5rem;
+    margin-top: 2.5rem;
   }
   .homepage-v2-section-heading h2 {
     font-size: clamp(1.8rem, 9vw, 2.7rem);
@@ -1918,10 +1928,10 @@
     padding: .6rem;
   }
   .homepage-showcase-profile {
-    min-height: 31rem;
+    min-height: 0;
     padding: .45rem;
   }
-  .homepage-showcase-profile .profile-card {
+  .homepage-showcase-profile-viewport > .profile-card {
     width: 100%;
   }
   .homepage-showcase-studio {
@@ -1966,7 +1976,7 @@
     height: 9rem;
   }
   .homepage-v2-stats {
-    margin: 3.5rem 0;
+    margin: 2.5rem 0;
     padding: 1.4rem .25rem;
   }
   .homepage-v2-stat-grid {

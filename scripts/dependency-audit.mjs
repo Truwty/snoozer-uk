@@ -42,11 +42,15 @@ function audit(omitDev) {
   const result = spawnSync(
     process.execPath,
     [npmCli, "audit", "--json", ...(omitDev ? ["--omit=dev"] : [])],
-    { encoding: "utf8", timeout: 60000, maxBuffer: 5 * 1024 * 1024 },
+    // npm audit can take longer than the old one-minute ceiling on a cold
+    // runner while it resolves the full advisory database. Keep a finite
+    // limit, but allow enough time for the registry response to complete.
+    { encoding: "utf8", timeout: 240000, maxBuffer: 5 * 1024 * 1024 },
   );
 
   if (result.error || ![0, 1].includes(result.status)) {
-    throw new Error("Dependency audit could not run.");
+    const reason = result.error?.code ?? `exit status ${result.status ?? "unknown"}`;
+    throw new Error(`Dependency audit could not complete (${reason}).`);
   }
 
   try {

@@ -16,6 +16,16 @@ for (const width of [320, 375, 768, 1440]) {
     await expect(page.locator(".homepage-showcase-address")).toHaveText("snoozer.uk/TruSnooze");
     await expect(page.locator(".homepage-showcase-profile")).toHaveAttribute("data-example-username", "trusnooze");
     await expect(page.locator(".homepage-showcase-profile .profile-card, .homepage-showcase-profile-fallback")).toHaveCount(1);
+    const profileCard = page.locator(".homepage-showcase-profile .profile-card");
+    if (await profileCard.count()) {
+      const previewViewport = page.locator(".homepage-showcase-profile-viewport");
+      const viewportBox = await previewViewport.boundingBox();
+      const cardBox = await profileCard.boundingBox();
+      expect(viewportBox?.width ?? 0).toBeGreaterThan(200);
+      expect(cardBox?.width ?? 0).toBeGreaterThan(200);
+      expect(viewportBox?.height ?? 9999).toBeLessThanOrEqual(580);
+      expect(await previewViewport.evaluate((element) => getComputedStyle(element).overflowY)).toBe("auto");
+    }
     await expect(page.getByRole("tab", { name: "Profile" })).toHaveAttribute("aria-selected", "true");
 
     await expect(page.getByRole("heading", { name: "More than a link in your bio." })).toBeVisible();

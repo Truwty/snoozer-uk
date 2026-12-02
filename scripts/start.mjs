@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 
 const children = new Set();
+const configuredPort = process.env.PORT ? Number.parseInt(process.env.PORT, 10) : 3000;
+const webPort = Number.isInteger(configuredPort) && configuredPort > 0 ? configuredPort : 3000;
 let shuttingDown = false;
 
 function stop(code = 0) {
@@ -22,7 +24,7 @@ function stop(code = 0) {
 }
 
 function launchWebServer() {
-  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"], {
+  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", String(webPort)], {
     stdio: "inherit",
     env: process.env,
   });
@@ -65,8 +67,7 @@ function launchYapperWorker() {
 }
 
 async function waitForWebReady() {
-  const port = Number(process.env.PORT || 10000);
-  const healthUrl = `http://127.0.0.1:${port}/health/live`;
+  const healthUrl = `http://127.0.0.1:${webPort}/health/live`;
   const deadline = Date.now() + 90_000;
   while (!shuttingDown && Date.now() < deadline) {
     try {
