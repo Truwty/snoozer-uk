@@ -7,7 +7,7 @@ import { HomeFaq } from "@/components/home-faq";
 import { HomeScrollMotion } from "@/components/home-scroll-motion";
 import { HomepageFeatureExplorer } from "@/components/homepage/homepage-feature-explorer";
 import { HomepageShowcase } from "@/components/homepage/homepage-showcase";
-import { readPublicAchievements, readPublished } from "@/lib/profiles-server";
+import { readPublished } from "@/lib/profiles-server";
 import { PricingPlans } from "@/components/pricing-plans";
 import { LaunchOfferBanner } from "@/components/launch-offer-banner";
 import { SiteFooter } from "@/components/site-footer";
@@ -59,11 +59,7 @@ async function getCheckoutAvailability() {
 
 async function getHomepageShowcaseProfile() {
   try {
-    const [profile, achievements] = await Promise.all([
-      readPublished("TruSnooze"),
-      readPublicAchievements("TruSnooze"),
-    ]);
-    return profile ? { profile, achievements } : null;
+    return await readPublished("TruSnooze");
   } catch {
     // Keep the homepage available if the example profile cannot be loaded.
     return null;
