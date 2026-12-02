@@ -1,48 +1,52 @@
 # Snoozer feature ledger
 
-**Reviewed:** 1 December 2026  
-**Purpose:** Current product capability map, not a historical task log or a guarantee that every provider-dependent flow has passed production acceptance.
+**Reviewed:** 2 December 2026  
+**Purpose:** An implementation and product map, not a release promise or proof that every provider-dependent setting is enabled.
 
-Use the relevant feature guide and current source for implementation details. Distinguish these states:
+## How to read this ledger
 
-- **In source:** routes, components, server actions or database functions exist in the current repository.
-- **Automated coverage:** tests exercise the relevant behaviour in CI or locally.
-- **Hosted acceptance:** the connected provider/service has been exercised successfully.
-- **Operator confirmation:** the owner has confirmed a live business or payment outcome that should not be inferred from source alone.
+- **In source:** current routes, components, workers, actions or database functions exist in main.
+- **Automated coverage:** tests exercise at least part of the behaviour. Check the current CI run and job details.
+- **Hosted:** a connected provider/database/service has been checked. This does not necessarily prove every user journey.
+- **Operator-confirmed:** a business or payment outcome has been explicitly confirmed by the owner.
 
-A check in one category does not prove the others.
+One state does not imply another. Environment secrets, Auth dashboard settings and third-party permissions are not fully readable through the repository.
 
-## Product areas
+## Current product areas
 
-| Area | Current capability | Primary implementation |
+| Area | Current capability | Primary reference |
 | --- | --- | --- |
-| Account and identity | Email/password, OAuth, account switching, verified sessions, MFA, recovery codes and device-session controls | `src/app/auth`, `src/app/studio/account`, `src/lib/account-*` |
-| Public profiles | Published snapshots, canonical usernames, aliases, SEO metadata and custom-domain routing | `src/app/[username]`, `src/lib/profile*`, `src/lib/domains*` |
-| Studio | Draft editing, profile sections/blocks, appearance, history, links, scheduled publication and Advanced Profile Designer (avatar frames, background adjustments, per-link design, entrance animations and saved themes) | `src/app/studio`, `src/components/advanced-profile-designer.tsx`, `src/lib/profile-designer.ts`, `supabase/migrations` |
-| Media | Private avatar, image library/gallery, audio and background-video upload and serving | `src/app/studio`, `src/app/media`, `src/lib/*server.ts` |
-| Widgets and embeds | Guestbook, polls, public metadata widgets, YouTube/Twitch/Spotify embeds and optional Discord presence | `src/app/api/v1/widgets`, `src/lib/widget*`, `src/lib/discord-presence*` |
-| Analytics | Automatic aggregate first-party views/clicks, coarse source/device/campaign reports, optional country totals and leaderboard | `src/app/studio/analytics`, `src/lib/analytics*`, `supabase/migrations` |
-| Discovery | Profile discovery preferences, bounded search and collections | `src/app/discover`, `src/lib/discovery*` |
-| Achievements | Source includes the replacement achievement catalogue, public profile marks, Studio progress collection, audited Owner/event award controls, generic account notices and a cosmetic-only shop. The shop remains gated and has no live offer configured or hosted acceptance recorded. | `src/app/studio/badges`, `src/app/studio/shop`, `src/app/owner/achievements`, `src/lib/achievement-shop-live-service.ts`, `supabase/migrations` |
-| Billing | Snoozer-owned Plus, Pro and Studio subscriptions through Stripe Billing | `src/app/api/v1/billing`, `src/lib/premium-live*` |
-| Trust and safety | Reporting, moderation cases, appeals, account restrictions and Owner actions | `src/app/report`, `src/app/owner`, `src/lib/owner` |
-| Privacy | Self-service account snapshots, media export, reviewed export/deletion workflows and fulfilment evidence | `src/app/account`, `src/app/api/v1/account`, `supabase/migrations` |
-| Help and legal | First-party Help routes, legal pages, Terms, Privacy and contact paths | `src/app/help`, `src/app/legal`, `src/app/terms`, `src/app/privacy` |
+| Account and identity | Email/password, Google and Discord identity flows, Yapper Login OAuth, verified sessions, account switching, optional TOTP MFA, recovery codes and device-session management | account-security-and-rewards.md; setup-supabase.md |
+| Public profiles | Immutable publications, canonical usernames, aliases, profile metadata, custom domains and public profile rendering | compact-public-bio.md; custom-domains.md |
+| Studio | Profile editing, appearance, links, blocks, sections, history, templates, designer controls, widgets, media, scheduled publications and profile settings | profile-blocks.md; studio-sections.md; profile-designer.md |
+| Media | Private avatar/image/audio/video storage, validated uploads, published references, exports and queued deletion cleanup | avatar-cleanup.md |
+| Discovery | Creator directory, category/search filters, curated collections and opt-in related creators; directory listing defaults off | profile-discovery.md |
+| Analytics | Aggregate profile views and link clicks, coarse source/device/campaign reporting, optional country reporting and owner CSV export | analytics.md |
+| Views leaderboard | Public All Time and Monthly rankings for up to 50 eligible published profiles, including zero-view rows; it counts eligible events, not unique visitors | views-leaderboard.md |
+| Achievements | Replacement achievement catalogue, public marks, Studio progress/collection, audited Owner award controls and account notices; cosmetic-only shop code is present but no live cosmetics are currently listed | account-security-and-rewards.md |
+| Billing | Snoozer-owned Plus, Pro and Studio recurring subscriptions through Stripe; gift links and separate sandbox workflows | billing-operations.md; premium-live-launch.md |
+| Owner and trust | Owner AAL2 controls, users/profiles, moderation, reports, appeals, restrictions, audit, billing diagnostics and privacy workflows | owner-administration-acceptance.md; owner-auth-bans-and-appeals.md |
+| Privacy | Account snapshots, profile/media/billing exports and evidence-based privacy fulfilment; these are not all a universal statutory export | owner20-privacy-fulfilment.md |
+| Discord | Optional Discord Presence, separate community bot/server setup and staff workflows | discord-presence.md |
+| Yapper | Separate Yapper community bot and Yapper Login OAuth integration; these use different credentials and flows | yapper-bot.md; setup-supabase.md |
+| Status | Status 2.0 schema and Owner controls in this repository; separate frontend/service in Truwty/snoozer-status | deploy-render.md |
+| Help and legal | First-party Help, Terms, Privacy, legal and reporting routes | README.md |
 
-## Recent profile customisation additions
+## Current paid-product boundary
 
-The Advanced Profile Designer source, entitlement helpers, automated tests and migration file are present in the main baseline. The focused guide at [profile-designer.md](profile-designer.md) records those repository contracts. Source and test presence do not prove that a hosted Supabase project has applied the migration or that the complete flow has passed hosted acceptance; check the latest release CI and provider state before treating it as live.
+- The platform's paid plans are Snoozer Plus, Pro and Studio.
+- The creator marketplace, creator seller onboarding, creator product Checkout, creator memberships and Stripe Connect are retired.
+- Spotify OAuth/API access and Now Playing integration are not implemented. Use official Spotify embeds only.
+- Cosmetic achievements are distinct from earned/official achievements and must not be represented as purchasable unless an approved live catalogue item is currently listed.
 
-## Deliberately retired or unsupported
+## Deliberately unsupported
 
-- Third-party creator marketplace, seller onboarding and Stripe Connect checkout.
-- Creator product storefronts and paid creator memberships.
-- Spotify OAuth, API tokens and Now Playing integration. Spotify support is based on validated official embeds only.
-- Arbitrary user HTML, CSS or JavaScript in profile content.
-- Unverified claims about live provider status, individual visitors, analytics uniqueness or external embed availability.
+- Arbitrary user-provided HTML, CSS or JavaScript in profile content.
+- Cross-profile visitor identity, fingerprinting or claims that profile views are unique people.
+- Server-side scraping or unsupported Spotify API workarounds.
+- Claims that Discord or another provider has endorsed Snoozer.
+- Provider availability guarantees or an uptime SLA based only on the current Free Render services.
 
-Historical migrations and financial records can remain for audit and retention. Their existence does not mean the retired product is active.
+## Updating this ledger
 
-## Feature verification rule
-
-When changing a feature, update its focused guide, add or amend tests, and record the exact CI run and commit in [PROGRESS.md](PROGRESS.md). Do not copy a former branch's status or test count into a current release statement without checking the current branch and latest-head CI.
+When a capability changes, update its focused guide, source/tests and this ledger. Record the exact commit and CI jobs in [PROGRESS.md](PROGRESS.md); say whether evidence is local, CI, hosted or operator-confirmed.

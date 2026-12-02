@@ -1,6 +1,6 @@
 # Billing operations
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 Snoozer's active paid product is its own Plus, Pro and Studio subscription catalogue, processed through the main Snoozer Stripe account. The operator has confirmed that live payments and subscriptions work. Preserve the existing LIVE prices, webhook, credentials, payment gates and customer entitlements during unrelated work.
 

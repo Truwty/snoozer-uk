@@ -1,6 +1,6 @@
 # Ko-fi platform donation webhook
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 This is an optional **platform donation receipt** integration. It is separate from Snoozer Premium subscriptions, does not grant account access or Premium entitlements, and is not a creator marketplace or seller-payment feature.
 

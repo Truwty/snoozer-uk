@@ -1,6 +1,6 @@
 # Stripe sandbox — isolated test environments only
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 **TEST MODE ONLY — ISOLATED SANDBOX ENVIRONMENTS**
 

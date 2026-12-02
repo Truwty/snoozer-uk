@@ -1,4 +1,6 @@
-# Public Creator Discovery (Feature #30)
+# Public Creator Discovery
+
+**Reviewed:** 2 December 2026
 
 ## Overview
 

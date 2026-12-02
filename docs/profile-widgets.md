@@ -1,8 +1,8 @@
 # Interactive profile widgets
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
-Studio supports creator-managed FAQ, Testimonials, Poll and Guestbook configuration. Widget settings are saved with the normal profile draft and become public only when the corresponding revision is published. The current compact public profile intentionally does **not** render the Guestbook on the public bio page; guestbook configuration, moderation and server API code remain in the repository, but do not advertise public Guestbook display until the public renderer is updated.
+Studio supports creator-managed FAQ, Testimonials, Poll and Guestbook configuration. Widget settings are saved with the normal profile draft and become public only when the corresponding revision is published. The public click-to-enter cover does not expose the Guestbook before entry. After the visitor enters, an enabled Guestbook is rendered only when the published page layout contains its Widgets section. Its placement and visibility therefore depend on the saved published layout; configuration or API code alone does not make it appear on every profile.
 
 ## Studio
 
@@ -11,7 +11,7 @@ Open Studio → Widgets. Each profile can enable one of each widget type and cho
 - **FAQ:** add up to ten question-and-answer pairs. Visitors can expand each question using the browser's native disclosure control.
 - **Testimonials:** add up to six creator-curated quotes, author names and optional roles. Only publish feedback you have permission to use.
 - **Poll:** write a question and add two to six options. Changing the question or options starts a new poll ID so earlier votes are not mixed into new results. Polls can be closed manually or at a selected time.
-- **Guestbook:** owners can configure moderation and submission settings in Studio. Public display on the compact profile is currently suppressed.
+- **Guestbook:** owners can configure moderation and submission settings in Studio. The Guestbook remains hidden on the entry cover and is rendered after entry only when the published layout includes Widgets.
 
 ## Voting and visitor privacy
 

@@ -1,6 +1,6 @@
 # Referral attribution
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 Referral attribution is free on all plans. A verified account with a published profile can enable one stable referral signup URL in Studio → Growth. Disabling it stops new acceptance; unpublished/deleted source profiles cannot receive new credit. Only signups with explicit opt-in and email verification within 24 hours are eligible. Invalid, old, disabled and self-referrals grant no credit. Account ownership is derived from verified Auth identity, not form IDs.
 

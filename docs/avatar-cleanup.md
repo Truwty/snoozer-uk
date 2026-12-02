@@ -1,6 +1,6 @@
 # Avatar and private-media cleanup
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 Studio's permanent profile deletion removes the profile, draft, links and publish history in one database transaction. The account stays usable. Snoozer permanently retires the old username to protect people following old links. A verified account can claim its first replacement immediately, then one replacement per 24 hours. The limit applies to claiming, so users can always delete their profile.
 

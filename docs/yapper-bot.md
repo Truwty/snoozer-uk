@@ -1,14 +1,15 @@
 # Snoozer Yapper community bot
 
-The Snoozer Yapper bot is an independent server bot that runs beside the existing Snoozer Discord worker inside the current Render Node service. It uses the official Yapper bot API, server-only credentials and the existing private Supabase project.
+The Snoozer Yapper community bot is a separate server integration that runs beside the Discord worker as a child process of the snoozer-uk-production Render Node service. It uses the official Yapper bot API, server-only credentials and the private Supabase project. Yapper Login is a separate website OAuth integration; its client credentials are not used by this bot.
 
 - **Invite:** https://yapin.gg/invite/SNZR
 - **Official API reference:** https://www.yapper.website/developers
 - **Worker:** `workers/yapper-bot/worker.mjs`
-- **Configuration:** `YAPPER_BOT_ENABLED`, `YAPPER_BOT_TOKEN`, `YAPPER_SERVER_ID`
+- **Bot configuration:** `YAPPER_BOT_ENABLED`, `YAPPER_BOT_TOKEN`, `YAPPER_SERVER_ID`, optional `YAPPER_OWNER_ID`
+- **Separate website login:** `YAPPER_OAUTH_CLIENT_ID`, `YAPPER_OAUTH_CLIENT_SECRET`, optional `YAPPER_OAUTH_REDIRECT_URI`
 - **Database:** private `snoozer.yapper_bot_*` tables and service-role-only RPCs.
 
-There is no Yapper login, Yapper OAuth, account linking or browser-side token. The website only links to the Yapper invite.
+Yapper Login OAuth exists separately at `/auth/yapper/callback` and is documented in [Supabase setup](setup-supabase.md). It uses Authorization Code + PKCE, requests the identify scope and keeps credentials server-side. The community bot does not use the OAuth client ID/secret; it uses its own bot token.
 
 ## Hosting and startup
 
@@ -20,7 +21,7 @@ The Yapper feature flag defaults to `false`. The current Render free service's e
 
 ### 1. Rotate the bot token
 
-The previous token was posted in a chat and must be treated as compromised. In Yapper, open **Settings → Developer → your bot → New token**. This revokes the old token. Do not paste the new token into chat, source code, GitHub, a document or a browser variable.
+A previous setup record says an earlier bot token was disclosed. Do not assume that the affected token was rotated unless the Yapper Developer dashboard confirms it. If there is any uncertainty, issue a new token in **Settings → Developer → your bot → New token**, update the Render secret, verify the worker, then revoke the old token. Never paste tokens into chat, source code, GitHub, a document or a browser variable.
 
 ### 2. Create the roles in Yapper
 
@@ -68,7 +69,7 @@ Copy the Yapper server UUID with Developer Mode enabled: right-click the server 
 
 ### 4. Set the existing Render service variables
 
-Open the existing `snoozer-uk` Render web service. Add these values in **Environment**:
+Open the existing `snoozer-uk-production` Render web service (its generated hostname still contains `snoozer-uk-staging`). Add these values in **Environment**:
 
 | Variable | Value |
 | --- | --- |

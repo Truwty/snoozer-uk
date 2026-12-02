@@ -1,6 +1,6 @@
 # Custom profile domains
 
-**Reviewed:** 27 November 2026  
+**Reviewed:** 2 December 2026  
 **Status:** DNS and provider-verification paths are implemented. Provider capacity and live domain associations must be checked in the Render dashboard before an operator action.
 
 ## How verification works

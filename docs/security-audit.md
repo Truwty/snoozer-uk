@@ -1,144 +1,91 @@
 # Snoozer security audit
 
-**Review date:** 27 November 2026  
-**Repository:** `Truwty/snoozer-uk`  
-**Reviewed main commit:** `be0f0798e47d52cdba78f96bcd91af172ffda360`  
-**Security branch:** `security/comprehensive-audit-2026-11-27`  
-**Connected Supabase project:** `snoozer-staging` (`edgptbiwswcdmmxzwhxv`)  
-**Scope:** repository source, SQL migrations, tests, GitHub Actions, Render service configuration and connected Supabase security/performance advisors.
+**Review date:** 2 December 2026  
+**Repository:** Truwty/snoozer-uk  
+**Reviewed main commit:** 36f17642f39a3d6a5911eeb1ce59a14a2d2ed360  
+**Connected Supabase project:** snoozer-production (edgptbiwswcdmmxzwhxv)  
+**Scope:** current main source and SQL migrations, CI configuration, connected Supabase security/performance advisors and read-only production catalog queries.
 
 ## Executive result
 
-The review did not identify a confirmed unauthenticated path to private account tables, drafts, private media or Owner operations in the checks described below. The database has useful defence-in-depth: no direct public-role grants to application tables, private Storage buckets, scoped RPCs, server-side identity checks, and hardened SECURITY DEFINER search paths.
+The connected database has several useful protections: no direct table grants to anon/authenticated were returned for the public or snoozer application schemas, all 10 Storage buckets are private, and the reviewed SECURITY DEFINER functions have a configured search_path. These are useful controls, not proof that every RPC, endpoint or deployment setting is safe.
 
-This is **not** a claim that Snoozer is unhackable or that every conceivable exploit has been ruled out. The immediate configuration item is Supabase leaked-password protection, which is disabled. GitHub branch protection could not be inspected through the connected integration. The security branch's full-history secret scan and strict dependency audit passed on commit `5f9f261dafdc1221bc11e6f17499c551eedbc516` in [CI run #1317](https://github.com/Truwty/snoozer-uk/actions/runs/46035177139). A subsequent documentation-only correction is being checked separately.
+The most important known configuration item is that Supabase leaked-password protection is disabled. The advisor also reports SECURITY DEFINER functions executable by API roles; those grants require function-by-function review. No formal independent production penetration test or complete production restore drill was evidenced in this review.
 
-## Repository and application surface
+This report is not a certification, legal assessment or guarantee that Snoozer is free from vulnerabilities.
 
-The main branch contained 702 tracked files in the reviewed tree, including 365 source files, 178 Supabase files (172 migrations), 53 test files, 17 E2E files, 10 scripts, 48 documents and GitHub workflow/configuration files.
+## Evidence and method
 
-Review covered:
-- Supabase Auth, saved-account cookies, OAuth/PKCE callback, MFA and recovery flows.
-- Owner authorization and privileged database functions.
-- Public profile reads, public widgets, guestbook/polls and external provider requests.
-- Gallery, avatar, audio and background-video upload, serving and export.
-- Stripe LIVE webhook, subscription reconciliation and recovery routes; Ko-fi webhook.
-- Discord presence HMAC ingest, worker-facing API and public projection.
-- Custom-domain DNS/provider/HTTPS verification.
-- CSP, proxy routing, CI workflows, npm dependency policy and environment configuration.
+- Production Supabase was read through the connected provider on 2 December 2026. Project status was ACTIVE_HEALTHY, region eu-west-1 and PostgreSQL 17.12.0.000.
+- The remote migration registry contained 215 records. The latest was 20261202065726, status_page_v2_component_registry.
+- The SQL inspection returned zero direct table grants to anon/authenticated in public or snoozer.
+- There were 10 Storage buckets; all 10 were private.
+- The catalog contained 554 SECURITY DEFINER functions in public/snoozer. All 554 had a configured search_path.
+- 19 SECURITY DEFINER functions were executable by anon, 196 by authenticated, and one function had PUBLIC EXECUTE. The PUBLIC-EXECUTE function was snoozer.retire_profile(). The snoozer schema had no USAGE grant to anon or authenticated and USAGE only to service_role. This limits direct schema access, but the function's ACL should still be explicitly reviewed and tightened if the PUBLIC grant is accidental.
+- Security advisors reported 184 RLS-enabled tables without policies (INFO), 19 anon-executable SECURITY DEFINER functions (WARN), 196 authenticated-executable SECURITY DEFINER functions (WARN), and leaked-password protection disabled (WARN).
+- Performance advisors reported 22 unindexed foreign keys, one table without a primary key and 123 unused indexes (all INFO).
 
-This was a source and configuration review. It did not include destructive testing or a formal third-party penetration test against production.
+These counts are a dated snapshot. They can change after migrations, role grants or provider updates.
 
-## Database evidence
+## Findings and actions
 
-The connected Supabase project was `ACTIVE_HEALTHY`, PostgreSQL 17.12, in `eu-west-1`.
+### 1. Leaked-password protection is disabled
 
-| Check | Observed result | Assessment |
-| --- | ---: | --- |
-| Public-schema SECURITY DEFINER functions | 408 | Inventory reviewed through database catalog queries |
-| SECURITY DEFINER functions with explicit locked `search_path` setting | 408 / 408 | **PASS** |
-| Executable by SQL `PUBLIC` role | 0 | **PASS** |
-| Executable by `anon` | 16 | Public read/availability endpoints; retain only as intentional projections |
-| Executable by `authenticated` | 187 | Application RPC surface; mutation helpers screened |
-| Direct table grants to `anon` or `authenticated` on public tables | 0 | **PASS** |
-| `USAGE` on private `snoozer` schema for `anon` / `authenticated` | false / false | **PASS** |
-| Storage buckets public | 0 / 10 | **PASS** |
-| RLS-enabled tables without policies | 130 (128 `snoozer`, 2 `public`) | Informational; direct grants and callable functions reviewed separately |
+Supabase Auth's check against known compromised passwords is currently disabled according to the provider advisor. Enable it in Authentication settings if the production plan supports it, then verify the setting and record the date. The application password rules do not replace this provider-side control.
 
-The function catalog query found **zero** public SECURITY DEFINER functions without an explicit `search_path` setting. Function definitions use a locked empty search path and schema-qualified objects. The 16 anonymous-callable functions return published profile projections, public metadata, availability, leaderboard or similar deliberately public information. The authenticated surface includes Owner and account operations; the SQL review found that authenticated functions performing direct table mutations referenced the project's verified identity, privacy-actor or Owner-actor guard helpers.
+### 2. SECURITY DEFINER grants need explicit review
 
-The 128 RLS-without-policy notices in schema `snoozer` are not equivalent to exposed tables: `anon` and `authenticated` have no USAGE on that schema. The other two notices are the public Status bug-report tables `public.status_bug_reports` and `public.status_bug_report_rate_limits`. Both have RLS enabled and **neither `anon` nor `authenticated` has SELECT, INSERT, UPDATE or DELETE grants** on either table. Those tables are accessible to the server's `service_role` only.
+The advisor flags 19 anon and 196 authenticated callable SECURITY DEFINER functions. This is not proof that each function is exploitable: some are intentionally exposed RPCs with their own validation and authorization. Review each function's:
+- intended caller and minimum required EXECUTE role;
+- argument validation and ownership derivation;
+- fixed search_path and schema-qualified references;
+- transaction, lock and replay behaviour;
+- output fields and potential personal-data disclosure.
 
-The associated `public.submit_status_bug_report` RPC is **invoker-security**, not SECURITY DEFINER; it has `search_path = ''`, and execute is granted only to `service_role`. Its source validates and bounds input, applies a per-fingerprint three-per-hour rate limit, and inserts the report. This was checked against the live catalog and the migration. These two advisor notices therefore do not indicate direct public table access. Do not add blanket policies or grants merely to silence the notices.
+Remove unnecessary grants. Do not revoke required application RPCs in bulk. One PUBLIC-EXECUTE ACL was observed on snoozer.retire_profile(); the containing schema is not USAGE-accessible to anon/authenticated, but the ACL should still be made explicit rather than relying on the schema boundary alone.
 
-### Storage
+### 3. RLS advisor notices require context
 
-All 10 buckets in the connected project are private. Upload handlers use signed, non-overwriting staging paths and enforce application-level bounds and file-type checks before commit. Private downloads are resolved through owner/publication RPCs.
+The 184 RLS-enabled/no-policy notices are informational. The same read-only query returned no direct table grants to anon/authenticated in the public and snoozer schemas. Do not add broad RLS policies to silence this advisor. Re-check grants and schema USAGE whenever new tables or RPCs are added.
 
-A private `product-files` bucket remains from the retired creator marketplace. It is not public. It was not deleted in this audit because bucket contents and retention obligations must be checked before removing storage.
+### 4. Storage is private in the checked project
 
-### Advisor findings
+All 10 connected Storage buckets reported public=false. Keep them private. Public media should be exposed through validated publication references or narrow server-controlled routes, not by changing bucket privacy globally.
 
-Security advisor:
-- One warning: leaked-password protection disabled.
-- Sixteen anonymous-executable SECURITY DEFINER findings and 187 authenticated-executable findings. These were triaged against grants, schema exposure, function settings and source bodies; the counts alone are not vulnerabilities.
-- 130 RLS-enabled/no-policy informational notices: 128 private-schema application tables and two public Status bug-report tables with no direct grants to `anon` or `authenticated`, as detailed above.
+### 5. Performance notices
 
-Performance advisor:
-- 83 foreign keys reported without covering indexes.
-- One duplicate-index warning.
-- 25 unused-index notices.
-- One table without a primary key (`snoozer.published_profiles`).
+The provider reported 22 unindexed foreign keys, one table without a primary key and 123 unused indexes. Investigate query plans, write cost, retention and FK workload before adding or dropping indexes. An index reported unused in a single observation window may still be important for infrequent maintenance or deletion paths.
 
-These are performance/maintenance candidates, not reasons to add permissions or remove indexes blindly. Use workload, query plans, write cost and foreign-key usage before changing them.
+### 6. Deployment configuration drift
 
-## Application controls verified in source
+The Render main web service currently reports an empty health-check path although render.yaml specifies /health/live. The separate status service also reports an empty path. Reconcile the provider setting and verify the endpoint. Do not confuse the application's internal worker-startup health check with Render's service health configuration.
 
-| Surface | Controls observed |
-| --- | --- |
-| Session identity | Supabase `auth.getUser()` server-side checks; HttpOnly, SameSite=Lax cookies; account-selection cookies are not treated as authentication |
-| OAuth | Server-initiated PKCE; identity-link callback checks initiating account identity |
-| MFA / Owner | TOTP and hashed recovery codes; database Owner writes require active session and AAL2 |
-| Public data | Published snapshot projections; draft/private schemas are not read directly by visitors |
-| User uploads | UUID-scoped paths, signed non-overwriting uploads, bounded size, content-signature validation and private Storage |
-| External fetches | Fixed GitHub/Discord hosts, redirects denied, credentials omitted, 5-second timeout and 100 KB response cap |
-| Custom domains | DNS challenge, Render association check, public IPv4 validation, pinned HTTPS marker request |
-| Stripe | Raw-body signature verification, request-size cap, live-mode/account checks, provider read-back, receipt replay protection and reconciliation |
-| Discord ingest | HMAC SHA-256, timestamp freshness window, strict schema, body-size limit and service-side writes |
-| HTTP policy | Nonce-based CSP, `object-src 'none'`, `frame-ancestors 'none'`, HSTS, nosniff, no-referrer and restrictive Permissions-Policy |
+## Application controls to preserve
 
-## Findings and required actions
+- Supabase Auth identity validation on the server and PKCE OAuth callbacks.
+- AAL2 verification for privileged Owner mutations.
+- Private application data and server-side ownership checks.
+- Private Storage upload paths and validated media processing.
+- Bounded request bodies and fixed-origin/provider allow-lists.
+- Signed, idempotent Stripe and Ko-fi event handling with provider read-back.
+- HMAC-signed Discord Presence ingest and per-profile consent.
+- DNS challenge, provider association and safe HTTPS verification for custom domains.
+- Full-history secret scanning, dependency auditing, lint, typecheck, database/unit tests and Playwright browser tests in the pull-request pipeline.
 
-| ID | Severity | Finding | Required action |
-| --- | --- | --- | --- |
-| SA-01 | Medium | Supabase leaked-password protection is disabled | Enable it in Supabase Auth settings if available on the project's plan. Supabase documents this feature as Pro plan and above; confirm plan eligibility before treating it as a code defect. |
-| SA-02 | Medium | GitHub branch protection could not be read by the connected integration | Owner should verify required CI checks, review requirements, force-push restrictions and deletion restrictions in repository settings. The API returned 403 for branch protection; this audit cannot infer that protection is enabled. |
-| SA-03 | Resolved in this branch | Previous Gitleaks workflow scanned the working tree, not commit history | CI now fetches full history and runs Gitleaks in Git mode. Run #1317 passed on commit `5f9f261dafdc1221bc11e6f17499c551eedbc516`; the six known exact fingerprints are individually documented. |
-| SA-04 | Low | Render configuration drift | The Render service currently reports an empty health-check path, while `render.yaml` specifies `/health/live`. Reconcile the dashboard configuration. |
-| SA-05 | Resolved in this branch | Dependency audit code still carried a time-boxed exception for GHSA-fc5q-39xc-vjpf | GitHub withdrew the advisory on 18 November 2026. This branch removes the exception and makes any audit finding fail; strict full and production dependency audits passed in run #1317. |
-| SA-06 | Informational | No independent production penetration test | Not performed. Consider a scoped independent test before materially increasing account volume or data sensitivity. |
-| SA-07 | Informational | Six known Gitleaks history matches | Three deterministic Discord test IDs, one fake repeated-character Render key and two hits for one historical Supabase Auth user UUID were reviewed. The UUID is not an authentication secret but is a public account-correlation exposure; see the residual action below. |
+These controls are described in more detail in [the threat model](threat-model.md).
 
-## Full-history secret scan
+## Verification and limitations
 
-The full-history Gitleaks run scanned 2,266 commits and reported six matches. Each match was reviewed against its source and history:
+The latest main CI aggregate run #1704 succeeded on 2 December, but its security/quality and browser test jobs were skipped by the merged-PR fast path after the associated PR's validate check succeeded. It is not a fresh full-suite result for the reviewed main commit. See [the run](https://github.com/Truwty/snoozer-uk/actions/runs/46828711631) and inspect job outcomes before using it as release evidence.
 
-| Count | Location/type | Assessment |
-| ---: | --- | --- |
-| 3 | Synthetic Discord snowflake literals in test fixtures | False positives; fixed test identifiers, not bot tokens, application secrets or user credentials |
-| 1 | Repeated-character fake Render key in a domain-verification test | False positive; `"x".repeat(32)` is a deliberately invalid test value |
-| 2 | Same Supabase Auth user UUID in two INSERT statements in the retired Owner seed migration | Not a credential, password or session token. It is a public account identifier that maps to the current Owner account and can be used for account correlation. Treat as a privacy exposure, not as an authentication bypass. |
+This review did not:
+- run an external penetration test;
+- exercise every provider integration using a real end-user account;
+- verify all Render or Supabase secrets and feature flags;
+- read private Auth provider hook enablement state;
+- prove a full production database-plus-Storage restoration;
+- verify legal, tax or privacy compliance for every jurisdiction.
 
-The repository-level `.gitleaksignore` contains only the six exact fingerprints above, with comments. It does not suppress any rule globally or any other path/line. The retired migration file is no longer in the current source tree, but its contents remain in public Git history.
+## Re-audit triggers
 
-**Residual privacy action:** no Git history rewrite was performed. Removing the historical identifier from every commit would require a coordinated history rewrite, force-update of repository refs and consideration of GitHub's cached objects/forks/clones. Do not claim the identifier has been erased. A history rewrite is an owner-approved, disruptive operation and is not required to rotate a provider credential because the value is not an authentication secret.
-
-## Current CI and deployment evidence
-
-- Latest observed main-branch CI: [Run #1312](https://github.com/Truwty/snoozer-uk/actions/runs/46021425902), completed successfully on 27 November 2026.
-- Security branch CI: [Run #1317](https://github.com/Truwty/snoozer-uk/actions/runs/46035177139), completed successfully against commit `5f9f261dafdc1221bc11e6f17499c551eedbc516`. It passed full-history Gitleaks, strict npm audit, lint, TypeScript, unit/database tests, production build and all five Playwright shards.
-- The Render web service is `snoozer-uk-staging`, on `main`, Free Frankfurt Node service. Render currently reports auto-deploy enabled for commits.
-- The live Render service dashboard reports no configured HTTP health-check path, despite the repository Blueprint containing `/health/live`.
-- The repository's `/rulesets` API returned an empty array. Branch-protection inspection returned 403, so required review/check settings remain unverified.
-- This security branch has not been merged and no Render deployment has been triggered by this work.
-- No Supabase schema, grants, policies, Auth settings or project settings were changed during this review.
-- Live Stripe prices, credentials, webhook configuration, payment gates and customer entitlements were not changed.
-
-## Acceptance criteria for closing this audit
-
-- [ ] Enable Supabase leaked-password protection (or record the plan limitation and mitigation).
-- [ ] Verify GitHub branch protection and required status checks in repository settings.
-- [x] Full-history Gitleaks scan passes with the six reviewed exact fingerprints ignored; investigate any additional finding as a possible secret exposure.
-- [x] Strict npm audit passes for both full and production dependency trees.
-- [x] All CI jobs passed on security branch commit `5f9f261dafdc1221bc11e6f17499c551eedbc516` in run #1317; revalidate after subsequent changes.
-- [ ] Render dashboard health check is reconciled with `/health/live`.
-- [x] Re-run Supabase security and performance advisors; latest results recorded in this document.
-- [ ] Complete a scoped manual penetration test before treating the project as independently security-assessed.
-
-## References
-
-- [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Supabase password security and leaked-password protection](https://supabase.com/docs/guides/auth/password-security)
-- [GitHub Advisory GHSA-fc5q-39xc-vjpf — withdrawn 18 November 2026](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
-- [Gitleaks Git scan](https://github.com/gitleaks/gitleaks)
-- [Render web-service health checks](https://render.com/docs/health-checks)
+Repeat the relevant checks after changes to Auth configuration, public RPC grants, RLS/Storage, billing, Owner actions, custom domains, external provider workers, production migration deployment or Render service settings. Record exact timestamps and current main commit.

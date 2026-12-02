@@ -1,83 +1,57 @@
-# Snoozer V2 design system
+# Snoozer design system
 
-Status: Phases 1–9 complete; final visual-overhaul release pass recorded  
-Branch: `feature/snoozer-visual-overhaul`  
-Direction: dark obsidian, Snoozer lime and lagoon accents, restrained motion.
+**Reviewed:** 2 December 2026
 
-## Principles
+This guide defines the shared visual rules for the current application. It is a product design reference, not a record of the historical visual-overhaul phases.
 
-1. Dark-first surfaces with clear elevation. Use the canvas, surface and raised-surface tokens rather than introducing one-off near-black values.
-2. Snoozer lime is the primary action colour. Lagoon is a supporting brand accent, not a competing primary action colour.
-3. Borders are quiet by default. Stronger borders are reserved for focus, selected and interactive states.
-4. Corners are deliberately controlled: 4px small details, 6px chips, 8px controls, 12px cards and 16px floating panels. Use pill corners only for status dots and explicitly pill-shaped controls.
-5. Use the system font stack. Do not add a remote font dependency for the visual foundation.
-6. Motion is restrained and must respect `prefers-reduced-motion`.
-7. Every flex/grid child that can contain user content must be allowed to shrink. Apply `min-width: 0`, `overflow-wrap: anywhere` or a suitable local scrolling region where appropriate.
-8. A visual state must accurately reflect the underlying action state. Never add fake loading, saved, connected or success states.
+## Source of truth
 
-## Core tokens
+- Design tokens: src/app/tokens.css.
+- Shared primitives and base components: src/app/design-system.css.
+- Studio shell and route-family styles: src/app/studio/ and the Studio-specific imports.
+- Public profile rendering: the shared profile card/renderer and its scoped styles.
+- Owner pages: the shared Owner shell and component styles.
 
-The canonical token definitions live in `src/app/tokens.css`.
+When changing a visual token, search for existing usage before adding a second token with the same purpose. Do not introduce a one-off design language on a route that should use the shared primitives.
 
-- Colours: `--sz-color-canvas`, `--sz-color-surface`, `--sz-color-surface-raised`, `--sz-color-text`, `--sz-color-text-muted`, `--sz-color-border`, `--sz-color-accent`, plus success, warning, danger and info tokens.
-- Typography: `--sz-font-*`, `--sz-line-*`, `--sz-weight-*` and `--sz-tracking-*`.
-- Spacing: `--sz-space-1` through `--sz-space-20`, on a four-pixel base scale.
-- Shape: `--sz-radius-*`.
-- Elevation: `--sz-shadow-*`.
-- Motion and controls: `--sz-motion-*` and `--sz-control-height-*`.
-- Layout: `--sz-page-width`, `--sz-reading-width`, `--sz-sidebar-width` and `--sz-content-gutter`.
+## Visual principles
 
-Legacy variables are intentionally retained as compatibility aliases while routes are migrated. Public profile theme tokens (Midnight, Lagoon and Daybreak), profile appearance settings and stored user customisation values must not be overwritten by the global application palette.
+- Dark, restrained, high-contrast interface with clear hierarchy.
+- Obsidian/charcoal surfaces, purposeful violet accents and a restrained success green.
+- Avoid excessive gradients, glow, nested cards and decorative borders.
+- Use spacing to group related content. Do not make every control a separate card.
+- Keep dashboard panels readable and avoid cramped metric grids.
+- Use consistent type scale, control height, icon treatment and focus states.
+- Use rounded geometry only where it belongs to the current component pattern; do not turn every container into a pill or card.
 
-## Shared CSS primitives
+## Interaction and accessibility
 
-The global stylesheet `src/app/design-system.css` is imported by the root application layout.
+- Every action must have a visible and programmatic name.
+- Provide visible keyboard focus and correct selected/current/expanded semantics.
+- Do not rely on colour alone to indicate status, validation or ranking.
+- Respect prefers-reduced-motion. Animation must not block navigation or core interaction.
+- Use semantic headings, labels, forms, tables and landmarks.
+- Long URLs, usernames and identifiers must wrap or use a labelled local scroll area; never hide global overflow to conceal layout defects.
+- Keep dialogs, popovers and disclosure panels within the viewport. Expanding profile content must not force page-wide horizontal overflow or break adjacent layout.
 
-| Class | Purpose |
-| --- | --- |
-| `.sz-page-shell` | Responsive page-width container |
-| `.sz-reading-width` | Constrained reading column |
-| `.sz-stack`, `.sz-row` | Predictable layout primitives |
-| `.sz-page-header`, `.sz-eyebrow` | Page heading hierarchy |
-| `.sz-card` | Standard surface and card |
-| `.sz-button` | Button base |
-| `.sz-button--primary` | Primary action |
-| `.sz-button--secondary` | Secondary action |
-| `.sz-button--ghost` | Low-emphasis action |
-| `.sz-button--danger` | Destructive action |
-| `.sz-icon-button` | Compact icon action |
-| `.sz-field`, `.sz-control` | Form field and control |
-| `.sz-help`, `.sz-error` | Field help and validation |
-| `.sz-badge` | Compact status label |
-| `.sz-empty-state` | Empty and no-results states |
-| `.sz-stat-card` | Metric summary |
-| `.sz-scroll-region` | Intentionally scrollable wide content |
-| `.sz-progress` | Native progress presentation |
-| `.sz-sr-only` | Visually hidden accessible text |
+## Responsive behaviour
 
-Existing component exports in `src/components/ui.tsx` retain their public props and legacy class names while adopting the namespaced primitives. New components should use these primitives rather than inventing another control style.
+- Design from narrow mobile widths upwards.
+- Navigation may collapse or scroll locally, but key actions must remain discoverable and keyboard accessible.
+- Multi-column editor layouts must reduce columns before content becomes clipped.
+- Tables should scroll within their own containers rather than stretching the page.
+- Profile media and provider embeds must preserve intrinsic proportions and have usable minimum widths.
 
-## Interaction contract
+## Motion and performance
 
-- Controls must have an accessible name and a visible keyboard focus state.
-- Minimum standard control height is 44px; 36px is reserved for compact secondary controls where the context supports it.
-- Disabled controls must be genuinely disabled where the operation is unavailable, not merely styled as disabled.
-- Destructive actions must be visually distinct and use the existing confirmation/authorisation flow.
-- Loading and success indicators must be driven by the real operation state.
-- Error text must explain the issue and preserve the user's entered data where possible.
-- Hover styling is supplementary; no function may depend on hover alone.
-- Reduced-motion preferences must be respected.
+Use motion to communicate state or continuity, not as decoration for every element. Avoid repeated layout thrashing, oversized blur surfaces and expensive full-page effects. Defer third-party embeds until the visitor explicitly requests them where the provider integration requires consent.
 
-## Responsive and clipping contract
+## Change checklist
 
-- Test at 320, 360, 390, 430, 768, 1024, 1366, 1440, 1920 and 2560 CSS pixels wide.
-- Use `min-width: 0` on shrinking grid/flex children.
-- Use `minmax(0, 1fr)` for flexible grid tracks where content can be long.
-- Allow usernames, URLs, filenames, badge labels and user-generated text to wrap or truncate intentionally.
-- Use a labelled `.sz-scroll-region` for genuinely wide tables; do not hide page overflow to disguise a broken layout.
-- Keep dialogs within the viewport and make their content scrollable when necessary.
-- Verify mobile menus, dropdowns, tooltips and sticky actions at touch breakpoints.
-
-## Migration rules
-
-This foundation is additive and compatibility-first. Route redesign phases should migrate one page family at a time, replace local one-off values with shared tokens, remove obsolete overrides only after their final consumer is migrated, and add visual/functional coverage for each migrated route. Do not change database schemas, stored appearance values, authentication, permissions, billing or profile publication as part of a visual migration.
+1. Reuse the current tokens and component styles.
+2. Check desktop, tablet and narrow-phone widths.
+3. Check keyboard navigation, focus visibility, labels and screen-reader states.
+4. Check reduced motion and high zoom.
+5. Confirm loading, empty, success, validation and failure states.
+6. Run lint, typecheck, unit/database tests, production build and relevant Playwright journeys.
+7. Update the focused feature documentation when interaction or visual behaviour changes.

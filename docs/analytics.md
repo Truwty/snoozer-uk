@@ -1,33 +1,90 @@
-# Profile analytics
+# Profile analytics and views leaderboard
 
-**Reviewed:** 30 November 2026. Accessible from the selected profile's Studio through Analytics. This guide describes the implemented event, retention, reporting and export contracts; see [analytics API](analytics-api.md), [browser methodology](analytics-browsers.md) and [campaigns](analytics-campaigns.md) for focused details.
+**Reviewed:** 2 December 2026  
+**Entry point:** Studio → Analytics for the selected profile.
+
+This guide combines the first-party event contract, public views leaderboard, traffic/campaign breakdowns, historical browser-data limits and export API. Counts are event totals, not unique people.
 
 ## Collection and privacy
 
-Published profile pages automatically send a view event when rendered and click events for marked profile links. There is no analytics consent banner or opt-in for these core counters. First-party requests also carry only fixed traffic-source categories and valid creator campaign UUIDs; the server reduces the request user-agent to a broad device category. The raw referrer URL, full user-agent, arbitrary campaign text and IP address are not stored in the profile analytics tables. Collection does not set analytics cookies, read or write analytics local storage, or create persistent browser/visitor identifiers. Do Not Track and Global Privacy Control signals, known crawlers, profile-owner activity and invalid origins are still excluded. Reloads can count as additional views; these are event totals, not unique people.
+Published profiles automatically send a view event when rendered. Marked profile links send click events. Core collection has no analytics opt-in banner. It does not set analytics cookies, read/write analytics local storage or create persistent browser/visitor identifiers.
 
-The application stores profile ID, UTC day, integer view/click totals, fixed source/device categories, an active campaign UUID where supplied, and random per-event UUID receipts for same-day replay prevention. A receipt is not reused across page loads and does not identify a visitor. Raw referrer URLs, arbitrary UTM text, full user-agent strings, IP addresses and cross-profile visitor identifiers are not stored in the profile analytics tables. Per-link reporting stores the creator's published label, destination, revision and position; visitor-supplied URLs must exactly match that publication. Approximate country reporting is separate and requires an explicit opt-in. Request logs at Render/Supabase have separate provider retention; this is not a claim about all infrastructure logs. The account ID used to exclude signed-in owners comes from server-validated Supabase Auth, is passed only through the trusted service RPC, and is not retained in analytics.
+The event pipeline:
+- accepts only the exact configured site Origin, application/json and a bounded payload;
+- validates username, event UUID, event kind and (for clicks) one-based position plus the exact published URL;
+- reduces the referrer to one fixed source category: direct, search, social, video, developer, email or other;
+- reduces the request user-agent to mobile, tablet, desktop or unknown;
+- accepts a campaign only as a valid UUID belonging to the profile and active campaign;
+- excludes known crawlers, server-validated owner views, invalid origins, Do Not Track and Global Privacy Control requests;
+- supports approximate country totals only as a separate explicit opt-in.
 
-`POST /api/v1/analytics/view` accepts a strict JSON event (`kind: view | click`, username and random event UUID; click also includes one-based position and published URL). Optional metadata is limited to a fixed source category, a UUID campaign code and countryConsent:true for separately opted-in country reporting. The server checks the exact configured origin, body/content-type limits, known crawler user agents, privacy headers and schema. Cross-origin calls cannot write via a browser. Origin and user agent checks do not prove a human visitor; raw HTTP clients can spoof them.
+Raw referrer URLs, full user-agent strings, arbitrary UTM text, raw IP addresses and cross-profile visitor identifiers are not stored in the profile analytics tables. Provider request logs can have separate retention; this does not make a claim about every infrastructure log.
 
-Only published profiles count. A click must match the current immutable publication's position and URL; draft links, stale publication links and forged destinations do not count. A changed publication may therefore drop a late click from an older open page. Links always navigate directly, even when the analytics service fails. This increment does not yet introduce opaque link redirects.
+Reloads can add another view. A view is counted for each rendered page instance, not for each human. Browser checks and origin headers do not prove that an HTTP request came from a human; non-browser clients can spoof some headers.
 
-Views count once per rendered page instance. Reloads may count again. Clicks count primary and middle-button activations, not keyboard context-menu navigation. The client does not retry failed sends or block navigation. Counts are approximate event totals, never unique people or financial attribution. Browser-level unique counts are no longer collected; historic browser observations are described in [the archived browser methodology](analytics-browsers.md).
+## Published-link integrity
 
-## Storage boundaries and retention
+A click must match the currently active immutable publication's link position and exact URL. Draft links, stale links from an older publication and forged destinations do not count. A late click from a page that has since been republished may be discarded.
 
-Migration 20261110005500 enables RLS and revokes direct access from all application roles. Only service_role can call the write/maintenance RPCs; only verified owners can call the selected-profile read RPC. Deleting a profile cascades its aggregates and replay receipts.
+Links navigate directly. Analytics failure does not block navigation. The client does not retry a failed event. This is not an opaque redirect or financial attribution system.
 
-Row locking serializes increments; (profile, UTC day, UUID, event kind) deduplicates daily delivery. Receipt UUIDs are independent random events, not browser or visitor IDs. Receipts are removed on the next UTC day during intake or maintenance. Replay prevention is scoped to the current day; a fabricated/replayed request with fresh IDs can inflate counts. A hard cap of 10,000 views and 10,000 clicks per profile per UTC day limits retained receipts. This is a storage guardrail, not complete anti-abuse protection or request-rate limiting.
+## Storage, replay protection and retention
 
-Plan catalogue retention controls visible and retained daily totals: Free 30, Plus 180, Pro 730, Studio 1,095 UTC days. Intake purges expired data for that profile. `npm run cleanup:analytics` invokes service-only bounded maintenance for inactive profiles (up to 5,000 old receipts and 100 expired daily rows per invocation); repeat to drain backlog. Use ignored local environment or secure runner settings, never CLI key arguments or committed secrets. A native staging pg_cron runner is configured and its scheduled execution verified; see analytics-browsers.md. Read retention remains enforced if maintenance is delayed. Downgrades expire analytics outside the new window; unlike media this aggregate history is not recoverable after purge.
+Analytics aggregates store profile ID, UTC day, integer view/click totals, fixed source/device groups and an active campaign UUID where supplied. Random event UUID receipts provide same-day duplicate-delivery protection; they are not stable visitor identifiers.
 
-## Dashboard and export
+The database serialises increments and deduplicates by profile/day/event UUID/event kind. Receipts expire after the UTC day boundary. Fresh fabricated IDs can still inflate counts; per-profile daily caps are storage guardrails, not complete abuse prevention or request rate-limiting.
 
-Daily bar charts and a semantic data table show the same validated totals. Silver and green have accompanying text labels; exact values and UTC dates remain available in the table. Days without activity are omitted, explicitly labelled. The authenticated CSV contains only dates and integers, has no-store caching, attachment disposition and nosniff. An unauthenticated request returns 401; a different owner's profile returns no data (404 export, empty owner RPC result).
+Retention follows the plan catalogue:
 
-## Verification and operational notes
+| Plan | Daily analytics retention |
+| --- | ---: |
+| Free | 30 days |
+| Plus | 180 days |
+| Pro | 730 days |
+| Studio | 1,095 days |
 
-Automated verification covers the event schema, origin and privacy-signal filters, published-link matching, same-day event replay protection, owner exclusion, profile retention, daily caps, CSV safety and deletion. The disposable Supabase browser journey verifies that a public profile view is recorded without a consent flag or analytics browser storage, that marked link clicks increment their daily totals, and that owner exports remain restricted to the profile owner. A fixed source category, reduced device group and valid active campaign UUID feed aggregate traffic reporting. Browser-level identifier tracking remains retired; country totals remain separately opt-in.
+Expired history is removed when a profile receives events and by the bounded maintenance worker. The production Supabase job snoozer-analytics-cleanup-v1 was verified active on a five-minute schedule on 2 December 2026. The command npm run cleanup:analytics remains available for authorised manual catch-up. Downgrades expire history outside the new retention window; purged aggregates cannot be reconstructed.
 
-The current migration and matching application changes must be applied together. Historical browser observations remain available only as legacy rows; the current client does not create new browser IDs. Approximate country totals remain separately opt-in.
+Approximate country reports are separately opt-in and store a two-letter country code. Do not describe them as precise location or use them to identify an individual.
+
+## Campaigns and traffic reporting
+
+Creators can create campaigns in Studio → Analytics → Campaigns. A share URL may contain a generated campaign UUID in utm_campaign. The client does not send arbitrary campaign names, UTM content/medium/term values or raw query strings. The database attributes only an active campaign belonging to that profile. Other campaign values are grouped as No campaign.
+
+Traffic and device groups are approximate category totals. They are not identity, attribution or advertising profiles.
+
+## Dashboard and CSV export
+
+Daily charts and the accompanying semantic table show the same validated totals. The table retains exact UTC dates and counts. The authenticated CSV endpoint is GET /api/v1/analytics/export and supports:
+- days (default);
+- links;
+- traffic;
+- browsers (historical rows only).
+
+The export requires a confirmed owner session and the requested profile must belong to that account. It is private/no-store, attachment-disposition and nosniff. Creator labels and URLs are CSV-quoted and spreadsheet formula prefixes are neutralised. Invalid query returns 400, missing/unconfirmed authentication returns 401, non-owned profile returns 404 and service/schema errors return 503.
+
+The POST /api/v1/analytics/view endpoint accepts a strict view/click event. It returns 204 for acknowledged intake, including events intentionally filtered by privacy, bot, owner, publication, cap or duplicate rules. 204 does not mean a unique human was identified.
+
+## Historical browser observations
+
+New analytics events no longer create browser IDs or browser-level visitor observations. The legacy table and owner export projection remain for historical compatibility and bounded expiry. Old browser counts are approximate observations, not unique people. They are not extended, backfilled or used as a current public leaderboard identity metric.
+
+## Views leaderboard
+
+The public /leaderboard route exposes All Time Views and Monthly Top Views. It ranks up to 50 published, activated and unrestricted profiles, including profiles with zero eligible views. It is separate from Discover listing and search-engine indexing.
+
+- All-time totals are held in the dedicated leaderboard aggregate and do not expire with plan-specific daily analytics retention.
+- Monthly totals use UTC calendar months; each new month starts at zero.
+- Eligible page views update the leaderboard; link clicks do not.
+- Profiles that are unpublished or restricted are hidden from public results without deleting their counters.
+- A private Owner-level exclusion list can suppress designated QA accounts without deleting profiles or analytics.
+- Deleted profiles cascade to their leaderboard counts.
+- The public reader uses a bounded RPC; raw analytics tables remain private.
+
+A view is still an event, and reloads may count again. Leaderboard numbers are not unique visitors or an independent measure of a person's reach.
+
+## Operational verification
+
+Tests cover event schema, origin/privacy-signal filters, publication URL matching, replay protection, owner exclusion, caps, retention, CSV safety and profile deletion. Use the current CI run and deployment SHA in [PROGRESS.md](PROGRESS.md); old run numbers in feature notes are historical evidence only.
+
+Do not add persistent visitor IDs, browser fingerprinting, arbitrary tracking query strings or new analytics cookies without a reviewed privacy/security design.
