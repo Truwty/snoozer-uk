@@ -5,6 +5,7 @@ import Link from "next/link";
 
 const commands = [
   { label: "Overview", detail: "Open the Owner command centre", href: "/owner", keywords: "dashboard home" },
+  { label: "Global record search", detail: "Search accounts, profiles and support tickets", href: "/owner/search", keywords: "find lookup search" },
   { label: "Find accounts", detail: "Search user accounts and identity records", href: "/owner/users", keywords: "users search people" },
   { label: "Find profiles", detail: "Search creator profile inventory", href: "/owner/profiles", keywords: "creator pages" },
   { label: "Moderation", detail: "Review reports, cases and appeals", href: "/owner/moderation", keywords: "trust reports safety appeals" },

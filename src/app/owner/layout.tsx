@@ -18,7 +18,14 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
         <span>PLATFORM CONTROL / SNOOZER 3.0</span>
         <span><i aria-hidden="true"/> OWNER SESSION</span>
       </div>
-      <div className="owner-admin-utility"><OwnerCommandPalette/></div>
+      <div className="owner-admin-utility">
+        <form action="/owner/search" className="owner-global-search">
+          <label className="sr-only" htmlFor="owner-global-search">Search Owner records</label>
+          <input id="owner-global-search" type="search" name="q" minLength={2} maxLength={120} placeholder="Search accounts, profiles, tickets…"/>
+          <button className="button button-small" type="submit">Search</button>
+        </form>
+        <OwnerCommandPalette/>
+      </div>
       {children}
     </div>
   </div>;

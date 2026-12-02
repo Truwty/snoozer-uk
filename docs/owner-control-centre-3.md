@@ -68,3 +68,8 @@ Further implementation adds:
 - A billing overview based on active entitlement grants, current Premium price mappings, checkout reconciliation records, invoice holds and verified cosmetic purchase records.
 - Explicit separation between product entitlements and actual cash revenue. Gross subscription revenue and MRR are not reported because the current local database does not hold a complete invoice-line ledger.
 - A read-only Owner registry view. No grant/revoke mutation is exposed until an atomic audited database operation can enforce AAL2, verified targets, self-removal protection and last-Owner protection.
+
+
+## Global record search
+
+The Owner utility bar now includes a global record search that reuses the existing paginated account and profile inventory RPCs and searches Discord/Yapper ticket subjects or exact identity references. Ticket bodies and private staff notes are deliberately excluded from the search index.

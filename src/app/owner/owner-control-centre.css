@@ -231,3 +231,22 @@ a.owner-dashboard-metric:hover { border-color:rgba(167,139,250,.42); background-
 @media (prefers-reduced-motion: reduce) {
   .owner-command-result,.owner-command-trigger { transition:none!important; }
 }
+
+/* Unified Owner record search. */
+.owner-admin-utility { justify-content:space-between; align-items:center; gap:10px; }
+.owner-global-search { display:flex; align-items:center; gap:7px; width:min(100%,480px); min-width:0; }
+.owner-global-search input {
+  flex:1; min-width:0; min-height:34px; padding:7px 10px;
+  border:1px solid rgba(167,139,250,.20); border-radius:8px;
+  background:rgba(17,18,29,.85); color:#ebe7f7; font:inherit; font-size:10px;
+}
+.owner-global-search input::placeholder { color:#77728c; }
+.owner-global-search input:focus-visible { outline:2px solid rgba(167,139,250,.56); outline-offset:2px; }
+.owner-global-search-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
+.owner-global-search-form label { grid-column:1/-1; color:#b4aec3; font-size:10px; }
+.owner-global-search-form input { width:100%; min-width:0; min-height:42px; padding:10px 12px; border:1px solid rgba(167,139,250,.22); border-radius:8px; background:#0b0c15; color:#f0eff8; font:inherit; font-size:11px; }
+@media (max-width: 640px) {
+  .owner-admin-utility { align-items:stretch; flex-direction:column; }
+  .owner-global-search { width:100%; }
+  .owner-command-trigger { align-self:flex-end; }
+}
