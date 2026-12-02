@@ -42,9 +42,11 @@ export function OwnerCommandPalette() {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setQuery("");
         setOpen(true);
       } else if (event.key === "Escape") {
         setOpen(false);
+        setQuery("");
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -53,14 +55,13 @@ export function OwnerCommandPalette() {
 
   useEffect(() => {
     if (open) input.current?.focus();
-    else setQuery("");
   }, [open]);
 
   return <>
-    <button type="button" className="owner-command-trigger" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
+    <button type="button" className="owner-command-trigger" onClick={() => { setQuery(""); setOpen(true); }} aria-haspopup="dialog" aria-expanded={open}>
       <span>Search Owner</span><kbd>Ctrl K</kbd>
     </button>
-    {open && <div className="owner-command-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+    {open && <div className="owner-command-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setOpen(false); setQuery(""); } }}>
       <section className="owner-command-dialog" role="dialog" aria-modal="true" aria-label="Owner command palette">
         <label className="owner-command-search">
           <span className="sr-only">Search Owner pages</span>
@@ -68,7 +69,7 @@ export function OwnerCommandPalette() {
           <kbd>ESC</kbd>
         </label>
         <div className="owner-command-results">
-          {filtered.map((item) => <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="owner-command-result">
+          {filtered.map((item) => <Link key={item.href} href={item.href} onClick={() => { setOpen(false); setQuery(""); }} className="owner-command-result">
             <span><strong>{item.label}</strong><small>{item.detail}</small></span><span aria-hidden="true">↗</span>
           </Link>)}
           {filtered.length === 0 && <p className="owner-command-empty">No Owner destinations match that search.</p>}

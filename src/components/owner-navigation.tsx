@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand } from "@/components/shell";
 
-const groups = [
+type NavigationItem = { label: string; href: string };
+type NavigationGroup = { label: string; items: NavigationItem[] };
+
+const groups: NavigationGroup[] = [
   { label: "Workspace", items: [{ label: "Overview", href: "/owner" }] },
   { label: "People", items: [{ label: "Users", href: "/owner/users" }, { label: "Profiles", href: "/owner/profiles" }] },
   { label: "Trust & safety", items: [{ label: "Moderation", href: "/owner/moderation" }, { label: "Templates", href: "/owner/community-templates" }] },
@@ -31,7 +34,7 @@ const groups = [
     { label: "Platform settings", href: "/owner/settings" },
   ] },
   { label: "Security", items: [{ label: "Owner security", href: "/owner/security" }, { label: "Owner registry", href: "/owner/security/registry" }, { label: "Audit log", href: "/owner/audit" }] },
-] as const;
+];
 
 function selectedPath(pathname: string, href: string) {
   return href === "/owner" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
