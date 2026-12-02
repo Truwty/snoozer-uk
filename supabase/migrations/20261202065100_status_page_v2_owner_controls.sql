@@ -91,7 +91,7 @@ begin
   end if;
 
   v_slug := pg_catalog.left(
-    pg_catalog.trim(both '-' from pg_catalog.regexp_replace(pg_catalog.lower(p_title), '[^a-z0-9]+', '-', 'g')),
+    trim(both '-' from pg_catalog.regexp_replace(pg_catalog.lower(p_title), '[^a-z0-9]+', '-', 'g')),
     90
   ) || '-' || pg_catalog.substr(v_id::text, 1, 8);
 
@@ -200,7 +200,7 @@ begin
   end if;
 
   v_slug := pg_catalog.left(
-    pg_catalog.trim(both '-' from pg_catalog.regexp_replace(pg_catalog.lower(p_title), '[^a-z0-9]+', '-', 'g')),
+    trim(both '-' from pg_catalog.regexp_replace(pg_catalog.lower(p_title), '[^a-z0-9]+', '-', 'g')),
     90
   ) || '-' || pg_catalog.substr(v_id::text, 1, 8);
   v_state := case when p_starts_at <= now() then 'in_progress' else 'scheduled' end;
