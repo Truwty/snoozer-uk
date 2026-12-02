@@ -468,3 +468,5 @@ comment on function public.owner_identity_search(text) is 'Owner-only search of 
 comment on function public.owner_user_linked_identities(uuid) is 'Owner-only linked identity details for a single Snoozer account.';
 comment on function public.owner_ticket_search(text) is 'Owner-only search of ticket subjects and external account references; message bodies are excluded.';
 comment on function public.owner_attention_inbox() is 'Owner-only aggregation of moderation, privacy, status and failed integration queues.';
+
+notify pgrst, 'reload schema';
