@@ -110,3 +110,8 @@ The Owner support inbox now supports ticket replies through a private worker out
 - The provider must return a message ID before the finish RPC marks the reply delivered and appends the reply to the ticket transcript.
 - Failed deliveries retry with backoff and stop after three attempts; terminal failures are audited and remain visible in the dispatch queue.
 - Bot tokens remain exclusively in the existing Render worker environment. The Next.js app never holds provider credentials or writes to the bot ticket tables directly.
+
+
+## Support inbox transcript and delivery status
+
+The support inbox now displays a bounded recent transcript per ticket and joins the most recent Owner dispatch records through \`owner_community_dispatch_recent\`. It distinguishes queued, processing, delivered and failed states. Only a persisted provider message ID with a delivery timestamp is presented as delivered. Delivery history is marked unavailable separately if its read model fails.

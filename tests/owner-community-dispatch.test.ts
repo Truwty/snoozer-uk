@@ -37,7 +37,17 @@ describe("Owner community support dispatch", () => {
   it("does not claim a reply is sent when it has only been queued", async () => {
     const page = await read("src/app/owner/support/page.tsx");
     expect(page).toContain("Reply queued");
-    expect(page).toContain("marked delivered only after the platform confirms the message");
+    expect(page).toContain("marked delivered only after the platform confirms a message ID");
     expect(page).toContain("Queue reply · Owner MFA required");
+    expect(page).toContain('client.rpc("owner_community_dispatch_recent"');
+    expect(page).toContain("Provider confirmed");
+    expect(page).toContain("Recent conversation");
+  });
+
+  it("restricts dispatch history to the authenticated Owner registry", async () => {
+    const sql = await read("supabase/migrations/20261202173000_owner_community_dispatch.sql");
+    expect(sql).toContain("function public.owner_community_dispatch_recent");
+    expect(sql).toContain("snoozer.admin_actor(false)");
+    expect(sql).toContain("grant execute on function public.owner_community_dispatch_recent(integer) to authenticated");
   });
 });
