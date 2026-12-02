@@ -182,7 +182,6 @@ export class DiscordCommunityPanels{
     return true;
   }
   async announceDeployment(){
-    if(!this.communityAnnouncementsEnabled)return false;
     if(typeof this.fetcher!=="function"||!this.deployedCommit||!this.repositorySlug)return false;
     if(this.repositorySlug.toLowerCase()!=="truwty/snoozer-uk")return false;
     const commitSha=this.deployedCommit.toLowerCase();
@@ -191,6 +190,7 @@ export class DiscordCommunityPanels{
     if(!SF.test(channelId??""))throw new Error("The configured #changelog channel is missing from the Discord resource registry.");
     await this.sanitiseDeploymentAnnouncement(channelId,config?.release_announcement);
     if(config?.release_announcement?.last_commit===commitSha)return false;
+    if(!this.communityAnnouncementsEnabled)return false;
     const details=await fetchDeploymentDetails(this.fetcher,this.repositorySlug,commitSha);
     if(!details)return false;
     const announcementId=await this.store.createCommunityAnnouncement({
