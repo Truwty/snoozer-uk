@@ -179,16 +179,24 @@ begin
   return jsonb_build_object(
     'discord', (
       select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from (
-        select id,owner_discord_id,owner_user_id,category,subject,details,transcript,
-               status,priority,assigned_to,created_at,updated_at
-        from snoozer.discord_bot_tickets order by updated_at desc limit v_limit
+        select t.id,t.owner_discord_id,t.owner_user_id,t.category,t.subject,t.details,
+               (select coalesce(jsonb_agg(m.message order by m.ordinality),'[]'::jsonb)
+                from (select message,ordinality
+                      from jsonb_array_elements(coalesce(t.transcript,'[]'::jsonb)) with ordinality as x(message,ordinality)
+                      order by ordinality desc limit 30) m) as transcript,
+               t.status,t.priority,t.assigned_to,t.created_at,t.updated_at
+        from snoozer.discord_bot_tickets t order by t.updated_at desc limit v_limit
       ) t
     ),
     'yapper', (
       select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from (
-        select id,owner_id,category,subject,details,transcript,status,priority,
-               assigned_to,created_at,updated_at
-        from snoozer.yapper_bot_tickets order by updated_at desc limit v_limit
+        select t.id,t.owner_id,t.category,t.subject,t.details,
+               (select coalesce(jsonb_agg(m.message order by m.ordinality),'[]'::jsonb)
+                from (select message,ordinality
+                      from jsonb_array_elements(t.transcript) with ordinality as x(message,ordinality)
+                      order by ordinality desc limit 30) m) as transcript,
+               t.status,t.priority,t.assigned_to,t.created_at,t.updated_at
+        from snoozer.yapper_bot_tickets t order by t.updated_at desc limit v_limit
       ) t
     )
   );
