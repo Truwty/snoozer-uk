@@ -41,7 +41,7 @@ test("incident status updates publish from the public update record, avoiding a 
   assert.match(sql, /create trigger community_status_incident_announcement\s+after insert or update on public\.status_incidents/s);
   assert.match(sql, /create trigger community_status_update_announcement\s+after insert on public\.status_incident_updates/s);
   assert.match(sql, /new\.visibility<>'public'/);
-  assert.match(sql, /old\.public_visible or not new\.public_visible/);
+  assert.match(sql, /coalesce\(old\.public_visible,false\) or not new\.public_visible/);
   assert.match(sql, /status-update:'\|\|new\.id::text/);
 });
 
