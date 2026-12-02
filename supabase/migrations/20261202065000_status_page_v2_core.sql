@@ -1,7 +1,20 @@
 begin;
 
 create schema if not exists extensions;
-create extension if not exists pg_net with schema extensions;
+
+-- Local migration tests use PGlite, which does not ship optional Supabase
+-- extensions. Install pg_net when the target PostgreSQL server provides it.
+do $status_extensions$
+begin
+  if pg_catalog.to_regclass('pg_catalog.pg_available_extensions') is not null
+    and exists (
+      select 1 from pg_catalog.pg_available_extensions
+      where name = 'pg_net'
+    ) then
+    execute 'create extension if not exists pg_net with schema extensions';
+  end if;
+end
+$status_extensions$;
 
 create table if not exists public.status_components (
   id text primary key check (id ~ '^[a-z0-9][a-z0-9-]{1,63}$'),
@@ -432,22 +445,34 @@ grant execute on function public.aggregate_status_uptime() to service_role;
 grant execute on function public.cleanup_status_probe_history() to service_role;
 grant execute on function public.refresh_status_maintenance_windows() to service_role;
 
-select cron.schedule(
-  'snoozer-status-v2-hourly-rollup',
-  '12 * * * *',
-  'select public.aggregate_status_uptime();'
-);
-
-select cron.schedule(
-  'snoozer-status-v2-maintenance-state',
-  '*/5 * * * *',
-  'select public.refresh_status_maintenance_windows();'
-);
-
-select cron.schedule(
-  'snoozer-status-v2-daily-retention',
-  '25 3 * * *',
-  'select public.cleanup_status_probe_history();'
-);
+-- Supabase provides pg_cron. Keep schema migrations portable to local
+-- PostgreSQL test engines which do not include this optional extension.
+do $status_cron$
+begin
+  if pg_catalog.to_regnamespace('cron') is not null then
+    execute $schedule$
+      select cron.schedule(
+        'snoozer-status-v2-hourly-rollup',
+        '12 * * * *',
+        'select public.aggregate_status_uptime();'
+      )
+    $schedule$;
+    execute $schedule$
+      select cron.schedule(
+        'snoozer-status-v2-maintenance-state',
+        '*/5 * * * *',
+        'select public.refresh_status_maintenance_windows();'
+      )
+    $schedule$;
+    execute $schedule$
+      select cron.schedule(
+        'snoozer-status-v2-daily-retention',
+        '25 3 * * *',
+        'select public.cleanup_status_probe_history();'
+      )
+    $schedule$;
+  end if;
+end
+$status_cron$;
 
 commit;
