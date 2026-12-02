@@ -17,6 +17,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const TICKET_PERMISSION_BITS=Object.freeze({everyoneDenyView:"1024",ownerAllow:"117760",staffAllow:"84992",closedOwnerAllow:"66560",closedOwnerDeny:"2048"});
 const TICKET_DELETE_DELAY_MS=10_000;
 const clean=(v,n=1000)=>typeof v==="string"?v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").trim().slice(0,n):"";
+const isDiscordUnknownGuildMember=error=>/HTTP 404\s+\(Discord code 10007\)/i.test(String(error?.message??error));
 const uid=i=>i.member?.user?.id??i.user?.id??"";
 const opt=(i,n)=>i.data?.options?.find(x=>x.name===n)?.value;
 const row=(...components)=>({type:1,components});
@@ -1476,7 +1477,18 @@ export class DiscordCommunityPanels{
         const enabled=(member.roles??[]).includes(roleId);
         await this.store.setCommunityPreferenceFromProvider("discord",item.provider_user_id,item.category,enabled);
       }catch(error){
-        this.logger.warn("[discord-panels] existing role preference import deferred",item?.provider_user_id,error?.message??error);
+        if(isDiscordUnknownGuildMember(error)){
+          const recorded=await this.store.setCommunityPreferenceFromProvider(
+            "discord",item.provider_user_id,item.category,false,
+          );
+          if(recorded===true){
+            this.logger.info("[discord-panels] linked Discord identity is not in this server; imported "+item.category+" preference as disabled without changing server roles.");
+          }else{
+            this.logger.warn("[discord-panels] could not record an absent Discord member's baseline preference.");
+          }
+          continue;
+        }
+        this.logger.warn("[discord-panels] existing role preference import deferred",error?.message??error);
       }
       }
     }

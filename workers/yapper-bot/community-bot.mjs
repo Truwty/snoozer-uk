@@ -37,6 +37,7 @@ export const YAPPER_COMMANDS = [
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const clean = (value, max = 1800) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, max);
+const cleanCommunityText = (value, max = 1800) => clean(value, max).replace(/@/g, "@\u200b");
 const extractYapperMessageId = value => {
   const candidates = [value?.id, value?.message_id, value?.messageId, value?.message?.id, value?.data?.id, value?.data?.message_id, value?.data?.message?.id, value?.result?.id, value?.result?.message?.id];
   return candidates.find(id => UUID.test(String(id ?? ""))) ?? null;
@@ -420,7 +421,7 @@ export class YapperCommunityBot {
           continue;
         }
         const sent = await this.api.send(channelId,
-          "🔔 **" + clean(item.title, 150) + "**\n" + clean(item.body, 1_750) + "\n\n||" + marker + "||");
+          "🔔 **" + cleanCommunityText(item.title, 150) + "**\n" + cleanCommunityText(item.body, 1_750) + "\n\n||" + marker + "||");
         await this.store.finishCommunityAnnouncementDelivery(item.id, true, extractYapperMessageId(sent));
         delivered += 1;
       } catch (error) {

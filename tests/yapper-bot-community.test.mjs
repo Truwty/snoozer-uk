@@ -565,3 +565,55 @@ test("Yapper Member Hub notification buttons toggle the selected role", async ()
   assert.equal(callbacks[0].type, "ack");
   assert.match(callbacks[1].content, /updates notifications enabled/);
 });
+
+
+test("shared Yapper announcements suppress unsolicited member and role mentions", async () => {
+  const deliveryId = uuid(910);
+  const announcementId = uuid(911);
+  const messageId = uuid(912);
+  const channelId = uuid(913);
+  const sent = [];
+  const finished = [];
+  const api = {
+    async request(path) {
+      assert.equal(path, "/channels/" + channelId + "/messages?limit=100");
+      return [];
+    },
+    async send(target, content) {
+      sent.push({ target, content });
+      return { id: messageId };
+    },
+  };
+  const store = {
+    async claimCommunityAnnouncementDeliveries(provider, limit) {
+      assert.equal(provider, "yapper");
+      assert.equal(limit, 5);
+      return [{
+        id: deliveryId,
+        announcement_id: announcementId,
+        source_event_key: "manual:mention-safety-test",
+        category: "updates",
+        title: "@everyone Snoozer update",
+        body: "Do not ping @here or <@123456789012345678>.",
+      }];
+    },
+    async finishCommunityAnnouncementDelivery(...args) { finished.push(args); return true; },
+  };
+  const bot = new YapperCommunityBot({
+    serverId,
+    communityAnnouncementsEnabled: true,
+  }, { api, store, logger: { info() {}, warn() {}, error() {} } });
+  bot.resources.announcements = channelId;
+
+  const delivered = await bot.flushCommunityAnnouncements();
+
+  assert.equal(delivered, 1);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].target, channelId);
+  assert.ok(sent[0].content.includes("@\u200beveryone"));
+  assert.ok(sent[0].content.includes("@\u200bhere"));
+  assert.ok(sent[0].content.includes("<@\u200b123456789012345678>"));
+  assert.equal(sent[0].content.includes("@everyone"), false);
+  assert.equal(sent[0].content.includes("@here"), false);
+  assert.deepEqual(finished, [[deliveryId, true, messageId]]);
+});
