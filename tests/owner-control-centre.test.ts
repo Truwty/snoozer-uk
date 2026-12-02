@@ -18,10 +18,11 @@ describe("Owner Control Centre 3.0", () => {
       "/owner/achievements/shop", "/owner/premium", "/owner/gifts",
       "/owner/analytics", "/owner/status", "/owner/announcements",
       "/owner/privacy", "/owner/audit", "/owner/system", "/owner/settings",
-      "/owner/security", "/owner/discord", "/owner/yapper", "/owner/support", "/owner/notifications", "/owner/revenue", "/owner/security/registry",
+      "/owner/security", "/owner/discord", "/owner/yapper", "/owner/support", "/owner/notifications", "/owner/revenue", "/owner/security/registry", "/owner/identities",
     ]) expect(navigation).toContain(href);
     expect(navigation).toContain("Search Owner navigation");
     const palette = await read("src/components/owner-command-palette.tsx");
+    expect(palette).toContain('href: "/owner/identities"');
     expect(palette).toContain('href: "/owner/search"');
     const layout = await read("src/app/owner/layout.tsx");
     expect(layout).toContain('action="/owner/search"');

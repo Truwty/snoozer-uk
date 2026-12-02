@@ -73,3 +73,13 @@ Further implementation adds:
 ## Global record search
 
 The Owner utility bar now includes a global record search that reuses the existing paginated account and profile inventory RPCs and searches Discord/Yapper ticket subjects or exact identity references. Ticket bodies and private staff notes are deliberately excluded from the search index.
+
+
+## Linked identity administration
+
+The final identity view adds:
+- A read-only \`/owner/identities\` inventory of explicit Discord Presence links and Yapper OAuth identity records.
+- Per-account linked identity information on the Owner user detail page.
+- Exact external-ID, Snoozer account-ID and Yapper username/display-name search.
+- A visible distinction between real database relationships and unverified name/avatar matches.
+- No OAuth or bot credentials, access tokens or provider secrets are exposed.

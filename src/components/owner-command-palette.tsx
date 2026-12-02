@@ -8,6 +8,7 @@ const commands = [
   { label: "Global record search", detail: "Search accounts, profiles and support tickets", href: "/owner/search", keywords: "find lookup search" },
   { label: "Find accounts", detail: "Search user accounts and identity records", href: "/owner/users", keywords: "users search people" },
   { label: "Find profiles", detail: "Search creator profile inventory", href: "/owner/profiles", keywords: "creator pages" },
+  { label: "Linked identities", detail: "Inspect verified Discord and Yapper account links", href: "/owner/identities", keywords: "discord yapper oauth connections" },
   { label: "Moderation", detail: "Review reports, cases and appeals", href: "/owner/moderation", keywords: "trust reports safety appeals" },
   { label: "Support inbox", detail: "View Discord and Yapper support tickets", href: "/owner/support", keywords: "tickets help community" },
   { label: "Announcements", detail: "Publish to the website, Discord and Yapper", href: "/owner/announcements", keywords: "community updates posts" },

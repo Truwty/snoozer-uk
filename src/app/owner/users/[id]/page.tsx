@@ -4,6 +4,7 @@ import {providerBanConfigured} from "@/lib/owner/provider-ban-config";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
+import { storageAdmin } from "@/lib/supabase";
 import { restrictAccount,liftRestriction,addOwnerNote,grantPremium,revokePremium,openModerationCase,revokeAccountSessions } from "../../actions";
 const uuid=z.uuid();
 const banPreflightSchema=z.object({
@@ -40,10 +41,13 @@ export default async function Account({params,searchParams}:{params:Promise<{id:
  const parsed=detailSchema.safeParse(data);
  if(!parsed.success)notFound();
  const u=parsed.data;
- const [sessionResult,banResult,mfaResult]=await Promise.all([
+ const identityDb=storageAdmin().schema("snoozer");
+ const [sessionResult,banResult,mfaResult,discordIdentityResult,yapperIdentityResult]=await Promise.all([
   client.rpc("owner_session_summary",{p_user:id}),
   client.rpc("owner_provider_ban_preflight",{p_user:id}),
   client.auth.mfa.getAuthenticatorAssuranceLevel(),
+  identityDb.from("discord_presence_links").select("discord_user_id,linked_at").eq("owner_id",id).maybeSingle(),
+  identityDb.from("yapper_auth_identities").select("yapper_user_id,username,display_name,linked_at,last_authenticated_at").eq("user_id",id).maybeSingle(),
  ]);
  const sessionData=sessionResult.data;
  const readiness=banPreflightSchema.safeParse(banResult.data);
@@ -61,6 +65,15 @@ export default async function Account({params,searchParams}:{params:Promise<{id:
   <p className="muted">{u.verified?"Verified":"Not verified"} · Created {new Date(u.created_at).toLocaleDateString("en-GB")}</p>
   {admin&&<p role="status">Result: {providerMessages[admin]??(admin==="denied"?"Operation denied. Check MFA, permissions and inputs.":admin)}</p>}
   <section className="panel stack"><h2>Profiles</h2>{u.profiles.length===0?<p>None</p>:u.profiles.map(p=><p key={p.id}>@{p.username} — {p.published?"Published":"Draft"} {p.published&&<Link href={"/"+p.username}>View</Link>}</p>)}</section>
+  <section className="panel stack"><h2>Linked community identities</h2>
+   {discordIdentityResult.error?<p role="alert">Discord identity link unavailable.</p>:discordIdentityResult.data?
+    <p>Discord · <code>{discordIdentityResult.data.discord_user_id}</code> · Linked {new Date(discordIdentityResult.data.linked_at).toLocaleDateString("en-GB")}</p>:
+    <p className="muted">No Discord identity is linked.</p>}
+   {yapperIdentityResult.error?<p role="alert">Yapper identity link unavailable.</p>:yapperIdentityResult.data?
+    <p>Yapper · <strong>{yapperIdentityResult.data.display_name||yapperIdentityResult.data.username}</strong> · @{yapperIdentityResult.data.username} · Linked {new Date(yapperIdentityResult.data.linked_at).toLocaleDateString("en-GB")} · Last authenticated {new Date(yapperIdentityResult.data.last_authenticated_at).toLocaleDateString("en-GB")}</p>:
+    <p className="muted">No Yapper OAuth identity is linked.</p>}
+   <Link href="/owner/identities">Open full linked-identity inventory ↗</Link>
+  </section>
   <section className="panel stack"><h2>Session security</h2>
    <p>{sessions.success?`${sessions.data.active_sessions} active session(s)`:"Session metrics unavailable"}</p>
    {sessions.success&&sessions.data.latest_login&&<p className="muted">Most recent sign-in: {new Date(sessions.data.latest_login).toLocaleString("en-GB")}</p>}

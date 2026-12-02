@@ -46,6 +46,7 @@ test("Owner Control Centre 3.0 routes load for a protected Owner session", async
       ["/owner/support", /Support inbox/],
       ["/owner/revenue", /Billing overview/],
       ["/owner/security/registry", /Owner access registry/],
+      ["/owner/identities", /Linked identities/],
     ];
 
     for (const [route, heading] of routes) {
