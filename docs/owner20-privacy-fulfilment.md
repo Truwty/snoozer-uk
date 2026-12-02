@@ -1,6 +1,6 @@
 # Owner #20: appeal and GDPR fulfilment runbook
 
-**Reviewed:** 27 November 2026. The Owner administration and notification workflows have been accepted by the owner. This runbook preserves the provider, privacy and evidence gates for individual cases.
+**Reviewed:** 2 December 2026. The Owner administration and notification workflows have been accepted by the owner. This runbook preserves the provider, privacy and evidence gates for individual cases.
 
 ## External appeal and provider ban acceptance
 

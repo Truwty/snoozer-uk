@@ -1,6 +1,6 @@
 # Feature #20 — Restricted GDPR erasure executor (operator acceptance)
 
-**Reviewed:** 27 November 2026. The executor is guarded by a server-only configuration flag and irreversible database preflight checks. This guide is an operator runbook, not a guarantee of automatic statutory erasure.
+**Reviewed:** 2 December 2026. The executor is guarded by a server-only configuration flag and irreversible database preflight checks. This guide is an operator runbook, not a guarantee of automatic statutory erasure.
 
 ## Scope
 

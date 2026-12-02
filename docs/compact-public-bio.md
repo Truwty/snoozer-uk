@@ -1,6 +1,6 @@
 # Compact public bio profile
 
-**Reviewed:** 27 November 2026. This document describes the current public rendering, not the Studio editing canvas.
+**Reviewed:** 2 December 2026. This document describes the current public rendering, not the Studio editing canvas.
 
 Published profile pages use a focused, centred bio-page presentation. Studio preview keeps the full editable canvas and the existing stored profile layout. The compact public renderer intentionally suppresses the Guestbook while the separate Guestbook configuration and API remain in source; see [Interactive profile widgets](profile-widgets.md).
 
@@ -9,8 +9,8 @@ Published profile pages use a focused, centred bio-page presentation. Studio pre
 - A 576px maximum-width glass card with a translucent dark surface, 20px backdrop blur, rounded corners and a thin border.
 - Centred avatar, display name, owner-verification and Discord-presence indicators, and a short typewriter-style bio. The typewriter effect respects reduced-motion preferences.
 - Recognised profile links appear as monochrome SVG brand icons with a subtle hover glow.
-- Sections, content blocks, non-Guestbook interactive widgets and additional non-social links are tucked behind a minimal collapsed **More** disclosure. The first screen stays compact; the saved content remains available to visitors when expanded. The Guestbook is intentionally not rendered on public bio pages.
-- The legacy badge presentation has been removed during the badge-system replacement. No official or user-created badges are sent to public profiles. Historical official award rows remain private for controlled migration; the user-created badge feature is being retired.
+- Sections, content blocks, interactive widgets and additional non-social links are tucked behind a minimal collapsed **More** disclosure. The first screen stays compact; saved content remains available when expanded. The click-to-enter cover hides the Guestbook until entry; after entry, it renders only when the published page layout includes the Widgets section.
+- The legacy user-created badge renderer has been retired. The replacement achievement programme supplies the current public achievement marks; earned/official achievements are separate from the optional cosmetic catalogue. See account-security-and-rewards.md for the current distinction.
 - The public Report profile route remains available as a small fixed link.
 
 ## Music
@@ -28,4 +28,4 @@ Profile audio uploads use the private Studio audio library. A track appears publ
 
 ## Validation
 
-`tests/profile-experience.test.ts` covers the entry overlay, SVG social links, compact native audio player, hidden audio links, compact Spotify track embed, suppression of the Guestbook/content sections on the public bio page, and preservation of the normal renderer when the entry experience is disabled. `e2e/smoke.spec.ts` asserts the HTTPS media CSP directive remains present.
+`tests/profile-experience.test.ts` covers the entry overlay, SVG social links, compact native audio player, hidden audio links, compact Spotify track embed, entry-cover suppression of the Guestbook and content sections before the visitor enters, and preservation of the normal renderer when the entry experience is disabled. `e2e/smoke.spec.ts` asserts the HTTPS media CSP directive remains present.

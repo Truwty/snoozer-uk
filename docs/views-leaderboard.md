@@ -1,8 +1,8 @@
 # Views Leaderboard
 
-**Reviewed:** 30 November 2026. The public route exposes All Time Views and Monthly Top Views using automatically recorded eligible profile-view events. Counts are events, not unique visitors.
+**Reviewed:** 2 December 2026. The public route exposes All Time Views and Monthly Top Views using automatically recorded eligible profile-view events. Counts are events, not unique visitors.
 
-The public `/leaderboard` route ranks up to 50 published, activated and unrestricted profiles, including profiles with zero recorded views. There is no leaderboard opt-in or Studio visibility switch. Discover directory listing and search-engine indexing remain independent preferences. A private owner-level exclusion list suppresses designated QA accounts across every profile they own.
+The public `/leaderboard` route ranks up to 50 published, activated and unrestricted profiles, including profiles with zero recorded views. It is not gated by Discover directory opt-in or Premium status. There is no leaderboard opt-in or Studio visibility switch. Discover directory listing and search-engine indexing remain independent preferences. A private owner-level exclusion list suppresses designated QA accounts across every profile they own.
 
 ## What is counted?
 

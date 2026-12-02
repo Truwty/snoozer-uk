@@ -1,6 +1,6 @@
 # Custom profile blocks
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 The Studio Page Builder supports native typed profile blocks alongside existing profile sections, social links, gallery content and interactive widgets. Blocks use a fixed schema and server-rendered React components. Arbitrary HTML, CSS and JavaScript are not accepted.
 

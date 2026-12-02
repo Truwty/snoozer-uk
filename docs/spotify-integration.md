@@ -1,6 +1,6 @@
 # Spotify integration — official embeds only
 
-**Reviewed:** 27 November 2026  
+**Reviewed:** 2 December 2026  
 **Status:** Public profile embeds are supported. Spotify OAuth, Web API tokens and Now Playing are not supported.
 
 ## Creator flow

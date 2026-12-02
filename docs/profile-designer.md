@@ -1,9 +1,10 @@
 # Advanced Profile Designer
 
+**Reviewed:** 2 December 2026  
 **Introduced:** 29 November 2026  
 **Scope:** Avatar frames, background adjustments, per-link presentation, entrance animations and account-owned appearance themes.
 
-The designer source, entitlement helpers, saved-theme actions, automated tests and migration are present in the main baseline and in the Studio 2.0 feature branch. This records implementation in the repository; it does **not** establish that a particular hosted Supabase project has applied the migration or that the full feature has passed hosted acceptance. Verify the current release, CI and project migration history before describing it as live.
+The designer source, entitlement helpers, saved-theme actions, automated tests and migrations are present in main. The connected snoozer-production migration registry is current through 2 December 2026 and includes the Studio/profile feature migrations. This guide documents code and database contracts; it does not claim that every visual combination has been independently accepted on every device or account tier.
 
 ## Studio entry point
 
@@ -87,4 +88,4 @@ Automated coverage present in the repository:
 - `tests/appearance-transfer.test.ts`: v2 export, v1 compatibility, private media exclusion and invalid codes.
 - `tests/database.test.ts`: SQL validation, saved-theme limits and owner isolation using the repository's PGlite migration suite.
 
-Before release, run the complete pipeline: dependency audit, secret scanning, ESLint, TypeScript, all Vitest and embedded PostgreSQL tests, production build and all Playwright shards. Check the final migration against the connected Supabase project and apply it only through the approved release process. No production migration, merge or deployment is performed by this feature branch.
+For a change to this feature, run the current pull-request CI and inspect the actual job outcomes. The production migration registry and deployment SHA are recorded in PROGRESS.md. Do not rerun or edit an already-applied migration; use a new additive migration for schema changes.

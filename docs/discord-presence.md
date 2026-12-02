@@ -1,11 +1,11 @@
 # Discord Presence
 
-**Reviewed:** 28 November 2026  
+**Reviewed:** 2 December 2026  
 **Implementation:** Discord OAuth identity linking, per-profile public presence settings, a compact profile badge and a signed server-to-server ingest API are present in the current source.
 
 ## Runtime model
 
-The current main web service starts the Next.js server first. When any of `DISCORD_SERVER_SETUP_ENABLED=true`, `DISCORD_BOT_ENABLED=true` or `DISCORD_PRESENCE_ENABLED=true`, `scripts/start.mjs` waits for `/health/live` and then launches `workers/discord-presence/worker.mjs` as a child process. Server setup uses the standard `GUILDS` intent. The community bot additionally requests the privileged `GUILD_MEMBERS` intent for automatic welcome and server-boost events; turn that intent on in the Discord Developer Portal before enabling the community bot. Presence separately requires its URL, HMAC secret and privileged Presence intent. If the worker exits, the website remains available. The GitHub Actions keep-awake workflow pings the public homepage every ten minutes on the Render Free service; this is a best-effort wake-up workaround, not an always-on guarantee.
+The main Render service is named snoozer-uk-production (its generated Render URL still contains staging). It starts the Next.js server first. When any of `DISCORD_SERVER_SETUP_ENABLED=true`, `DISCORD_BOT_ENABLED=true` or `DISCORD_PRESENCE_ENABLED=true`, `scripts/start.mjs` waits for `/health/live` and then launches `workers/discord-presence/worker.mjs` as a child process. Server setup uses the standard `GUILDS` intent. The community bot additionally requests the privileged `GUILD_MEMBERS` intent for automatic welcome and server-boost events; turn that intent on in the Discord Developer Portal before enabling the community bot. Presence separately requires its URL, HMAC secret and privileged Presence intent. If the worker exits, the website remains available. The GitHub Actions keep-awake workflow pings the public homepage every ten minutes on the Render Free service; this is a best-effort wake-up workaround, not an always-on guarantee. The live environment's worker flags and credentials are not exposed in this documentation audit, so this file describes the supported runtime model rather than claiming that every bot mode is currently enabled.
 
 `render.presence-worker.yaml` describes an alternative standalone paid background worker deployment. Do not run that worker and the embedded child process against the same bot credentials at the same time: doing so can create two Gateway connections and duplicate ingestion. Choose one operating model deliberately.
 

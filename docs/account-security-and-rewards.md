@@ -1,44 +1,61 @@
-# Account security, gift links and official badges
+# Account security, achievements and gift links
 
-## Account security
+**Reviewed:** 2 December 2026
 
-Studio → Account Settings includes Google sign-in identity linking, verified email change, TOTP authenticator enrolment/challenges, ten one-time recovery codes and per-device session management. Email/password and Discord OAuth sign-in use server-side Supabase sessions; Google/Discord account linking is separately verified on callback. Password reset remains on the established recovery path.
+## Sign-in and identity
 
-Supabase's default secure email-change policy can send confirmations to both the old and new inboxes. Keep **Secure email change** enabled. For hosted projects, set Authentication → Email Templates → Change email address to:
+Snoozer supports email/password, Google, Discord and Yapper Login. Each provider has a distinct configuration and callback.
 
-```html
-<h1>Confirm your new Snoozer email address</h1>
-<p>You requested to update your Snoozer account email to {{ .NewEmail }}.</p>
-<p><a href="{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}">Confirm email change</a></p>
-```
+- Email/password uses verified Supabase Auth sessions and email confirmation.
+- Google and Discord use Supabase Auth OAuth. Linking an identity to an existing Snoozer account is a separate authenticated operation; the callback must remain bound to the same initiating Snoozer user.
+- Yapper Login uses a separate server-side OAuth 2.0 Authorization Code + PKCE integration. It is not a Supabase OIDC provider. Yapper does not supply an email address; a Yapper-only account therefore uses a non-deliverable internal address and cannot recover via email/password until a real email is added through an approved account flow.
+- Discord Presence linking is separate from Discord community bot credentials.
+- Yapper Login OAuth credentials are separate from the Yapper community bot token.
 
-The email change redirect already includes `?type=email_change`, so the token hash is appended with `&`. The local CLI template is `supabase/templates/email_change.html`.
+See [Supabase setup](setup-supabase.md) and [Google sign-in setup](google-oauth-setup.md) for provider configuration. Do not link accounts based only on an unverified matching email.
 
-TOTP is opt-in. When a verified factor is enrolled, sign-in requires AAL2 and the shared `snoozer.verified_user()` database guard also rejects AAL1 RPC calls. Owner writes additionally require an active AAL2 session. Users can generate ten one-time recovery codes after completing AAL2 verification; only SHA-256 hashes are stored in the database, and a code is consumed atomically when used. Save the displayed codes somewhere private because they are shown only when generated.
+## Multi-account and session security
 
-Session revocation deletes the selected Auth session after checking ownership and preventing self-revocation of the current session. The refresh token is revoked immediately; an already issued access JWT remains valid until expiry. Snoozer's protected RPCs also validate the JWT session ID against `auth.sessions`.
+Studio → Account Settings contains linked identity and session controls. Users can revoke an eligible other session after ownership checks. Revoking a refresh session does not invalidate an already issued access JWT before it expires; protected application/database operations also validate the relevant session state.
 
-References: [Supabase TOTP MFA](https://supabase.com/docs/guides/auth/auth-mfa/totp), [sessions](https://supabase.com/docs/guides/auth/sessions), [email templates](https://supabase.com/docs/guides/auth/auth-email-templates).
+## Authenticator MFA and recovery
+
+TOTP MFA is opt-in for ordinary accounts. After a verified factor is enrolled, the application requires the stronger AAL2 session for protected operations. The shared database identity guard also checks the current Auth session.
+
+A user who completes AAL2 verification can generate ten one-time recovery codes. Only SHA-256 hashes are stored. A code is consumed atomically when used. The codes are shown once; keep them somewhere private. A recovery code restores sign-in only and does not replace an enrolled authenticator.
+
+Owner mutations have stricter requirements: the Owner identity must be authorised in the Owner registry and the active session must meet AAL2. Hiding an action in the browser is never an authorization control.
+
+## Account security operational checks
+
+- Keep email confirmation and Secure Email Change enabled.
+- Use strong unique passwords and enable Supabase leaked-password protection if the production plan supports it; the connected advisor reported it disabled on 2 December 2026.
+- Keep OAuth client secrets, service-role keys, bot tokens and recovery secrets server-side.
+- Verify redirect URLs exactly; do not use broad wildcards.
+- Test MFA enrolment, recovery-code use, identity linking and session revocation with disposable accounts.
+
+## Achievement programme
+
+The legacy user-created badge renderer has been retired. The replacement achievement programme separates earned/official recognition from optional cosmetic collectibles.
+
+- Published profiles can show the replacement public achievement marks.
+- Studio → Achievements (/studio/badges) shows account/profile achievements, criteria and progress.
+- Automatic milestones are derived from verified Snoozer activity and are not manually claimable.
+- Owner Control Centre → Recognition → Achievements (/owner/achievements) supports privileged manual/event awards and revocations. Sensitive changes are AAL2-protected and audited with a reason.
+- Generic notices appear in the account inbox at /account/notifications. They do not reveal private award reasons or moderation details.
+- Official, Staff, Owner, Verified, contribution and measured achievements are not for sale.
+- The cosmetic storefront at /studio/shop and Owner configuration at /owner/achievements/shop exist in source. However, the live Studio shop currently displays “No cosmetics are listed yet”. A live checkout must not be assumed available. Any future offer requires an approved GBP one-time Stripe Price, exact Product metadata, catalogue listing, tax/legal review and every separate server/database release gate.
+
+Legacy award records remain private for historical/audit compatibility. They are not automatically translated into the replacement catalogue.
 
 ## One-time Premium gift links
 
-Owner Control Centre → Gift links creates Plus, Pro or Studio entitlements. Links are single-use, expire, store a SHA-256 token hash only, and record an audit reason. The raw token is returned once. Owner and recipient foreign keys use deletion-safe semantics: deleting either account does not unblock a claimed token or erase the audit trail. Owners can revoke an unclaimed link.
+Owner Control Centre → Gift links issues time-limited, single-use Plus, Pro or Studio entitlements. Raw claim tokens are returned once; only a SHA-256 token hash is stored. A link may be revoked before it is claimed. Claiming requires a verified Snoozer account.
 
-Claim tokens travel in the `/gift` URL fragment, are moved into tab session storage and removed from the address bar before the claim POST. They are never placed in query strings. Claiming requires a verified Snoozer account.
+Gift tokens travel in the URL fragment, are moved into tab session storage and removed from the address bar before submission. Never put a gift token in a query string, support ticket, log or document.
 
-Existing Stripe gift-code and paid-gift processes remain separate and unchanged.
+Stripe-paid sandbox gifts are separate test-mode functionality and must never grant production entitlements.
 
-## Badge system replacement
+## Privacy and account removal
 
-The legacy badge renderer and user-created badge system have been retired. The replacement is a measured achievement programme with original vector artwork, public profile marks, a creator collection and privileged Owner controls.
-
-- Public profiles use the new achievement projection; the old legacy badge payload and artwork are not restored.
-- Studio → Achievements (`/studio/badges`) shows account and selected-profile achievements, current progress, criteria, rarity and verified-account holder percentages.
-- Owner Control Centre → Recognition → Achievements (`/owner/achievements`) allows AAL2-protected Owner award and revocation of manual/event achievements. Every grant or revocation requires a reason and is audited.
-- The account inbox at `/account/notifications` receives generic notices for automatic awards, manual/event grants, restorations and revocations. The notice does not include the private award reason or moderation details. The existing optional email outbox can deliver the same generic message when separately configured.
-- Automatic milestones are evaluated from Snoozer profile, analytics, activity, identity, referral and entitlement facts. They are not user-claimable.
-- Cosmetic collectibles have a separate one-time GBP storefront at `/studio/shop`; Owner Control Centre → Recognition → Badge shop (`/owner/achievements/shop`) configures their Stripe mapping and listing. Only catalogue entries explicitly marked as cosmetic shop items can be priced or listed. Owner, Staff, Verified, contribution, event and measured achievements remain non-purchasable.
-- The shop checks a live Stripe Product and one-time Price, requires an exact Product metadata mapping to the cosmetic slug, and grants the account award only after a signed live webhook verifies a paid Checkout session, PaymentIntent and single line item. Refund, dispute and fraud events place the purchase on hold and revoke its cosmetic award.
-- Checkout remains disabled by default. Owner tax/legal review, an approved live Price, a listed item, the database shop policy and separate server-only release flags must all be enabled. No live cosmetic Price has been configured as part of this branch work; the Phase 7 migration is staged, not applied.
-- Existing official legacy award rows and catalogue definitions remain privately archived. They are not automatically converted into replacement achievements; mapping or exclusion must be an explicit decision.
-- The forward Supabase migrations required by the implemented phases are staged on the feature branch for later review. They have not been applied to production as part of the branch work.
+Self-service account snapshots, archives, media export and billing summaries have explicitly limited scope. A snapshot is not necessarily a complete statutory data export. Reviewed privacy fulfilment and restricted erasure require separate identity, processor, billing, storage, legal-retention and evidence checks. See [privacy fulfilment](owner20-privacy-fulfilment.md) and [the erasure runbook](owner20-safe-erasure.md).

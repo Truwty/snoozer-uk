@@ -1,6 +1,6 @@
 # Owner notification email delivery
 
-**Reviewed:** 27 November 2026. The account inbox is the durable user-facing record; email dispatch remains an optional, separately configured delivery channel.
+**Reviewed:** 2 December 2026. The account inbox is the durable user-facing record; email dispatch remains an optional, separately configured delivery channel. The provider environment and outbox delivery state were not inspected as part of the 2 December documentation audit; use the Owner queue-health view and provider confirmation rather than assuming a queued message was delivered.
 
 The existing private account-notification inbox remains the source of truth. The outbox migration `20261122082150_owner_notification_delivery.sql` queues *new account notices* whenever they are inserted, including the generic achievement award, restoration and revocation notices added in Phase 6 (older notices are not automatically remailed). Achievement notice bodies never contain award reasons or private moderation details. Delivery is at-least-once, with claim leases, 5 attempts and exponential retry backoff; duplicate delivery after a crash is possible. The mailer uses the verified TLS Zoho SMTP server `smtppro.zoho.uk:465`. SMTP login and credentials from Supabase Auth are **not** automatically available to Next.js; configuring the Supabase Auth SMTP sender alone does not turn on this worker.
 

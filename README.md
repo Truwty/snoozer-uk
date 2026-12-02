@@ -2,100 +2,101 @@
 
 **Own your corner of the internet.**
 
-Snoozer is a profile and publishing platform built with Next.js, TypeScript and Supabase. People create a public profile in Studio, publish links and content, and manage their account, privacy and subscription from one place.
+Snoozer is a profile and publishing platform. Creators build a public profile, manage its design and content in Studio, publish versioned pages, and manage their account, privacy and Snoozer subscription.
 
-> **Project status:** active development, pre-v1.0. The public website is live. Changes proposed on feature branches are not production changes until reviewed and released.
+> **Project status:** active development, pre-v1.0. The public application is live. The default branch is the deployed release line; an open pull request or feature branch is not production until it has passed review and been released.
 
-## Product boundaries
+## What Snoozer includes
 
-- Public creator profiles with a private Studio editor and revision-aware publishing.
-- Profile customisation, links, sections, widgets, audio and background video.
-- Account security features including email verification, multi-account sessions, authenticator MFA, recovery codes and session revocation.
-- Automatic aggregate profile views/clicks, coarse traffic/device/campaign reports and views leaderboard; optional country reporting.
-- Snoozer-owned Plus, Pro and Studio subscriptions. Creator marketplace and seller onboarding are retired.
-- Optional Discord presence and official third-party embeds. External providers control their own availability and policies.
+- Public profile pages with draft editing, immutable publication snapshots, revision history, profile links, sections, typed content blocks, themes, media and custom domains.
+- Studio for profile design, templates, widgets, scheduled publishing, discovery settings and analytics.
+- Account security including verified email, OAuth sign-in/linking, optional authenticator MFA, recovery codes and session management.
+- First-party aggregate profile views and link clicks, campaign/source reporting, optional country totals and public views leaderboards. Counts are events, not unique people.
+- An achievement programme with public achievement marks and an Owner-managed cosmetic catalogue. The storefront currently reports no cosmetics listed; code existing is not evidence that live checkout is available.
+- Snoozer-owned Plus, Pro and Studio subscriptions. Creator seller onboarding, marketplace checkout and Stripe Connect are retired.
+- Optional Discord Presence and separate Discord/Yapper community workers.
+- Official third-party embeds and bounded public metadata widgets. Provider availability, policy and the visitor experience remain controlled by each provider.
 
-Snoozer does not promise that user-created links or embedded third-party content are safe. Visitors should use normal web-safety precautions.
+Snoozer does not guarantee that external links or third-party embeds are safe. It does not accept arbitrary profile HTML, CSS or JavaScript.
 
-## Technology
+## Technology and hosting
 
 | Area | Implementation |
 | --- | --- |
-| Web application | Next.js App Router, React, TypeScript |
-| Authentication | Supabase Auth with server-side session validation |
-| Database | Supabase PostgreSQL, migrations, RLS and transactional RPCs |
-| Media | Private Supabase Storage buckets and server-validated uploads |
+| Web application | Next.js App Router, React and TypeScript |
+| Authentication | Supabase Auth, server-side session validation, OAuth/PKCE and optional TOTP MFA |
+| Data | Supabase PostgreSQL, timestamped SQL migrations, RLS and transactional RPCs |
+| Media | Private Supabase Storage and server-validated uploads |
 | Payments | Stripe Billing for Snoozer-owned subscriptions |
-| Quality | ESLint, TypeScript, Vitest, PGlite and Playwright |
-| Hosting | Render Node web service; separate Discord presence worker |
+| Quality | ESLint, TypeScript, Vitest, PGlite, disposable Supabase and Playwright |
+| Main website | Render Node web service in Frankfurt; Free plan at the last provider check |
+| Status page | Separate Render service and repository: Truwty/snoozer-status |
+| Community workers | Discord and Yapper worker processes can run alongside the main Node service when their server-side feature flags and credentials are configured |
+
+The main Render service is named **snoozer-uk-production**. Its generated Render hostname still contains the word “staging”; the service name, slug and URL are different identifiers. See [deployment state](docs/deploy-render.md) before changing provider settings.
 
 ## Run locally
 
 ### Requirements
 
-- Node.js 24 (the version used by CI; see `.node-version`)
-- npm
-- Docker, for the disposable local Supabase stack
-- Git
+- Node.js 24, pinned by .node-version.
+- npm.
+- Docker for the disposable local Supabase stack.
+- Git.
 
 ### Setup
 
-```bash
+~~~sh
 git clone https://github.com/Truwty/snoozer-uk.git
 cd snoozer-uk
 npm ci
 npx --yes supabase@3.1.0 start
 cp .env.example .env.local
 npx --yes supabase@3.1.0 status
-```
-
-Copy the local API URL, publishable/anon key and service-role/secret key from the local Supabase status output into `.env.local`. Use `http://localhost:3000` for `NEXT_PUBLIC_SITE_URL`. Keep every service-role key and provider secret server-side. Never use production credentials in a local test environment.
-
-Start the application:
-
-```bash
 npm run dev
-```
+~~~
 
-Open `http://localhost:3000`. Local email verification messages are available through the disposable Supabase mail catcher. Do not run destructive database commands against a hosted project.
+Populate the ignored .env.local from the **local** Supabase status output. Use http://localhost:3000 for NEXT_PUBLIC_SITE_URL. Keep service-role keys and provider secrets server-side. Never use production credentials in local tests.
+
+Local Auth emails are available through the disposable Supabase mail catcher. Never run db reset against a hosted project.
 
 ## Quality checks
 
-Run the same core checks used by CI:
+Run the same checks defined by the repository's CI workflow:
 
-```bash
+~~~sh
+npm ci
 npm run audit
 npm run lint
 npm run typecheck
 npm test
 npm run build
-```
+~~~
 
 For browser tests:
 
-```bash
+~~~sh
 npx playwright install chromium
 npm run test:e2e
-```
+~~~
 
-Provider-backed tests require the disposable local Supabase environment and the test-only environment flag described in [Supabase setup](docs/setup-supabase.md). GitHub Actions runs the browser suite in isolated shards against disposable Supabase instances.
+Provider-backed tests must use disposable local Supabase, the test-only environment flag and test credentials. CI runs isolated browser shards against disposable Supabase instances. A successful aggregate CI result may use the workflow's merged-PR fast path; check the individual jobs before claiming that every test shard ran on a particular commit.
 
 ## Documentation
 
-Start at the [documentation index](docs/README.md). Key references:
+Start with the [documentation index](docs/README.md).
 
-- [Security policy](SECURITY.md) and [current security audit](docs/security-audit.md)
-- [Threat model](docs/threat-model.md)
-- [Development progress](docs/PROGRESS.md)
+- [Current release and provider state](docs/PROGRESS.md)
+- [Feature ledger](docs/feature-ledger.md)
 - [Architecture decisions](docs/architecture-decisions.md)
-- [Render deployment](docs/deploy-render.md)
-- [Supabase setup](docs/setup-supabase.md)
-- [Billing operations](docs/billing-operations.md)
+- [Security policy](SECURITY.md), [security audit](docs/security-audit.md) and [threat model](docs/threat-model.md)
+- [Render deployment](docs/deploy-render.md) and [Supabase operations](docs/setup-supabase.md)
+- [Billing operations](docs/billing-operations.md) and [LIVE subscription safeguards](docs/premium-live-launch.md)
 
 ## Security
 
-Please report vulnerabilities privately. Do not publish exploit details, credentials, customer data or proof-of-concept attacks against the live service. Read [SECURITY.md](SECURITY.md) first.
+Report vulnerabilities privately. Do not publish exploit details, credentials, customer data or proof-of-concept attacks against the live service. Read [SECURITY.md](SECURITY.md) first.
 
-## License
+## Licence
 
-Snoozer is distributed under the [MIT License](LICENSE).
+Snoozer is distributed under the [MIT Licence](LICENSE).

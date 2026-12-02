@@ -1,6 +1,6 @@
 # Studio sections and templates
 
-**Reviewed:** 27 November 2026. This guide covers the legacy section system and its current integration with the ordered public-page layout and typed profile blocks.
+**Reviewed:** 2 December 2026. This guide covers the legacy section system and its current integration with the ordered public-page layout and typed profile blocks.
 
 Creators can add up to six sections and select Text, Callout, Quote, Countdown or Project for each. Callouts highlight an update; quotes display the text with an attribution. The heading or attribution can have up to 80 characters and the body up to 800 characters. Studio displays sections above the link list. Both fields must contain text before the editor will save the draft. Sections inserted from the builder's starter-content shortcuts begin hidden; replace the sample copy and switch off Hide before publishing them. Link order and section order are independent.
 

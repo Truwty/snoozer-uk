@@ -1,6 +1,6 @@
 # Snoozer profile template library
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 The first-party template library contains 120 free designs built from 30 distinct visual compositions and four colour treatments (Nocturne, Glacier, Parchment and Afterglow), each independently filterable in the gallery. The 120-entry catalogue is generated from source data; it is not a user-submitted template marketplace.
 
@@ -21,7 +21,7 @@ Each composition has its own validated `templateStyle` token and responsive CSS 
 
 ## Applying a design
 
-A selected template changes theme and appearance only. A user-uploaded gallery background and existing motion effects are preserved. Links, widgets, gallery items, text sections, blocks, SEO settings and publication state are not replaced. The legacy badge renderer and badge controls have been removed while the replacement programme is built. Sample text sections are offered separately and are only inserted when the profile has no existing sections.
+A selected template changes theme and appearance only. A user-uploaded gallery background and existing motion effects are preserved. Links, widgets, gallery items, text sections, blocks, SEO settings and publication state are not replaced. The legacy badge renderer has been retired and the replacement achievement programme is now present in main and the production migration history. See account-security-and-rewards.md for the current achievement and cosmetic-shop status. Sample text sections are offered separately and are only inserted when the profile has no existing sections.
 
 The public profile card, Studio preview and template gallery all use the same ProfileCard renderer. Older profiles without a `templateStyle` value retain the classic presentation.
 
@@ -38,4 +38,4 @@ The selected `appearance.templateStyle` is stored with the profile revision. Pos
 
 ## Badge system status
 
-The previous badge presentation, badge-management UI and user-created badge feature have been retired while the replacement achievement and collectible programme is implemented. Public profile data no longer includes the legacy badge collection. Existing official award rows remain private source history; user-created badge records and uploaded artwork are removed by the staged migration when it is approved for application.
+The previous user-created badge presentation and controls are retired. The replacement achievement programme is in main and its migrations are recorded in production. Public profiles use the replacement achievement marks. Legacy records remain private for migration/audit compatibility. The cosmetic catalogue is separate; the Studio shop currently reports no cosmetics listed, so do not describe cosmetic purchases as available.

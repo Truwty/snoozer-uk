@@ -1,6 +1,6 @@
 # Dependency security policy
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 ## Audit contract
 

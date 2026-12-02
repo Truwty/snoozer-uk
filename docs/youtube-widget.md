@@ -1,6 +1,6 @@
 # Optional YouTube widget
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 Add a supported HTTPS YouTube video link in Studio and publish normally. The shared profile renderer offers a player beneath that link, both in preview and on the published page. Draft save, undo, publication history, hiding by link removal, and restore reuse the existing immutable link snapshots. No provider token, additional database table or arbitrary embed HTML is needed.
 

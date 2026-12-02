@@ -1,14 +1,14 @@
 # Snoozer Premium — only paid product
 
-## Current operating state — 27 November 2026
+## Current operating state — 2 December 2026
 
 **Live Premium Checkout is intentionally enabled.** The owner has explicitly confirmed that live payments and subscriptions are working. This is the current operating instruction and supersedes older notes in this document that described Checkout as OFF or instructed developers to keep activation gates disabled. The sampled database preflight figures below are a point-in-time view of the configured Snoozer mapping records; they must not be used to contradict the owner's confirmation or to infer that live subscriptions are unavailable.
 
 Do not disable Checkout, switch the Stripe mode, change the payment gates, rotate the live API key or webhook secret, alter prices, or modify billing settings as part of general optimisation. Payment changes require a specific payment-related instruction from the owner.
 
-The audit verified the following connected state:
+The operator has explicitly confirmed that LIVE payments and subscriptions work. The connected Supabase project is now named snoozer-production (ref edgptbiwswcdmmxzwhxv), region eu-west-1, ACTIVE_HEALTHY. Do not confuse the current Supabase project name with the retired snoozer-staging label. The current Render service is named snoozer-uk-production. Its generated hostname still contains “staging”. The audit verified the following connected state:
 
-- Supabase project snoozer-staging, region eu-west-1, is ACTIVE_HEALTHY.
+- Supabase project snoozer-production, region eu-west-1, is ACTIVE_HEALTHY.
 - The private Premium policy reports checkout_enabled=true, tax_reviewed=true and legal_reviewed=true.
 - public.premium_live_preflight() reports approvedOffers=6, coveredPlans=[plus,pro,studio], checkoutEnabled=true, customers=1, currentSubscriptions=0 and unprocessedReceipts=0.
 - public.list_premium_live_offers() returns all six active LIVE GBP offers.

@@ -1,6 +1,6 @@
 # Independent appeals and Supabase Auth provider bans
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 The independent `/appeal/external` route is available to signed-out users, including those blocked from Supabase Auth. The requester enters a moderation case UUID and the email previously verified on that account. A service-only RPC validates both without account enumeration; a 256-bit random single-use verification link is sent via Zoho Mail and expires after 15 minutes. A successful redeem creates an ordinary moderation appeal, subject to the maximum of two appeals per day and pending-appeal restrictions. Raw tokens are never stored in the database; only SHA-256 hashes are persisted.
 

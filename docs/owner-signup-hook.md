@@ -1,6 +1,6 @@
 # Supabase Auth signup hook
 
-**Reviewed:** 27 November 2026. The SQL hook migration is present in the connected project's migration history; enabling the Auth Dashboard hook is a separate provider configuration step.
+**Reviewed:** 2 December 2026. The SQL hook migration is present in the connected project's migration history; enabling the Auth Dashboard hook is a separate provider configuration step.
 
 The email registration setting already blocks email/password signup in the app, but it cannot alone prevent newly created Discord OAuth users. The new optional **Before User Created** Auth hook enforces the same Owner-controlled flag in the Auth provider **before creating a user**.
 

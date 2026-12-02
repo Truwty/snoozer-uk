@@ -1,6 +1,6 @@
 # Feature #20 — Owner Control Centre acceptance
 
-**Reviewed:** 27 November 2026  
+**Reviewed:** 2 December 2026  
 **Operator acceptance:** The owner tested the delivered administration panel and confirmed that the final privacy/deletion, notification and security fixes work as expected.
 
 ## Delivered capabilities
@@ -30,7 +30,7 @@ Do not expose service-role credentials, live Stripe keys, Zoho tokens, recovery 
 
 ## Verification
 
-The repository CI runs static checks, dependency/security checks, database tests and browser tests for the Owner workflows. The current latest main CI run before this security branch is [run #1312](https://github.com/Truwty/snoozer-uk/actions/runs/46021425902). This new branch must pass its own latest-head CI before release.
+The repository CI runs static checks, dependency/security checks, database tests and browser tests for the Owner workflows. The latest main aggregate run at the time of review is [run #1704](https://github.com/Truwty/snoozer-uk/actions/runs/46828711631). Its prepare/validate jobs succeeded, while Security and quality checks and all five browser shards were skipped by the merged-PR fast path. Do not treat it as a fresh full-suite run. Each new pull request must pass its own applicable latest-head CI, and the relevant Owner journeys still require current hosted acceptance.
 
 The owner has confirmed the final Owner panel fixes as working. This operator acceptance is distinct from the automated test evidence and does not mean every provider outage, external mail failure or legal fulfilment case has been simulated.
 

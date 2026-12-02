@@ -1,6 +1,6 @@
 # Scheduled publications
 
-**Reviewed:** 27 November 2026
+**Reviewed:** 2 December 2026
 
 Scheduled publication freezes a saved draft into an immutable content snapshot without changing the active page. Subsequent draft saves do not change that snapshot. Manual publish or taking a profile offline cancels the pending schedule, including an offline action on an already-unpublished profile. Cancellation never deletes content or changes the live page. One current schedule exists per profile; replacing it prepares a new snapshot.
 
@@ -18,4 +18,4 @@ Studio checks whether the named cron job is active. If it is not configured, Stu
 
 ## Verification
 
-Local PostgreSQL regressions cover frozen content versus newer drafts, private/hidden content, entitlement and ownership denial, time boundaries, explicit offline/cancel, idempotent execution, repeated replacement beyond twenty versions, bounded batches and account publication quotas after a downgrade. Browser coverage exercises capture, no early publication, preserved later draft, due owner execution and cancellation. The recorded 18 November hosted fixture execution is historical evidence; verify the current `cron.job` and latest CI before making a new release claim.
+Local PostgreSQL regressions cover frozen content versus newer drafts, private/hidden content, entitlement and ownership denial, time boundaries, explicit offline/cancel, idempotent execution, repeated replacement beyond twenty versions, bounded batches and account publication quotas after a downgrade. Browser coverage exercises capture, no early publication, preserved later draft, due owner execution and cancellation. The connected production cron.job was read on 2 December 2026. snoozer-publications-v1 is active with schedule * * * * * (once per minute). The schedule is evidence that the database job is installed and active, not proof that every individual publication will activate successfully. Check job errors and the profile's entitlement/ownership state when diagnosing a missed publication.
