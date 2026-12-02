@@ -20,6 +20,8 @@ export class YapperStore {
       "community_notification_preference_baseline_targets",
       "community_notification_sync_claim",
       "community_notification_sync_finish",
+      "owner_community_dispatch_claim",
+      "owner_community_dispatch_finish",
     ]);
     if (!/^yapper_bot_[a-z0-9_]{1,90}$/.test(name) && !allowedCommunityRpc.has(name)) {
       throw new Error("Invalid Yapper storage RPC.");
@@ -124,6 +126,14 @@ export class YapperStore {
   }
   finishAnnouncement(id, success, error = null) {
     return this.rpc("yapper_bot_announcement_finish", { p_id: id, p_success: success, p_error: error });
+  }
+  claimOwnerCommunityDispatches(platform, serverId, limit = 5) {
+    return this.rpc("owner_community_dispatch_claim", { p_platform: platform, p_server_id: serverId, p_limit: limit });
+  }
+  finishOwnerCommunityDispatch(id, success, providerMessageId = null, error = null) {
+    return this.rpc("owner_community_dispatch_finish", {
+      p_id: id, p_success: success, p_provider_message_id: providerMessageId, p_error: error,
+    });
   }
   createCommunityAnnouncement(input) {
     return this.rpc("community_announcement_create_service", {

@@ -476,6 +476,39 @@ export class YapperCommunityBot {
     return completed;
   }
 
+  async flushOwnerSupportDispatches() {
+    const queue = await this.store.claimOwnerCommunityDispatches("yapper", this.serverId, 5);
+    for (const item of Array.isArray(queue) ? queue : []) {
+      try {
+        if (!UUID.test(item.ticket_id ?? "") || !UUID.test(item.destination_id ?? "") || item.action !== "reply") {
+          throw new Error("Invalid Owner support dispatch.");
+        }
+        const ticket = await this.store.ticketForOwner(this.serverId, item.target_member_id ?? "");
+        // The outbox destination is authoritative, but re-read the active ticket before sending.
+        if (!ticket || ticket.id !== item.ticket_id || ticket.dm_channel_id !== item.destination_id) {
+          throw new Error("Yapper support ticket or destination changed before delivery.");
+        }
+        const marker = "SNOOZER_OWNER_DISPATCH:" + item.id;
+        const history = await this.api.request("/channels/" + item.destination_id + "/messages?limit=50");
+        const messages = extractYapperMessages(history);
+        let sent = messages.find(message => String(message?.content ?? "").includes(marker));
+        if (!sent) {
+          const body = clean(item.payload?.body, 1800);
+          if (!body) throw new Error("Owner support reply is empty.");
+          sent = await this.api.send(item.destination_id, "💬 **Snoozer Support**\n" + body + "\n\n" + marker);
+        }
+        const messageId = sent?.id ?? sent?.message_id ?? sent?.message?.id;
+        if (!UUID.test(String(messageId ?? ""))) throw new Error("Yapper did not confirm a provider message ID.");
+        await this.store.finishOwnerCommunityDispatch(item.id, true, String(messageId), null);
+      } catch (error) {
+        await this.store.finishOwnerCommunityDispatch(item.id, false, null, clean(error?.message ?? "Yapper support delivery failed.", 700)).catch(finishError => {
+          this.logger.error("[yapper-bot] Owner support dispatch could not be reconciled:", item?.id, finishError?.message ?? finishError);
+        });
+        this.logger.warn("[yapper-bot] Owner support reply delivery failed:", item?.id, error?.message ?? error);
+      }
+    }
+  }
+
   async flushAnnouncements() {
     let delivered = 0;
     if (this.channel("maintenance_log")) {

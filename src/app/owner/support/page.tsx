@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
+import { dispatchSupportReply } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Owner · Community support", robots: { index: false, follow: false } };
@@ -24,7 +25,8 @@ const queueSchema = z.object({
   })),
 });
 
-export default async function OwnerSupportPage() {
+export default async function OwnerSupportPage({ searchParams }: { searchParams: Promise<{ dispatch?: string }> }) {
+  const query = await searchParams;
   const { client } = await requireOwner();
   const result = await client.rpc("owner_support_queue", { p_limit: 60 });
   const parsed = queueSchema.safeParse(result.data);
@@ -51,6 +53,11 @@ export default async function OwnerSupportPage() {
       <div><p className="eyebrow">COMMUNITY / SUPPORT</p><h1>Support inbox</h1><p className="muted">A consolidated view of the existing Discord and Yapper support queues. Each conversation remains owned by its originating platform worker.</p></div>
       <div className="actions"><Link className="button" href="/owner/discord">Discord operations</Link><Link className="button" href="/owner/yapper">Yapper operations</Link></div>
     </header>
+    {query.dispatch === "queued" && <p role="status">Reply queued. The existing provider worker will send it; the ticket is marked delivered only after the platform confirms the message.</p>}
+    {query.dispatch === "mfa" && <p role="alert">Complete Owner MFA (AAL2), then retry the reply.</p>}
+    {query.dispatch === "stale" && <p role="alert">That ticket is no longer open or its provider destination changed. Refresh the inbox before retrying.</p>}
+    {query.dispatch === "invalid" && <p role="alert">Check the ticket and reply text. Replies must be between 1 and 1,800 characters.</p>}
+    {query.dispatch === "failed" && <p role="alert">The reply could not be queued. No message has been marked as sent.</p>}
     {result.error || !parsed.success ? <section className="panel"><p role="alert">The protected support read model is unavailable. Ticket data has not been inferred.</p></section> : <>
       <section className="owner-dashboard-metrics" aria-label="Support overview">
         <article className="owner-dashboard-metric"><span>Open tickets</span><strong>{open.length.toLocaleString("en-GB")}</strong><small>Across both community platforms</small></article>
@@ -75,7 +82,16 @@ export default async function OwnerSupportPage() {
               <div><dt>Created</dt><dd>{date(ticket.createdAt)}</dd></div>
             </dl>
             {ticket.ownerUserId && <p><Link href={"/owner/users/" + ticket.ownerUserId}>Open linked Snoozer account ↗</Link></p>}
-            <p className="owner-dashboard-footnote">This view is read-only. A provider response must be sent and confirmed by the matching platform worker before it is marked as delivered.</p>
+            {!["closed", "resolved"].includes(ticket.status) && <form action={dispatchSupportReply} className="owner-support-reply-form">
+              <input type="hidden" name="platform" value={ticket.source}/>
+              <input type="hidden" name="ticket_id" value={ticket.id}/>
+              <label>Reply to this ticket
+                <textarea name="body" minLength={1} maxLength={1800} required rows={4} placeholder="Write a support reply…"/>
+              </label>
+              <button className="button primary" type="submit">Queue reply · Owner MFA required</button>
+              <small>Discord and Yapper workers send the message. Delivery is recorded only after the provider returns a message ID.</small>
+            </form>}
+            <p className="owner-dashboard-footnote">Replies are audited at request time and in the delivery result. The web app never holds Discord or Yapper bot credentials.</p>
           </div>
         </details>)}
       </section>

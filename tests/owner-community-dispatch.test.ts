@@ -1,0 +1,43 @@
+import { readFile } from "node:fs/promises";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string) => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+describe("Owner community support dispatch", () => {
+  it("requires an authenticated Owner AAL2 session to queue a reply", async () => {
+    const action = await read("src/app/owner/support/actions.ts");
+    expect(action).toContain("await requireOwner()");
+    expect(action).toContain('client.rpc("owner_community_dispatch_create"');
+    expect(action).toContain('p_action: "reply"');
+    const sql = await read("supabase/migrations/20261202173000_owner_community_dispatch.sql");
+    expect(sql).toContain("snoozer.admin_actor(true)");
+    expect(sql).toContain("community.ticket.reply.queued");
+  });
+
+  it("restricts queue claims and delivery acknowledgements to the service role", async () => {
+    const sql = await read("supabase/migrations/20261202173000_owner_community_dispatch.sql");
+    expect(sql).toContain("Worker service role required");
+    expect(sql).toContain("grant execute on function public.owner_community_dispatch_claim(text,text,integer) to service_role");
+    expect(sql).toContain("grant execute on function public.owner_community_dispatch_finish(uuid,boolean,text,text) to service_role");
+    expect(sql).toContain("provider_message_id");
+    expect(sql).toContain("attempts>=3");
+  });
+
+  it("keeps bot credentials and delivery inside the existing platform workers", async () => {
+    const discord = await read("workers/discord-presence/community-panels.mjs");
+    const yapper = await read("workers/yapper-bot/community-bot.mjs");
+    const discordStore = await read("workers/discord-presence/discord-store.mjs");
+    const yapperStore = await read("workers/yapper-bot/yapper-store.mjs");
+    expect(discord).toContain("SNOOZER_OWNER_DISPATCH:");
+    expect(yapper).toContain("SNOOZER_OWNER_DISPATCH:");
+    expect(discordStore).toContain("owner_community_dispatch_claim");
+    expect(yapperStore).toContain("owner_community_dispatch_finish");
+  });
+
+  it("does not claim a reply is sent when it has only been queued", async () => {
+    const page = await read("src/app/owner/support/page.tsx");
+    expect(page).toContain("Reply queued");
+    expect(page).toContain("marked delivered only after the platform confirms the message");
+    expect(page).toContain("Queue reply · Owner MFA required");
+  });
+});

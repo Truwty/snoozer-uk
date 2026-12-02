@@ -164,6 +164,16 @@ export class DiscordStore {
     return this.rpc("discord_bot_finish_job", { p_id:id,p_success:success,p_error:error });
   }
 
+  claimOwnerCommunityDispatches(platform,serverId,limit=5) {
+    return this.rpc("owner_community_dispatch_claim", { p_platform:platform,p_server_id:serverId,p_limit:limit });
+  }
+
+  finishOwnerCommunityDispatch(id,success,providerMessageId=null,error=null) {
+    return this.rpc("owner_community_dispatch_finish", {
+      p_id:id,p_success:success,p_provider_message_id:providerMessageId,p_error:error,
+    });
+  }
+
   createCommunityAnnouncement(input) {
     return this.rpc("community_announcement_create_service", {
       p_category:input.category,p_title:input.title,p_body:input.body,

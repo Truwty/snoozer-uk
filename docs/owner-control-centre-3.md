@@ -99,3 +99,14 @@ The global search ticket query excludes ticket bodies; the separate Owner suppor
 - Production has not yet received this migration.
 - The production migration history remains at the verified baseline until the code is merged.
 - After merge, verify migration \`20261202170000\` is applied and execute the Owner RPCs from an Owner AAL1 read session plus an unauthenticated/non-Owner denial check.
+
+
+## Owner support reply dispatch
+
+The Owner support inbox now supports ticket replies through a private worker outbox:
+- An authenticated Owner server action queues replies through \`owner_community_dispatch_create\`, which enforces AAL2 and writes the Owner audit event in the same transaction.
+- The existing Discord community worker and Yapper bot each poll only their own registered server queue using their existing service-role credentials.
+- Provider messages include a stable dispatch marker. A retry checks recent channel messages for that marker before posting again.
+- The provider must return a message ID before the finish RPC marks the reply delivered and appends the reply to the ticket transcript.
+- Failed deliveries retry with backoff and stop after three attempts; terminal failures are audited and remain visible in the dispatch queue.
+- Bot tokens remain exclusively in the existing Render worker environment. The Next.js app never holds provider credentials or writes to the bot ticket tables directly.
