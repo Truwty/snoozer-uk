@@ -393,6 +393,8 @@ export class DiscordPresenceWorker {
         repositorySlug: this.config.repositorySlug,
         deployedCommit: this.config.deployedCommit,
         roadmapUrl: this.config.roadmapUrl,
+        communityAnnouncementsEnabled: process.env.COMMUNITY_ANNOUNCEMENTS_ENABLED === "true"
+          && process.env.DISCORD_COMMUNITY_ANNOUNCEMENTS_ENABLED === "true",
       }, { api: this.discordApi, store: this.discordStore, logger: this.logger, fetcher: this.fetcher, logEvent: event => this.logServerEvent(event) });
       await this.communityPanels.refreshResources();
 
