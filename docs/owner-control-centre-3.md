@@ -1,0 +1,53 @@
+# Owner Control Centre 3.0
+
+**Status:** In implementation  
+**Branch:** \`feature/owner-control-centre-3\`  
+**Scope:** The approved 14-phase Owner Control Centre rebuild.
+
+## Production baseline
+
+- Application repository: \`Truwty/snoozer-uk\`
+- Production Render web service: \`snoozer-uk-production\` (\`srv-dbts6jon74is73en2rjg\`)
+- Render region: Frankfurt
+- Production Supabase project: \`edgptbiwswcdmmxzwhxv\`
+- Database engine: PostgreSQL 17
+- Recorded production migrations at initial inspection: 217
+- Latest recorded production migration at initial inspection: \`20261202135726\` (\`cross_platform_community_notifications\`)
+- The production application auto-deploys from \`main\`; this branch is isolated until merge.
+
+## Preservation requirements
+
+- Keep Owner registry authorization and AAL2 mutation gates.
+- Keep existing Stripe products, Premium subscriptions, valid checkout paths and entitlements intact.
+- Keep the existing Discord and Yapper child-worker arrangement.
+- Do not display service-role keys, bot tokens, OAuth secrets or mail credentials.
+- Do not treat a missing heartbeat or failed query as a healthy/zero state.
+- Do not replay migrations already recorded in production.
+- Do not destructively rebuild Discord or Yapper server structures from the web UI.
+
+## Implementation notes
+
+The current production database already contains the cross-platform community data structures and the recorded migration history shows the community notification migration is applied. The first Owner 3.0 implementation therefore reuses existing tables and RPCs for its new operational read models; it does not introduce duplicate ticket, bot, announcement or identity tables.
+
+The first implementation pass adds:
+- A redesigned Owner command-centre homepage using existing platform overview, 30-day analytics, recent profile and audit RPCs.
+- A revised searchable navigation with Discord, Yapper and support destinations.
+- A Discord operations inventory backed by existing Discord resources, jobs, tickets, moderation, appeals, creator verification, events, backups and interaction receipts.
+- A Yapper operations inventory backed by existing Yapper resources, state, tickets, announcements, moderation, appeals and backups.
+- A consolidated read-only support inbox across the existing Discord and Yapper ticket records.
+- A responsive violet/obsidian Owner design layer.
+
+## Known capability boundary
+
+The existing worker stores and RPCs do not provide a safe website-to-worker dispatch contract for every provider action. The unified support inbox is intentionally read-only in this first pass; it must not claim a reply, assignment, close or moderation action has been sent unless the appropriate worker has performed it and returned a persisted result. A later action-dispatch extension must add idempotent job receipts, actor identity, AAL2 checks and worker-side provider confirmation.
+
+Worker database timestamps are evidence of recent persisted activity, not proof of a live provider connection. The dashboard labels those timestamps accordingly.
+
+## Release gates
+
+- Fresh CI on the feature branch.
+- Relevant Owner route browser tests.
+- Security check of service-role reads and Owner gating.
+- Supabase migration comparison before any future schema change.
+- PR review and merge to \`main\`.
+- Render production deploy and live Owner acceptance.

@@ -1,25 +1,35 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand } from "@/components/shell";
 
 const groups = [
   { label: "Workspace", items: [{ label: "Overview", href: "/owner" }] },
-  { label: "People & profiles", items: [{ label: "Users", href: "/owner/users" }, { label: "Profiles", href: "/owner/profiles" }] },
+  { label: "People", items: [{ label: "Users", href: "/owner/users" }, { label: "Profiles", href: "/owner/profiles" }] },
   { label: "Trust & safety", items: [{ label: "Moderation", href: "/owner/moderation" }, { label: "Templates", href: "/owner/community-templates" }] },
-  { label: "Recognition", items: [{ label: "Achievements", href: "/owner/achievements" }, { label: "Badge shop", href: "/owner/achievements/shop" }] },
-  { label: "Discovery & revenue", items: [{ label: "Discovery", href: "/owner/discovery" }, { label: "Premium", href: "/owner/premium" }, { label: "Gift links", href: "/owner/gifts" }] },
-  { label: "Operations", items: [
-    { label: "Analytics", href: "/owner/analytics" },
-    { label: "Status", href: "/owner/status" },
+  { label: "Community", items: [
+    { label: "Support inbox", href: "/owner/support" },
     { label: "Announcements", href: "/owner/announcements" },
-    { label: "Privacy requests", href: "/owner/privacy" },
-    { label: "Audit log", href: "/owner/audit" },
-    { label: "System", href: "/owner/system" },
-    { label: "Settings", href: "/owner/settings" },
+    { label: "Discord control", href: "/owner/discord" },
+    { label: "Yapper control", href: "/owner/yapper" },
   ] },
-  { label: "Owner access", items: [{ label: "Owner MFA", href: "/owner/security" }] },
+  { label: "Creator operations", items: [
+    { label: "Discovery", href: "/owner/discovery" },
+    { label: "Achievements", href: "/owner/achievements" },
+    { label: "Badge shop", href: "/owner/achievements/shop" },
+    { label: "Premium", href: "/owner/premium" },
+    { label: "Gift links", href: "/owner/gifts" },
+  ] },
+  { label: "Insights", items: [{ label: "Analytics", href: "/owner/analytics" }] },
+  { label: "Platform operations", items: [
+    { label: "Status management", href: "/owner/status" },
+    { label: "Privacy requests", href: "/owner/privacy" },
+    { label: "System health", href: "/owner/system" },
+    { label: "Platform settings", href: "/owner/settings" },
+  ] },
+  { label: "Security", items: [{ label: "Owner security", href: "/owner/security" }, { label: "Audit log", href: "/owner/audit" }] },
 ] as const;
 
 function selectedPath(pathname: string, href: string) {
@@ -28,36 +38,56 @@ function selectedPath(pathname: string, href: string) {
 
 export function OwnerNavigation() {
   const pathname = usePathname();
-  const navigationItems: { label: string; href: string }[] = [];
-  for (const group of groups) {
-    for (const item of group.items) navigationItems.push({ label: item.label, href: item.href });
-  }
-  const activeHref = navigationItems
+  const [query, setQuery] = useState("");
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const navigationItems = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return groups.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !needle
+        || item.label.toLowerCase().includes(needle)
+        || group.label.toLowerCase().includes(needle)),
+    })).filter((group) => group.items.length > 0);
+  }, [query]);
+  const activeHref = groups.flatMap((group) => group.items)
     .filter((item) => selectedPath(pathname, item.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
-  return <aside className="owner-sidebar">
-    <div className="owner-sidebar-brand"><Brand/><span className="owner-access-mark">OWNER ACCESS</span></div>
-    <div className="owner-sidebar-intro">
-      <span className="owner-live-dot" aria-hidden="true"/>
-      <div><strong>Control centre</strong><span>Platform administration</span></div>
-    </div>
-    <nav aria-label="Owner administration" className="owner-nav">
-      {groups.map((group) => <section className="owner-nav-group" key={group.label}>
-        <h2>{group.label}</h2>
-        <ul>{group.items.map((item) => {
-          const active = item.href === activeHref;
-          return <li key={item.href}>
-            <Link href={item.href} className={active ? "owner-nav-link is-active" : "owner-nav-link"} aria-current={active ? "page" : undefined}>
-              <span>{item.label}</span><span className="owner-nav-indicator" aria-hidden="true"/>
-            </Link>
-          </li>;
-        })}</ul>
-      </section>)}
-    </nav>
-    <div className="owner-sidebar-footer">
-      <Link href="/studio">← Return to Studio</Link>
-      <span>Privileged actions require Owner MFA.</span>
-    </div>
-  </aside>;
+  const closeMobile = () => setMobileOpen(false);
+
+  return <>
+    <button type="button" className="owner-mobile-menu" aria-label={mobileOpen ? "Close Owner navigation" : "Open Owner navigation"} aria-expanded={mobileOpen} onClick={() => setMobileOpen((value) => !value)}>
+      <span aria-hidden="true">{mobileOpen ? "×" : "☰"}</span><span>Owner menu</span>
+    </button>
+    {mobileOpen && <button type="button" className="owner-sidebar-scrim" aria-label="Close navigation" onClick={closeMobile}/>}
+    <aside className={mobileOpen ? "owner-sidebar is-mobile-open" : "owner-sidebar"}>
+      <div className="owner-sidebar-brand"><Brand/><span className="owner-access-mark">OWNER ACCESS / 3.0</span></div>
+      <div className="owner-sidebar-intro">
+        <span className="owner-live-dot" aria-hidden="true"/>
+        <div><strong>Control centre</strong><span>Platform administration</span></div>
+      </div>
+      <label className="owner-nav-search">
+        <span>Search navigation</span>
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a section…" aria-label="Search Owner navigation"/>
+      </label>
+      <nav aria-label="Owner administration" className="owner-nav">
+        {navigationItems.map((group) => <section className="owner-nav-group" key={group.label}>
+          <h2>{group.label}</h2>
+          <ul>{group.items.map((item) => {
+            const active = item.href === activeHref;
+            return <li key={item.href}>
+              <Link href={item.href} onClick={closeMobile} className={active ? "owner-nav-link is-active" : "owner-nav-link"} aria-current={active ? "page" : undefined}>
+                <span>{item.label}</span><span className="owner-nav-indicator" aria-hidden="true"/>
+              </Link>
+            </li>;
+          })}</ul>
+        </section>)}
+        {navigationItems.length === 0 && <p className="owner-nav-empty">No sections match “{query}”.</p>}
+      </nav>
+      <div className="owner-sidebar-footer">
+        <Link href="/studio">← Return to Studio</Link>
+        <span>Privileged actions require Owner MFA.</span>
+      </div>
+    </aside>
+  </>;
 }

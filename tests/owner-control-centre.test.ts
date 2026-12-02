@@ -1,0 +1,63 @@
+import { readFile } from "node:fs/promises";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string) => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+describe("Owner Control Centre 3.0", () => {
+  it("keeps every Owner route behind the shared server-side Owner gate", async () => {
+    const layout = await read("src/app/owner/layout.tsx");
+    expect(layout).toContain("await requireOwner()");
+    expect(layout).toContain("<OwnerNavigation/>");
+  });
+
+  it("adds Discord, Yapper and unified support destinations without removing existing pages", async () => {
+    const navigation = await read("src/components/owner-navigation.tsx");
+    for (const href of [
+      "/owner", "/owner/users", "/owner/profiles", "/owner/moderation",
+      "/owner/community-templates", "/owner/discovery", "/owner/achievements",
+      "/owner/achievements/shop", "/owner/premium", "/owner/gifts",
+      "/owner/analytics", "/owner/status", "/owner/announcements",
+      "/owner/privacy", "/owner/audit", "/owner/system", "/owner/settings",
+      "/owner/security", "/owner/discord", "/owner/yapper", "/owner/support",
+    ]) expect(navigation).toContain(href);
+    expect(navigation).toContain("Search Owner navigation");
+    expect(navigation).toContain("aria-current");
+  });
+
+  it("builds the dashboard from existing Owner RPCs and real platform queue tables", async () => {
+    const page = await read("src/app/owner/page.tsx");
+    expect(page).toContain('client.rpc("owner_overview")');
+    expect(page).toContain('client.rpc("owner_analytics_days"');
+    expect(page).toContain('client.rpc("owner_audit_page"');
+    expect(page).toContain('from("discord_bot_jobs")');
+    expect(page).toContain('from("yapper_bot_announcement_queue")');
+    expect(page).toContain('from("community_announcement_deliveries")');
+    expect(page).toContain("Unavailable");
+    expect(page).toContain("not a live provider connection guarantee");
+  });
+
+  it("keeps integration snapshots behind Owner auth and never renders credentials", async () => {
+    const discord = await read("src/app/owner/discord/page.tsx");
+    const yapper = await read("src/app/owner/yapper/page.tsx");
+    for (const page of [discord, yapper]) {
+      expect(page).toContain("await requireOwner()");
+      expect(page).toContain('storageAdmin().schema("snoozer")');
+      expect(page).not.toContain("YAPPER_BOT_TOKEN");
+      expect(page).not.toContain("DISCORD_BOT_TOKEN");
+    }
+  });
+
+  it("labels the unified ticket inbox as read-only until a platform worker accepts a dispatched reply", async () => {
+    const support = await read("src/app/owner/support/page.tsx");
+    expect(support).toContain("await requireOwner()");
+    expect(support).toContain("Discord");
+    expect(support).toContain("Yapper");
+    expect(support).toContain("read-only view");
+  });
+
+  it("loads the Owner 3.0 design layer after the existing Owner styles", async () => {
+    const layout = await read("src/app/owner/layout.tsx");
+    expect(layout).toContain('import "./owner-control-centre.css"');
+    expect(layout.indexOf('import "./owner-control-centre.css"')).toBeGreaterThan(layout.indexOf('import "./owner-refresh.css"'));
+  });
+});
