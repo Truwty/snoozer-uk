@@ -139,7 +139,13 @@ begin
       returning q.id,q.platform,q.server_id,q.destination_id,q.ticket_id,q.actor_id,
                 q.action,q.payload,q.attempts
     )
-    select jsonb_agg(to_jsonb(c)) from claimed c
+    select jsonb_agg(to_jsonb(c2)) from (
+      select c.*,
+        case when c.platform='discord' then d.owner_discord_id else y.owner_id end as target_member_id
+      from claimed c
+      left join snoozer.discord_bot_tickets d on c.platform='discord' and d.id=c.ticket_id
+      left join snoozer.yapper_bot_tickets y on c.platform='yapper' and y.id=c.ticket_id
+    ) c2
   ),'[]'::jsonb);
 end
 $function$;
