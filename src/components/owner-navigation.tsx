@@ -24,6 +24,7 @@ const groups = [
   ] },
   { label: "Insights", items: [{ label: "Analytics", href: "/owner/analytics" }] },
   { label: "Platform operations", items: [
+    { label: "Attention inbox", href: "/owner/notifications" },
     { label: "Status management", href: "/owner/status" },
     { label: "Privacy requests", href: "/owner/privacy" },
     { label: "System health", href: "/owner/system" },
