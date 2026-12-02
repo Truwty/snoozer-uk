@@ -417,6 +417,8 @@ export class DiscordPresenceWorker {
           teamHq: resources.category_team_hq,
         },
         roleIds,
+        communityAnnouncementsEnabled: process.env.COMMUNITY_ANNOUNCEMENTS_ENABLED === "true"
+          && process.env.DISCORD_COMMUNITY_ANNOUNCEMENTS_ENABLED === "true",
       }, { api: this.discordApi, fetcher: this.statusFetcher, logger: this.logger, store: this.discordStore, scheduleJobWake: runAt => this.communityPanels?.scheduleJobWake(runAt), logEvent: event => this.logServerEvent(event) });
       this.communityPanels.onResourcesUpdated = (resourceMap, nextRoleIds) => {
         if (!this.communityBot) return;
@@ -464,7 +466,11 @@ export class DiscordPresenceWorker {
         this.logger.warn("[discord-presence] bot permission preflight could not complete:", error?.message ?? error);
       }
       await this.communityBot.primeStatusBaseline();
-      this.communityStatusTimer = setInterval(() => void this.communityBot?.checkAndAnnounceStatus(), SERVICE_STATUS_POLL_MS);
+      // Status 2.0 public incident/update triggers now create the canonical shared announcement.
+      // Keep the legacy polling announcement path only while the shared path is disabled.
+      if (!this.communityBot.communityAnnouncementsEnabled) {
+        this.communityStatusTimer = setInterval(() => void this.communityBot?.checkAndAnnounceStatus(), SERVICE_STATUS_POLL_MS);
+      }
       this.logger.info("[discord-presence] Registered " + DISCORD_COMMUNITY_COMMANDS.length + " community commands and the button-first rebuild entry point.");
     }
     if (this.config.serverSetupEnabled) {
