@@ -120,3 +120,13 @@ The support inbox now displays a bounded recent transcript per ticket and joins 
 ### Duplicate-submit and worker-crash safeguards
 
 Each rendered support reply form carries a fresh UUID idempotency token. The outbox has a unique `(actor_id, request_token)` constraint, and repeated posts with the same form token return the original dispatch rather than queueing a second provider message. Expired processing leases at the three-attempt ceiling are moved to a terminal failed state and audited, rather than remaining stuck as `processing`.
+
+
+## Production dispatch hotfix
+
+The initial Owner 3.0 deploy exposed a PostgreSQL limitation in the worker claim query: a data-modifying CTE was nested inside a RETURN expression. The forward migration `20261202174600_fix_owner_dispatch_claim_cte.sql` rewrites the operation as one top-level CTE statement, retains the three-attempt abandoned-lease audit, and preserves service-role-only claim access. The web service and both community worker entrypoints were confirmed started on the 3.0 deployment; the hotfix is tracked separately so worker polling can resume once the migration is applied.
+
+
+## Dispatch claim runtime fix
+
+The production worker smoke test identified a PostgreSQL restriction on the initial claim RPC: its data-modifying CTE was nested under a COALESCE expression. Forward migration 20261202175500_owner_dispatch_claim_cte_fix moves that CTE into a top-level PL/pgSQL statement and stores the result in a local JSONB variable. The Yapper event loop now also isolates dispatch polling failures so queue unavailability cannot interrupt normal provider event polling.

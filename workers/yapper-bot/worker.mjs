@@ -63,7 +63,11 @@ export async function runYapperWorker(options = {}) {
         await store.setState(serverId, bot.botUserId, cursor, bot.stateConfig ?? state?.config ?? {});
       }
       await bot.flushAnnouncements?.();
-      await bot.flushOwnerSupportDispatches?.();
+      try {
+        await bot.flushOwnerSupportDispatches?.();
+      } catch (error) {
+        logger.warn("[yapper-bot] Owner support dispatch polling deferred: " + (error?.message ?? error));
+      }
       if (failures > 0) {
         await bot.reportHealth?.("recovered", "Yapper event polling and event handling recovered after a temporary failure.");
         lastHealthReportAt = Date.now();
