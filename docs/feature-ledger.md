@@ -27,7 +27,8 @@ One state does not imply another. Environment secrets, Auth dashboard settings a
 | Billing | Snoozer-owned Plus, Pro and Studio recurring subscriptions through Stripe; gift links and separate sandbox workflows | billing-operations.md; premium-live-launch.md |
 | Owner and trust | Owner AAL2 controls, users/profiles, moderation, reports, appeals, restrictions, audit, billing diagnostics and privacy workflows | owner-administration-acceptance.md; owner-auth-bans-and-appeals.md |
 | Privacy | Account snapshots, profile/media/billing exports and evidence-based privacy fulfilment; these are not all a universal statutory export | owner20-privacy-fulfilment.md |
-| Discord | Optional Discord Presence, separate community bot/server setup and staff workflows | discord-presence.md |
+| Discord | Optional Discord Presence, separate community bot/server setup and staff workflows; central cross-platform announcement delivery with independently tracked provider receipts and opt-in notification roles | discord-presence.md; community-notifications.md |
+| Community notifications | Owner announcement centre, member community feed/preferences, shared website/Discord/Yapper queues, scheduled delivery and preference reconciliation; provider delivery remains subject to worker configuration and live service checks | community-notifications.md; discord-presence.md; yapper-bot.md |
 | Yapper | Separate Yapper community bot and Yapper Login OAuth integration; these use different credentials and flows | yapper-bot.md; setup-supabase.md |
 | Status | Status 2.0 schema and Owner controls in this repository; separate frontend/service in Truwty/snoozer-status | deploy-render.md |
 | Help and legal | First-party Help, Terms, Privacy, legal and reporting routes | README.md |
