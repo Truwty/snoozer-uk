@@ -327,16 +327,17 @@ export const helpArticles: HelpArticle[] = [
     slug: "interactive-widgets",
     title: "Set up profile widgets",
     category: "profiles-studio",
-    summary: "Configure your FAQ, Guestbook, Poll and Testimonials widgets.",
-    keywords: ["widget", "guestbook", "poll", "faq", "testimonials", "comments", "vote"],
+    summary: "Configure eight profile widgets including tabs, updates, availability and reactions.",
+    keywords: ["widget", "guestbook", "poll", "faq", "testimonials", "tabs", "updates", "availability", "reactions", "vote"],
     sections: [
       {
         heading: "Add a widget",
         steps: [
           "Open Studio and choose the Widgets section.",
-          "Enable the widget you want to use.",
-          "Add its content and choose its display order.",
+          "Enable one of the eight widgets: FAQ, Guestbook, Poll, Testimonials, Tabbed Content, Creator Updates, Availability or Profile Reactions.",
+          "Add its content, choose a presentation style where available and set the widget order.",
           "Save your draft, preview the result and publish the page.",
+          "New widgets are saved in the same revisioned profile draft and are not public until you publish.",
         ],
       },
       {

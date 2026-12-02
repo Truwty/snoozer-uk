@@ -18,7 +18,7 @@ One state does not imply another. Environment secrets, Auth dashboard settings a
 | --- | --- | --- |
 | Account and identity | Email/password, Google and Discord identity flows, Yapper Login OAuth, verified sessions, account switching, optional TOTP MFA, recovery codes and device-session management | account-security-and-rewards.md; setup-supabase.md |
 | Public profiles | Immutable publications, canonical usernames, aliases, profile metadata, custom domains and public profile rendering | compact-public-bio.md; custom-domains.md |
-| Studio | Profile editing, appearance, links, blocks, sections, history, templates, designer controls, widgets, media, scheduled publications and profile settings | profile-blocks.md; studio-sections.md; profile-designer.md |
+| Studio | Profile editing, appearance, links, blocks, sections, history, templates, designer controls, eight interactive widgets, media, scheduled publications and profile settings | profile-blocks.md; studio-sections.md; profile-designer.md; profile-widgets.md |
 | Media | Private avatar/image/audio/video storage, validated uploads, published references, exports and queued deletion cleanup | avatar-cleanup.md |
 | Discovery | Creator directory, category/search filters, curated collections and opt-in related creators; directory listing defaults off | profile-discovery.md |
 | Analytics | Aggregate profile views and link clicks, coarse source/device/campaign reporting, optional country reporting and owner CSV export | analytics.md |
@@ -42,6 +42,7 @@ One state does not imply another. Environment secrets, Auth dashboard settings a
 ## Deliberately unsupported
 
 - Arbitrary user-provided HTML, CSS or JavaScript in profile content.
+- Verified person-level uniqueness for polls, reactions or public profile traffic.
 - Cross-profile visitor identity, fingerprinting or claims that profile views are unique people.
 - Server-side scraping or unsupported Spotify API workarounds.
 - Claims that Discord or another provider has endorsed Snoozer.

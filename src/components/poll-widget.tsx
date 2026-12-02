@@ -8,9 +8,9 @@ const resultSchema = z.strictObject({
   pollId: z.uuid(), total: z.number().int().nonnegative(), counts: z.record(z.string(), z.number().int().nonnegative()),
 });
 
-export function PollWidget({ username, pollId, question, options, open, closesAt, showResultsBeforeVote }: {
+export function PollWidget({ username, pollId, question, options, open, closesAt, showResultsBeforeVote, presentation = "list" }: {
   username: string; pollId: string; question: string; options: { id: string; label: string }[];
-  open: boolean; closesAt: string | null; showResultsBeforeVote: boolean;
+  open: boolean; closesAt: string | null; showResultsBeforeVote: boolean; presentation?: "list" | "grid";
 }) {
   const [selected, setSelected] = useState("");
   const [voted, setVoted] = useState(false);
@@ -97,7 +97,7 @@ export function PollWidget({ username, pollId, question, options, open, closesAt
     } finally { setBusy(false); }
   }
 
-  return <section className="profile-widget profile-poll" aria-labelledby={"poll-" + pollId}>
+  return <section className="profile-widget profile-poll" data-presentation={presentation} aria-labelledby={"poll-" + pollId}>
     <h2 id={"poll-" + pollId}>{question}</h2>
     {isClosed && <p className="muted">Voting is closed.</p>}
     {!isClosed && !voted && !showResults && <div className="poll-options">

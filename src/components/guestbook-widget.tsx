@@ -8,8 +8,9 @@ const entrySchema = z.array(z.strictObject({
   id: z.uuid(), displayName: z.string(), message: z.string(), createdAt: z.iso.datetime({ offset: true }),
 }));
 
-export function GuestbookWidget({ username, heading, description, maxEntries, submissionsOpen, reportBaseUrl }: {
-  username: string; heading: string; description: string; maxEntries: number; submissionsOpen: boolean; reportBaseUrl?: string;
+export function GuestbookWidget({ username, heading, description, maxEntries, submissionsOpen, reportBaseUrl, presentation = "list" }: {
+  username: string; heading: string; description: string; maxEntries: number; submissionsOpen: boolean;
+  reportBaseUrl?: string; presentation?: "list" | "compact";
 }) {
   const [entries, setEntries] = useState<z.infer<typeof entrySchema>>([]);
   const [name, setName] = useState("");
@@ -63,7 +64,7 @@ export function GuestbookWidget({ username, heading, description, maxEntries, su
     }
   }
 
-  return <section className="profile-widget profile-guestbook" aria-labelledby={"guestbook-" + username}>
+  return <section className="profile-widget profile-guestbook" data-presentation={presentation} aria-labelledby={"guestbook-" + username}>
     <h2 id={"guestbook-" + username}>{heading}</h2>
     {description && <p className="profile-widget-description">{description}</p>}
     {loading ? <p className="muted" role="status">Loading messages…</p> : entries.length === 0
