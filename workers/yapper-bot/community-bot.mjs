@@ -493,12 +493,12 @@ export class YapperCommunityBot {
         const messages = extractYapperMessages(history);
         let sent = messages.find(message => String(message?.content ?? "").includes(marker));
         if (!sent) {
-          const body = clean(item.payload?.body, 1800);
+          const body = cleanCommunityText(item.payload?.body, 1800);
           if (!body) throw new Error("Owner support reply is empty.");
           sent = await this.api.send(item.destination_id, "💬 **Snoozer Support**\n" + body + "\n\n" + marker);
         }
-        const messageId = sent?.id ?? sent?.message_id ?? sent?.message?.id;
-        if (!UUID.test(String(messageId ?? ""))) throw new Error("Yapper did not confirm a provider message ID.");
+        const messageId = extractYapperMessageId(sent);
+        if (!messageId) throw new Error("Yapper did not confirm a provider message ID.");
         await this.store.finishOwnerCommunityDispatch(item.id, true, String(messageId), null);
       } catch (error) {
         await this.store.finishOwnerCommunityDispatch(item.id, false, null, clean(error?.message ?? "Yapper support delivery failed.", 700)).catch(finishError => {
