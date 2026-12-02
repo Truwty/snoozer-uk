@@ -65,9 +65,11 @@ export default async function OwnerGlobalSearch({ searchParams }: {
   const discordId = /^[0-9]{17,20}$/.test(query);
   const [discordSubject, discordIdentity, yapperSubject, yapperIdentity] = await Promise.all([
     db.from("discord_bot_tickets").select("id,owner_discord_id,subject,category,status,updated_at").ilike("subject", pattern).order("updated_at", { ascending: false }).limit(8),
-    discordId || uuid.success
-      ? db.from("discord_bot_tickets").select("id,owner_discord_id,subject,category,status,updated_at").eq(discordId ? "owner_discord_id" : "owner_user_id", query).order("updated_at", { ascending: false }).limit(8)
-      : Promise.resolve({ data: [], error: null }),
+    discordId
+      ? db.from("discord_bot_tickets").select("id,owner_discord_id,subject,category,status,updated_at").eq("owner_discord_id", query).order("updated_at", { ascending: false }).limit(8)
+      : uuid.success
+        ? db.from("discord_bot_tickets").select("id,owner_discord_id,subject,category,status,updated_at").eq("owner_user_id", query).order("updated_at", { ascending: false }).limit(8)
+        : Promise.resolve({ data: [], error: null }),
     db.from("yapper_bot_tickets").select("id,owner_id,subject,category,status,updated_at").ilike("subject", pattern).order("updated_at", { ascending: false }).limit(8),
     db.from("yapper_bot_tickets").select("id,owner_id,subject,category,status,updated_at").eq("owner_id", query).order("updated_at", { ascending: false }).limit(8),
   ]);

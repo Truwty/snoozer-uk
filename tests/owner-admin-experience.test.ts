@@ -28,8 +28,8 @@ describe("Snoozer Phase 6 Owner administration experience", () => {
     const ownerHome = await read("src/app/owner/page.tsx");
     expect(auth).toContain('rpc("is_platform_owner")');
     expect(auth).toContain("if (error || data !== true) notFound()");
-    expect(ownerHome).toContain('rpc("is_platform_owner")');
-    expect(ownerHome).toContain("if (role.error || role.data !== true) notFound()");
+    expect(ownerHome).toContain("await requireOwner()");
+    expect(ownerHome).not.toContain('rpc("is_platform_owner")');
   });
 
   it("preserves Owner MFA assurance and sensitive account controls", async () => {
