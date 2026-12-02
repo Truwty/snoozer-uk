@@ -1175,13 +1175,23 @@ export class DiscordCommunityPanels{
     const id=await this.store.createGiveaway({guildId:this.guildId,channelId,title,prize,winnerCount:winners,endsAt,minimumRoleId,actorId:uid(i)});
     await this.store.enqueueJob({guildId:this.guildId,jobType:"giveaway_finish",dedupeKey:"giveaway-finish:"+id,
       payload:{giveaway_id:id,channel_id:channelId},runAt:endsAt});
-    await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:{
+    const giveawayMessage=await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:{
       embeds:[{title:"🎉 "+title,description:"**Prize:** "+prize+"\n**Winners:** "+winners+
         "\n**Eligibility:** "+(minimumRoleId?"Requires <@&"+minimumRoleId+">":"Open to all server members")+
         "\n**Ends:** <t:"+Math.floor(Date.parse(endsAt)/1000)+":R>\n\nPress Enter Giveaway to join.",
         color:0xc69a43,footer:{text:"Giveaway ID "+id}}],
-      components:[row(btn("giveaway:enter:"+id+":"+(roleId==="all"?"all":roleId),"Enter giveaway",1,"🎉"))],allowed_mentions:{parse:[]},
+      components:[row(btn("giveaway:enter:"+id+":"+(roleId==="all"?"all":roleId),"Enter Giveaway",1,"🎉"))],allowed_mentions:{parse:[]},
     }});
+    if(this.communityAnnouncementsEnabled&&SF.test(giveawayMessage?.id??"")){
+      const announcementId=await this.store.createCommunityAnnouncement({
+        category:"giveaways",title,body:"Prize: "+prize+"\nWinners: "+winners+"\nEntries close: "+endsAt+"\nEnter in the Discord Snoozer Giveaways channel.",
+        priority:"normal",source:"discord",sourceActorId:uid(i),sourceEventKey:"giveaway:"+id+":created",
+        destinations:["website","yapper"],
+      });
+      if(UUID.test(announcementId??"")){
+        await this.store.registerExternalCommunityAnnouncementDelivery(announcementId,"discord",giveawayMessage.id);
+      }
+    }
     await this.reply(i,{content:"Giveaway created in <#"+channelId+">. Winners will be selected automatically when it ends."},true);
   }
 
@@ -1223,6 +1233,15 @@ export class DiscordCommunityPanels{
     const reminderAt=new Date(Math.max(Date.now()+5000,starts-15*60_000)).toISOString();
     await this.store.enqueueJob({guildId:this.guildId,jobType:"scheduled_event",dedupeKey:"event-reminder:"+event.id,
       payload:{channel_id:channelId,event_id:event.id,name,description,starts_at:new Date(starts).toISOString()},runAt:reminderAt});
+    if(this.communityAnnouncementsEnabled){
+      const announcementId=await this.store.createCommunityAnnouncement({
+        category:"events",title:name,body:"Starts: "+new Date(starts).toISOString()+"\nEnds: "+new Date(ends).toISOString()+"\n\n"+description+
+          "\n\nDiscord event: https://discord.com/events/"+this.guildId+"/"+event.id,
+        priority:"normal",source:"discord",sourceActorId:uid(i),sourceEventKey:"discord-event:"+event.id,
+        destinations:["website","discord","yapper"],
+      });
+      if(!UUID.test(announcementId??""))throw new Error("Supabase did not confirm the shared event announcement.");
+    }
     await this.reply(i,{content:"Discord Scheduled Event created: https://discord.com/events/"+this.guildId+"/"+event.id},true);
   }
   async showLeaderboard(i){
@@ -1464,11 +1483,23 @@ export class DiscordCommunityPanels{
         const result=await this.store.finishGiveaway(job.payload?.giveaway_id);
         if(result?.status==="ended"){
           const winnerIds=Array.isArray(result.winners)?result.winners.map(item=>item.discord_user_id).filter(id=>SF.test(id)):[];
-          await this.api.request("/channels/"+result.channel_id+"/messages",{method:"POST",body:{
+          const winnerMessage=await this.api.request("/channels/"+result.channel_id+"/messages",{method:"POST",body:{
             embeds:[{title:"Giveaway ended: "+clean(result.title,140),description:"**Prize:** "+clean(result.prize,250)+"\n"+(winnerIds.length?"**Winner(s):** "+winnerIds.map(id=>"<@"+id+">").join(", "):"No valid entries were received."),
               color:0xc69a43,footer:{text:"Giveaway "+result.id}}],
             allowed_mentions:{parse:[],users:winnerIds},
           }});
+          if(this.communityAnnouncementsEnabled&&SF.test(winnerMessage?.id??"")){
+            const winnerText=winnerIds.length?"Winner(s): "+winnerIds.join(", "):"No valid entries were received.";
+            const announcementId=await this.store.createCommunityAnnouncement({
+              category:"giveaways",title:"Giveaway ended: "+clean(result.title,140),
+              body:"Prize: "+clean(result.prize,250)+"\n"+winnerText,
+              priority:"normal",source:"system",sourceEventKey:"giveaway:"+result.id+":ended",
+              destinations:["website","yapper"],
+            });
+            if(UUID.test(announcementId??"")){
+              await this.store.registerExternalCommunityAnnouncementDelivery(announcementId,"discord",winnerMessage.id);
+            }
+          }
         }
       }else if(job.job_type==="scheduled_event"){
         const channel=job.payload?.channel_id,event=job.payload?.event_id;
