@@ -51,3 +51,12 @@ Worker database timestamps are evidence of recent persisted activity, not proof 
 - Supabase migration comparison before any future schema change.
 - PR review and merge to \`main\`.
 - Render production deploy and live Owner acceptance.
+
+
+## Additional command and attention workflows
+
+The next implementation pass adds:
+- A bounded 7/30/90-day analytics range using the existing Owner analytics RPC (which clamps to 1–90 days), an accessible daily view chart, aggregate totals and a semantic UTC table.
+- A Ctrl+K command palette for navigation across all existing Owner destinations.
+- A cross-platform attention inbox combining pending first-party moderation/privacy records, failed announcement/bot queues, public status bug reports and active public incidents.
+- Query failures are counted separately from zero-result queues. The inbox does not perform or pretend to perform actions; it links into the existing workflow pages.
