@@ -59,7 +59,7 @@ export async function createCommunityAnnouncement(form: FormData) {
   const priority = z.enum(["normal", "important", "critical"]).safeParse(form.get("priority"));
   const destinations = destinationSchema.safeParse(form.getAll("destinations").map(String));
   const scheduledRaw = z.union([z.literal(""), z.string().min(16).max(16)]).safeParse(form.get("scheduledAt"));
-  if (!mode.success || !category.success || !title.success || !body.success || !priority.success || !destinations.success || !scheduledRaw.success) {
+  if (!mode.success || !category.success || !title.success || !body.success || !priority.success || !scheduledRaw.success) {
     finish("invalid");
   }
 
@@ -74,6 +74,7 @@ export async function createCommunityAnnouncement(form: FormData) {
     if (error || !z.uuid().safeParse(data).success) finish(error?.code === "42501" ? "mfa_required" : "failed");
     finish("draft_saved");
   }
+  if (!destinations.success) finish("invalid");
 
   let scheduledAt: string | null = null;
   if (scheduledRaw.data) {
