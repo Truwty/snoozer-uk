@@ -275,4 +275,34 @@ grant execute on function public.owner_community_dispatch_finish(uuid,boolean,te
 
 comment on table snoozer.owner_community_dispatch_queue is 'Private Owner/AAL2 support delivery outbox. Existing Discord and Yapper workers deliver provider messages; provider message IDs are required before delivery is marked complete.';
 
+
+
+
+create or replace function public.owner_community_dispatch_recent(p_limit integer default 100)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := snoozer.admin_actor(false);
+  v_limit integer := least(greatest(coalesce(p_limit,100),1),200);
+begin
+  return coalesce((
+    select jsonb_agg(to_jsonb(r) order by r.created_at desc)
+    from (
+      select id,platform,ticket_id,status,attempts,provider_message_id,last_error,
+             created_at,updated_at,delivered_at
+      from snoozer.owner_community_dispatch_queue
+      order by created_at desc
+      limit v_limit
+    ) r
+  ),'[]'::jsonb);
+end
+$function$;
+
+revoke all on function public.owner_community_dispatch_recent(integer) from public,anon,authenticated,service_role;
+grant execute on function public.owner_community_dispatch_recent(integer) to authenticated;
+
 notify pgrst, 'reload schema';
