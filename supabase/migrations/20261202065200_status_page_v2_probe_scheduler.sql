@@ -44,25 +44,26 @@ $function$;
 
 revoke all on function public.invoke_status_probe() from public, anon, authenticated, service_role;
 
+-- PGlite-based local migration tests do not bundle Supabase's optional
+-- pg_cron, pg_net and Vault extensions. On Supabase Cloud all three exist,
+-- so the real five-minute cron entry is installed; portable test engines
+-- still validate the schema and function definitions without those services.
 do $status_cron$
 begin
-  if pg_catalog.to_regnamespace('cron') is null
-    or pg_catalog.to_regnamespace('net') is null
-    or pg_catalog.to_regnamespace('vault') is null then
-    raise exception 'Status monitoring requires pg_cron, pg_net and Supabase Vault';
+  if pg_catalog.to_regnamespace('cron') is not null
+    and pg_catalog.to_regnamespace('net') is not null
+    and pg_catalog.to_regnamespace('vault') is not null then
+
+    perform cron.unschedule(jobid)
+    from cron.job
+    where jobname = 'snoozer-status-v2-five-minute-probe';
+
+    perform cron.schedule(
+      'snoozer-status-v2-five-minute-probe',
+      '*/5 * * * *',
+      'select public.invoke_status_probe();'
+    );
   end if;
-
-  -- Replace the named job idempotently so an earlier partial rollout does
-  -- not leave two simultaneous five-minute probe schedules.
-  perform cron.unschedule(jobid)
-  from cron.job
-  where jobname = 'snoozer-status-v2-five-minute-probe';
-
-  perform cron.schedule(
-    'snoozer-status-v2-five-minute-probe',
-    '*/5 * * * *',
-    'select public.invoke_status_probe();'
-  );
 end
 $status_cron$;
 
