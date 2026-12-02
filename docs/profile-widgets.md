@@ -2,29 +2,39 @@
 
 **Reviewed:** 2 December 2026
 
-Studio supports creator-managed FAQ, Testimonials, Poll and Guestbook configuration. Widget settings are saved with the normal profile draft and become public only when the corresponding revision is published. The public click-to-enter cover does not expose the Guestbook before entry. After the visitor enters, an enabled Guestbook is rendered only when the published page layout contains its Widgets section. Its placement and visibility therefore depend on the saved published layout; configuration or API code alone does not make it appear on every profile.
+Studio supports eight creator-managed profile widgets. Their settings are part of the revisioned profile draft and become public only when the matching revision is published. All eight widgets remain available on Free, Plus, Pro and Studio; this feature does not change subscription entitlements or Checkout.
 
-## Studio
+## Configure widgets
 
-Open Studio → Widgets. Each profile can enable one of each widget type and choose their display order. Basic widgets are available on Free, Plus, Pro and Studio.
+Open Studio → Widgets. Enable the widgets you want, add content and adjust the widget-specific presentation settings. Use the widget tabs to edit each type and the display-order controls to arrange their public order. The Page Builder still treats all widgets as one movable Widgets section; individual widget order is controlled inside this section.
 
-- **FAQ:** add up to ten question-and-answer pairs. Visitors can expand each question using the browser's native disclosure control.
-- **Testimonials:** add up to six creator-curated quotes, author names and optional roles. Only publish feedback you have permission to use.
-- **Poll:** write a question and add two to six options. Changing the question or options starts a new poll ID so earlier votes are not mixed into new results. Polls can be closed manually or at a selected time.
-- **Guestbook:** owners can configure moderation and submission settings in Studio. The Guestbook remains hidden on the entry cover and is rendered after entry only when the published layout includes Widgets.
+- **FAQ:** up to ten question-and-answer pairs. Visitors can expand questions using native disclosure controls; compact and accordion presentations are available.
+- **Testimonials:** up to six creator-curated quotes, author names and optional roles. Stacked and horizontal carousel presentations are available. Only publish feedback you have permission to use.
+- **Poll:** two to six choices, optional closing time, open/closed state and configurable result visibility. List and grid option layouts are available. Changing the question or options starts a new poll identifier, leaving earlier votes attached to the previous poll.
+- **Guestbook:** visitor messages are held for owner moderation. Owners can configure submission availability and the approved-entry limit, and choose list or compact presentation. The Guestbook remains hidden at the public click-to-enter cover; it renders after entry when the published layout contains the Widgets section.
+- **Tabbed Content:** up to five content tabs, each with a title and text. A tab can include one optional HTTP/HTTPS link and button label. Tabs support arrow-key, Home and End navigation.
+- **Creator Updates:** up to eight manually ordered updates with a title and description, optional HTTP/HTTPS link and button label. One update can be pinned. The public page shows up to three updates initially and provides an expand control for the remainder.
+- **Availability:** a self-reported Available, Limited availability or Unavailable state, a short message, optional next-availability date and compact or detailed presentation. It is not calendar sync, booking confirmation or a verified service guarantee.
+- **Profile Reactions:** five fixed reactions (❤️ 🔥 👏 ✨ 👀). A visitor can choose one, change it or remove it. Counts are aggregate; Snoozer does not publish a list of reacting visitors.
 
-## Voting and visitor privacy
+All content is plain text. External destinations must use HTTP or HTTPS. Profile owners cannot insert HTML, scripts or CSS through widgets.
 
-Polls limit each browser token to one vote per poll. The token is random, created only when a visitor submits a message or votes, and stored in browser local storage with a separate scope for each profile Guestbook or poll. Snoozer stores only its SHA-256 hash with the interaction record. This is an abuse-prevention measure, not proof of a unique person; clearing browser storage or using another browser can allow another vote.
+## Saving and publishing
 
-Widget endpoints do not request or store visitor IP addresses in widget records. Hosting and database providers may retain separate technical request logs under their own policies. Visitor messages are plain text and are never interpreted as HTML or scripts. The submission form includes a hidden honeypot field to discard basic automated submissions.
+Widget edits use the normal Studio draft save path, revision checking, autosave, undo/redo and publication snapshots. Editing a draft does not change the public page until it is published. Existing v1 configurations are normalised to v2 without changing FAQ entries, testimonial content, Guestbook settings, poll identifiers, poll options or historical votes. Existing publications are also normalised with the four new widgets disabled by default.
 
-## Moderation and retention
+The widgets section remains one movable item in Page Builder. Its internal ordering is saved in the widget configuration, so old page layouts remain valid.
 
-Guestbook messages are pending by default. Only approved messages are returned by the public guestbook API. Profile owners can approve, reject or delete entries. Visitors can report an individual approved message from its **Report message** link where it is rendered; signed-in reports enter the existing Owner moderation queue with the entry reference. Reports are limited to three per verified account in a rolling 24-hour period. The account inbox receives a generic notice when a new message arrives. If the separate account-notification email dispatcher is configured and enabled, the creator may also receive a generic email notice. Neither notice contains the visitor's message, reporter details or moderation notes.
+## Visitor limits and privacy
 
-Rejected messages older than 30 days are removed opportunistically when a new submission arrives. Approved and pending messages remain until the profile owner removes them or the profile/account is deleted. Poll votes are retained with their poll; changing the poll configuration creates a separate poll identifier.
+Guestbook submissions and poll votes use random, profile-scoped browser tokens. Profile Reactions use a separate profile-scoped token. Snoozer stores a SHA-256 hash of each token, never the raw token. Reaction records contain the profile reference, token hash, selected preset reaction (or null after withdrawal) and timestamps. They do not contain the visitor's name, account identity or IP address. The token supports a per-browser abuse limit; it is not proof of a unique person. Clearing browser storage or using another browser can permit another interaction.
 
-## Limitations
+Reaction counts do not expose visitor identities. Disabling the Reactions widget hides it and blocks new reaction requests; existing anonymous counts are retained if the owner re-enables the widget. A withdrawn reaction stops counting, while its hashed token record remains to enforce the change-rate limit. Records are removed when the associated profile is deleted.
 
-Polls are for informal engagement, not elections, competitions requiring verified identity or other high-stakes decisions. The one-vote rule applies to a random browser token, not to a person. Snoozer does not verify the truth or authenticity of creator-curated testimonials.
+The public reaction and poll endpoints return aggregate data with no-store caching. Reactions can be changed or withdrawn, but changes are rate-limited. No WebSocket or real-time stream is used; the current counts refresh after the visitor's interaction and when the widget is loaded.
+
+Guestbook messages are pending by default. Only approved messages are returned publicly. Owners can approve, reject or delete entries. Rejected messages older than 30 days are removed opportunistically when a new Guestbook submission arrives; approved and pending messages remain until removed by the owner or the profile/account is deleted. Visitors can report an approved Guestbook message through its report link where rendered; signed-in reports enter the restricted Owner moderation queue. The account inbox receives a generic notice when a new message arrives. If the separate account-notification email dispatcher is configured and enabled, the creator may also receive a generic email notice. Neither notice contains the visitor's message, reporter details or moderation notes.
+
+## Important limitations
+
+Polls are for informal engagement, not elections, competitions requiring verified identity or other high-stakes decisions. The one-vote rule applies to a random browser token, not to a person. Reactions are equally browser-scoped and must not be described as unique-person counts. Testimonials are creator-curated and are not independently verified by Snoozer.

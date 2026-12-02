@@ -33,6 +33,19 @@ describe("Studio 2.0 Phase 7 Widget Manager", () => {
     expect(widgets).toContain('tabIndex={activeWidget === kind ? 0 : -1}');
   });
 
+  it("exposes all eight widget editors and preserves the keyboard tab contract", () => {
+    for (const kind of ["tabs", "updates", "availability", "reactions"]) {
+      expect(widgets).toContain('id="studio-widget-panel-' + kind + '"');
+      expect(widgets).toContain('aria-labelledby="studio-widget-tab-' + kind + '"');
+      expect(widgets).toContain('hidden={activeWidget !== "' + kind + '"}');
+    }
+    expect(widgets).toContain("function updateTabs(");
+    expect(widgets).toContain("function updateUpdates(");
+    expect(widgets).toContain("function updateAvailability(");
+    expect(widgets).toContain("function updateReactions(");
+    expect(widgets).toContain("function moveTab(");
+    expect(widgets).toContain("function moveUpdate(");
+  });
   it("summarises widget readiness and item capacity without inventing public availability", () => {
     expect(widgets).toContain('function readiness(kind: ProfileWidgetKind)');
     expect(widgets).toContain('state: !value.testimonials.enabled ? "off" : ready ? "ready" : "incomplete"');

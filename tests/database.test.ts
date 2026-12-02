@@ -2926,6 +2926,14 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const widgets = {
       ...defaultProfileWidgets,
       guestbook: { ...defaultProfileWidgets.guestbook, enabled: true },
+      tabs: { enabled: true, heading: "About", items: [
+        { id: "00000000-0000-4000-8000-000000000306", title: "Work", body: "A short profile of my work.", url: "https://example.com", buttonLabel: "Visit" },
+      ] },
+      updates: { enabled: true, heading: "Latest updates", items: [
+        { id: "00000000-0000-4000-8000-000000000307", title: "Launch", body: "Widgets 2.0 is live.", pinned: true },
+      ] },
+      availability: { enabled: true, heading: "Availability", status: "limited", message: "A few places remain.", nextAvailableAt: "2027-01-15T09:00:00.000Z", layout: "detailed" },
+      reactions: { enabled: true, heading: "Leave a reaction", style: "pills" },
       testimonials: { ...defaultProfileWidgets.testimonials, enabled: true, items: [
         { id: testimonialId, quote: "Excellent work.", author: "Client", role: "Customer" },
       ] },
@@ -2980,6 +2988,26 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(duplicateVote).toMatchObject({ accepted: false, total: 1 });
     expect(await result("select public.get_public_poll_results('widget-sql',$1::uuid,null) as value", [pollId])).toBeNull();
     expect(await result("select public.get_public_poll_results('widget-sql',$1::uuid,$2) as value", [pollId, voteHash])).toMatchObject({ total: 1 });
+
+    const reactionHash = "c".repeat(64);
+    const firstReaction = await result<{ total: number; selected: string; counts: Record<string, number> }>(
+      "select public.set_public_profile_reaction('widget-sql',$1,'heart') as value", [reactionHash],
+    );
+    expect(firstReaction).toMatchObject({ total: 1, selected: "heart", counts: { heart: 1, fire: 0 } });
+    expect(await result("select public.get_public_profile_reactions('widget-sql',null) as value"))
+      .toMatchObject({ total: 1, selected: null, counts: { heart: 1 } });
+
+    await db.query("update snoozer.profile_widget_reactions set updated_at=now()-interval '11 seconds' where profile_id=$1 and visitor_hash=$2", [profileId, reactionHash]);
+    const changedReaction = await result<{ total: number; selected: string; counts: Record<string, number> }>(
+      "select public.set_public_profile_reaction('widget-sql',$1,'fire') as value", [reactionHash],
+    );
+    expect(changedReaction).toMatchObject({ total: 1, selected: "fire", counts: { heart: 0, fire: 1 } });
+
+    await db.query("update snoozer.profile_widget_reactions set updated_at=now()-interval '11 seconds' where profile_id=$1 and visitor_hash=$2", [profileId, reactionHash]);
+    const removedReaction = await result<{ total: number; selected: string; counts: Record<string, number> }>(
+      "select public.set_public_profile_reaction('widget-sql',$1,null) as value", [reactionHash],
+    );
+    expect(removedReaction).toMatchObject({ total: 0, selected: null, counts: { heart: 0, fire: 0 } });
 
     await act("authenticated", bob);
     const entryReport = await result<string>(
