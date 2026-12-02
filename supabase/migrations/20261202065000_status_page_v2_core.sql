@@ -1,6 +1,7 @@
 begin;
 
-create extension if not exists pg_net;
+create schema if not exists extensions;
+create extension if not exists pg_net with schema extensions;
 
 create table if not exists public.status_components (
   id text primary key check (id ~ '^[a-z0-9][a-z0-9-]{1,63}$'),
@@ -377,6 +378,32 @@ begin
 end
 $function$;
 
+create or replace function public.refresh_status_maintenance_windows()
+returns integer
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_started integer;
+  v_completed integer;
+begin
+  update public.status_maintenance_windows
+  set status = 'in_progress', updated_at = pg_catalog.now()
+  where status = 'scheduled'
+    and starts_at <= pg_catalog.now()
+    and ends_at > pg_catalog.now();
+  get diagnostics v_started = row_count;
+
+  update public.status_maintenance_windows
+  set status = 'completed', updated_at = pg_catalog.now()
+  where status in ('scheduled', 'in_progress')
+    and ends_at <= pg_catalog.now();
+  get diagnostics v_completed = row_count;
+
+  return v_started + v_completed;
+end
+$function$;
+
 create or replace function public.cleanup_status_probe_history()
 returns integer
 language plpgsql
@@ -400,13 +427,21 @@ $function$;
 
 revoke all on function public.aggregate_status_uptime() from public, anon, authenticated;
 revoke all on function public.cleanup_status_probe_history() from public, anon, authenticated;
+revoke all on function public.refresh_status_maintenance_windows() from public, anon, authenticated;
 grant execute on function public.aggregate_status_uptime() to service_role;
 grant execute on function public.cleanup_status_probe_history() to service_role;
+grant execute on function public.refresh_status_maintenance_windows() to service_role;
 
 select cron.schedule(
   'snoozer-status-v2-hourly-rollup',
   '12 * * * *',
   'select public.aggregate_status_uptime();'
+);
+
+select cron.schedule(
+  'snoozer-status-v2-maintenance-state',
+  '*/5 * * * *',
+  'select public.refresh_status_maintenance_windows();'
 );
 
 select cron.schedule(
