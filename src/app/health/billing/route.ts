@@ -27,7 +27,12 @@ export async function GET() {
     );
     if (!response.ok) return unavailable();
     const payload: unknown = await response.json();
-    if (!payload || typeof payload !== "object" || (payload as { id?: unknown }).id !== config.accountId) return unavailable();
+    if (
+      !payload ||
+      typeof payload !== "object" ||
+      (payload as { id?: unknown; charges_enabled?: unknown }).id !== config.accountId ||
+      (payload as { charges_enabled?: unknown }).charges_enabled !== true
+    ) return unavailable();
     return Response.json(
       { status: "ready" },
       { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
