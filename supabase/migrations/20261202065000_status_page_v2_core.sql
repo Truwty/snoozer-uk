@@ -225,6 +225,7 @@ declare
   v_states text[];
   v_incident_id uuid;
   v_incident_status text;
+  v_slug text;
   v_severity text;
   v_title text;
   v_description text;
@@ -295,11 +296,12 @@ begin
         when v_component in ('website', 'readiness', 'database', 'auth') then 'critical'
         else 'major'
       end;
+      v_slug := v_component || '-' || pg_catalog.substr(pg_catalog.gen_random_uuid()::text, 1, 8);
 
       insert into public.status_incidents(
-        title, severity, status, description, source, primary_component_id, public_visible, started_at
+        slug, title, severity, status, description, source, primary_component_id, public_visible, started_at
       ) values (
-        v_title, v_severity, 'investigating', v_description, 'automatic', v_component, true, v_checked_at
+        v_slug, v_title, v_severity, 'investigating', v_description, 'automatic', v_component, true, v_checked_at
       )
       on conflict do nothing
       returning id into v_incident_id;
