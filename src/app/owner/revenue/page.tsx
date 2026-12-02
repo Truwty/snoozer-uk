@@ -87,7 +87,7 @@ export default async function OwnerRevenuePage() {
           ? <p className="muted">No checkout reconciliation records were returned.</p>
           : [...checkoutStates.entries()].map(([status, value]) => <article className="owner-compact-record" key={status}>
               <strong>{status.replaceAll("_", " ")}</strong><strong>{count(value)}</strong>
-            </article>}
+            </article>)}
       </section>
       <section className="panel stack">
         <div><p className="eyebrow">INVOICE SAFETY</p><h2>Recorded invoice holds</h2></div>
@@ -96,7 +96,7 @@ export default async function OwnerRevenuePage() {
           : (holds.data ?? []).slice(0, 8).map((hold, index) => <article className="owner-compact-record" key={hold.created_at + "-" + index}>
               <div><strong>Payment reconciliation hold</strong><small>{hold.reason}</small></div>
               <small>{new Date(hold.created_at).toLocaleDateString("en-GB")}</small>
-            </article>}
+            </article>)}
       </section>
     </section>
 

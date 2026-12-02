@@ -109,7 +109,7 @@ export default async function OwnerGlobalSearch({ searchParams }: {
         : accounts.data.map((item) => <article className="owner-compact-record" key={item.id}>
             <div><strong>{item.email ?? item.id}</strong><small>{item.id} · {item.profile_count} profile(s) · {item.verified ? "Verified" : "Unverified"}{item.restricted ? " · Restricted" : ""}{item.is_owner ? " · Owner" : ""}</small></div>
             <Link href={"/owner/users/" + item.id}>Open account ↗</Link>
-          </article>}
+          </article>)}
     </section>
 
     <section className="panel stack">
@@ -119,7 +119,7 @@ export default async function OwnerGlobalSearch({ searchParams }: {
         : profiles.data.map((item) => <article className="owner-compact-record" key={item.id}>
             <div><strong>{item.display_name} · @{item.username}</strong><small>{item.published ? "Published" : "Draft"} · {item.moderated ? "Moderated" : "Not moderated"} · Created {date(item.created_at)}</small></div>
             <Link href={"/owner/users/" + item.owner_id}>Open owner ↗</Link>
-          </article>}
+          </article>)}
     </section>
 
     <section className="panel stack">
@@ -131,7 +131,7 @@ export default async function OwnerGlobalSearch({ searchParams }: {
         : tickets.map((item) => <article className="owner-compact-record" key={item.platform + "-" + item.id}>
             <div><strong>{item.subject}</strong><small>{item.platform} · {item.category} · {item.status} · Member {item.member}</small></div>
             <small>{date(item.updated_at)}</small>
-          </article>}
+          </article>)}
       <p className="owner-dashboard-footnote">Only ticket subject, source, member reference and state are searched here. Conversation bodies and private staff notes are not indexed in global search.</p>
     </section>
   </main>;
