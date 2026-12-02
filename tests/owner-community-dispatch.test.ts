@@ -11,6 +11,9 @@ describe("Owner community support dispatch", () => {
     expect(action).toContain('p_action: "reply"');
     const sql = await read("supabase/migrations/20261202173000_owner_community_dispatch.sql");
     expect(sql).toContain("snoozer.admin_actor(true)");
+    const readModels = await read("supabase/migrations/20261202170000_owner_control_centre_3_read_models.sql");
+    expect(readModels).toContain("limit 30");
+    expect(readModels).toContain("jsonb_typeof(coalesce(t.transcript");
     expect(sql).toContain("community.ticket.reply.queued");
     expect(sql).toContain("unique (actor_id, request_token)");
     expect(sql).toContain("on conflict (actor_id,request_token) do nothing");
@@ -50,6 +53,7 @@ describe("Owner community support dispatch", () => {
     expect(page).toContain('client.rpc("owner_community_dispatch_recent"');
     expect(page).toContain("Provider confirmed");
     expect(page).toContain("Recent conversation");
+    expect(page).toContain('typeof rawMessage === "object"');
   });
 
   it("restricts dispatch history to the authenticated Owner registry", async () => {

@@ -214,20 +214,20 @@ begin
 
     if v_item.platform='discord' then
       update snoozer.discord_bot_tickets t
-      set transcript=coalesce(t.transcript,'[]'::jsonb)||jsonb_build_array(jsonb_build_object(
+      set transcript=(case when jsonb_typeof(coalesce(t.transcript,'[]'::jsonb))='array' then coalesce(t.transcript,'[]'::jsonb) else '[]'::jsonb end)||jsonb_build_array(jsonb_build_object(
             'direction','staff','actor_id',v_item.actor_id,'content',v_item.payload->>'body',
             'dispatch_id',v_item.id,'provider_message_id',p_provider_message_id,'at',v_now
           )),
           status=case when t.status in ('closed','resolved') then t.status else 'waiting_member' end,updated_at=v_now
       where t.id=v_item.ticket_id and t.guild_id=v_item.server_id
         and not exists (
-          select 1 from jsonb_array_elements(coalesce(t.transcript,'[]'::jsonb)) m
+          select 1 from jsonb_array_elements(case when jsonb_typeof(coalesce(t.transcript,'[]'::jsonb))='array' then coalesce(t.transcript,'[]'::jsonb) else '[]'::jsonb end) m
           where m->>'dispatch_id'=v_item.id::text
         );
       get diagnostics v_rows = row_count;
       if v_rows=0 and not exists (
         select 1 from snoozer.discord_bot_tickets t,
-          lateral jsonb_array_elements(coalesce(t.transcript,'[]'::jsonb)) m
+          lateral jsonb_array_elements(case when jsonb_typeof(coalesce(t.transcript,'[]'::jsonb))='array' then coalesce(t.transcript,'[]'::jsonb) else '[]'::jsonb end) m
         where t.id=v_item.ticket_id and m->>'dispatch_id'=v_item.id::text
       ) then
         raise exception 'Discord ticket could not be reconciled after provider delivery';
@@ -238,20 +238,20 @@ begin
       where v_rows>0;
     else
       update snoozer.yapper_bot_tickets t
-      set transcript=t.transcript||jsonb_build_array(jsonb_build_object(
+      set transcript=(case when jsonb_typeof(coalesce(t.transcript,'[]'::jsonb))='array' then coalesce(t.transcript,'[]'::jsonb) else '[]'::jsonb end)||jsonb_build_array(jsonb_build_object(
             'direction','staff','actor_id',v_item.actor_id,'content',v_item.payload->>'body',
             'dispatch_id',v_item.id,'provider_message_id',p_provider_message_id,'at',v_now
           )),
           status=case when t.status in ('closed','resolved') then t.status else 'waiting_member' end,updated_at=v_now
       where t.id=v_item.ticket_id and t.server_id=v_item.server_id
         and not exists (
-          select 1 from jsonb_array_elements(t.transcript) m
+          select 1 from jsonb_array_elements(case when jsonb_typeof(coalesce(t.transcript,'[]'::jsonb))='array' then coalesce(t.transcript,'[]'::jsonb) else '[]'::jsonb end) m
           where m->>'dispatch_id'=v_item.id::text
         );
       get diagnostics v_rows = row_count;
       if v_rows=0 and not exists (
         select 1 from snoozer.yapper_bot_tickets t,
-          lateral jsonb_array_elements(t.transcript) m
+          lateral jsonb_array_elements(case when jsonb_typeof(coalesce(t.transcript,'[]'::jsonb))='array' then coalesce(t.transcript,'[]'::jsonb) else '[]'::jsonb end) m
         where t.id=v_item.ticket_id and m->>'dispatch_id'=v_item.id::text
       ) then
         raise exception 'Yapper ticket could not be reconciled after provider delivery';

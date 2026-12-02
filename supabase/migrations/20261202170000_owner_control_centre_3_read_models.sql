@@ -182,7 +182,11 @@ begin
         select t.id,t.owner_discord_id,t.owner_user_id,t.category,t.subject,t.details,
                (select coalesce(jsonb_agg(m.message order by m.ordinality),'[]'::jsonb)
                 from (select message,ordinality
-                      from jsonb_array_elements(coalesce(t.transcript,'[]'::jsonb)) with ordinality as x(message,ordinality)
+                      from jsonb_array_elements(case
+                  when jsonb_typeof(coalesce(t.transcript,'[]'::jsonb))='array'
+                    then coalesce(t.transcript,'[]'::jsonb)
+                  else '[]'::jsonb
+                end) with ordinality as x(message,ordinality)
                       order by ordinality desc limit 30) m) as transcript,
                t.status,t.priority,t.assigned_to,t.created_at,t.updated_at
         from snoozer.discord_bot_tickets t order by t.updated_at desc limit v_limit
@@ -193,7 +197,11 @@ begin
         select t.id,t.owner_id,t.category,t.subject,t.details,
                (select coalesce(jsonb_agg(m.message order by m.ordinality),'[]'::jsonb)
                 from (select message,ordinality
-                      from jsonb_array_elements(t.transcript) with ordinality as x(message,ordinality)
+                      from jsonb_array_elements(case
+                  when jsonb_typeof(coalesce(t.transcript,'[]'::jsonb))='array'
+                    then coalesce(t.transcript,'[]'::jsonb)
+                  else '[]'::jsonb
+                end) with ordinality as x(message,ordinality)
                       order by ordinality desc limit 30) m) as transcript,
                t.status,t.priority,t.assigned_to,t.created_at,t.updated_at
         from snoozer.yapper_bot_tickets t order by t.updated_at desc limit v_limit

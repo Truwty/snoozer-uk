@@ -7,16 +7,16 @@ import { dispatchSupportReply } from "./actions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Owner · Community support", robots: { index: false, follow: false } };
 
-const transcriptMessageSchema = z.record(z.string(), z.unknown());
+
 const queueSchema = z.object({
   discord: z.array(z.object({
     id: z.string(), owner_discord_id: z.string(), owner_user_id: z.string().nullable(),
-    category: z.string(), subject: z.string(), details: z.string(), transcript: z.array(transcriptMessageSchema).nullable().optional(),
+    category: z.string(), subject: z.string(), details: z.string(), transcript: z.array(z.unknown()).nullable().optional(),
     status: z.string(), priority: z.string(), assigned_to: z.string().nullable(), created_at: z.string(), updated_at: z.string(),
   })),
   yapper: z.array(z.object({
     id: z.string(), owner_id: z.string(), category: z.string(), subject: z.string(),
-    details: z.string(), transcript: z.array(transcriptMessageSchema).nullable().optional(),
+    details: z.string(), transcript: z.array(z.unknown()).nullable().optional(),
     status: z.string(), priority: z.string(), assigned_to: z.string().nullable(), created_at: z.string(), updated_at: z.string(),
   })),
 });
@@ -29,7 +29,7 @@ const dispatchSchema = z.array(z.object({
 
 type Ticket = {
   id: string; source: "Discord" | "Yapper"; member: string; ownerUserId: string | null; requestToken: string;
-  category: string; subject: string; details: string; transcript: Record<string, unknown>[];
+  category: string; subject: string; details: string; transcript: unknown[];
   status: string; priority: string; assignedTo: string | null; createdAt: string; updatedAt: string;
   dispatches: z.infer<typeof dispatchSchema>;
 };
@@ -121,7 +121,10 @@ export default async function OwnerSupportPage({ searchParams }: { searchParams:
               <strong>Recent conversation</strong>
               {ticket.transcript.length === 0
                 ? <p className="muted">No transcript messages are recorded.</p>
-                : ticket.transcript.map((message, index) => {
+                : ticket.transcript.map((rawMessage, index) => {
+                    const message = typeof rawMessage === "object" && rawMessage !== null && !Array.isArray(rawMessage)
+                      ? rawMessage as Record<string, unknown>
+                      : {};
                     const body = typeof message.content === "string" ? message.content : "";
                     const direction = typeof message.direction === "string" ? message.direction : "message";
                     const timestamp = typeof message.at === "string" ? message.at : null;
