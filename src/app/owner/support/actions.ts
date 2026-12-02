@@ -8,13 +8,15 @@ import { requireOwner } from "@/lib/owner/auth";
 const platformSchema = z.enum(["Discord", "Yapper"]);
 const ticketSchema = z.uuid();
 const bodySchema = z.string().trim().min(1).max(1800);
+const requestTokenSchema = z.uuid();
 
 export async function dispatchSupportReply(formData: FormData) {
   const platform = platformSchema.safeParse(formData.get("platform"));
   const ticketId = ticketSchema.safeParse(formData.get("ticket_id"));
   const body = bodySchema.safeParse(formData.get("body"));
+  const requestToken = requestTokenSchema.safeParse(formData.get("request_token"));
 
-  if (!platform.success || !ticketId.success || !body.success) {
+  if (!platform.success || !ticketId.success || !body.success || !requestToken.success) {
     redirect("/owner/support?dispatch=invalid");
   }
 
@@ -24,6 +26,7 @@ export async function dispatchSupportReply(formData: FormData) {
     p_ticket_id: ticketId.data,
     p_action: "reply",
     p_payload: { body: body.data },
+    p_request_token: requestToken.data,
   });
 
   if (error) {

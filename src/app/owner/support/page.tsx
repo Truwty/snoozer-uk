@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
 import { dispatchSupportReply } from "./actions";
@@ -27,7 +28,7 @@ const dispatchSchema = z.array(z.object({
 }));
 
 type Ticket = {
-  id: string; source: "Discord" | "Yapper"; member: string; ownerUserId: string | null;
+  id: string; source: "Discord" | "Yapper"; member: string; ownerUserId: string | null; requestToken: string;
   category: string; subject: string; details: string; transcript: Record<string, unknown>[];
   status: string; priority: string; assignedTo: string | null; createdAt: string; updatedAt: string;
   dispatches: z.infer<typeof dispatchSchema>;
@@ -62,14 +63,14 @@ export default async function OwnerSupportPage({ searchParams }: { searchParams:
   const tickets: Ticket[] = parsed.success ? [
     ...parsed.data.discord.map((item) => ({
       id: item.id, source: "Discord" as const, member: item.owner_discord_id,
-      ownerUserId: item.owner_user_id, category: item.category, subject: item.subject,
+      ownerUserId: item.owner_user_id, requestToken: randomUUID(), category: item.category, subject: item.subject,
       details: item.details, transcript: item.transcript ?? [], status: item.status,
       priority: item.priority, assignedTo: item.assigned_to, createdAt: item.created_at,
       updatedAt: item.updated_at, dispatches: dispatchIndex.get("discord:" + item.id) ?? [],
     })),
     ...parsed.data.yapper.map((item) => ({
       id: item.id, source: "Yapper" as const, member: item.owner_id,
-      ownerUserId: null, category: item.category, subject: item.subject,
+      ownerUserId: null, requestToken: randomUUID(), category: item.category, subject: item.subject,
       details: item.details, transcript: item.transcript ?? [], status: item.status,
       priority: item.priority, assignedTo: item.assigned_to, createdAt: item.created_at,
       updatedAt: item.updated_at, dispatches: dispatchIndex.get("yapper:" + item.id) ?? [],
@@ -152,6 +153,7 @@ export default async function OwnerSupportPage({ searchParams }: { searchParams:
             {!["closed", "resolved"].includes(ticket.status) && <form action={dispatchSupportReply} className="owner-support-reply-form">
               <input type="hidden" name="platform" value={ticket.source}/>
               <input type="hidden" name="ticket_id" value={ticket.id}/>
+              <input type="hidden" name="request_token" value={ticket.requestToken}/>
               <label>Reply to this ticket
                 <textarea name="body" minLength={1} maxLength={1800} required rows={4} placeholder="Write a support reply…"/>
               </label>

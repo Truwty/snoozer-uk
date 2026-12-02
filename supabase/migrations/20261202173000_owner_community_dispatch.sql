@@ -8,6 +8,7 @@ create table if not exists snoozer.owner_community_dispatch_queue (
   destination_id text not null,
   ticket_id uuid not null,
   actor_id uuid not null references auth.users(id),
+  request_token uuid not null,
   action text not null check (action in ('reply')),
   payload jsonb not null default '{}'::jsonb check (jsonb_typeof(payload)='object' and octet_length(payload::text)<=8192),
   status text not null default 'queued' check (status in ('queued','processing','delivered','failed')),
@@ -18,7 +19,8 @@ create table if not exists snoozer.owner_community_dispatch_queue (
   last_error text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  delivered_at timestamptz
+  delivered_at timestamptz,
+  unique (actor_id, request_token)
 );
 create index if not exists owner_community_dispatch_ready
   on snoozer.owner_community_dispatch_queue(platform,server_id,next_attempt_at,created_at)
@@ -33,7 +35,8 @@ create or replace function public.owner_community_dispatch_create(
   p_platform text,
   p_ticket_id uuid,
   p_action text,
-  p_payload jsonb default '{}'::jsonb
+  p_payload jsonb default '{}'::jsonb,
+  p_request_token uuid
 ) returns uuid
 language plpgsql
 security definer
@@ -51,6 +54,7 @@ begin
   if p_platform not in ('discord','yapper')
     or p_ticket_id is null
     or p_action <> 'reply'
+    or p_request_token is null
     or jsonb_typeof(coalesce(p_payload,'{}'::jsonb)) <> 'object'
     or char_length(trim(v_body)) not between 1 and 1800 then
     raise exception 'Invalid community support reply' using errcode='22023';
@@ -79,11 +83,14 @@ begin
   end if;
 
   insert into snoozer.owner_community_dispatch_queue(
-    platform,server_id,destination_id,ticket_id,actor_id,action,payload
+    platform,server_id,destination_id,ticket_id,actor_id,request_token,action,payload
   ) values (
-    p_platform,v_server_id,v_destination_id,p_ticket_id,v_actor,'reply',
+    p_platform,v_server_id,v_destination_id,p_ticket_id,v_actor,p_request_token,'reply',
     jsonb_build_object('body',trim(v_body))
-  ) returning id into v_dispatch_id;
+  )
+  on conflict (actor_id,request_token) do update
+    set request_token=excluded.request_token
+  returning id into v_dispatch_id;
 
   insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
   values(
@@ -115,6 +122,22 @@ begin
   if p_platform not in ('discord','yapper') or coalesce(p_server_id,'')='' then
     raise exception 'Invalid worker dispatch scope' using errcode='22023';
   end if;
+
+  with exhausted as (
+    update snoozer.owner_community_dispatch_queue q
+    set status='failed',locked_at=null,
+        last_error='Worker lease expired after the maximum delivery attempts',
+        updated_at=now()
+    where q.platform=p_platform and q.server_id=p_server_id
+      and q.status='processing' and q.attempts>=3
+      and q.locked_at<now()-interval '2 minutes'
+    returning q.id,q.platform,q.ticket_id,q.actor_id,q.last_error
+  )
+  insert into snoozer.admin_audit_events(actor_id,action,reason,details)
+  select actor_id,'community.ticket.reply.failed',
+    'The worker lease expired after the maximum delivery attempts',
+    jsonb_build_object('dispatch_id',id,'platform',platform,'ticket_id',ticket_id,'error',last_error)
+  from exhausted;
 
   return coalesce((
     with ready as (
@@ -265,11 +288,11 @@ begin
 end
 $function$;
 
-revoke all on function public.owner_community_dispatch_create(text,uuid,text,jsonb) from public,anon,authenticated,service_role;
+revoke all on function public.owner_community_dispatch_create(text,uuid,text,jsonb,uuid) from public,anon,authenticated,service_role;
 revoke all on function public.owner_community_dispatch_claim(text,text,integer) from public,anon,authenticated,service_role;
 revoke all on function public.owner_community_dispatch_finish(uuid,boolean,text,text) from public,anon,authenticated,service_role;
 
-grant execute on function public.owner_community_dispatch_create(text,uuid,text,jsonb) to authenticated;
+grant execute on function public.owner_community_dispatch_create(text,uuid,text,jsonb,uuid) to authenticated;
 grant execute on function public.owner_community_dispatch_claim(text,text,integer) to service_role;
 grant execute on function public.owner_community_dispatch_finish(uuid,boolean,text,text) to service_role;
 
