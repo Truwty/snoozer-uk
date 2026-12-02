@@ -4,7 +4,6 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { ProfileCard } from "@/components/profile-card";
 import type { PublishedProfile } from "@/lib/profile";
-import type { PublicAchievement } from "@/lib/achievement-badges";
 import type { HomepageRedesignCopy } from "@/lib/homepage-redesign-copy";
 
 type DemoTheme = "midnight" | "lagoon" | "daybreak";
@@ -16,9 +15,9 @@ const themes: { id: DemoTheme; label: string; accent: string; background: string
   { id: "daybreak", label: "Daybreak", accent: "#b69cff", background: "#1c1928" },
 ];
 
-export function HomepageShowcase({ copy, profileData }: { copy: HomepageRedesignCopy; profileData: { profile: PublishedProfile; achievements: PublicAchievement[] } | null }) {
+export function HomepageShowcase({ copy, profileData }: { copy: HomepageRedesignCopy; profileData: PublishedProfile | null }) {
   const [activeTab, setActiveTab] = useState<DemoTab>("profile");
-  const profile = profileData?.profile ?? null;
+  const profile = profileData;
   const displayName = profile?.display_name ?? "TruSnooze";
   const username = profile?.username ?? "trusnooze";
   const avatarSrc = profile?.avatar ? `/media/avatar/${profile.username}/${profile.avatar}` : undefined;
@@ -94,7 +93,6 @@ export function HomepageShowcase({ copy, profileData }: { copy: HomepageRedesign
                   galleryBase={"/media/gallery/" + profile.username}
                   preview
                   previewLabel={copy.profilePreviewLabel}
-                  achievements={profileData?.achievements ?? []}
                 />
               </div>
             ) : (
