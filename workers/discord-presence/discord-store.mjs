@@ -164,6 +164,38 @@ export class DiscordStore {
     return this.rpc("discord_bot_finish_job", { p_id:id,p_success:success,p_error:error });
   }
 
+  createCommunityAnnouncement(input) {
+    return this.rpc("community_announcement_create_service", {
+      p_category:input.category,p_title:input.title,p_body:input.body,
+      p_priority:input.priority??"normal",p_source:input.source??"discord",
+      p_source_actor_id:input.sourceActorId??null,p_source_event_key:input.sourceEventKey??null,
+      p_destinations:input.destinations??["website","discord","yapper"],
+      p_scheduled_at:input.scheduledAt??null,
+    });
+  }
+  claimCommunityAnnouncementDeliveries(provider="discord",limit=5) {
+    return this.rpc("community_announcement_delivery_claim", { p_provider:provider,p_limit:limit });
+  }
+  finishCommunityAnnouncementDelivery(id,success,messageId=null,error=null) {
+    return this.rpc("community_announcement_delivery_finish", {
+      p_id:id,p_success:success,p_provider_message_id:messageId,p_error:error,
+    });
+  }
+  setCommunityPreferenceFromProvider(provider,externalUserId,category,enabled) {
+    return this.rpc("community_notification_preference_set_from_provider", {
+      p_provider:provider,p_external_user_id:externalUserId,p_category:category,p_enabled:enabled,
+    });
+  }
+  communityNotificationPreferenceBaselineTargets(provider="discord",limit=100) {
+    return this.rpc("community_notification_preference_baseline_targets", { p_provider:provider,p_limit:limit });
+  }
+  claimCommunityPreferenceSync(provider="discord",limit=10) {
+    return this.rpc("community_notification_sync_claim", { p_provider:provider,p_limit:limit });
+  }
+  finishCommunityPreferenceSync(id,success,error=null) {
+    return this.rpc("community_notification_sync_finish", { p_id:id,p_success:success,p_error:error });
+  }
+
   getConfig(guildId) {
     return this.rpc("discord_bot_config_get", { p_guild_id:guildId });
   }
