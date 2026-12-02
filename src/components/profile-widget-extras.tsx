@@ -19,9 +19,8 @@ const tokenPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 export function ProfileTabsWidget({ heading, items }: { heading: string; items: TabItem[] }) {
   const [activeId, setActiveId] = useState(items[0]?.id ?? "");
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
-  useEffect(() => {
-    if (!items.some((item) => item.id === activeId)) setActiveId(items[0]?.id ?? "");
-  }, [items, activeId]);
+  const active = items.find((item) => item.id === activeId) ?? items[0];
+  const currentActiveId = active?.id ?? "";
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const next = event.key === "ArrowRight" ? (index + 1) % items.length
       : event.key === "ArrowLeft" ? (index - 1 + items.length) % items.length
@@ -33,14 +32,13 @@ export function ProfileTabsWidget({ heading, items }: { heading: string; items: 
     setActiveId(item.id);
     buttons.current[item.id]?.focus();
   }
-  const active = items.find((item) => item.id === activeId) ?? items[0];
   if (!active) return null;
   return <section className="profile-widget profile-tabs-widget">
     <h2>{heading}</h2>
     <div className="profile-widget-tabs" role="tablist" aria-label={heading}>
       {items.map((item, index) => <button key={item.id} ref={(node) => { buttons.current[item.id] = node; }}
-        id={"profile-tab-" + item.id} type="button" role="tab" aria-selected={activeId === item.id}
-        aria-controls={"profile-tab-panel-" + item.id} tabIndex={activeId === item.id ? 0 : -1}
+        id={"profile-tab-" + item.id} type="button" role="tab" aria-selected={currentActiveId === item.id}
+        aria-controls={"profile-tab-panel-" + item.id} tabIndex={currentActiveId === item.id ? 0 : -1}
         onClick={() => setActiveId(item.id)} onKeyDown={(event) => onKeyDown(event, index)}>{item.title}</button>)}
     </div>
     <div id={"profile-tab-panel-" + active.id} role="tabpanel" aria-labelledby={"profile-tab-" + active.id} className="profile-tab-panel" tabIndex={0}>
@@ -96,7 +94,7 @@ function isReactionPayload(value: unknown): value is ReactionPayload {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   if (!record.counts || typeof record.counts !== "object"
-    || !Number.isInteger(record.total) || Number(record.total) < 0) return false;
+    || typeof record.total !== "number" || !Number.isSafeInteger(record.total) || record.total < 0) return false;
   if (record.selected !== null && !reactionChoices.some((choice) => choice.key === record.selected)) return false;
   return reactionChoices.every((choice) => Number.isInteger((record.counts as Record<string, unknown>)[choice.key])
     && Number((record.counts as Record<string, unknown>)[choice.key]) >= 0);
