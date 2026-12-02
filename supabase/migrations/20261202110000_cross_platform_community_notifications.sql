@@ -447,6 +447,60 @@ begin
 end
 $function$;
 
+create or replace function public.community_announcement_delivery_register_external(
+  p_announcement_id uuid,
+  p_provider text,
+  p_provider_message_id text
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_inserted integer;
+begin
+  if auth.jwt()->>'role' is distinct from 'service_role'
+    or p_announcement_id is null
+    or p_provider not in ('discord','yapper')
+    or char_length(coalesce(p_provider_message_id,'')) not between 1 and 160 then
+    raise exception 'Invalid external community delivery receipt' using errcode='42501';
+  end if;
+
+  insert into snoozer.community_announcement_deliveries(
+    announcement_id,provider,status,attempts,next_attempt_at,
+    provider_message_id,delivered_at,updated_at
+  ) values (
+    p_announcement_id,p_provider,'sent',1,now(),
+    p_provider_message_id,now(),now()
+  )
+  on conflict (announcement_id,provider) do update
+    set status='sent',attempts=greatest(snoozer.community_announcement_deliveries.attempts,1),
+        lease_until=null,provider_message_id=excluded.provider_message_id,
+        last_error=null,delivered_at=coalesce(snoozer.community_announcement_deliveries.delivered_at,now()),
+        updated_at=now()
+    where snoozer.community_announcement_deliveries.status in ('pending','processing','failed');
+
+  get diagnostics v_inserted=row_count;
+  if v_inserted=0 then return false; end if;
+
+  update snoozer.community_announcements a
+    set published_at=coalesce(a.published_at,now()),
+        status=case
+          when exists(select 1 from snoozer.community_announcement_deliveries d
+            where d.announcement_id=a.id and (d.status in ('pending','processing') or (d.status='failed' and d.attempts<5)))
+            then 'publishing'
+          when exists(select 1 from snoozer.community_announcement_deliveries d
+            where d.announcement_id=a.id and d.status='failed')
+            then case when exists(select 1 from snoozer.community_announcement_deliveries d
+              where d.announcement_id=a.id and d.status='sent') then 'partially_delivered' else 'failed' end
+          else 'published'
+        end,
+        updated_at=now()
+    where a.id=p_announcement_id;
+  return true;
+end
+$function$;
+
 create or replace function public.my_community_announcements()
 returns jsonb
 language plpgsql
@@ -887,6 +941,8 @@ revoke all on function public.community_announcement_delivery_claim(text,integer
   from public,anon,authenticated,service_role;
 revoke all on function public.community_announcement_delivery_finish(uuid,boolean,text,text)
   from public,anon,authenticated,service_role;
+revoke all on function public.community_announcement_delivery_register_external(uuid,text,text)
+  from public,anon,authenticated,service_role;
 revoke all on function public.my_community_announcements()
   from public,anon,service_role;
 revoke all on function public.mark_community_announcement_read(uuid)
@@ -917,6 +973,8 @@ grant execute on function public.owner_community_announcement_retry(uuid,text)
 grant execute on function public.community_announcement_delivery_claim(text,integer)
   to service_role;
 grant execute on function public.community_announcement_delivery_finish(uuid,boolean,text,text)
+  to service_role;
+grant execute on function public.community_announcement_delivery_register_external(uuid,text,text)
   to service_role;
 grant execute on function public.my_community_announcements()
   to authenticated;
