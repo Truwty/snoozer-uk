@@ -11,6 +11,12 @@ export const dynamic = "force-dynamic";
 const reactionKey = z.enum(["heart", "fire", "clap", "sparkles", "eyes"]);
 const querySchema = z.object({ username: usernameSchema, visitorToken: z.uuid().optional() });
 const bodySchema = z.strictObject({ username: usernameSchema, visitorToken: z.uuid(), reaction: reactionKey.nullable() });
+const reactionResultSchema = z.strictObject({
+  counts: z.strictObject({ heart: z.number().int().nonnegative(), fire: z.number().int().nonnegative(),
+    clap: z.number().int().nonnegative(), sparkles: z.number().int().nonnegative(), eyes: z.number().int().nonnegative() }),
+  total: z.number().int().nonnegative(),
+  selected: reactionKey.nullable(),
+});
 const reply = (body: unknown, status = 200) => Response.json(body, {
   status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
 });
@@ -41,7 +47,9 @@ export async function GET(request: Request) {
       p_visitor_hash: parsed.data.visitorToken ? tokenHash(parsed.data.visitorToken) : null,
     });
     if (error || !data) return reply({ error: "Reactions unavailable." }, 503);
-    return reply(data);
+    const parsedResult = reactionResultSchema.safeParse(data);
+    if (!parsedResult.success) return reply({ error: "Reaction counts unavailable." }, 503);
+    return reply(parsedResult.data);
   } catch { return reply({ error: "Reactions unavailable." }, 503); }
 }
 
@@ -62,17 +70,17 @@ export async function POST(request: Request) {
   try {
     if (!await enabledProfile(parsed.data.username)) return reply({ error: "Reactions unavailable." }, 404);
     const token = tokenHash(parsed.data.visitorToken);
-    const result = parsed.data.reaction
-      ? await storageAdmin().rpc("set_public_profile_reaction", {
-          p_username: parsed.data.username, p_visitor_hash: token, p_reaction: parsed.data.reaction,
-        })
-      : await storageAdmin().rpc("remove_public_profile_reaction", {
-          p_username: parsed.data.username, p_visitor_hash: token,
-        });
-    if (result.error?.code === "P2601" || result.error?.code === "P2602")
+    const result = await storageAdmin().rpc("set_public_profile_reaction", {
+      p_username: parsed.data.username,
+      p_visitor_hash: token,
+      p_reaction: parsed.data.reaction,
+    });
+    if (result.error?.code === "P2601")
       return reply({ error: "Please wait before changing this reaction again." }, 429);
-    if (result.error?.code === "P2020" || !result.data) return reply({ error: "Reactions unavailable." }, 404);
+    if (result.error?.code === "P2020") return reply({ error: "Reactions unavailable." }, 404);
     if (result.error) return reply({ error: "Reaction could not be saved." }, 503);
-    return reply(result.data);
+    const parsedResult = reactionResultSchema.safeParse(result.data);
+    if (!parsedResult.success) return reply({ error: "Reaction could not be saved." }, 503);
+    return reply(parsedResult.data);
   } catch { return reply({ error: "Reaction could not be saved." }, 503); }
 }

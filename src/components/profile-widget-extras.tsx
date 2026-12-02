@@ -95,7 +95,8 @@ type ReactionPayload = { counts: Record<string, number>; total: number; selected
 function isReactionPayload(value: unknown): value is ReactionPayload {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
-  if (!record.counts || typeof record.counts !== "object" || typeof record.total !== "number") return false;
+  if (!record.counts || typeof record.counts !== "object"
+    || !Number.isInteger(record.total) || Number(record.total) < 0) return false;
   if (record.selected !== null && !reactionChoices.some((choice) => choice.key === record.selected)) return false;
   return reactionChoices.every((choice) => Number.isInteger((record.counts as Record<string, unknown>)[choice.key])
     && Number((record.counts as Record<string, unknown>)[choice.key]) >= 0);

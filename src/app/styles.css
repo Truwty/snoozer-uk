@@ -3216,7 +3216,6 @@ body:has(> .public-page[data-background-image="true"]) {
     transition: none !important;
   }
 }
-;
 
 /* Interactive Widgets 2.0 */
 .profile-widget-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin-block:.6rem; }

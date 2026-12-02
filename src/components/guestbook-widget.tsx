@@ -8,8 +8,9 @@ const entrySchema = z.array(z.strictObject({
   id: z.uuid(), displayName: z.string(), message: z.string(), createdAt: z.iso.datetime({ offset: true }),
 }));
 
-export function GuestbookWidget({ username, heading, description, maxEntries, submissionsOpen, reportBaseUrl }: {
-  username: string; heading: string; description: string; maxEntries: number; submissionsOpen: boolean; reportBaseUrl?: string;
+export function GuestbookWidget({ username, heading, description, maxEntries, submissionsOpen, reportBaseUrl, presentation = "list" }: {
+  username: string; heading: string; description: string; maxEntries: number; submissionsOpen: boolean;
+  reportBaseUrl?: string; presentation?: "list" | "compact";
 }) {
   const [entries, setEntries] = useState<z.infer<typeof entrySchema>>([]);
   const [name, setName] = useState("");
