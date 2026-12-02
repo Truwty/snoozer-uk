@@ -63,7 +63,7 @@ export function GuestbookWidget({ username, heading, description, maxEntries, su
     }
   }
 
-  return <section className="profile-widget profile-guestbook" aria-labelledby={"guestbook-" + username}>
+  return <section className="profile-widget profile-guestbook" data-presentation={presentation} aria-labelledby={"guestbook-" + username}>
     <h2 id={"guestbook-" + username}>{heading}</h2>
     {description && <p className="profile-widget-description">{description}</p>}
     {loading ? <p className="muted" role="status">Loading messages…</p> : entries.length === 0
