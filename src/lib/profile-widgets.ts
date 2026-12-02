@@ -96,7 +96,12 @@ const profileWidgetsV2 = z.strictObject({
   ),
   guestbook: legacyProfileWidgets.shape.guestbook,
   testimonials: legacyProfileWidgets.shape.testimonials,
-  poll: legacyProfileWidgets.shape.poll,
+  poll: legacyProfileWidgets.shape.poll.superRefine((value, context) => {
+    const labels = value.options.map((option) => option.label.trim().toLocaleLowerCase("en-GB")).filter(Boolean);
+    if (new Set(labels).size !== labels.length) context.addIssue({
+      code: "custom", path: ["options"], message: "Poll options must be different.",
+    });
+  }),
   faq: legacyProfileWidgets.shape.faq,
   tabs: z.strictObject({
     enabled: z.boolean(),
