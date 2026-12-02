@@ -2997,13 +2997,17 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(await result("select public.get_public_profile_reactions('widget-sql',null) as value"))
       .toMatchObject({ total: 1, selected: null, counts: { heart: 1 } });
 
+    await db.exec("reset role");
     await db.query("update snoozer.profile_widget_reactions set updated_at=now()-interval '11 seconds' where profile_id=$1 and visitor_hash=$2", [profileId, reactionHash]);
+    await act("service_role");
     const changedReaction = await result<{ total: number; selected: string; counts: Record<string, number> }>(
       "select public.set_public_profile_reaction('widget-sql',$1,'fire') as value", [reactionHash],
     );
     expect(changedReaction).toMatchObject({ total: 1, selected: "fire", counts: { heart: 0, fire: 1 } });
 
+    await db.exec("reset role");
     await db.query("update snoozer.profile_widget_reactions set updated_at=now()-interval '11 seconds' where profile_id=$1 and visitor_hash=$2", [profileId, reactionHash]);
+    await act("service_role");
     const removedReaction = await result<{ total: number; selected: string; counts: Record<string, number> }>(
       "select public.set_public_profile_reaction('widget-sql',$1,null) as value", [reactionHash],
     );
