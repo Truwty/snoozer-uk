@@ -4,6 +4,8 @@ import { siteUrl } from "@/lib/env";
 import { browserThemeColour } from "@/lib/tokens";
 import { accountLocale } from "@/lib/account-locale";
 import { cookies } from "next/headers";
+import { getActiveSeasonalEvent, getLondonDateKey } from "@/lib/seasonal-calendar";
+import { SeasonalThemeHeartbeat } from "@/components/seasonal-theme-heartbeat";
 import "./styles.css";
 import "./design-system.css";
 import "./launch-offer.css";
@@ -14,6 +16,7 @@ import "./public-profile-refresh.css";
 import "./auth-experience.css";
 import "./utility-pages.css";
 import "./google-tag-manager.css";
+import "./seasonal-theme.css";
 import { GoogleTagManagerConsent } from "@/components/google-tag-manager-consent";
 
 export const metadata: Metadata = {
@@ -40,7 +43,12 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const jar = await cookies();
   const savedLocale = jar.get("snoozer_locale")?.value;
   const locale = accountLocale(savedLocale);
-  return <html lang={locale}><body>
+  const now = new Date();
+  const seasonalEvent = getActiveSeasonalEvent(now);
+  const londonDateKey = getLondonDateKey(now);
+  return <html lang={locale} data-season={seasonalEvent?.id} data-season-year={seasonalEvent?.year}>
+    <body>
+    <SeasonalThemeHeartbeat currentLondonDateKey={londonDateKey}/>
     <GoogleTagManagerConsent />
     <ViewTransition default="none" enter="snoozer-page-enter" exit="snoozer-page-exit">
       {children}
