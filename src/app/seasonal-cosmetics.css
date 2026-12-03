@@ -1,0 +1,46 @@
+/* Seasonal collectibles. Each selector is inert until server-verified
+   account ownership and profile equipment return the corresponding slug. */
+.profile-card[data-profile-cosmetics~="new-year-midnight-frame"]{border-color:#e8c77dbd;box-shadow:0 0 0 1px #e8c77d35,0 18px 55px #e8c77d22;}
+.profile-card[data-profile-cosmetics~="new-year-silver-halo"] .profile-avatar-frame{filter:drop-shadow(0 0 11px #c8d5e588);}
+.profile-card[data-profile-cosmetics~="new-year-countdown-background"]{background-color:#d6c5a018;box-shadow:inset 0 0 100px #d6c5a028;}
+.profile-card[data-profile-cosmetics~="new-year-champagne-name"] .profile-name-heading{color:#efd18b;text-shadow:0 0 10px #efd18b77,0 0 24px #efd18b40;}
+.profile-card[data-profile-cosmetics~="new-year-firework-links"] .profile-social-link,.profile-card[data-profile-cosmetics~="new-year-firework-links"] .profile-text-links a{box-shadow:0 0 0 1px #e7b96b35,0 5px 22px #e7b96b28;}
+.profile-card[data-profile-cosmetics~="new-year-gold-sparks"]{box-shadow:0 0 0 1px #e8c77d3d,0 0 38px #e8c77d38;}
+.profile-card[data-profile-cosmetics~="valentines-rose-frame"]{border-color:#e78eaabd;box-shadow:0 0 0 1px #e78eaa35,0 18px 55px #e78eaa22;}
+.profile-card[data-profile-cosmetics~="valentines-heart-halo"] .profile-avatar-frame{filter:drop-shadow(0 0 11px #f1a7bd88);}
+.profile-card[data-profile-cosmetics~="valentines-velvet-background"]{background-color:#b85e8218;box-shadow:inset 0 0 100px #b85e8228;}
+.profile-card[data-profile-cosmetics~="valentines-rose-name"] .profile-name-heading{color:#f0a2bd;text-shadow:0 0 10px #f0a2bd77,0 0 24px #f0a2bd40;}
+.profile-card[data-profile-cosmetics~="valentines-petal-links"] .profile-social-link,.profile-card[data-profile-cosmetics~="valentines-petal-links"] .profile-text-links a{box-shadow:0 0 0 1px #e58cac35,0 5px 22px #e58cac28;}
+.profile-card[data-profile-cosmetics~="valentines-heart-glow"]{box-shadow:0 0 0 1px #ed91ad3d,0 0 38px #ed91ad38;}
+.profile-card[data-profile-cosmetics~="halloween-haunted-frame"]{border-color:#a17ccebd;box-shadow:0 0 0 1px #a17cce35,0 18px 55px #a17cce22;}
+.profile-card[data-profile-cosmetics~="halloween-bat-halo"] .profile-avatar-frame{filter:drop-shadow(0 0 11px #c4a1ed88);}
+.profile-card[data-profile-cosmetics~="halloween-moon-background"]{background-color:#735e9918;box-shadow:inset 0 0 100px #735e9928;}
+.profile-card[data-profile-cosmetics~="halloween-gothic-name"] .profile-name-heading{color:#ef9a53;text-shadow:0 0 10px #ef9a5377,0 0 24px #ef9a5340;}
+.profile-card[data-profile-cosmetics~="halloween-mist-links"] .profile-social-link,.profile-card[data-profile-cosmetics~="halloween-mist-links"] .profile-text-links a{box-shadow:0 0 0 1px #a990c635,0 5px 22px #a990c628;}
+.profile-card[data-profile-cosmetics~="halloween-soul-glow"]{box-shadow:0 0 0 1px #a17cce3d,0 0 38px #a17cce38;}
+.profile-card[data-profile-cosmetics~="thanksgiving-autumn-frame"]{border-color:#d69a5ebd;box-shadow:0 0 0 1px #d69a5e35,0 18px 55px #d69a5e22;}
+.profile-card[data-profile-cosmetics~="thanksgiving-harvest-halo"] .profile-avatar-frame{filter:drop-shadow(0 0 11px #e7b77888);}
+.profile-card[data-profile-cosmetics~="thanksgiving-leaves-background"]{background-color:#a96e3e18;box-shadow:inset 0 0 100px #a96e3e28;}
+.profile-card[data-profile-cosmetics~="thanksgiving-copper-name"] .profile-name-heading{color:#da9a62;text-shadow:0 0 10px #da9a6277,0 0 24px #da9a6240;}
+.profile-card[data-profile-cosmetics~="thanksgiving-ember-links"] .profile-social-link,.profile-card[data-profile-cosmetics~="thanksgiving-ember-links"] .profile-text-links a{box-shadow:0 0 0 1px #c77a4935,0 5px 22px #c77a4928;}
+.profile-card[data-profile-cosmetics~="thanksgiving-amber-glow"]{box-shadow:0 0 0 1px #dcaa693d,0 0 38px #dcaa6938;}
+.profile-card[data-profile-cosmetics~="anniversary-golden-frame"]{border-color:#e5c16dbd;box-shadow:0 0 0 1px #e5c16d35,0 18px 55px #e5c16d22;}
+.profile-card[data-profile-cosmetics~="anniversary-crown-halo"] .profile-avatar-frame{filter:drop-shadow(0 0 11px #e9d18f88);}
+.profile-card[data-profile-cosmetics~="anniversary-violet-background"]{background-color:#9272c918;box-shadow:inset 0 0 100px #9272c928;}
+.profile-card[data-profile-cosmetics~="anniversary-royal-name"] .profile-name-heading{color:#e8c879;text-shadow:0 0 10px #e8c87977,0 0 24px #e8c87940;}
+.profile-card[data-profile-cosmetics~="anniversary-confetti-links"] .profile-social-link,.profile-card[data-profile-cosmetics~="anniversary-confetti-links"] .profile-text-links a{box-shadow:0 0 0 1px #c4a1e835,0 5px 22px #c4a1e828;}
+.profile-card[data-profile-cosmetics~="anniversary-gold-glow"]{box-shadow:0 0 0 1px #e5c16d3d,0 0 38px #e5c16d38;}
+.profile-card[data-profile-cosmetics~="christmas-snow-frame"]{border-color:#a8d8f3bd;box-shadow:0 0 0 1px #a8d8f335,0 18px 55px #a8d8f322;}
+.profile-card[data-profile-cosmetics~="christmas-star-halo"] .profile-avatar-frame{filter:drop-shadow(0 0 11px #e4d48f88);}
+.profile-card[data-profile-cosmetics~="christmas-winter-background"]{background-color:#83abc618;box-shadow:inset 0 0 100px #83abc628;}
+.profile-card[data-profile-cosmetics~="christmas-festive-name"] .profile-name-heading{color:#d9b96f;text-shadow:0 0 10px #d9b96f77,0 0 24px #d9b96f40;}
+.profile-card[data-profile-cosmetics~="christmas-lights-links"] .profile-social-link,.profile-card[data-profile-cosmetics~="christmas-lights-links"] .profile-text-links a{box-shadow:0 0 0 1px #98c99d35,0 5px 22px #98c99d28;}
+.profile-card[data-profile-cosmetics~="christmas-snowfall-glow"]{box-shadow:0 0 0 1px #a8d8f33d,0 0 38px #a8d8f338;}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-card[data-profile-cosmetics],
+  .profile-card[data-profile-cosmetics] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
