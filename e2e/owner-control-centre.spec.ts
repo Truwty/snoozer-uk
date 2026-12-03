@@ -84,7 +84,7 @@ test("Owner Control Centre 4.0 routes load for a protected Owner session", async
     const navigation = page.getByRole("navigation", { name: "Owner administration" });
     await expect(sidebar).toHaveClass(/is-mobile-open/);
     await expect(sidebar).toHaveAttribute("aria-modal", "true");
-    await expect(sidebar).toBeFocused();
+    await expect(page.locator(".owner-sidebar-close")).toBeFocused();
     await expect(navigation.getByRole("link", { name: "Billing overview" })).toBeVisible();
     const navigationLayout = await navigation.evaluate((element) => ({
       display: getComputedStyle(element).display,

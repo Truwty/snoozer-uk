@@ -71,7 +71,8 @@ export function OwnerNavigation() {
       if (!sidebar) return;
 
       if (getComputedStyle(sidebar).visibility === "visible") {
-        sidebar.focus({ preventScroll: true });
+        const initialFocus = sidebar.querySelector<HTMLElement>(".owner-sidebar-close") ?? getFocusableElements()[0];
+        initialFocus?.focus({ preventScroll: true });
         return;
       }
 
@@ -136,9 +137,9 @@ export function OwnerNavigation() {
     {mobileOpen && <button type="button" className="owner-sidebar-scrim" aria-label="Close navigation" onClick={closeMobile}/>}
     <aside id={navigationId} ref={sidebarRef} className={mobileOpen ? "owner-sidebar is-mobile-open" : "owner-sidebar"} aria-label="Owner navigation" role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen ? true : undefined} tabIndex={-1}>
       <div className="owner-sidebar-brand">
+        <button type="button" className="owner-sidebar-close" aria-label="Close Owner navigation" onClick={closeMobile}>×</button>
         <Brand/>
         <span className="owner-access-mark">OWNER ACCESS / 4.0</span>
-        <button type="button" className="owner-sidebar-close" aria-label="Close Owner navigation" onClick={closeMobile}>×</button>
       </div>
       <div className="owner-sidebar-intro">
         <span className="owner-live-dot" aria-hidden="true"/>
