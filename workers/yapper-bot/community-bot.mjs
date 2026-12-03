@@ -128,18 +128,19 @@ export class YapperCommunityBot {
     await this.store.setState(this.serverId, this.botUserId, this.eventCursor, savedConfig);
     const registeredPanels = PERMANENT_PANEL_CHANNEL_KEYS.filter(key => UUID.test(this.channel(key) ?? "")).length;
     if (registeredPanels > 0) {
-      try {
-        const panels = await this.publishPermanentPanels();
-        const ready = panels.posted + panels.updated;
-        this.logger.info("[yapper-bot] startup panel refresh completed (" + ready + "/" + panels.total + " ready; " + panels.posted + " published; " + panels.updated + " updated).");
-        if (panels.errors.length) {
-          this.logger.warn("[yapper-bot] startup panel refresh errors:", panels.errors);
-          await this.post("bot_logs", "⚠️ Startup panel refresh completed with " + panels.errors.length + " error(s): " + panels.errors.join(" · ").slice(0, 900));
-        }
-      } catch (error) {
-        this.logger.error("[yapper-bot] startup panel refresh failed:", error?.message ?? error);
-        await this.post("bot_logs", "⚠️ Startup panel refresh failed: " + clean(error?.message ?? error, 700));
-      }
+      // Panel refresh touches 12 Yapper channels and can be slow while the
+      // provider is rate-limiting or recovering. Do not block the bot's
+      // online handshake or event polling on cosmetic/startup panel work.
+      this.logger.info("[yapper-bot] startup panel refresh queued in the background (" + registeredPanels + " mapped panel channels).");
+      this.startupPanelRefresh = this.publishPermanentPanels()
+        .then(panels => {
+          const ready = panels.posted + panels.updated;
+          this.logger.info("[yapper-bot] startup panel refresh completed (" + ready + "/" + panels.total + " ready; " + panels.posted + " published; " + panels.updated + " updated).");
+          if (panels.errors.length) this.logger.warn("[yapper-bot] startup panel refresh errors:", panels.errors);
+        })
+        .catch(error => {
+          this.logger.error("[yapper-bot] startup panel refresh failed:", error?.message ?? error);
+        });
     }
     await this.publishReleaseIfChanged();
     this.logger.info("[yapper-bot] online as " + clean(me.username ?? me.display_name, 80) + ".");
