@@ -22,7 +22,11 @@ describe("Seasonal Owner controls", () => {
 
   it("records campaign and override changes through the Owner audit RPC functions", async () => {
     const migration = await read("supabase/migrations/20261203184500_seasonal_control_plane.sql");
+    const rewardControls = await read("supabase/migrations/20261203190000_seasonal_reward_owner_controls.sql");
     expect(migration).toContain("snoozer.admin_actor(true)");
+    expect(rewardControls).toContain("snoozer.admin_actor(true)");
+    expect(rewardControls).toContain("'seasonal.challenge_changed'");
+    expect(rewardControls).toContain("'seasonal.daily_reward_changed'");
     expect(migration).toContain("'seasonal.campaign_changed'");
     expect(migration).toContain("'seasonal.override_changed'");
     expect(migration).toContain("'seasonal.override_revoked'");
@@ -40,7 +44,11 @@ describe("Seasonal Owner controls", () => {
   it("keeps season dates in Europe/London and bounds the override duration", async () => {
     const calendar = await read("src/lib/seasonal-calendar.ts");
     const migration = await read("supabase/migrations/20261203184500_seasonal_control_plane.sql");
+    const rewardControls = await read("supabase/migrations/20261203190000_seasonal_reward_owner_controls.sql");
     expect(calendar).toContain('"Europe/London"');
+    expect(rewardControls).toContain("owner_set_seasonal_challenge");
+    expect(rewardControls).toContain("owner_set_seasonal_daily_reward");
+    expect(rewardControls).toContain("owner_set_seasonal_challenge_progress");
     expect(migration).toContain("ends_at-p_starts_at>interval '30 days'");
     expect(migration).toContain("from 'Europe/London'");
     expect(migration).toContain("seasonal_campaigns");
