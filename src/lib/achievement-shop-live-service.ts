@@ -482,3 +482,69 @@ export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: 
 
   return result.data === true;
 }
+
+
+/**
+ * Creates the one-time GBP Coupon for a reviewed seasonal cosmetic offer.
+ * This is called only from the AAL2 Owner activation action after the
+ * server has re-read the approved Price mapping. It never creates a Price,
+ * subscription discount, Checkout Session or customer entitlement.
+ */
+export async function createSeasonalCosmeticCoupon(input: {
+  promotionId: string;
+  name: string;
+  productId: string;
+  originalPricePence: number;
+  discountPence: number;
+  startsAt: string;
+  endsAt: string;
+  maxRedemptions: number | null;
+}) {
+  if (!/^prod_[A-Za-z0-9]{1,128}$/.test(input.productId)
+    || !Number.isInteger(input.originalPricePence)
+    || !Number.isInteger(input.discountPence)
+    || input.originalPricePence < 50
+    || input.discountPence < 1
+    || input.discountPence > input.originalPricePence - 50) {
+    throw new Error("Invalid seasonal cosmetic promotion price.");
+  }
+
+  const stripe = stripeForShop();
+  const redeemBy = Math.floor(Date.parse(input.endsAt) / 1000);
+  if (!Number.isFinite(redeemBy) || redeemBy <= Math.floor(Date.now() / 1000)) {
+    throw new Error("Seasonal promotion has already expired.");
+  }
+
+  const coupon = await stripe.coupons.create({
+    name: input.name.slice(0, 40),
+    duration: "once",
+    amount_off: input.discountPence,
+    currency: "gbp",
+    redeem_by: redeemBy,
+    ...(input.maxRedemptions ? { max_redemptions: input.maxRedemptions } : {}),
+    applies_to: { products: [input.productId] },
+    metadata: {
+      snoozer_seasonal_promotion_id: input.promotionId,
+      snoozer_original_price_pence: String(input.originalPricePence),
+      snoozer_discount_pence: String(input.discountPence),
+      snoozer_purpose: "one_time_seasonal_cosmetic",
+    },
+  }, {
+    idempotencyKey: "snoozer-seasonal-promo-" + input.promotionId,
+  });
+
+  if (!coupon.livemode || !coupon.valid || coupon.currency !== "gbp"
+    || coupon.amount_off !== input.discountPence
+    || !coupon.applies_to?.products?.includes(input.productId)
+    || coupon.metadata?.snoozer_seasonal_promotion_id !== input.promotionId) {
+    throw new Error("Stripe returned a Coupon that does not match the approved seasonal offer.");
+  }
+
+  return {
+    couponId: coupon.id,
+    livemode: coupon.livemode,
+    discountPence: coupon.amount_off,
+    productId: input.productId,
+    redeemBy: coupon.redeem_by,
+  };
+}
