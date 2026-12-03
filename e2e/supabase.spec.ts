@@ -597,6 +597,14 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.getByRole("heading", { name: "Cosmetic shop", exact: true })).toBeVisible();
     await expect(page.getByRole("searchbox", { name: "Search" })).toBeVisible();
     await expect(page.locator(".studio-shop-card").first()).toBeVisible();
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Avatar Frames/ }).click();
+    await expect(page.locator(".studio-shop-card[data-family='static_frame'], .studio-shop-card[data-family='animated_frame']")).toHaveCount(6);
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Backgrounds/ }).click();
+    await expect(page.locator(".studio-shop-card[data-family='background']")).toHaveCount(4);
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Name Effects/ }).click();
+    await expect(page.locator(".studio-shop-card[data-family='name_effect']")).toHaveCount(4);
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Profile Effects/ }).click();
+    await expect(page.locator(".studio-shop-card[data-family='profile_effect']")).toHaveCount(3);
     await page.locator(".studio-shop-filters").getByRole("button", { name: /Owned/ }).click();
     await expect(page.locator(".studio-shop-filters button[aria-pressed='true']")).toContainText("Owned");
 
