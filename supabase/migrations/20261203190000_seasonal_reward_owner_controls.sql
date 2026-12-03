@@ -7,7 +7,7 @@ stable
 security definer
 set search_path = ''
 as $function$
-declare actor uuid := snoozer.admin_actor();
+declare actor uuid := snoozer.admin_actor(true);
 begin
   return jsonb_build_object(
     'campaigns',coalesce((
