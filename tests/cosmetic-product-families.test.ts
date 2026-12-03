@@ -42,6 +42,22 @@ describe("Draft cosmetic product families", () => {
     expect(migration).not.toContain("grant execute");
   });
 
+  it("exposes a server-authored family value for the storefront category tabs", async () => {
+    const [migration, page, browser] = await Promise.all([
+      read("supabase/migrations/20261203113000_cosmetic_shop_family_filtering.sql"),
+      read("src/app/studio/shop/page.tsx"),
+      read("src/components/cosmetic-shop-browser.tsx"),
+    ]);
+    expect(migration).toContain("'family'");
+    expect(migration).toContain("c.metadata->>'family'");
+    expect(migration).toContain("else 'collectible'");
+    expect(page).toContain('family: z.enum(["collectible","static_frame","animated_frame","background","name_effect","profile_effect"])');
+    expect(browser).toContain("Avatar Frames");
+    expect(browser).toContain("Backgrounds");
+    expect(browser).toContain("Name Effects");
+    expect(browser).toContain("Profile Effects");
+  });
+
   it("validates the expanded catalogue at public and authenticated Studio boundaries", async () => {
     const [reader, page, action, styles] = await Promise.all([
       read("src/lib/profile-cosmetics.ts"),
