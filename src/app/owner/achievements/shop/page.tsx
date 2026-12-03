@@ -4,7 +4,7 @@ import { requireOwner } from "@/lib/owner/auth";
 import { achievementShopLiveConfig } from "@/lib/achievement-shop-config";
 import { configureCosmeticShopPrice, setCosmeticShopItem, setCosmeticShopPolicy } from "./actions";
 
-export const metadata = { title: "Owner · Cosmetic badge shop", robots: { index: false, follow: false } };
+export const metadata = { title: "Owner · Cosmetic shop", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const policySchema = z.object({
@@ -81,11 +81,13 @@ export default async function OwnerAchievementShopPage({
     <div className="actions">
       <Link href="/owner/achievements">← Achievement administration</Link>
       <Link href="/owner/security">Owner MFA</Link>
+      <Link href="/owner/revenue">Cosmetic sales reporting</Link>
+      <Link href="/studio/shop">Open storefront ↗</Link>
     </div>
     <header>
       <p className="eyebrow">SNOOZER / RECOGNITION</p>
-      <h1>Cosmetic badge shop</h1>
-      <p className="muted">Configure one-time purchases for cosmetic-only achievements. Owner, Staff, Verified, contribution, event and measured milestones cannot be listed here.</p>
+      <h1>Cosmetic shop</h1>
+      <p className="muted">Configure the existing cosmetic collectible offers and their one-time Stripe Prices. Owner, Staff, Verified, contribution, event and measured milestones cannot be listed or sold here. Sales summaries are available in the Financial Centre.</p>
     </header>
 
     {statusMessages[status] && <p role={status === "price-saved" || status === "item-saved" || status === "policy-saved" ? "status" : "alert"}>
