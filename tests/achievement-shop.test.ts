@@ -212,8 +212,8 @@ describe("Cosmetic achievement shop", () => {
       read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
     ]);
     expect(page).toContain("achievementShopLiveConfig()");
-    expect(page).toContain("available: item.available && serverCheckoutReady");
-    expect(page).toContain("price: item.available && serverCheckoutReady ? item.price : null");
+    expect(page).toContain("checkoutReady: serverCheckoutReady");
+    expect(page).toContain("Keep catalogue and approved pricing visible even when the separate");
     expect(config).toContain("SNOOZER_ACHIEVEMENT_SHOP_LIVE_ENABLED");
     expect(migration).toContain("coalesce(policy_ready,false)");
   });
@@ -225,7 +225,7 @@ describe("Cosmetic achievement shop", () => {
       read("src/lib/studio-navigation.ts"),
       read("src/components/owner-navigation.tsx"),
     ]);
-    expect(page).toContain('if (!auth.user?.email_confirmed_at) redirect("/sign-in")');
+    expect(page).toContain('requireAccount("/studio/shop")');
     expect(page).toContain('client.rpc("get_my_achievement_shop_catalogue")');
     expect(page).toContain("startAchievementShopCheckout");
     expect(action).toContain("openAchievementShopCheckout");
