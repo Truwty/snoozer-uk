@@ -64,7 +64,21 @@ export function OwnerNavigation() {
       ) ?? []
     ).filter((element) => element.getClientRects().length > 0);
 
-    sidebarRef.current?.focus({ preventScroll: true });
+    let focusFrame = 0;
+    let focusAttempts = 0;
+    const focusDialogWhenVisible = () => {
+      const sidebar = sidebarRef.current;
+      if (!sidebar) return;
+
+      if (getComputedStyle(sidebar).visibility === "visible") {
+        sidebar.focus({ preventScroll: true });
+        return;
+      }
+
+      focusAttempts += 1;
+      if (focusAttempts < 20) focusFrame = window.requestAnimationFrame(focusDialogWhenVisible);
+    };
+    focusFrame = window.requestAnimationFrame(focusDialogWhenVisible);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -94,6 +108,7 @@ export function OwnerNavigation() {
     return () => {
       document.body.style.overflow = previousBodyOverflow;
       document.removeEventListener("keydown", handleKeyDown);
+      if (focusFrame) window.cancelAnimationFrame(focusFrame);
     };
   }, [mobileOpen]);
   const navigationItems = useMemo(() => {
