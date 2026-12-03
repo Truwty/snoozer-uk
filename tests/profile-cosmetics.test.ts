@@ -5,7 +5,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Owned profile cosmetics", () => {
   it("maps only the six existing cosmetic collectibles to fixed visual slots", async () => {
-    const migration = await read("supabase/migrations/20261203090000_profile_cosmetic_equipment.sql");
+    const migration = await read("supabase/migrations/20261203100353_profile_cosmetic_equipment.sql");
     for (const slug of ["rich","vampire","ghost","fairy","mysterious","lucky-number"]) {
       expect(migration).toContain("('" + slug + "'");
     }
@@ -16,7 +16,7 @@ describe("Owned profile cosmetics", () => {
   });
 
   it("keeps account ownership in the existing achievement award ledger", async () => {
-    const migration = await read("supabase/migrations/20261203090000_profile_cosmetic_equipment.sql");
+    const migration = await read("supabase/migrations/20261203100353_profile_cosmetic_equipment.sql");
     expect(migration).toContain("aw.owner_id=actor and aw.profile_id is null");
     expect(migration).toContain("aw.achievement_slug=c.slug and aw.revoked_at is null");
     expect(migration).toContain("This cosmetic is not owned by your account");
@@ -26,7 +26,7 @@ describe("Owned profile cosmetics", () => {
   });
 
   it("keeps catalogue and equipment tables private with no direct client table grants", async () => {
-    const migration = await read("supabase/migrations/20261203090000_profile_cosmetic_equipment.sql");
+    const migration = await read("supabase/migrations/20261203100353_profile_cosmetic_equipment.sql");
     for (const table of ["profile_cosmetic_catalog","profile_cosmetic_equipment"]) {
       expect(migration).toContain("alter table snoozer." + table + " enable row level security");
     }
@@ -36,7 +36,7 @@ describe("Owned profile cosmetics", () => {
   });
 
   it("checks verified profile ownership on inventory and equipment mutations", async () => {
-    const migration = await read("supabase/migrations/20261203090000_profile_cosmetic_equipment.sql");
+    const migration = await read("supabase/migrations/20261203100353_profile_cosmetic_equipment.sql");
     expect(migration).toContain("actor uuid := snoozer.verified_user()");
     expect(migration).toContain("p.id=p_profile and p.owner_id=actor");
     expect(migration).toContain("for update");
@@ -46,7 +46,7 @@ describe("Owned profile cosmetics", () => {
   });
 
   it("only exposes equipped cosmetics on a published profile while ownership remains active", async () => {
-    const migration = await read("supabase/migrations/20261203090000_profile_cosmetic_equipment.sql");
+    const migration = await read("supabase/migrations/20261203100353_profile_cosmetic_equipment.sql");
     const publicRead = migration.slice(
       migration.indexOf("create function public.get_published_profile_cosmetics"),
       migration.indexOf("revoke all on function public.get_my_profile_cosmetic_inventory"),
@@ -93,7 +93,7 @@ describe("Owned profile cosmetics", () => {
   });
 
   it("does not modify Premium subscriptions, plan entitlements or the existing live Stripe catalogue", async () => {
-    const migration = await read("supabase/migrations/20261203090000_profile_cosmetic_equipment.sql");
+    const migration = await read("supabase/migrations/20261203100353_profile_cosmetic_equipment.sql");
     const page = await read("src/app/studio/cosmetics/page.tsx");
     expect(migration).not.toContain("snoozer.premium_live_prices");
     expect(migration).not.toContain("snoozer.entitlement_grants");
