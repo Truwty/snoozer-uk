@@ -47,18 +47,18 @@ describe("Studio achievement collection", () => {
   });
 
   it("gives achievement glyphs a descriptive accessible name wherever they are displayed", async () => {
-    const [renderer, publicPage, ownerPage, shopPage] = await Promise.all([
+    const [renderer, publicPage, ownerPage, shopBrowser] = await Promise.all([
       read("src/components/achievement-badges.tsx"),
       read("src/app/studio/badges/page.tsx"),
       read("src/app/owner/achievements/page.tsx"),
-      read("src/app/studio/shop/page.tsx"),
+      read("src/components/cosmetic-shop-browser.tsx"),
     ]);
     expect(renderer).toContain('role={label ? "img" : undefined}');
     expect(renderer).toContain('aria-label={label}');
     expect(publicPage).toContain('label={entry.name + ". " + entry.description}');
     expect(ownerPage).toContain('label={entry.name + ". " + entry.description}');
     expect(ownerPage).toContain('label={award.name + ". " + award.description}');
-    expect(shopPage).toContain('label={item.name + ". " + item.description}');
+    expect(shopBrowser).toContain('label={item.name + ". " + item.description}');
   });
 
   it("calculates holder percentages from aggregate verified-account counts only", async () => {
