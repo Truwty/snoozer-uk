@@ -5,7 +5,10 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Cosmetic sales reporting", () => {
   it("groups cosmetic shop receipts by item and currency without exposing buyers", async () => {
-    const migration = await read("supabase/migrations/20261203104806_owner_cosmetic_sales_reporting.sql");
+    const [migration, reinstatement] = await Promise.all([
+      read("supabase/migrations/20261203104806_owner_cosmetic_sales_reporting.sql"),
+      read("supabase/migrations/20261203125000_cosmetic_dispute_reinstatement.sql"),
+    ]);
     expect(migration).toContain("'cosmetic_sales_by_item'");
     expect(migration).toContain("p.achievement_slug as slug");
     expect(migration).toContain("a.name");
@@ -14,7 +17,7 @@ describe("Cosmetic sales reporting", () => {
     expect(migration).toContain("refunded_purchases");
     expect(migration).toContain("disputed_purchases");
     expect(migration).toContain("fraud_holds");
-    expect(migration).toContain("reinstated_purchases");
+    expect(reinstatement).toContain("reinstated_purchases");
     expect(migration).not.toContain("owner_id");
     expect(migration).not.toContain("email");
   });
@@ -31,11 +34,14 @@ describe("Cosmetic sales reporting", () => {
   });
 
   it("distinguishes active, refunded, disputed and fraud-held purchase states", async () => {
-    const migration = await read("supabase/migrations/20261203104806_owner_cosmetic_sales_reporting.sql");
+    const [migration, reinstatement] = await Promise.all([
+      read("supabase/migrations/20261203104806_owner_cosmetic_sales_reporting.sql"),
+      read("supabase/migrations/20261203125000_cosmetic_dispute_reinstatement.sql"),
+    ]);
     expect(migration).toContain("p.status='active'");
     expect(migration).toContain("p.status='refunded'");
     expect(migration).toContain("p.status='disputed'");
     expect(migration).toContain("p.status='fraud'");
-    expect(migration).toContain("p.status='reinstated'");
+    expect(reinstatement).toContain("p.status='reinstated'");
   });
 });
