@@ -112,3 +112,16 @@ A clean CI run or source review is not a penetration test and does not guarantee
 - [Render release procedure](deploy-render.md)
 - [Supabase operations](setup-supabase.md)
 - [LIVE subscription safeguards](premium-live-launch.md)
+
+
+## Seasonal Worlds 3.0 — implementation in progress (3 December 2026)
+
+- Phase 0 GTM is already in production. Container `GTM-TXJN3PVD` was merged and deployed before this work; the Seasonal Worlds branch reuses the existing consent-gated global loader and must not add a duplicate.
+- The approved work is being delivered on `feature/seasonal-worlds-3-implementation` under draft PR #211. It is not yet merged or deployed.
+- Implemented in the current branch: London-local event calendar for all six approved event windows; the Thanksgiving fourth-Thursday/Monday–Sunday calculation; anniversary dates centred on 12 November; site-host isolation for creator custom domains; six theme token sets; root theme application; event announcement and `/events` page; one-minute local boundary refresh; database-backed Owner date overrides with RLS, narrow public read RPC, Owner AAL2 and audit logging; Owner `/owner/seasonal-worlds` screen; 36 seasonal cosmetic catalogue entries; seasonal shop family filter; public, read-only `/collections` archive.
+- Seasonal cosmetics extend the existing `snoozer.achievement_catalog`, `snoozer.profile_cosmetic_catalog`, `snoozer.achievement_awards` ownership and `snoozer.profile_cosmetic_equipment` system. The migration does not issue awards or create Stripe Products/Prices/price mappings. All 36 new items are `shop_enabled=false` and remain unpurchasable.
+- Production Supabase migrations for calendar overrides, the 36-item catalogue and shop archive have not yet been applied. Production migration changes are deferred until disposable Supabase CI, static checks, unit tests and full browser validation pass.
+- No Stripe product, price, subscription, payment method, checkout, webhook secret, customer record or entitlement has been changed. No promotion is active.
+- Remaining work: full seasonal page-level visual design and original artwork; previewable seasonal cosmetics; challenge/reward/points/community events; promotion configuration and analytics (without making financial changes); complete Owner operations; Discord/Yapper notification integration; six Canva creative packages and Metricool drafts; full security/accessibility/performance/visual regression; migration rehearsal; production migration, merge and Render deployment.
+- Do not mark the project complete until updated CI passes, all migrations are applied and verified, the PR is merged to `main`, Render reports the exact release deployment live, and production smoke tests pass.
+

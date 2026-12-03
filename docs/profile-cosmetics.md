@@ -1,6 +1,6 @@
 # Profile cosmetics
 
-**Status:** Implementation is being released through the dedicated `feature/cosmetics-shop-launch` branch. Do not treat this guide as proof of production deployment until `docs/PROGRESS.md` records the live merge and migration.
+**Status:** The existing ownership/equipment system is in production. Seasonal collectible additions are under development on `feature/seasonal-worlds-3-implementation`; do not treat the new seasonal items as available in production until their migrations and release are evidenced in `docs/PROGRESS.md`.
 
 ## Purpose
 
@@ -10,18 +10,20 @@ The system is intentionally separate from the editable profile appearance JSON. 
 
 ## Ownership and catalogue
 
-The existing `snoozer.achievement_awards` ledger remains the ownership source of truth. The equipment layer maps six existing cosmetic-only shop collectibles to fixed visual slots:
+The existing `snoozer.achievement_awards` ledger remains the ownership source of truth. The equipment layer maps account-owned collectibles to six fixed visual slots:
 
-| Collectible | Visual slot | Applied effect |
-| --- | --- | --- |
-| Rich | Profile border | Muted gold edge and shadow |
-| Vampire | Avatar treatment | Crimson avatar halo |
-| Ghost | Background treatment | Desaturated, misted background layer |
-| Fairy | Name effect | Soft lilac/teal title glow |
-| Mysterious | Link treatment | Muted depth around social and text links |
-| Lucky Number | Profile glow | Restrained emerald profile halo |
+| Slot | Purpose |
+| --- | --- |
+| Avatar | Avatar frame or halo |
+| Border | Profile frame |
+| Name | Nameplate treatment |
+| Background | Profile surface treatment |
+| Links | Social and text link treatment |
+| Glow | Profile-wide effect |
 
 A profile can equip one item per slot. A collectible is account-owned, so it can be equipped on any profile the same account owns. The visual slot and effect variant are defined by the private, seeded `snoozer.profile_cosmetic_catalog` table, not user-submitted CSS or arbitrary HTML.
+
+The original catalogue includes Rich, Vampire, Ghost, Fairy, Mysterious and Lucky Number. Seventeen further general-purpose draft designs (Obsidian, Aurora, Royal, Ember, Nebula, Prism, Midnight, Void, Neon, Gold, Frost, Cyber, Stardust, Pulse and Ethereal families) remain subject to the existing shop listing controls.
 
 ## Studio workflow
 
@@ -39,34 +41,21 @@ The `snoozer.profile_cosmetic_equipment` table stores only profile, owner, cosme
 
 If a cosmetic award is revoked after a verified refund, dispute or fraud hold, the public read immediately stops returning that cosmetic. The equipment record does not become a new source of ownership.
 
-## Release and regression safeguards
-
-This feature does not create or modify Stripe Products, Prices, Checkout configuration, webhook secrets, Premium subscription products, subscriptions, customer records, subscription entitlements or plan limits. The six existing cosmetic Price/Product mappings are left unchanged.
-
-Tests cover private table grants, verified profile ownership, active award checks, one-per-slot enforcement, public published-profile filtering, Studio navigation and public rendering. Full CI, disposable-Supabase migration application, production migration application and a live Render deployment must be recorded in `docs/PROGRESS.md` after release.
-
-
 ## Storefront and Owner operations
 
 The Studio shop uses the verified account guard and retains the catalogue and approved GBP price information even when the server-only Checkout gate is off. Checkout remains unavailable unless the Owner-approved database policy, tax/legal review fields, LIVE Stripe configuration, Zoho purchase-confirmation email readiness and the two dedicated server release flags are all satisfied.
 
-The storefront includes All, Collectibles, Avatar Frames, Backgrounds, Name Effects, Profile Effects and Owned filters, search across name/description/rarity/family, and sorting by featured order, name, price or rarity. A purchased collectible links directly to the profile equipment page so the account can equip it without re-buying.
+The storefront includes All, Collectibles, Seasonal, Avatar Frames, Backgrounds, Name Effects, Profile Effects and Owned filters, search across name/description/rarity/family, and sorting by featured order, name, price or rarity. Purchased collectibles link into the profile equipment page.
 
-The Owner page at `/owner/achievements/shop` is AAL2-gated and manages the current cosmetic collectible catalogue, LIVE Stripe Price mappings, listing state and shop policy. The Owner Financial Centre at `/owner/revenue` reports cosmetic sales separately from recurring subscription MRR, with per-item verified/active purchase counts and refunded/disputed/fraud-hold counts. Active gross is not net payout, profit or tax-adjusted revenue. The protected CSV export includes the same per-item aggregates and does not export buyer identifiers.
+The Owner page at `/owner/achievements/shop` is AAL2-gated and manages the current cosmetic collectible catalogue, LIVE Stripe Price mappings, listing state and shop policy. The Owner Financial Centre at `/owner/revenue` reports cosmetic sales separately from recurring subscription MRR, with per-item verified/active purchase counts and refunded/disputed/fraud-hold counts. Active gross is not net payout, profit or tax-adjusted revenue. The protected CSV export includes per-item aggregates and no buyer identifiers.
 
-## Additional catalogue families
+## Seasonal collection addition — branch only
 
-The source and private catalogue also contain 17 draft designs across the five approved families. They are returned in the Studio collection and shown in the shop as coming soon until an Owner has verified a dedicated LIVE one-time GBP Price and listed the item.
+The Seasonal Worlds 3.0 branch adds 36 first-release visuals: six items for each of New Year's, Valentine's, Halloween, Thanksgiving, Snoozer Anniversary and Christmas. Each event has a frame, avatar treatment, name treatment, background treatment, link treatment and glow.
 
-| Family | Draft designs | Equip slot |
-| --- | --- | --- |
-| Static frames | Obsidian, Aurora, Royal, Ember | Profile border |
-| Animated frames | Nebula, Prism | Profile border |
-| Backgrounds | Midnight, Aurora, Ember, Void | Background treatment |
-| Name effects | Neon, Gold, Frost, Cyber | Name effect |
-| Profile effects | Stardust, Pulse, Ethereal | Profile glow |
+The branch extends the allowlisted profile cosmetic slugs/variants and the private catalog constraint. It does not change the six permitted equipment slots, the per-profile one-item-per-slot rule or the account award ownership model. The 36 items are seeded with seasonal release metadata and added to the seasonal shop filter/archive.
 
-The Nebula, Prism and Pulse treatments animate only when the visitor has not requested reduced motion. None of these 17 draft rows has a Stripe Price mapping or is enabled for sale. Do not list one until Stripe has a separate active live one-time Price, its Product metadata matches the exact slug, its explicit tax behaviour is reviewed, and the Owner listing action records approval. The six original collectible Price mappings are unchanged.
+**All 36 new entries are unpriced and unlisted by default.** The catalogue migration does not create awards, Stripe Products, Stripe Prices or price mappings. A new seasonal item cannot be purchased until an Owner has verified its separate LIVE GBP one-time Price/Product metadata, explicitly completed the established tax/legal review and enabled it through the existing Owner shop controls. No existing Stripe Products, Prices, recurring subscriptions, payment methods, webhooks or customer entitlements are modified by the seasonal catalogue addition.
 
 ## Dispute resolution
 

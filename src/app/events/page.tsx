@@ -42,6 +42,7 @@ export default async function SeasonalEventsPage() {
         )}
         <div className="actions">
           <Link className="button primary" href="/studio/cosmetics">Explore profile cosmetics</Link>
+          <Link className="button" href="/collections">Browse collections</Link>
           <Link className="button" href="/studio">Open Studio</Link>
         </div>
       </section>

@@ -17,7 +17,7 @@ const catalogueSchema = z.array(z.object({
   description: z.string().min(1).max(240),
   iconKey: z.string().regex(/^[a-z][a-z0-9-]{1,63}$/),
   category: z.string(),
-  family: z.enum(["collectible","static_frame","animated_frame","background","name_effect","profile_effect"]),
+  family: z.enum(["collectible","seasonal","static_frame","animated_frame","background","name_effect","profile_effect"]),
   rarity: z.string(),
   shopEnabled: z.boolean(),
   available: z.boolean(),

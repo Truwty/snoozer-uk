@@ -17,7 +17,7 @@ export type CosmeticShopItem = {
   description: string;
   iconKey: string;
   category: string;
-  family: "collectible" | "static_frame" | "animated_frame" | "background" | "name_effect" | "profile_effect";
+  family: "collectible" | "seasonal" | "static_frame" | "animated_frame" | "background" | "name_effect" | "profile_effect";
   rarity: string;
   shopEnabled: boolean;
   available: boolean;
@@ -27,7 +27,7 @@ export type CosmeticShopItem = {
   checkoutReady: boolean;
 };
 
-type Filter = "all" | "collectibles" | "avatar-frames" | "backgrounds" | "name-effects" | "profile-effects" | "owned";
+type Filter = "all" | "collectibles" | "seasonal" | "avatar-frames" | "backgrounds" | "name-effects" | "profile-effects" | "owned";
 type Sort = "featured" | "name" | "price-low" | "price-high" | "rarity";
 const rarityOrder: Record<string, number> = {
   common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5,
@@ -42,6 +42,7 @@ function formatPrice(price: NonNullable<ShopPrice>) {
 
 const familyLabels: Record<CosmeticShopItem["family"], string> = {
   collectible: "Collectible",
+  seasonal: "Seasonal exclusive",
   static_frame: "Static frame",
   animated_frame: "Animated frame",
   background: "Background",
@@ -104,6 +105,7 @@ export function CosmeticShopBrowser({
   const counts = useMemo(() => ({
     all: items.length,
     collectibles: items.filter((item) => item.family === "collectible").length,
+    seasonal: items.filter((item) => item.family === "seasonal").length,
     avatarFrames: items.filter((item) => item.family === "static_frame" || item.family === "animated_frame").length,
     backgrounds: items.filter((item) => item.family === "background").length,
     nameEffects: items.filter((item) => item.family === "name_effect").length,
@@ -116,6 +118,7 @@ export function CosmeticShopBrowser({
     const filtered = items.filter((item) => {
       if (filter === "owned" && !item.owned) return false;
       if (filter === "collectibles" && item.family !== "collectible") return false;
+      if (filter === "seasonal" && item.family !== "seasonal") return false;
       if (filter === "avatar-frames" && item.family !== "static_frame" && item.family !== "animated_frame") return false;
       if (filter === "backgrounds" && item.family !== "background") return false;
       if (filter === "name-effects" && item.family !== "name_effect") return false;
@@ -139,6 +142,9 @@ export function CosmeticShopBrowser({
         </button>
         <button type="button" aria-pressed={filter === "collectibles"} className={filter === "collectibles" ? "is-active" : ""} onClick={() => setFilter("collectibles")}>
           Collectibles <span>{counts.collectibles}</span>
+        </button>
+        <button type="button" aria-pressed={filter === "seasonal"} className={filter === "seasonal" ? "is-active" : ""} onClick={() => setFilter("seasonal")}>
+          Seasonal <span>{counts.seasonal}</span>
         </button>
         <button type="button" aria-pressed={filter === "avatar-frames"} className={filter === "avatar-frames" ? "is-active" : ""} onClick={() => setFilter("avatar-frames")}>
           Avatar Frames <span>{counts.avatarFrames}</span>

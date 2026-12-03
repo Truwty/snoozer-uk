@@ -157,3 +157,26 @@ body { background-color: var(--ground); background-image: var(--seasonal-backdro
 @media (prefers-reduced-motion: reduce) {
   .seasonal-announcement, .seasonal-events-page, .seasonal-event-card { scroll-behavior: auto; transition: none; animation: none; }
 }
+.seasonal-collections-page{display:grid;gap:24px;padding-block:32px 64px}
+.seasonal-archive-years{display:flex;flex-wrap:wrap;gap:7px}
+.seasonal-archive-years a{min-width:58px;min-height:34px;justify-content:center;padding:5px 10px;border:1px solid var(--border);border-radius:999px;color:var(--text-muted);font-size:11px;text-decoration:none}
+.seasonal-archive-years a.is-active{border-color:var(--accent);background:var(--surface);color:var(--accent)}
+.seasonal-collection-list{display:grid;gap:24px}
+.seasonal-collection-section{display:grid;gap:14px}
+.seasonal-collection-section>header{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.seasonal-collection-section>header>div{display:grid;gap:7px}
+.seasonal-collection-section>header h2{font-size:clamp(22px,3vw,30px)}
+.seasonal-collection-section>header p:not(.eyebrow){color:var(--text-muted);font-size:13px}
+.seasonal-collection-section>header>span{color:var(--accent);font-size:11px;white-space:nowrap}
+.seasonal-collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.seasonal-archive-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px 12px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--surface)}
+.seasonal-archive-glyph{display:grid;place-items:center;grid-row:span 2;width:42px;height:42px;border:1px solid var(--border);border-radius:11px;background:var(--surface-2);color:var(--accent)}
+.seasonal-archive-card h3{margin:0;color:var(--text);font-size:14px}
+.seasonal-archive-card p{margin:5px 0;color:var(--text-muted);font-size:11px;line-height:1.5}
+.seasonal-archive-rarity{color:var(--accent);font-size:9px;text-transform:uppercase;letter-spacing:.08em}
+.seasonal-archive-card>small{grid-column:1/-1;color:var(--text-subtle);font-size:9px}
+.seasonal-archive-empty{display:grid;gap:12px;padding:26px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.seasonal-archive-empty p{color:var(--text-muted)}
+.seasonal-archive-footer{display:flex;flex-wrap:wrap;gap:9px}
+@media(max-width:760px){.seasonal-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.seasonal-collection-grid{grid-template-columns:minmax(0,1fr)}.seasonal-collection-section>header{align-items:flex-start;flex-direction:column}}

@@ -3390,3 +3390,50 @@ body:has(> .public-page[data-background-image="true"]) {
     50% { filter:brightness(1.06); }
   }
 }
+
+
+/* Seasonal collectibles — visual-only treatments, equipped through the existing ownership RPC. */
+.profile-card[data-profile-cosmetics~="new-year-frame"]{border-color:#e7c66c;box-shadow:0 0 0 1px rgba(231,198,108,.20),0 18px 52px rgba(231,198,108,.20);}
+.profile-card[data-profile-cosmetics~="new-year-avatar"] .profile-avatar-frame{filter:drop-shadow(0 0 11px rgba(231,198,108,.20));}
+.profile-card[data-profile-cosmetics~="new-year-name"] .profile-name-heading{color:#e7c66c;text-shadow:0 0 12px rgba(231,198,108,.20),0 0 24px rgba(231,198,108,.20);}
+.profile-card[data-profile-cosmetics~="new-year-background"] .profile-decoration{background:radial-gradient(ellipse at 50% 0%,rgba(231,198,108,.20),transparent 72%);}
+.profile-card[data-profile-cosmetics~="new-year-links"] :is(.profile-social-link,.profile-text-links a){border-color:rgba(231,198,108,.20);box-shadow:0 0 0 1px rgba(231,198,108,.20),0 5px 22px rgba(231,198,108,.20);}
+.profile-card[data-profile-cosmetics~="new-year-glow"]{filter:drop-shadow(0 0 24px rgba(231,198,108,.20));}
+.profile-card[data-profile-cosmetics~="valentines-frame"]{border-color:#f2a2bd;box-shadow:0 0 0 1px rgba(242,162,189,.20),0 18px 52px rgba(242,162,189,.20);}
+.profile-card[data-profile-cosmetics~="valentines-avatar"] .profile-avatar-frame{filter:drop-shadow(0 0 11px rgba(242,162,189,.20));}
+.profile-card[data-profile-cosmetics~="valentines-name"] .profile-name-heading{color:#f2a2bd;text-shadow:0 0 12px rgba(242,162,189,.20),0 0 24px rgba(242,162,189,.20);}
+.profile-card[data-profile-cosmetics~="valentines-background"] .profile-decoration{background:radial-gradient(ellipse at 50% 0%,rgba(242,162,189,.20),transparent 72%);}
+.profile-card[data-profile-cosmetics~="valentines-links"] :is(.profile-social-link,.profile-text-links a){border-color:rgba(242,162,189,.20);box-shadow:0 0 0 1px rgba(242,162,189,.20),0 5px 22px rgba(242,162,189,.20);}
+.profile-card[data-profile-cosmetics~="valentines-glow"]{filter:drop-shadow(0 0 24px rgba(242,162,189,.20));}
+.profile-card[data-profile-cosmetics~="halloween-frame"]{border-color:#e97827;box-shadow:0 0 0 1px rgba(121,64,180,.22),0 18px 52px rgba(121,64,180,.22);}
+.profile-card[data-profile-cosmetics~="halloween-avatar"] .profile-avatar-frame{filter:drop-shadow(0 0 11px rgba(121,64,180,.22));}
+.profile-card[data-profile-cosmetics~="halloween-name"] .profile-name-heading{color:#e97827;text-shadow:0 0 12px rgba(121,64,180,.22),0 0 24px rgba(121,64,180,.22);}
+.profile-card[data-profile-cosmetics~="halloween-background"] .profile-decoration{background:radial-gradient(ellipse at 50% 0%,rgba(121,64,180,.22),transparent 72%);}
+.profile-card[data-profile-cosmetics~="halloween-links"] :is(.profile-social-link,.profile-text-links a){border-color:rgba(121,64,180,.22);box-shadow:0 0 0 1px rgba(121,64,180,.22),0 5px 22px rgba(121,64,180,.22);}
+.profile-card[data-profile-cosmetics~="halloween-glow"]{filter:drop-shadow(0 0 24px rgba(121,64,180,.22));}
+.profile-card[data-profile-cosmetics~="thanksgiving-frame"]{border-color:#cf9556;box-shadow:0 0 0 1px rgba(180,107,48,.19),0 18px 52px rgba(180,107,48,.19);}
+.profile-card[data-profile-cosmetics~="thanksgiving-avatar"] .profile-avatar-frame{filter:drop-shadow(0 0 11px rgba(180,107,48,.19));}
+.profile-card[data-profile-cosmetics~="thanksgiving-name"] .profile-name-heading{color:#cf9556;text-shadow:0 0 12px rgba(180,107,48,.19),0 0 24px rgba(180,107,48,.19);}
+.profile-card[data-profile-cosmetics~="thanksgiving-background"] .profile-decoration{background:radial-gradient(ellipse at 50% 0%,rgba(180,107,48,.19),transparent 72%);}
+.profile-card[data-profile-cosmetics~="thanksgiving-links"] :is(.profile-social-link,.profile-text-links a){border-color:rgba(180,107,48,.19);box-shadow:0 0 0 1px rgba(180,107,48,.19),0 5px 22px rgba(180,107,48,.19);}
+.profile-card[data-profile-cosmetics~="thanksgiving-glow"]{filter:drop-shadow(0 0 24px rgba(180,107,48,.19));}
+.profile-card[data-profile-cosmetics~="anniversary-frame"]{border-color:#d5b45f;box-shadow:0 0 0 1px rgba(123,88,171,.22),0 18px 52px rgba(123,88,171,.22);}
+.profile-card[data-profile-cosmetics~="anniversary-avatar"] .profile-avatar-frame{filter:drop-shadow(0 0 11px rgba(123,88,171,.22));}
+.profile-card[data-profile-cosmetics~="anniversary-name"] .profile-name-heading{color:#d5b45f;text-shadow:0 0 12px rgba(123,88,171,.22),0 0 24px rgba(123,88,171,.22);}
+.profile-card[data-profile-cosmetics~="anniversary-background"] .profile-decoration{background:radial-gradient(ellipse at 50% 0%,rgba(123,88,171,.22),transparent 72%);}
+.profile-card[data-profile-cosmetics~="anniversary-links"] :is(.profile-social-link,.profile-text-links a){border-color:rgba(123,88,171,.22);box-shadow:0 0 0 1px rgba(123,88,171,.22),0 5px 22px rgba(123,88,171,.22);}
+.profile-card[data-profile-cosmetics~="anniversary-glow"]{filter:drop-shadow(0 0 24px rgba(123,88,171,.22));}
+.profile-card[data-profile-cosmetics~="christmas-frame"]{border-color:#d3b878;box-shadow:0 0 0 1px rgba(35,103,72,.22),0 18px 52px rgba(35,103,72,.22);}
+.profile-card[data-profile-cosmetics~="christmas-avatar"] .profile-avatar-frame{filter:drop-shadow(0 0 11px rgba(35,103,72,.22));}
+.profile-card[data-profile-cosmetics~="christmas-name"] .profile-name-heading{color:#d3b878;text-shadow:0 0 12px rgba(35,103,72,.22),0 0 24px rgba(35,103,72,.22);}
+.profile-card[data-profile-cosmetics~="christmas-background"] .profile-decoration{background:radial-gradient(ellipse at 50% 0%,rgba(35,103,72,.22),transparent 72%);}
+.profile-card[data-profile-cosmetics~="christmas-links"] :is(.profile-social-link,.profile-text-links a){border-color:rgba(35,103,72,.22);box-shadow:0 0 0 1px rgba(35,103,72,.22),0 5px 22px rgba(35,103,72,.22);}
+.profile-card[data-profile-cosmetics~="christmas-glow"]{filter:drop-shadow(0 0 24px rgba(35,103,72,.22));}
+@media (prefers-reduced-motion:reduce){
+  .profile-card[data-profile-cosmetics^="new-year-"],
+  .profile-card[data-profile-cosmetics*=" valentines-"],
+  .profile-card[data-profile-cosmetics*=" halloween-"],
+  .profile-card[data-profile-cosmetics*=" thanksgiving-"],
+  .profile-card[data-profile-cosmetics*=" anniversary-"],
+  .profile-card[data-profile-cosmetics*=" christmas-"] { animation:none!important;transition:none!important; }
+}
