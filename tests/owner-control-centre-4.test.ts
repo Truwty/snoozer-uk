@@ -16,7 +16,7 @@ describe("Owner Control Centre 4.0 security and integration contracts", () => {
   });
 
   it("uses RLS, private tables, fixed search paths, Owner AAL2 mutations and explicit grants", async () => {
-    const sql = await read("supabase/migrations/20261203070000_owner_control_centre_4_foundations.sql");
+    const sql = await read("supabase/migrations/20261203073050_owner_control_centre_4_foundations.sql");
     for (const table of ["owner_feature_flags","owner_dashboard_preferences","owner_automation_rules","owner_automation_runs","owner_automation_notifications"]) {
       expect(sql).toContain("alter table snoozer." + table + " enable row level security");
       expect(sql).toContain("revoke all on table snoozer." + table + " from public, anon, authenticated, service_role");
@@ -33,7 +33,7 @@ describe("Owner Control Centre 4.0 security and integration contracts", () => {
   });
 
   it("persists whitelisted dashboard preferences behind Owner AAL2 and renders them on the dashboard", async () => {
-    const sql = await read("supabase/migrations/20261203070000_owner_control_centre_4_foundations.sql");
+    const sql = await read("supabase/migrations/20261203073050_owner_control_centre_4_foundations.sql");
     const page = await read("src/app/owner/preferences/page.tsx");
     const action = await read("src/app/owner/preferences/actions.ts");
     const dashboard = await read("src/app/owner/page.tsx");
@@ -49,7 +49,7 @@ describe("Owner Control Centre 4.0 security and integration contracts", () => {
   });
 
   it("keeps feature-flag evaluation deterministic and fail-closed", async () => {
-    const sql = await read("supabase/migrations/20261203070000_owner_control_centre_4_foundations.sql");
+    const sql = await read("supabase/migrations/20261203073050_owner_control_centre_4_foundations.sql");
     const helper = await read("src/lib/feature-flags.ts");
     expect(sql).toContain("auth.uid()");
     expect(sql).toContain("pg_catalog.md5");
@@ -59,7 +59,7 @@ describe("Owner Control Centre 4.0 security and integration contracts", () => {
   });
 
   it("limits v1 automations to safe internal notifications", async () => {
-    const sql = await read("supabase/migrations/20261203070000_owner_control_centre_4_foundations.sql");
+    const sql = await read("supabase/migrations/20261203073050_owner_control_centre_4_foundations.sql");
     const action = await read("src/app/owner/automations/actions.ts");
     const page = await read("src/app/owner/automations/page.tsx");
     expect(sql).toContain("owner_automation_notifications");
