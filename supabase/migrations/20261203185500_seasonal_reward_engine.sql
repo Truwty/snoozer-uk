@@ -491,7 +491,7 @@ comment on table snoozer.seasonal_activity_days is
 comment on table snoozer.seasonal_reward_claims is
   'Idempotent records of challenge rewards granted to account-level achievement inventory.';
 comment on table snoozer.seasonal_daily_rewards is
-  'Owner-configured seasonal daily reward definitions; disabled until configured.';
+  'Owner-configured seasonal daily rewards; enabled entries are claimable only on their Europe/London date.';
 comment on table snoozer.seasonal_points_ledger is
   'Append-only seasonal points ledger; points can only be granted through verified, idempotent RPCs.';
 commit;
@@ -764,9 +764,7 @@ revoke all on function public.record_seasonal_daily_visit(),
   public.owner_set_seasonal_challenge(text,integer,text,text,text,text,integer,integer,text,timestamptz,timestamptz,boolean,integer,text),
   public.owner_set_seasonal_daily_reward(text,integer,integer,date,text,text,integer,text,boolean,text),
   public.owner_set_seasonal_challenge_progress(uuid,uuid,integer,text),
-  public.owner_get_seasonal_admin_data(),
-  public.owner_set_seasonal_challenge(text,integer,text,text,text,text,integer,integer,text,timestamptz,timestamptz,boolean,integer,text),
-  public.owner_set_seasonal_daily_reward(text,integer,integer,date,text,text,integer,text,boolean,text)
+  public.owner_get_seasonal_admin_data()
   from public,anon,authenticated,service_role;
 grant execute on function public.record_seasonal_daily_visit(),
   public.get_my_seasonal_event_progress(),
@@ -776,9 +774,7 @@ grant execute on function
   public.owner_set_seasonal_challenge(text,integer,text,text,text,text,integer,integer,text,timestamptz,timestamptz,boolean,integer,text),
   public.owner_set_seasonal_daily_reward(text,integer,integer,date,text,text,integer,text,boolean,text),
   public.owner_set_seasonal_challenge_progress(uuid,uuid,integer,text),
-  public.owner_get_seasonal_admin_data(),
-  public.owner_set_seasonal_challenge(text,integer,text,text,text,text,integer,integer,text,timestamptz,timestamptz,boolean,integer,text),
-  public.owner_set_seasonal_daily_reward(text,integer,integer,date,text,text,integer,text,boolean,text)
+  public.owner_get_seasonal_admin_data()
   to authenticated;
 
 comment on table snoozer.seasonal_activity_days is
