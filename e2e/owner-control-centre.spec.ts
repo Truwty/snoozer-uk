@@ -61,6 +61,20 @@ test("Owner Control Centre 4.0 routes load for a protected Owner session", async
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
+    for (const [route, heading] of routes) {
+      const response = await page.goto(route);
+      expect(response?.status(), route + " should render at phone width").toBe(200);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      const dimensions = await page.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth,
+      }));
+      expect(dimensions.document, route + " document width at 390px").toBeLessThanOrEqual(390);
+      expect(dimensions.body, route + " body width at 390px").toBeLessThanOrEqual(390);
+      expect(dimensions.viewport).toBe(390);
+    }
+
     await page.goto("/owner");
     const menu = page.getByRole("button", { name: "Open Owner navigation" });
     await expect(menu).toBeVisible();
