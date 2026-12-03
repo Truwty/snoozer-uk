@@ -67,3 +67,9 @@ The source and private catalogue also contain 17 draft designs across the five a
 | Profile effects | Stardust, Pulse, Ethereal | Profile glow |
 
 The Nebula, Prism and Pulse treatments animate only when the visitor has not requested reduced motion. None of these 17 draft rows has a Stripe Price mapping or is enabled for sale. Do not list one until Stripe has a separate active live one-time Price, its Product metadata matches the exact slug, its explicit tax behaviour is reviewed, and the Owner listing action records approval. The six original collectible Price mappings are unchanged.
+
+## Dispute resolution
+
+A Stripe dispute that is currently `won` means Snoozer has won the merchant dispute. The webhook re-reads the current live Dispute and Charge/PaymentIntent, requires a successful GBP payment with no refund, and calls the service-role-only reinstatement RPC. The purchase becomes `reinstated`, its hold row records the resolution event, and only the award linked to that exact purchase can be restored. Manual Owner revocations and awards from a later repurchase are not overwritten. A later refund or fraud event re-applies a hold.
+
+Owner Financial Centre and CSV reporting distinguish reinstated payments from open disputes, refunds and fraud holds. A reinstated payment contributes to retained cosmetic gross, but is shown separately in the purchase-state count.
