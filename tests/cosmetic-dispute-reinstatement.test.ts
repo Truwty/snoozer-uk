@@ -62,7 +62,7 @@ describe("Cosmetic merchant-won dispute recovery", () => {
       read("src/lib/premium-live-webhook.ts"),
     ]);
     expect(service).toContain('stripe.disputes.retrieve(disputeId)');
-    expect(service).toContain("restoreWonDispute = dispute.status === 'won'");
+    expect(service).toContain('restoreWonDispute = dispute.status === "won"');
     expect(service).toContain("charge.amount_refunded > 0");
     expect(service).toContain('payment.status !== "succeeded"');
     expect(service).toContain('payment.currency !== "gbp"');
