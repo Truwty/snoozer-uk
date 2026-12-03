@@ -59,6 +59,50 @@ test("Owner Control Centre 4.0 routes load for a protected Owner session", async
       expect(response?.status(), route + " should render successfully").toBe(200);
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [route, heading] of routes) {
+      const response = await page.goto(route);
+      expect(response?.status(), route + " should render at phone width").toBe(200);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      const dimensions = await page.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth,
+      }));
+      expect(dimensions.document, route + " document width at 390px").toBeLessThanOrEqual(390);
+      expect(dimensions.body, route + " body width at 390px").toBeLessThanOrEqual(390);
+      expect(dimensions.viewport).toBe(390);
+    }
+
+    await page.goto("/owner");
+    const menu = page.getByRole("button", { name: "Open Owner navigation" });
+    await expect(menu).toBeVisible();
+    await menu.click();
+
+    const sidebar = page.locator(".owner-sidebar");
+    const navigation = page.getByRole("navigation", { name: "Owner administration" });
+    await expect(sidebar).toHaveClass(/is-mobile-open/);
+    await expect(sidebar).toHaveAttribute("aria-modal", "true");
+    await expect(page.locator(".owner-sidebar-close")).toBeFocused();
+    await expect(navigation.getByRole("link", { name: "Billing overview" })).toBeVisible();
+    const navigationLayout = await navigation.evaluate((element) => ({
+      display: getComputedStyle(element).display,
+      overflowX: getComputedStyle(element).overflowX,
+    }));
+    expect(navigationLayout).toEqual({ display: "grid", overflowX: "visible" });
+    expect(await page.locator("body").evaluate((body) => body.style.overflow)).toBe("hidden");
+
+    await page.keyboard.press("Shift+Tab");
+    expect(await page.locator(".owner-sidebar-footer a").evaluate((element) => element === document.activeElement)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toBeFocused();
+    expect(await page.locator("body").evaluate((body) => body.style.overflow)).toBe("");
+
+    await menu.click();
+    await page.locator(".owner-sidebar-close").click();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
   } finally {
     if (created.data.user) await admin.auth.admin.deleteUser(created.data.user.id);
   }

@@ -170,8 +170,7 @@
 }
 @media (max-width:850px) {
   .studio-main-content .studio-milestone-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .studio-main-content .studio-workspace .editor-grid.panel-only { grid-template-columns:minmax(0,1fr); grid-template-areas:"inspector"; }
-  .studio-main-content .studio-workspace .editor-grid.panel-only .preview { display:none; }
+  .studio-main-content .studio-workspace .editor-grid.panel-only { grid-template-columns:minmax(0,1fr); grid-template-areas:"inspector" "canvas"; }
   .studio-main-content .analytics-main-grid,
   .studio-main-content .studio-account-settings-grid { grid-template-columns:minmax(0,1fr); }
   .studio-main-content .analytics-breakdown-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }

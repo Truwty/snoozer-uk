@@ -68,6 +68,28 @@ describe("Snoozer visual-overhaul responsive and interaction regression checks",
     }
   });
 
+  it("keeps focused Studio editor previews visible on narrow screens", async () => {
+    const css = await read("src/app/studio/studio-video-screens.css");
+    const mobileBlock = css.slice(css.indexOf("@media (max-width:850px)"), css.indexOf("@media (max-width:620px)"));
+    expect(mobileBlock).toContain('grid-template-areas:"inspector" "canvas";');
+    expect(mobileBlock).not.toContain(".editor-grid.panel-only .preview { display:none; }");
+  });
+
+  it("keeps the mobile Owner drawer vertical, scroll-safe and keyboard-dismissible", async () => {
+    const css = await read("src/app/owner/owner-control-centre.css");
+    const navigation = await read("src/components/owner-navigation.tsx");
+    const mobileBlock = css.slice(css.indexOf("@media (max-width: 920px)"), css.indexOf("@media (max-width: 640px)"));
+    expect(mobileBlock).toContain(".owner-nav {\n    display:grid;");
+    expect(mobileBlock).toContain(".owner-sidebar-close");
+    expect(mobileBlock).toContain("grid-template-columns:minmax(0,1fr); align-items:stretch;");
+    expect(navigation).toContain('event.key === "Escape"');
+    expect(navigation).toContain("document.body.style.overflow = \"hidden\";");
+    expect(navigation).toContain("getFocusableElements");
+    expect(navigation).toContain("mobileTriggerRef.current?.focus();");
+    expect(navigation).toContain("aria-controls={navigationId}");
+    expect(navigation).toContain('role={mobileOpen ? "dialog" : undefined}');
+  });
+
   it("preserves the responsive Owner and Studio navigation foundations from earlier phases", async () => {
     const studio = await read("src/app/studio/studio-refresh.css");
     const owner = await read("src/app/owner/owner-refresh.css");
