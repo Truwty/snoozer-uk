@@ -7,6 +7,7 @@ import { cookies, headers } from "next/headers";
 import { isSeasonalSiteHost } from "@/lib/seasonal/host";
 import { resolveActiveSeason } from "@/lib/seasonal/calendar";
 import { SeasonalAnnouncement } from "@/components/seasonal-announcement";
+import { SeasonalRefresh } from "@/components/seasonal-refresh";
 import "./styles.css";
 import "./design-system.css";
 import "./launch-offer.css";
@@ -51,9 +52,11 @@ export default async function Layout({ children }: { children: ReactNode }) {
     process.env.NODE_ENV === "development",
   );
   const activeSeason = seasonalHost ? resolveActiveSeason(new Date()) : null;
+  const seasonId = activeSeason?.id ?? "default";
 
-  return <html lang={locale} data-season={activeSeason?.id ?? "default"}><body>
+  return <html lang={locale} data-season={seasonId}><body>
     <GoogleTagManagerConsent />
+    {seasonalHost && <SeasonalRefresh seasonId={seasonId} />}
     {activeSeason && <SeasonalAnnouncement event={activeSeason} />}
     <ViewTransition default="none" enter="snoozer-page-enter" exit="snoozer-page-exit">
       {children}
