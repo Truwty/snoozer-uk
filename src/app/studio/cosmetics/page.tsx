@@ -80,7 +80,7 @@ export default async function ProfileCosmeticsPage({
   const requested = requestedProfile && z.uuid().safeParse(requestedProfile).success
     ? profiles.data.find((item) => item.id === requestedProfile)
     : undefined;
-  const activeProfile = requested ?? profiles.data[0];
+  const activeProfile = requested ?? profiles.data[0]!;
   const { data, error } = await client.rpc("get_my_profile_cosmetic_inventory", {
     p_profile: activeProfile.id,
   });
@@ -95,8 +95,10 @@ export default async function ProfileCosmeticsPage({
         <p className="muted">Equip cosmetic collectibles you already own. Each collectible only changes appearance; it never grants a plan, role, badge or account permission.</p>
       </div>
       <div className="studio-cosmetics-heading-actions">
-        <Link className="button" href={"/" + activeProfile.username} target="_blank" rel="noreferrer">View profile ↗</Link>
-        <Link className="button primary" href={"/studio/shop"}>Open cosmetic shop</Link>
+        {activeProfile.published
+          ? <Link className="button" href={"/" + activeProfile.username} target="_blank" rel="noreferrer">View profile ↗</Link>
+          : <Link className="button" href={"/studio/builder?profile=" + encodeURIComponent(activeProfile.id)}>Open Page Builder ↗</Link>}
+        <Link className="button primary" href="/studio/shop">Open cosmetic shop</Link>
       </div>
     </header>
 
