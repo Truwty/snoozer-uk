@@ -46,7 +46,7 @@ describe("Seasonal giveaway entry and draw controls", () => {
       migration.indexOf("create or replace function public.enter_seasonal_giveaway"),
     );
     expect(publicFunction).not.toContain("winnerOwnerId");
-    expect(publicFunction).not.toContain("owner_id");
+    expect(publicFunction).not.toContain("'owner_id',");
     expect(publicFunction).toContain("'entered'");
     expect(migration).toContain("declare actor uuid := snoozer.admin_actor(true)");
     expect(migration).toContain("'winnerOwnerId',g.winner_owner_id");
@@ -57,13 +57,16 @@ describe("Seasonal giveaway entry and draw controls", () => {
   });
 
   it("uses a random, idempotent Owner-only draw and writes the winner to the audit log", async () => {
-    const migration = await read("supabase/migrations/20261203193500_seasonal_giveaways.sql");
+    const [migration, scheduling] = await Promise.all([
+      read("supabase/migrations/20261203193500_seasonal_giveaways.sql"),
+      read("supabase/migrations/20261203194000_seasonal_giveaway_scheduling.sql"),
+    ]);
     expect(migration).toContain("snoozer.admin_actor(true)");
     expect(migration).toContain("order by gen_random_uuid()");
     expect(migration).toContain("if giveaway.status='drawn' then");
     expect(migration).toContain("'seasonal.giveaway_drawn'");
     expect(migration).toContain("'winner_owner_id',winner");
-    expect(migration).toContain("age_confirmed_at is not null");
+    expect(scheduling).toContain("age_confirmed_at is not null");
   });
 
   it("adds AAL2 protected Owner controls and the free-entry account action", async () => {

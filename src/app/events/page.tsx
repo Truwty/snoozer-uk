@@ -115,6 +115,11 @@ function formatDate(value: string) {
     day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London",
   }).format(new Date(value + "T12:00:00Z"));
 }
+function formatLondonDateTime(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London",
+  }).format(new Date(value));
+}
 
 function fallbackCampaigns(year: number) {
   return [year - 1, year, year + 1].flatMap((candidateYear) =>

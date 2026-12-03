@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
 import { getActiveSeasonalEvent, getLondonDateKey } from "@/lib/seasonal-calendar";
-import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride, setSeasonalChallenge, setSeasonalDailyReward, createSeasonalPromotion, activateSeasonalPromotion } from "./actions";
+import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride, setSeasonalChallenge, setSeasonalDailyReward, createSeasonalPromotion, activateSeasonalPromotion, saveSeasonalGiveaway, drawSeasonalGiveaway } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Owner · Seasonal Worlds", robots: { index: false, follow: false } };
@@ -78,6 +78,26 @@ const promotionSchema = z.object({
   computedDiscountPence: z.number().int().nullable(),
   updatedAt: z.string(),
 });
+const giveawaySchema = z.object({
+  id: z.uuid(),
+  campaignId: z.uuid(),
+  eventId: z.enum(["new-year","valentines","halloween","thanksgiving","anniversary","christmas"]),
+  eventYear: z.number().int(),
+  slug: z.string(),
+  title: z.string(),
+  description: z.string(),
+  prizeDescription: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  status: z.enum(["draft","scheduled","open","closed","drawn","cancelled"]),
+  purchaseRequired: z.boolean(),
+  rulesVersion: z.string(),
+  entryCount: z.number().int().nonnegative(),
+  winnerOwnerId: z.uuid().nullable(),
+  drawnAt: z.string().nullable(),
+  updatedAt: z.string(),
+});
+
 const adminSchema = z.object({
   campaigns: z.array(campaignSchema).max(24),
   override: overrideSchema,
@@ -116,6 +136,15 @@ function londonDateTimeInput(value: string) {
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return values.year + "-" + values.month + "-" + values.day + "T" + values.hour + ":" + values.minute;
 }
+function londonDateTimeInput(value: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(value));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day + "T" + values.hour + ":" + values.minute;
+}
 function resultMessage(value?: string) {
   const messages: Record<string,string> = {
     campaign_saved: "Seasonal campaign settings saved and added to the Owner audit log.",
@@ -126,6 +155,10 @@ function resultMessage(value?: string) {
     promotion_activated: "The restricted one-time Stripe Coupon is active for the configured cosmetic.",
     promotion_create_failed: "The promotion draft could not be saved.",
     promotion_activation_failed: "Stripe or the approved Price mapping did not pass activation checks. No live offer was confirmed.",
+    giveaway_saved: "Free seasonal giveaway saved and audited.",
+    giveaway_drawn: "The giveaway draw has been recorded. The winner account is shown in the Owner record.",
+    giveaway_empty: "The giveaway was closed, but no eligible entries were received.",
+    giveaway_draw_failed: "The draw could not be completed. No winner was recorded.",
 
     override_saved: "Temporary theme override activated and audited.",
     override_revoked: "The temporary theme override was revoked.",
@@ -149,20 +182,23 @@ export default async function OwnerSeasonalWorldsPage({
     redirect("/owner/security?reason=mfa_required");
   }
   const params = await searchParams;
-  const [adminResult, promotionResult] = await Promise.all([
+  const [adminResult, promotionResult, giveawayResult] = await Promise.all([
     client.rpc("owner_get_seasonal_admin_data"),
     client.rpc("owner_get_seasonal_promotions"),
+    client.rpc("owner_get_seasonal_giveaways"),
   ]);
   const parsed = adminSchema.safeParse(adminResult.data);
   const promotionsParsed = z.array(promotionSchema).max(500).safeParse(promotionResult.data);
+  const giveawaysParsed = z.array(giveawaySchema).max(500).safeParse(giveawayResult.data);
   const admin = !adminResult.error && parsed.success && !promotionResult.error && promotionsParsed.success
-    ? { ...parsed.data, promotions: promotionsParsed.data }
+    && !giveawayResult.error && giveawaysParsed.success
+    ? { ...parsed.data, promotions: promotionsParsed.data, giveaways: giveawaysParsed.data }
     : null;
-  const error = adminResult.error ?? promotionResult.error;
+  const error = adminResult.error ?? promotionResult.error ?? giveawayResult.error;
   const active = getActiveSeasonalEvent(new Date());
   const londonToday = getLondonDateKey(new Date());
   const message = resultMessage(params.result);
-  const failed = ["invalid","invalid_london_time","save_failed","mfa_required","no_active_override"].includes(params.result ?? "");
+  const failed = ["invalid","invalid_london_time","save_failed","mfa_required","no_active_override","giveaway_draw_failed"].includes(params.result ?? "");
 
   return <main className="owner-seasonal stack">
     <header className="owner-seasonal-heading">
@@ -312,6 +348,65 @@ export default async function OwnerSeasonalWorldsPage({
                       <label>Enabled<select name="enabled" defaultValue="true"><option value="true">Enabled</option><option value="false">Disabled</option></select></label>
                       <label className="owner-seasonal-reason">Reason<input name="reason" minLength={8} maxLength={500} required placeholder="Why is this daily reward being changed?"/></label>
                       <button className="button" type="submit">Save daily reward (AAL2)</button>
+                    </form>
+                  </details>
+                </section>
+
+                <section className="owner-seasonal-subsection stack">
+                  <div>
+                    <h4>Free community giveaways</h4>
+                    <p className="muted">No purchase or subscription entry is permitted. Entrants must be verified accounts, confirm they are 18+, accept the versioned rules and receive one entry per account. Scheduled giveaways open automatically in the Europe/London window. Draws are random, recorded and idempotent.</p>
+                  </div>
+                  {admin.giveaways.filter((item) => item.campaignId===campaign.id).map((giveaway) => {
+                    const canDraw = giveaway.status === "closed"
+                      || (giveaway.status === "open" && Date.parse(giveaway.endsAt) <= Date.now());
+                    return <article className="owner-seasonal-giveaway" key={giveaway.id}>
+                      <div className="owner-seasonal-giveaway-heading">
+                        <div><strong>{giveaway.title}</strong><span>{giveaway.slug} · {giveaway.entryCount.toLocaleString("en-GB")} eligible entries · {giveaway.prizeDescription}</span></div>
+                        <span className={"owner-seasonal-state is-" + giveaway.status}>{giveaway.status}</span>
+                      </div>
+                      {giveaway.winnerOwnerId && <p className="owner-seasonal-winner">Winner account ID: <code>{giveaway.winnerOwnerId}</code> · Drawn {londonDateTime(giveaway.drawnAt ?? giveaway.updatedAt)}</p>}
+                      <details className="owner-seasonal-editor">
+                        <summary>Edit giveaway</summary>
+                        <form action={saveSeasonalGiveaway} className="owner-seasonal-form">
+                          <input type="hidden" name="giveaway_id" value={giveaway.id}/>
+                          <input type="hidden" name="campaign_id" value={campaign.id}/>
+                          <label>Slug<input name="slug" minLength={2} maxLength={64} defaultValue={giveaway.slug} required/></label>
+                          <label>Title<input name="title" minLength={3} maxLength={120} defaultValue={giveaway.title} required/></label>
+                          <label className="owner-seasonal-reason">Description<input name="description" minLength={10} maxLength={1000} defaultValue={giveaway.description} required/></label>
+                          <label className="owner-seasonal-reason">Prize description<input name="prize_description" minLength={3} maxLength={240} defaultValue={giveaway.prizeDescription} required/></label>
+                          <label>Starts (Europe/London)<input type="datetime-local" name="starts_at" defaultValue={londonDateTimeInput(giveaway.startsAt)} required/></label>
+                          <label>Ends (Europe/London)<input type="datetime-local" name="ends_at" defaultValue={londonDateTimeInput(giveaway.endsAt)} required/></label>
+                          <label>Status<select name="status" defaultValue={giveaway.status === "drawn" ? "closed" : giveaway.status} disabled={giveaway.status === "drawn"}>
+                            <option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="open">Open now</option><option value="closed">Closed</option><option value="cancelled">Cancelled</option>
+                          </select></label>
+                          <label className="owner-seasonal-reason">Audit reason<input name="reason" minLength={8} maxLength={500} required placeholder="Why is this giveaway changing?"/></label>
+                          <button className="button" type="submit" disabled={giveaway.status === "drawn"}>Save giveaway (AAL2)</button>
+                        </form>
+                      </details>
+                      {canDraw && giveaway.status !== "drawn" && <form action={drawSeasonalGiveaway} className="owner-seasonal-draw">
+                        <input type="hidden" name="giveaway_id" value={giveaway.id}/>
+                        <label>Draw audit reason<input name="reason" minLength={8} maxLength={500} required placeholder="Record why the draw is taking place."/></label>
+                        <button className="button primary" type="submit">Run random draw</button>
+                      </form>}
+                      {giveaway.status === "drawn" && <small className="muted">Draw is final. The winner is stored and receives an account notification. Repeat requests return the same result.</small>}
+                      <small className="muted">Free entry only · Purchase required: {giveaway.purchaseRequired ? "true (invalid)" : "false"} · Rules {giveaway.rulesVersion}</small>
+                    </article>;
+                  })}
+                  <details className="owner-seasonal-editor">
+                    <summary>Create a free giveaway</summary>
+                    <form action={saveSeasonalGiveaway} className="owner-seasonal-form">
+                      <input type="hidden" name="campaign_id" value={campaign.id}/>
+                      <input type="hidden" name="giveaway_id" value=""/>
+                      <label>Slug<input name="slug" minLength={2} maxLength={64} required placeholder="winter-community-giveaway"/></label>
+                      <label>Title<input name="title" minLength={3} maxLength={120} required placeholder="Winter community giveaway"/></label>
+                      <label className="owner-seasonal-reason">Description<input name="description" minLength={10} maxLength={1000} required placeholder="Describe the giveaway and who can enter."/></label>
+                      <label className="owner-seasonal-reason">Prize description<input name="prize_description" minLength={3} maxLength={240} required placeholder="One seasonal prize bundle"/></label>
+                      <label>Starts (Europe/London)<input type="datetime-local" name="starts_at" required defaultValue={campaign.start_date+"T09:00"}/></label>
+                      <label>Ends (Europe/London)<input type="datetime-local" name="ends_at" required defaultValue={campaign.end_date+"T23:59"}/></label>
+                      <label>Status<select name="status" defaultValue="draft"><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="open">Open now</option><option value="closed">Closed</option></select></label>
+                      <label className="owner-seasonal-reason">Audit reason<input name="reason" minLength={8} maxLength={500} required placeholder="Why is this giveaway being created?"/></label>
+                      <button className="button" type="submit">Create free giveaway (AAL2)</button>
                     </form>
                   </details>
                 </section>
