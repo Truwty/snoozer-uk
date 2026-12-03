@@ -240,6 +240,25 @@ begin
 end
 $function$;
 
+create or replace function public.get_active_seasonal_theme_override()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select jsonb_build_object(
+    'override_mode',o.override_mode,
+    'event_id',o.event_id,
+    'starts_at',o.starts_at,
+    'ends_at',o.ends_at
+  )
+  from snoozer.seasonal_event_overrides o
+  where o.revoked_at is null and o.starts_at<=now() and o.ends_at>now()
+  order by o.created_at desc
+  limit 1
+$function$;
+
 create or replace function public.owner_get_seasonal_admin_data()
 returns jsonb
 language plpgsql
@@ -374,12 +393,14 @@ end
 $function$;
 
 revoke all on function public.get_seasonal_campaigns(integer),
+  public.get_active_seasonal_theme_override(),
   public.owner_get_seasonal_admin_data(),
   public.owner_set_seasonal_campaign(text,integer,text,text,date,date,text,boolean,text),
   public.owner_set_seasonal_event_override(text,text,timestamptz,timestamptz,text),
   public.owner_revoke_seasonal_event_override(text)
   from public,anon,authenticated,service_role;
-grant execute on function public.get_seasonal_campaigns(integer) to anon,authenticated;
+grant execute on function public.get_seasonal_campaigns(integer),
+  public.get_active_seasonal_theme_override() to anon,authenticated;
 grant execute on function public.owner_get_seasonal_admin_data(),
   public.owner_set_seasonal_campaign(text,integer,text,text,date,date,text,boolean,text),
   public.owner_set_seasonal_event_override(text,text,timestamptz,timestamptz,text),
