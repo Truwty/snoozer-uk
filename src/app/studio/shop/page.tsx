@@ -17,7 +17,7 @@ const catalogueSchema = z.array(z.object({
   description: z.string().min(1).max(240),
   iconKey: z.string().regex(/^[a-z][a-z0-9-]{1,63}$/),
   category: z.string(),
-  family: z.enum(["collectible","static_frame","animated_frame","background","name_effect","profile_effect"]),
+  family: z.enum(["collectible","static_frame","animated_frame","background","name_effect","profile_effect","seasonal"]),
   rarity: z.string(),
   shopEnabled: z.boolean(),
   available: z.boolean(),
@@ -60,9 +60,9 @@ export default async function AchievementShopPage({
   return <main className="shell studio-shell stack studio-shop-page">
     <header className="studio-shop-heading">
       <div>
-        <p className="eyebrow">SNOOZER / COLLECTIBLES</p>
+        <p className="eyebrow">SNOOZER / COSMETICS & SEASONAL COLLECTIONS</p>
         <h1>Cosmetic shop</h1>
-        <p className="muted">Optional cosmetic collectibles for your Snoozer account. Purchases never unlock Owner, Staff, Verified, contribution or earned milestone achievements.</p>
+        <p className="muted">Browse permanent collectibles and limited seasonal designs. Seasonal items remain unavailable until their release and the existing Owner-approved payment checks are complete. Purchases never unlock Owner, Staff, Verified, contribution or earned milestone achievements.</p>
       </div>
       <div className="studio-shop-heading-actions">
         <Link className="button small" href="/studio/badges">Your achievements</Link>

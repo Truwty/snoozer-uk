@@ -1,0 +1,111 @@
+.seasonal-events-page { min-height:100vh; }
+.seasonal-events-shell { padding-block:clamp(2.5rem,6vw,5.5rem); gap:clamp(2rem,4vw,3.5rem); }
+.seasonal-events-hero { position:relative; overflow:hidden; display:grid; gap:1rem; padding:clamp(1.5rem,5vw,4rem); border:1px solid var(--edge); border-radius:28px; background:linear-gradient(135deg,var(--hero-surface),var(--surface-2)); }
+.seasonal-events-hero::after { content:""; position:absolute; width:28rem; height:28rem; right:-10rem; top:-14rem; border-radius:50%; border:1px solid color-mix(in srgb,var(--accent) 35%,transparent); box-shadow:0 0 0 2.5rem color-mix(in srgb,var(--accent) 4%,transparent),0 0 0 5rem color-mix(in srgb,var(--accent) 3%,transparent); pointer-events:none; }
+.seasonal-events-hero .eyebrow,.seasonal-events-section-heading .eyebrow { color:var(--accent); letter-spacing:.14em; }
+.seasonal-events-hero h1 { max-width:14ch; font-size:clamp(2.6rem,7vw,5.2rem); line-height:.98; letter-spacing:-.055em; }
+.seasonal-events-hero>p:not(.eyebrow) { max-width:42rem; color:var(--muted); font-size:1.08rem; line-height:1.7; }
+.seasonal-events-actions { display:flex; flex-wrap:wrap; gap:.7rem; }
+.seasonal-events-current { display:flex; align-items:center; gap:.8rem; width:fit-content; max-width:100%; margin-top:.8rem; padding:.85rem 1rem; border:1px solid var(--edge); border-radius:14px; background:color-mix(in srgb,var(--surface) 88%,transparent); }
+.seasonal-events-current-dot { flex:0 0 auto; width:.65rem; height:.65rem; border-radius:50%; background:var(--accent); box-shadow:0 0 0 .25rem color-mix(in srgb,var(--accent) 20%,transparent); }
+.seasonal-events-current strong,.seasonal-events-current span { display:block; }
+.seasonal-events-current span { color:var(--muted); font-size:.82rem; margin-top:.15rem; }
+.seasonal-events-section-heading { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:.7rem; }
+.seasonal-events-section-heading h2 { font-size:clamp(1.6rem,4vw,2.3rem); margin:0; }
+.seasonal-events-section-heading>span { color:var(--muted); font-size:.84rem; }
+.seasonal-events-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+.seasonal-event-card { --event-accent:var(--accent); display:flex; flex-direction:column; min-height:17rem; padding:1.25rem; border:1px solid color-mix(in srgb,var(--event-accent) 24%,var(--edge)); border-radius:18px; background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--event-accent) 16%,transparent),transparent 58%),var(--surface); }
+.seasonal-event-card--new-year { --event-accent:#e8c77d; }
+.seasonal-event-card--valentines { --event-accent:#ed91ad; }
+.seasonal-event-card--halloween { --event-accent:#f19a45; }
+.seasonal-event-card--thanksgiving { --event-accent:#d99a57; }
+.seasonal-event-card--anniversary { --event-accent:#e3c16e; }
+.seasonal-event-card--christmas { --event-accent:#d6b766; }
+.seasonal-event-card-top,.seasonal-event-card-bottom { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.seasonal-event-card-top { color:var(--muted); font-size:.8rem; }
+.seasonal-event-live,.seasonal-event-archive-label { border:1px solid color-mix(in srgb,var(--event-accent) 55%,transparent); border-radius:999px; padding:.22rem .55rem; color:var(--event-accent); font-size:.72rem; }
+.seasonal-event-card-copy { margin-block:2.2rem 1.5rem; }
+.seasonal-event-card-copy .eyebrow { color:var(--event-accent); }
+.seasonal-event-card-copy h3 { font-size:1.5rem; margin:.35rem 0; }
+.seasonal-event-card-copy p:last-child { color:var(--muted); line-height:1.55; }
+.seasonal-event-card-bottom { margin-top:auto; padding-top:1rem; border-top:1px solid var(--edge); }
+.seasonal-event-card-bottom>span { color:var(--muted); font-size:.78rem; }
+.seasonal-event-card-bottom a,.seasonal-events-section-heading>a { color:var(--event-accent,var(--accent)); font-size:.84rem; font-weight:650; text-decoration:none; }
+.seasonal-events-past-list { display:grid; gap:.6rem; }
+.seasonal-events-past-list>div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; border-bottom:1px solid var(--edge); padding:.8rem 0; }
+.seasonal-events-past-list span { color:var(--muted); font-size:.85rem; }
+@media (max-width:900px) { .seasonal-events-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:600px) {
+  .seasonal-events-shell { padding-inline:0; }
+  .seasonal-events-hero { border-radius:18px; }
+  .seasonal-events-grid { grid-template-columns:1fr; }
+  .seasonal-event-card { min-height:14rem; }
+  .seasonal-events-past-list>div { align-items:flex-start; flex-direction:column; }
+}
+@media (prefers-reduced-motion:reduce) { .seasonal-events-hero::after { box-shadow:none; } }
+
+
+.seasonal-progress { padding:clamp(1.25rem,4vw,2.2rem); border:1px solid var(--edge); border-radius:22px; background:linear-gradient(145deg,var(--hero-surface),var(--surface)); }
+.seasonal-progress>.seasonal-events-section-heading { align-items:center; }
+.seasonal-points-total { display:grid; justify-items:end; gap:.1rem; }
+.seasonal-points-total strong { color:var(--accent); font-size:1.85rem; font-variant-numeric:tabular-nums; }
+.seasonal-points-total span { color:var(--muted); font-size:.78rem; }
+.seasonal-reward-message { padding:.75rem .9rem; border:1px solid color-mix(in srgb,var(--ok) 35%,var(--edge)); border-radius:12px; background:color-mix(in srgb,var(--ok) 8%,var(--surface)); }
+.seasonal-reward-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9rem; }
+.seasonal-reward-card { display:grid; gap:.85rem; min-width:0; padding:1rem; border:1px solid var(--edge); border-radius:16px; background:var(--surface); }
+.seasonal-reward-card-heading { display:flex; justify-content:space-between; align-items:start; gap:.6rem; }
+.seasonal-reward-card-heading h3 { margin:.25rem 0 0; font-size:1.05rem; }
+.seasonal-reward-card-heading>span { flex:0 0 auto; color:var(--accent); font-size:.78rem; font-weight:700; }
+.seasonal-reward-card>p,.seasonal-daily-rewards-grid article>p { margin:0; color:var(--muted); font-size:.88rem; line-height:1.55; }
+.seasonal-progress-track { overflow:hidden; height:7px; border-radius:999px; background:var(--surface-2); }
+.seasonal-progress-track>span { display:block; height:100%; border-radius:inherit; background:var(--accent); transition:width 220ms ease; }
+.seasonal-reward-card-bottom { display:flex; justify-content:space-between; align-items:center; gap:.6rem; color:var(--muted); font-size:.8rem; }
+.seasonal-reward-status { color:var(--muted); font-size:.8rem; }
+.seasonal-daily-rewards { display:grid; gap:.9rem; padding-top:1.2rem; border-top:1px solid var(--edge); }
+.seasonal-daily-rewards h3 { margin:0; }
+.seasonal-daily-rewards-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; }
+.seasonal-daily-rewards-grid article { display:grid; align-content:start; gap:.5rem; min-width:0; padding:.9rem; border:1px solid var(--edge); border-radius:14px; background:var(--surface); }
+.seasonal-daily-rewards-grid article[data-claimed="true"] { border-color:color-mix(in srgb,var(--ok) 35%,var(--edge)); }
+.seasonal-daily-day { color:var(--accent); font-size:.7rem; font-weight:750; letter-spacing:.1em; }
+.seasonal-daily-rewards-grid article>strong { font-size:.92rem; }
+.seasonal-daily-rewards-grid form { margin-top:.15rem; }
+.seasonal-progress-join { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:.8rem; padding:1rem 1.2rem; border:1px solid var(--edge); border-radius:14px; background:var(--surface); }
+.seasonal-progress-join p { margin:0; color:var(--muted); }
+@media (max-width:720px) {
+  .seasonal-reward-grid { grid-template-columns:1fr; }
+  .seasonal-daily-rewards-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:460px) {
+  .seasonal-daily-rewards-grid { grid-template-columns:1fr; }
+  .seasonal-progress-join { align-items:stretch; }
+  .seasonal-progress-join .button { width:100%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .seasonal-progress-track>span { transition:none; }
+}
+
+.seasonal-checkin-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.8rem; padding:.85rem 1rem; border:1px solid var(--edge); border-radius:14px; background:var(--surface); }
+.seasonal-checkin-row p { max-width:38rem; margin:0; color:var(--muted); font-size:.86rem; line-height:1.55; }
+.seasonal-checkin-row form { flex:0 0 auto; }
+@media (max-width:520px) { .seasonal-checkin-row { align-items:stretch; } .seasonal-checkin-row form,.seasonal-checkin-row .button { width:100%; } }
+
+.seasonal-giveaways{display:grid;gap:1rem;padding:clamp(1.25rem,4vw,2.2rem);border:1px solid var(--edge);border-radius:22px;background:linear-gradient(145deg,var(--hero-surface),var(--surface))}
+.seasonal-giveaway-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+.seasonal-giveaway-card{display:grid;align-content:start;gap:.8rem;min-width:0;padding:1.1rem;border:1px solid var(--edge);border-radius:16px;background:var(--surface)}
+.seasonal-giveaway-card-top{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+.seasonal-giveaway-state{display:inline-flex;padding:.22rem .55rem;border:1px solid var(--edge);border-radius:999px;color:var(--muted);font-size:.72rem;text-transform:capitalize}
+.seasonal-giveaway-state.is-open{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--edge))}
+.seasonal-giveaway-card h3{margin:0;font-size:1.22rem}
+.seasonal-giveaway-card>p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.55}
+.seasonal-giveaway-prize{display:grid;gap:.3rem;padding:.85rem;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--edge));border-radius:12px;background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.seasonal-giveaway-prize>span{color:var(--accent);font-size:.68rem;font-weight:750;letter-spacing:.13em}
+.seasonal-giveaway-prize>strong{font-size:.94rem}
+.seasonal-giveaway-meta{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;color:var(--muted);font-size:.76rem}
+.seasonal-giveaway-entry-form{display:grid;gap:.75rem;padding-top:.8rem;border-top:1px solid var(--edge)}
+.seasonal-giveaway-entry-form label{display:flex;align-items:flex-start;gap:.55rem;color:var(--muted);font-size:.8rem;line-height:1.5}
+.seasonal-giveaway-entry-form input[type=checkbox]{flex:0 0 auto;margin-top:.2rem}
+.seasonal-giveaway-entry-form a{color:var(--accent)}
+.seasonal-giveaway-entered{padding:.7rem .8rem;border:1px solid color-mix(in srgb,var(--ok) 36%,var(--edge));border-radius:10px;color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 5%,var(--surface))}
+.seasonal-giveaway-terms{color:var(--muted);font-size:.72rem;line-height:1.5}
+@media(max-width:760px){.seasonal-giveaway-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.seasonal-giveaway-card{transition:none!important;animation:none!important}}

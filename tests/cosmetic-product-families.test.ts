@@ -51,7 +51,7 @@ describe("Draft cosmetic product families", () => {
     expect(migration).toContain("'family'");
     expect(migration).toContain("c.metadata->>'family'");
     expect(migration).toContain("else 'collectible'");
-    expect(page).toContain('family: z.enum(["collectible","static_frame","animated_frame","background","name_effect","profile_effect"])');
+    expect(page).toContain('family: z.enum(["collectible","static_frame","animated_frame","background","name_effect","profile_effect","seasonal"])');
     expect(browser).toContain("Avatar Frames");
     expect(browser).toContain("Backgrounds");
     expect(browser).toContain("Name Effects");
@@ -67,7 +67,8 @@ describe("Draft cosmetic product families", () => {
     ]);
     expect(reader).toContain('"frame-obsidian"');
     expect(reader).toContain('"effect-ethereal"');
-    expect(reader).toContain(".max(23)");
+    expect(reader).toContain(".max(59)");
+    expect(reader).toContain('"new-year-midnight-frame"');
     expect(page).toContain("profileCosmeticSlugs");
     expect(page).toContain("profileCosmeticVariants");
     expect(action).toContain("z.enum(profileCosmeticSlugs)");

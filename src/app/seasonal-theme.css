@@ -1,0 +1,311 @@
+/*
+ * Snoozer Seasonal Worlds 3.0
+ *
+ * Seasonal overrides are deliberately expressed through the existing global
+ * design tokens. Profile owners' individually selected profile themes are not
+ * overwritten by a site-wide event.
+ */
+
+:root[data-season] {
+  color-scheme: dark;
+  --sz-color-canvas: var(--bg);
+  --sz-color-surface: var(--surface);
+  --sz-color-surface-raised: var(--surface-2);
+  --sz-color-text: var(--text);
+  --sz-color-text-muted: var(--text-muted);
+  --sz-color-border: var(--edge);
+  --sz-color-accent: var(--accent);
+  --sz-color-accent-hover: var(--accent-hover);
+  --sz-color-accent-foreground: var(--accent-ink);
+  --sz-focus-colour: var(--accent);
+  --sz-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+:root[data-season="new-year"] {
+  --bg: #0a0a10;
+  --surface: #17151f;
+  --surface-2: #252230;
+  --ink: #fffaf0;
+  --text: #fffaf0;
+  --muted: #c4bba9;
+  --text-muted: #c4bba9;
+  --edge: rgba(225, 195, 132, .22);
+  --border: rgba(225, 195, 132, .22);
+  --accent: #e8c77d;
+  --accent-hover: #f5dfa5;
+  --accent-ink: #17120a;
+  --hero-surface: #17131f;
+  --hero-border: rgba(232, 199, 125, .42);
+  --preview-surface: #211d2a;
+  --preview-border: rgba(232, 199, 125, .32);
+  --public-wash: rgba(185, 143, 77, .20);
+  --control-surface: #282333;
+  --control-border: #786749;
+  --selected-surface: #3a3026;
+  --profile-shadow: rgba(0, 0, 0, .52);
+  --ok: #8de0b1;
+}
+
+:root[data-season="valentines"] {
+  --bg: #160c12;
+  --surface: #24131c;
+  --surface-2: #351b29;
+  --ink: #fff0f4;
+  --text: #fff0f4;
+  --muted: #d4aebb;
+  --text-muted: #d4aebb;
+  --edge: rgba(235, 139, 170, .22);
+  --border: rgba(235, 139, 170, .22);
+  --accent: #ed91ad;
+  --accent-hover: #ffb3c8;
+  --accent-ink: #260c18;
+  --hero-surface: #24121d;
+  --hero-border: rgba(237, 145, 173, .36);
+  --preview-surface: #301a27;
+  --preview-border: rgba(237, 145, 173, .30);
+  --public-wash: rgba(173, 65, 105, .18);
+  --control-surface: #321d29;
+  --control-border: #81546a;
+  --selected-surface: #492637;
+  --profile-shadow: rgba(24, 4, 14, .56);
+  --ok: #8de0b1;
+}
+
+:root[data-season="halloween"] {
+  --bg: #100c17;
+  --surface: #1b1426;
+  --surface-2: #2a1d38;
+  --ink: #f8f1ff;
+  --text: #f8f1ff;
+  --muted: #bfb2d0;
+  --text-muted: #bfb2d0;
+  --edge: rgba(170, 128, 224, .24);
+  --border: rgba(170, 128, 224, .24);
+  --accent: #f19a45;
+  --accent-hover: #ffb968;
+  --accent-ink: #211205;
+  --hero-surface: #1a1126;
+  --hero-border: rgba(241, 154, 69, .36);
+  --preview-surface: #241832;
+  --preview-border: rgba(177, 132, 229, .32);
+  --public-wash: rgba(115, 68, 169, .22);
+  --control-surface: #2c203a;
+  --control-border: #775b92;
+  --selected-surface: #3e2b47;
+  --profile-shadow: rgba(7, 3, 16, .62);
+  --ok: #8de0b1;
+}
+
+:root[data-season="thanksgiving"] {
+  --bg: #17100c;
+  --surface: #241912;
+  --surface-2: #35251a;
+  --ink: #fff4e8;
+  --text: #fff4e8;
+  --muted: #cbb49c;
+  --text-muted: #cbb49c;
+  --edge: rgba(205, 143, 82, .24);
+  --border: rgba(205, 143, 82, .24);
+  --accent: #d99a57;
+  --accent-hover: #efb979;
+  --accent-ink: #251508;
+  --hero-surface: #25180f;
+  --hero-border: rgba(217, 154, 87, .38);
+  --preview-surface: #302015;
+  --preview-border: rgba(217, 154, 87, .32);
+  --public-wash: rgba(151, 88, 43, .20);
+  --control-surface: #33241a;
+  --control-border: #856244;
+  --selected-surface: #49301d;
+  --profile-shadow: rgba(19, 9, 3, .58);
+  --ok: #a6d29e;
+}
+
+:root[data-season="anniversary"] {
+  --bg: #100e19;
+  --surface: #1c1929;
+  --surface-2: #2b263d;
+  --ink: #fff9ec;
+  --text: #fff9ec;
+  --muted: #c6bdd4;
+  --text-muted: #c6bdd4;
+  --edge: rgba(223, 192, 122, .26);
+  --border: rgba(223, 192, 122, .26);
+  --accent: #e3c16e;
+  --accent-hover: #f4d994;
+  --accent-ink: #1e1708;
+  --hero-surface: #211a30;
+  --hero-border: rgba(227, 193, 110, .48);
+  --preview-surface: #28213b;
+  --preview-border: rgba(227, 193, 110, .36);
+  --public-wash: rgba(105, 77, 159, .24);
+  --control-surface: #302641;
+  --control-border: #8e7848;
+  --selected-surface: #453451;
+  --profile-shadow: rgba(9, 5, 20, .62);
+  --ok: #a1e0ad;
+}
+
+:root[data-season="christmas"] {
+  --bg: #09130f;
+  --surface: #122019;
+  --surface-2: #1d3025;
+  --ink: #f5fff7;
+  --text: #f5fff7;
+  --muted: #b7cbbd;
+  --text-muted: #b7cbbd;
+  --edge: rgba(214, 183, 105, .24);
+  --border: rgba(214, 183, 105, .24);
+  --accent: #d6b766;
+  --accent-hover: #eed58b;
+  --accent-ink: #201806;
+  --hero-surface: #10251a;
+  --hero-border: rgba(214, 183, 105, .38);
+  --preview-surface: #183023;
+  --preview-border: rgba(214, 183, 105, .30);
+  --public-wash: rgba(30, 103, 65, .22);
+  --control-surface: #1d3327;
+  --control-border: #6e7954;
+  --selected-surface: #294535;
+  --profile-shadow: rgba(3, 16, 8, .64);
+  --ok: #9be2ad;
+}
+
+/* Preserve visual continuity while the event palette is resolved on navigation. */
+html[data-season] body {
+  transition: background-color 240ms ease, color 240ms ease;
+  background-color: var(--ground);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+  background-attachment: fixed;
+}
+
+/* Re-colour common shared surfaces through the canonical token aliases. */
+html[data-season] .hero,
+html[data-season] .home-demo,
+html[data-season] .panel,
+html[data-season] .steps article,
+html[data-season] .studio-dashboard-panel,
+html[data-season] .owner-admin-shell .owner-admin-topline {
+  transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease;
+}
+
+html[data-season] .button.primary,
+html[data-season] .sz-button--primary {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+html[data-season] .hero h1 em,
+html[data-season] .spark,
+html[data-season] .status-label {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-season] body,
+  html[data-season] .hero,
+  html[data-season] .home-demo,
+  html[data-season] .panel,
+  html[data-season] .button,
+  html[data-season] .sz-button {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* Event atmospheres: layered, static gradients keep the effect lightweight and
+   decorative. All content remains above the background and fully interactive. */
+html[data-season="new-year"] body {
+  background-image:
+    radial-gradient(circle at 14% 22%, rgba(232,199,125,.18) 0 1px, transparent 2px),
+    radial-gradient(circle at 79% 16%, rgba(232,199,125,.13) 0 2px, transparent 3px),
+    radial-gradient(ellipse at 12% 18%, rgba(205,174,110,.16), transparent 22rem),
+    radial-gradient(ellipse at 88% 8%, rgba(172,151,205,.12), transparent 24rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="valentines"] body {
+  background-image:
+    radial-gradient(ellipse at 8% 16%, rgba(237,145,173,.17), transparent 20rem),
+    radial-gradient(ellipse at 92% 30%, rgba(155,54,92,.20), transparent 25rem),
+    radial-gradient(ellipse at 52% 100%, rgba(237,145,173,.08), transparent 30rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="halloween"] body {
+  background-image:
+    radial-gradient(circle at 82% 9%, rgba(241,154,69,.13), transparent 9rem),
+    radial-gradient(ellipse at 10% 26%, rgba(116,69,158,.24), transparent 25rem),
+    radial-gradient(ellipse at 92% 72%, rgba(74,42,104,.20), transparent 28rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="thanksgiving"] body {
+  background-image:
+    radial-gradient(ellipse at 7% 8%, rgba(217,154,87,.20), transparent 24rem),
+    radial-gradient(ellipse at 95% 32%, rgba(151,88,43,.19), transparent 27rem),
+    radial-gradient(ellipse at 52% 100%, rgba(205,143,82,.09), transparent 30rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="anniversary"] body {
+  background-image:
+    radial-gradient(circle at 15% 14%, rgba(227,193,110,.20) 0 1px, transparent 2px),
+    radial-gradient(circle at 84% 22%, rgba(227,193,110,.16) 0 2px, transparent 3px),
+    radial-gradient(ellipse at 12% 10%, rgba(119,84,180,.22), transparent 24rem),
+    radial-gradient(ellipse at 90% 78%, rgba(227,193,110,.13), transparent 28rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="christmas"] body {
+  background-image:
+    radial-gradient(circle at 6% 14%, rgba(245,255,247,.65) 0 1px, transparent 2px),
+    radial-gradient(circle at 26% 38%, rgba(245,255,247,.36) 0 1px, transparent 2px),
+    radial-gradient(circle at 53% 12%, rgba(245,255,247,.50) 0 1px, transparent 2px),
+    radial-gradient(circle at 77% 44%, rgba(245,255,247,.38) 0 1px, transparent 2px),
+    radial-gradient(circle at 94% 18%, rgba(245,255,247,.55) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 12% 20%, rgba(26,116,76,.22), transparent 27rem),
+    radial-gradient(ellipse at 88% 70%, rgba(151,47,56,.12), transparent 28rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+  background-size: 100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,auto,auto,auto;
+}
+
+/* A small amount of motion gives the New Year and Christmas scenes depth
+   without running a particle canvas or permanently animating every component. */
+html[data-season="new-year"] body {
+  animation: snoozer-new-year-glow 12s ease-in-out infinite alternate;
+}
+html[data-season="anniversary"] body {
+  animation: snoozer-anniversary-glow 14s ease-in-out infinite alternate;
+}
+html[data-season="christmas"] body {
+  animation: snoozer-christmas-snow 24s linear infinite;
+}
+@keyframes snoozer-new-year-glow {
+  from { background-position: 0 0,0 0,0 0,0 0,0 0; }
+  to { background-position: 0 0,0 0,2rem 1rem,-2rem 1rem,0 0; }
+}
+@keyframes snoozer-anniversary-glow {
+  from { background-position: 0 0,0 0,0 0,0 0,0 0; }
+  to { background-position: 0 0,0 0,-1rem 1rem,1rem -1rem,0 0; }
+}
+@keyframes snoozer-christmas-snow {
+  from { background-position: 0 -10rem,0 -5rem,0 -12rem,0 -7rem,0 -15rem,0 0,0 0,0 0; }
+  to { background-position: 0 20rem,0 25rem,0 18rem,0 23rem,0 15rem,0 0,0 0,0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-season="new-year"] body,
+  html[data-season="anniversary"] body,
+  html[data-season="christmas"] body {
+    animation: none !important;
+  }
+}
+
+.seasonal-site-announcement{position:relative;z-index:30;display:flex;align-items:center;justify-content:center;gap:8px 14px;flex-wrap:wrap;padding:7px 16px;border-bottom:1px solid var(--border);background:var(--surface);color:var(--text);font-size:11px;text-align:center}
+.seasonal-site-announcement a{color:var(--accent);font-weight:750;text-decoration:none}
+.seasonal-site-announcement a:hover{text-decoration:underline;text-underline-offset:3px}
+.seasonal-events-section-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.seasonal-events-section-actions a{color:var(--accent);font-size:11px;font-weight:700}

@@ -10,6 +10,7 @@ This index lists the maintained product, engineering, security and operating gui
 | --- | --- |
 | [Release and engineering status](PROGRESS.md) | Main commit, live deployments, Supabase state, CI boundaries and outstanding operator actions |
 | [Feature ledger](feature-ledger.md) | What exists, what is retired and what is not confirmed live |
+| [Seasonal Worlds 3.0](seasonal-worlds-3.md) | Six event windows, architecture, rewards, giveaways, seasonal cosmetics, promotion/payment boundaries and 16-phase release evidence |
 | [Owner Control Centre 4.0](owner-control-centre-4.md) | Owner dashboard, infrastructure, read-only financial reporting, dashboard preferences, feature registry, scheduled reminders and security boundaries |
 | [Architecture decisions](architecture-decisions.md) | Cross-cutting application, data, identity and delivery rules |
 | [Security audit](security-audit.md) | Dated production database and provider findings, with limitations |

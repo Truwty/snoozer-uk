@@ -17,7 +17,7 @@ export type CosmeticShopItem = {
   description: string;
   iconKey: string;
   category: string;
-  family: "collectible" | "static_frame" | "animated_frame" | "background" | "name_effect" | "profile_effect";
+  family: "collectible" | "static_frame" | "animated_frame" | "background" | "name_effect" | "profile_effect" | "seasonal";
   rarity: string;
   shopEnabled: boolean;
   available: boolean;
@@ -27,7 +27,7 @@ export type CosmeticShopItem = {
   checkoutReady: boolean;
 };
 
-type Filter = "all" | "collectibles" | "avatar-frames" | "backgrounds" | "name-effects" | "profile-effects" | "owned";
+type Filter = "all" | "collectibles" | "avatar-frames" | "backgrounds" | "name-effects" | "profile-effects" | "seasonal" | "owned";
 type Sort = "featured" | "name" | "price-low" | "price-high" | "rarity";
 const rarityOrder: Record<string, number> = {
   common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5,
@@ -47,6 +47,7 @@ const familyLabels: Record<CosmeticShopItem["family"], string> = {
   background: "Background",
   name_effect: "Name effect",
   profile_effect: "Profile effect",
+  seasonal: "Seasonal exclusive",
 };
 
 function CosmeticCard({ item }: { item: CosmeticShopItem }) {
@@ -69,7 +70,7 @@ function CosmeticCard({ item }: { item: CosmeticShopItem }) {
           ? <span className="studio-shop-owned" role="status">Owned</span>
           : price
             ? <div className="studio-shop-price">{price}<span> one-time</span></div>
-            : <span className="studio-shop-coming-soon">Price not configured</span>}
+            : <span className="studio-shop-coming-soon">{item.family === "seasonal" ? "Seasonal release pending" : "Price not configured"}</span>}
         {price && !item.owned && !item.available && <span className="studio-shop-availability">Not currently available</span>}
       </div>
       {item.owned
@@ -86,7 +87,7 @@ function CosmeticCard({ item }: { item: CosmeticShopItem }) {
               <button className="button primary small" type="submit">Purchase</button>
             </form>
           : <button className="button small" type="button" disabled>
-              {price ? "Checkout unavailable" : "Coming soon"}
+              {price ? "Checkout unavailable" : item.family === "seasonal" ? "Not yet released" : "Coming soon"}
             </button>}
     </div>
   </article>;
@@ -108,6 +109,7 @@ export function CosmeticShopBrowser({
     backgrounds: items.filter((item) => item.family === "background").length,
     nameEffects: items.filter((item) => item.family === "name_effect").length,
     profileEffects: items.filter((item) => item.family === "profile_effect").length,
+    seasonal: items.filter((item) => item.family === "seasonal").length,
     owned: items.filter((item) => item.owned).length,
   }), [items]);
 
@@ -120,6 +122,7 @@ export function CosmeticShopBrowser({
       if (filter === "backgrounds" && item.family !== "background") return false;
       if (filter === "name-effects" && item.family !== "name_effect") return false;
       if (filter === "profile-effects" && item.family !== "profile_effect") return false;
+      if (filter === "seasonal" && item.family !== "seasonal") return false;
       if (!query) return true;
       return [item.name, item.slug, item.description, item.category, item.family, item.rarity]
         .some((value) => value.toLowerCase().includes(query));
@@ -151,6 +154,9 @@ export function CosmeticShopBrowser({
         </button>
         <button type="button" aria-pressed={filter === "profile-effects"} className={filter === "profile-effects" ? "is-active" : ""} onClick={() => setFilter("profile-effects")}>
           Profile Effects <span>{counts.profileEffects}</span>
+        </button>
+        <button type="button" aria-pressed={filter === "seasonal"} className={filter === "seasonal" ? "is-active" : ""} onClick={() => setFilter("seasonal")}>
+          Seasonal <span>{counts.seasonal}</span>
         </button>
         <button type="button" aria-pressed={filter === "owned"} className={filter === "owned" ? "is-active" : ""} onClick={() => setFilter("owned")}>
           Owned <span>{counts.owned}</span>

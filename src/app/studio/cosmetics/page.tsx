@@ -23,7 +23,7 @@ const inventorySchema = z.array(z.strictObject({
   owned: z.boolean(),
   ownedAt: z.string().nullable(),
   equipped: z.boolean(),
-})).max(23);
+})).max(59);
 
 const slotLabels = {
   avatar: "Avatar treatment",

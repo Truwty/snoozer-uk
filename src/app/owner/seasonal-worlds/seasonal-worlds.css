@@ -1,0 +1,70 @@
+.owner-seasonal { max-width: 76rem; margin-inline: auto; }
+.owner-seasonal-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1rem; }
+.owner-seasonal-heading h1 { margin-block:.25rem .45rem; }
+.owner-seasonal-status { display:flex; align-items:center; gap:.75rem; padding:.9rem 1rem; border:1px solid var(--edge); border-radius:var(--radius); background:var(--surface); }
+.owner-seasonal-status strong,.owner-seasonal-status span { display:block; }
+.owner-seasonal-status span { color:var(--muted); font-size:.84rem; }
+.owner-seasonal-status-dot { width:.65rem; height:.65rem; border-radius:50%; background:var(--ok); box-shadow:0 0 0 .25rem color-mix(in srgb,var(--ok) 18%,transparent); }
+.owner-seasonal-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+.owner-seasonal-metrics article { display:grid; gap:.35rem; }
+.owner-seasonal-metrics article>span { color:var(--muted); font-size:.88rem; }
+.owner-seasonal-metrics article>strong { font-size:1.8rem; }
+.owner-seasonal-metrics article>small { color:var(--muted); }
+.owner-seasonal-alert { border:1px solid var(--edge); border-radius:var(--radius); padding:.85rem 1rem; background:var(--surface); }
+.owner-seasonal-alert.is-error { border-color:color-mix(in srgb,var(--danger) 55%,var(--edge)); color:var(--danger); }
+.owner-seasonal-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85rem; align-items:end; }
+.owner-seasonal-form label,.owner-seasonal-inline-form label { display:grid; gap:.35rem; min-width:0; font-size:.9rem; font-weight:600; }
+.owner-seasonal-reason { grid-column:1/-1; }
+.owner-seasonal-form button { justify-self:start; }
+.owner-seasonal-override { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:1rem; padding:1rem; border:1px solid var(--edge); border-radius:var(--radius); background:var(--surface-2); }
+.owner-seasonal-override strong,.owner-seasonal-override span,.owner-seasonal-override small { display:block; }
+.owner-seasonal-override span,.owner-seasonal-override small { color:var(--muted); margin-top:.2rem; }
+.owner-seasonal-inline-form { display:flex; flex-wrap:wrap; align-items:end; gap:.6rem; }
+.owner-seasonal-inline-form label { min-width:min(100%,18rem); }
+.owner-seasonal-campaigns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.owner-seasonal-campaigns>.panel { min-width:0; }
+.owner-seasonal-campaign-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:start; gap:.8rem; }
+.owner-seasonal-campaign-heading h3 { margin-block:.2rem; font-size:1.15rem; }
+.owner-seasonal-state { display:inline-flex; border:1px solid var(--edge); border-radius:999px; padding:.25rem .6rem; font-size:.76rem; color:var(--muted); text-transform:capitalize; }
+.owner-seasonal-state.is-active { color:var(--ok); border-color:color-mix(in srgb,var(--ok) 50%,var(--edge)); }
+@media (max-width:900px) { .owner-seasonal-campaigns { grid-template-columns:1fr; } }
+@media (max-width:620px) {
+  .owner-seasonal-metrics { grid-template-columns:1fr; }
+  .owner-seasonal-form { grid-template-columns:1fr; }
+  .owner-seasonal-reason { grid-column:auto; }
+  .owner-seasonal-form button { width:100%; }
+  .owner-seasonal-heading { align-items:stretch; }
+  .owner-seasonal-status { width:100%; }
+}
+
+.owner-seasonal-quick-links { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:.8rem; }
+.owner-seasonal-quick-links .button { text-decoration:none; }
+@media (max-width:520px) { .owner-seasonal-quick-links { display:grid; grid-template-columns:1fr; } }
+
+
+.owner-seasonal-subsection { padding-top:1rem; border-top:1px solid var(--edge); }
+.owner-seasonal-subsection h4 { margin:0; font-size:1rem; }
+.owner-seasonal-record { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.65rem; padding:.75rem .85rem; border:1px solid var(--edge); border-radius:12px; background:var(--surface-2); }
+.owner-seasonal-record strong,.owner-seasonal-record span,.owner-seasonal-record small { display:block; }
+.owner-seasonal-record span,.owner-seasonal-record small { margin-top:.18rem; color:var(--muted); font-size:.8rem; overflow-wrap:anywhere; }
+.owner-seasonal-editor { border:1px solid var(--edge); border-radius:12px; padding:.8rem .9rem; background:var(--surface); }
+.owner-seasonal-editor summary { cursor:pointer; font-weight:650; }
+.owner-seasonal-editor[open] summary { margin-bottom:.9rem; }
+.owner-seasonal-activate { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.7rem; align-items:end; padding:.9rem; border:1px solid color-mix(in srgb,var(--accent) 28%,var(--edge)); border-radius:12px; background:var(--surface); }
+.owner-seasonal-activate label { display:grid; gap:.35rem; min-width:0; font-size:.9rem; font-weight:600; }
+.owner-seasonal-activate small { grid-column:1/-1; color:var(--muted); }
+@media (max-width:620px) {
+  .owner-seasonal-activate { grid-template-columns:1fr; }
+  .owner-seasonal-activate button { width:100%; }
+}
+
+.owner-seasonal-giveaway{display:grid;gap:.8rem;min-width:0;padding:.9rem;border:1px solid var(--edge);border-radius:12px;background:var(--surface-2)}
+.owner-seasonal-giveaway-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:.7rem;flex-wrap:wrap}
+.owner-seasonal-giveaway-heading strong,.owner-seasonal-giveaway-heading span{display:block}
+.owner-seasonal-giveaway-heading>div>span{margin-top:.2rem;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
+.owner-seasonal-winner{margin:0;padding:.7rem;border:1px solid color-mix(in srgb,var(--ok) 35%,var(--edge));border-radius:9px;color:var(--ok);overflow-wrap:anywhere}
+.owner-seasonal-winner code{font-size:.82rem}
+.owner-seasonal-draw{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.7rem}
+.owner-seasonal-draw label{display:grid;gap:.35rem;font-size:.9rem;font-weight:600}
+.owner-seasonal-draw button{justify-self:start}
+@media(max-width:620px){.owner-seasonal-draw{grid-template-columns:1fr}.owner-seasonal-draw button{width:100%}}

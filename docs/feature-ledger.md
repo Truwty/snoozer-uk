@@ -34,6 +34,7 @@ One state does not imply another. Environment secrets, Auth dashboard settings a
 | Discord | Optional Discord Presence, separate community bot/server setup and staff workflows; central cross-platform announcement delivery with independently tracked provider receipts and opt-in notification roles | discord-presence.md; community-notifications.md |
 | Community notifications | Owner announcement centre, member community feed/preferences, shared website/Discord/Yapper queues, scheduled delivery and preference reconciliation; provider delivery remains subject to worker configuration and live service checks | community-notifications.md; discord-presence.md; yapper-bot.md |
 | Yapper | Separate Yapper community bot and Yapper Login OAuth integration; these use different credentials and flows | yapper-bot.md; setup-supabase.md |
+| Seasonal Worlds 3.0 | Nine production migrations applied; 36 unlisted seasonal cosmetics; London-time calendar/themes; public archive; rewards; free-entry giveaways; restricted one-time cosmetic-promotion mechanics; AAL2 Owner controls; Discord/Yapper announcement workflow and six Metricool Threads drafts. CI green. PR #210 merge and Render deployment pending. | seasonal-worlds-3.md; profile-cosmetics.md; community-notifications.md |
 | Status | Status 2.0 schema and Owner controls in this repository; separate frontend/service in Truwty/snoozer-status | deploy-render.md |
 | Help and legal | First-party Help, Terms, Privacy, legal and reporting routes | README.md |
 
