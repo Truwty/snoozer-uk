@@ -259,7 +259,12 @@ begin
     updated_at=now();
 
   if verified_progress<challenge.required_count then
-    raise exception 'Challenge requirements have not been met' using errcode='22023';
+    -- Persist the freshly verified progress without awarding anything. Raising
+    -- here would roll back the progress upsert along with the claim transaction.
+    return jsonb_build_object(
+      'claimed',false,'reason','requirements_not_met',
+      'progress',verified_progress,'required',challenge.required_count
+    );
   end if;
 
   insert into snoozer.seasonal_reward_claims(
