@@ -257,8 +257,8 @@ begin
         'status',c.status,'enabled',c.enabled,'assets',c.assets,'updated_at',c.updated_at
       ) order by c.start_date desc,c.event_id)
       from snoozer.seasonal_campaigns c
-      where c.event_year between (now() at time zone 'Europe/London')::date.year-1
-        and (now() at time zone 'Europe/London')::date.year+2
+      where c.event_year between extract(year from (now() at time zone 'Europe/London'))::integer-1
+        and extract(year from (now() at time zone 'Europe/London'))::integer+2
     ),'[]'::jsonb),
     'override',(
       select jsonb_build_object(
