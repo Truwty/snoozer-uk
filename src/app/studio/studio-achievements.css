@@ -176,3 +176,84 @@
 @media (prefers-reduced-motion:reduce) {
   .studio-shop-page * { transition-duration:0ms !important; animation-duration:0ms !important; }
 }
+
+
+/* Profile cosmetics inventory and per-profile equipment. */
+.studio-cosmetics-page { display:grid; gap:1rem; }
+.studio-cosmetics-heading { align-items:flex-end; }
+.studio-cosmetics-heading h1 { margin:0; }
+.studio-cosmetics-heading p { max-width:72ch; margin:.35rem 0 0; }
+.studio-cosmetics-heading-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.studio-cosmetics-profile-picker {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.9rem;
+}
+.studio-cosmetics-profile-picker > div { display:grid; gap:.15rem; }
+.studio-cosmetics-profile-picker > div strong { color:var(--studio-copy); font-size:.95rem; }
+.studio-cosmetics-profile-picker > div > span { color:var(--studio-muted); font-size:.68rem; }
+.studio-cosmetics-profile-picker nav { display:flex; flex-wrap:wrap; gap:.35rem; }
+.studio-cosmetics-profile-picker nav a {
+  display:inline-flex; align-items:center; min-height:2.1rem; padding:.35rem .62rem;
+  border:1px solid var(--studio-line); border-radius:7px; color:var(--studio-muted);
+  font-size:.68rem; font-weight:650; text-decoration:none;
+}
+.studio-cosmetics-profile-picker nav a:hover,
+.studio-cosmetics-profile-picker nav a.is-active {
+  border-color:rgba(216,251,134,.3); background:rgba(216,251,134,.07); color:var(--studio-lime);
+}
+.studio-cosmetics-summary {
+  display:flex; flex-wrap:wrap; gap:.55rem;
+}
+.studio-cosmetics-summary span {
+  display:inline-flex; align-items:center; gap:.28rem; padding:.35rem .62rem;
+  border:1px solid var(--studio-line); border-radius:7px; color:var(--studio-muted);
+  font-size:.67rem;
+}
+.studio-cosmetics-summary strong { color:var(--studio-copy); font-size:.72rem; }
+.studio-cosmetics-grid {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem;
+}
+.studio-cosmetic-card {
+  display:grid; align-content:space-between; gap:.85rem; min-width:0; padding:.95rem;
+  border:1px solid var(--studio-line); border-radius:11px;
+  background:linear-gradient(145deg,#1a1d22,#131519);
+}
+.studio-cosmetic-card-top { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.studio-cosmetic-glyph {
+  display:grid; place-items:center; width:2.7rem; height:2.7rem;
+  border:1px solid rgba(216,251,134,.22); border-radius:9px;
+  background:rgba(216,251,134,.07); color:var(--studio-lime);
+}
+.studio-cosmetic-glyph svg { width:1.45rem; height:1.45rem; }
+.studio-cosmetic-glyph[data-variant="rich-gold"] { border-color:#a9853c77; background:#a9853c1c; color:#dfbd73; }
+.studio-cosmetic-glyph[data-variant="vampire-crimson"] { border-color:#bd526b77; background:#bd526b1c; color:#ef91a5; }
+.studio-cosmetic-glyph[data-variant="ghost-mist"] { border-color:#9ba9c477; background:#9ba9c41c; color:#c5d1e7; }
+.studio-cosmetic-glyph[data-variant="fairy-sparkle"] { border-color:#ad83d577; background:#ad83d51c; color:#d1adfa; }
+.studio-cosmetic-glyph[data-variant="mysterious-veil"] { border-color:#8e82bb77; background:#8e82bb1c; color:#bcb0e7; }
+.studio-cosmetic-glyph[data-variant="lucky-emerald"] { border-color:#58bd8177; background:#58bd811c; color:#92e5ac; }
+.studio-cosmetic-rarity {
+  padding:.18rem .42rem; border:1px solid var(--studio-line); border-radius:5px;
+  color:var(--studio-muted); font-size:.61rem; text-transform:capitalize;
+}
+.studio-cosmetic-copy { display:grid; gap:.28rem; min-width:0; }
+.studio-cosmetic-copy .eyebrow { margin:0; color:var(--studio-dim); font-size:.6rem; }
+.studio-cosmetic-copy h2 { margin:0; color:var(--studio-copy); font-size:.9rem; }
+.studio-cosmetic-copy > p:last-child { margin:0; color:var(--studio-muted); font-size:.7rem; line-height:1.5; }
+.studio-cosmetic-card-bottom {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.55rem;
+  padding-top:.65rem; border-top:1px solid rgba(255,255,255,.055);
+}
+.studio-cosmetic-state { color:var(--studio-muted); font-size:.67rem; font-weight:650; }
+.studio-cosmetic-state.is-equipped { color:#a8eac2; }
+.studio-cosmetic-card-bottom form { margin:0; }
+.studio-cosmetic-card-bottom .button { min-height:2.2rem; }
+.studio-cosmetic-disclaimer { margin:0; color:var(--studio-dim); font-size:.66rem; line-height:1.6; }
+@media (max-width:64rem) { .studio-cosmetics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:40rem) {
+  .studio-cosmetics-heading { align-items:flex-start; }
+  .studio-cosmetics-heading-actions { width:100%; }
+  .studio-cosmetics-grid { grid-template-columns:minmax(0,1fr); }
+  .studio-cosmetics-profile-picker { align-items:flex-start; flex-direction:column; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .studio-cosmetics-page * { animation:none !important; transition:none !important; }
+}
