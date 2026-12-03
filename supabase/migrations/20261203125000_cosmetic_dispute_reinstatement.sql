@@ -298,6 +298,32 @@ begin
     and revoked_at is not null
     and revocation_reason='Cosmetic purchase is on hold after a Stripe refund, dispute or fraud alert.';
 
+  -- A dispute can be held before Checkout completion creates its award. If
+  -- that payment is later won, restore ownership unless a newer verified
+  -- purchase or any manual/other award already owns this account/item.
+  insert into snoozer.achievement_awards(
+    owner_id,profile_id,achievement_slug,award_source,award_reason,
+    is_public,shop_purchase_id
+  )
+  select
+    purchase.owner_id,null,purchase.achievement_slug,'shop',
+    'Purchased cosmetic collectible',true,purchase.id
+  where not exists (
+    select 1 from snoozer.achievement_awards a
+    where a.owner_id=purchase.owner_id
+      and a.profile_id is null
+      and a.achievement_slug=purchase.achievement_slug
+  )
+  and not exists (
+    select 1 from snoozer.achievement_shop_purchases newer
+    where newer.owner_id=purchase.owner_id
+      and newer.achievement_slug=purchase.achievement_slug
+      and newer.id<>purchase.id
+      and newer.verified_at is not null
+      and newer.status in ('active','reinstated')
+  )
+  on conflict(owner_id,achievement_slug) where profile_id is null do nothing;
+
   return true;
 end
 $function$;
