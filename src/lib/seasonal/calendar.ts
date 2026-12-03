@@ -185,7 +185,7 @@ export function getUpcomingSeasonalEvent(
 ): SeasonalEvent {
   const today = londonDateKey(value);
   const year = Number(today.slice(0, 4));
-  const next = getSeasonalEventsForRange(year - 1, year + 2, overrides)
+  const next = getSeasonalEventsForRange(year - 1, year + 3, overrides)
     .filter((item) => item.enabled && item.startDate > today)
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || eventPriority[b.id] - eventPriority[a.id])[0];
   if (!next) throw new Error("The seasonal calendar did not produce an upcoming event.");

@@ -72,8 +72,47 @@
   --seasonal-backdrop: radial-gradient(ellipse at 82% 0%, rgba(32,105,73,.18), transparent 45%);
 }
 
+/* Bridge seasonal palettes into legacy and semantic tokens across the application. */
+:root[data-season]:not([data-season="default"]) {
+  --ink: var(--text);
+  --muted: var(--text-muted);
+  --edge: var(--border);
+  --ground: var(--bg);
+  --sz-color-surface-subtle: color-mix(in srgb, var(--surface) 76%, var(--bg));
+  --sz-color-border-strong: color-mix(in srgb, var(--border), transparent);
+  --sz-shadow-focus: 0 0 0 3px var(--seasonal-glow);
+}
 html, body { min-height: 100%; }
 body { background-color: var(--ground); background-image: var(--seasonal-backdrop, none); background-attachment: fixed; }
+:root[data-season]:not([data-season="default"]) .button.primary,
+:root[data-season]:not([data-season="default"]) button.primary {
+  color: var(--accent-ink);
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+:root[data-season]:not([data-season="default"]) .button.primary:hover:not(:disabled),
+:root[data-season]:not([data-season="default"]) button.primary:hover:not(:disabled) {
+  color: var(--accent-ink);
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+:root[data-season]:not([data-season="default"]) :focus-visible {
+  outline-color: var(--sz-focus-colour);
+}
+:root[data-season]:not([data-season="default"]) input:not([type=checkbox]),
+:root[data-season]:not([data-season="default"]) select,
+:root[data-season]:not([data-season="default"]) textarea {
+  border-color: var(--border);
+}
+:root[data-season]:not([data-season="default"]) .public-page-refresh:not([data-background-image="true"]) {
+  background-color: var(--bg);
+  background-image: var(--seasonal-backdrop);
+}
+:root[data-season]:not([data-season="default"]) .public-related-stage {
+  background-color: var(--bg);
+  background-image: var(--seasonal-backdrop);
+}
+
 
 .seasonal-announcement {
   position: relative;

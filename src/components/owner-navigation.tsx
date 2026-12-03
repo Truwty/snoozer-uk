@@ -35,7 +35,10 @@ const groups: NavigationGroup[] = [
     { label: "Infrastructure centre", href: "/owner/infrastructure" },
     { label: "Platform settings", href: "/owner/settings" },
   ] },
-  { label: "Product controls", items: [{ label: "Feature management", href: "/owner/features" }] },
+  { label: "Product controls", items: [
+    { label: "Feature management", href: "/owner/features" },
+    { label: "Seasonal worlds", href: "/owner/seasonal-worlds" },
+  ] },
   { label: "Automation", items: [{ label: "Automation engine", href: "/owner/automations" }] },
   { label: "Security", items: [{ label: "Owner security", href: "/owner/security" }, { label: "Owner registry", href: "/owner/security/registry" }, { label: "Audit log", href: "/owner/audit" }] },
 ];
@@ -54,33 +57,27 @@ export function OwnerNavigation() {
 
   useEffect(() => {
     if (!mobileOpen) return;
-
     const previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
     const getFocusableElements = () => Array.from(
       sidebarRef.current?.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
       ) ?? []
     ).filter((element) => element.getClientRects().length > 0);
-
     let focusFrame = 0;
     let focusAttempts = 0;
     const focusDialogWhenVisible = () => {
       const sidebar = sidebarRef.current;
       if (!sidebar) return;
-
       if (getComputedStyle(sidebar).visibility === "visible") {
         const initialFocus = sidebar.querySelector<HTMLElement>(".owner-sidebar-close") ?? getFocusableElements()[0];
         initialFocus?.focus({ preventScroll: true });
         return;
       }
-
       focusAttempts += 1;
       if (focusAttempts < 20) focusFrame = window.requestAnimationFrame(focusDialogWhenVisible);
     };
     focusFrame = window.requestAnimationFrame(focusDialogWhenVisible);
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -88,23 +85,17 @@ export function OwnerNavigation() {
         mobileTriggerRef.current?.focus();
         return;
       }
-
       if (event.key !== "Tab") return;
       const focusable = getFocusableElements();
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-
-      if (!first || !last) {
-        event.preventDefault();
-      } else if (event.shiftKey && (document.activeElement === sidebarRef.current || document.activeElement === first)) {
-        event.preventDefault();
-        last.focus();
+      if (!first || !last) event.preventDefault();
+      else if (event.shiftKey && (document.activeElement === sidebarRef.current || document.activeElement === first)) {
+        event.preventDefault(); last.focus();
       } else if (!event.shiftKey && (document.activeElement === sidebarRef.current || document.activeElement === last)) {
-        event.preventDefault();
-        first.focus();
+        event.preventDefault(); first.focus();
       }
     };
-
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = previousBodyOverflow;
@@ -112,6 +103,7 @@ export function OwnerNavigation() {
       if (focusFrame) window.cancelAnimationFrame(focusFrame);
     };
   }, [mobileOpen]);
+
   const navigationItems = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return groups.map((group) => ({
@@ -121,10 +113,10 @@ export function OwnerNavigation() {
         || group.label.toLowerCase().includes(needle)),
     })).filter((group) => group.items.length > 0);
   }, [query]);
+
   const activeHref = groups.flatMap((group) => group.items)
     .filter((item) => selectedPath(pathname, item.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
-
   const closeMobile = () => {
     setMobileOpen(false);
     mobileTriggerRef.current?.focus();

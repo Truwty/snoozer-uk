@@ -1,0 +1,20 @@
+.owner-seasonal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;min-width:0}
+.owner-seasonal-record{display:grid;align-content:start;gap:13px;min-width:0;padding:16px;border:1px solid var(--owner-line);border-radius:11px;background:rgba(255,255,255,.018)}
+.owner-seasonal-record>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+.owner-seasonal-record>header>div{display:grid;gap:5px;min-width:0}
+.owner-seasonal-record h3{margin:0;color:#f0edf8;font-size:17px;letter-spacing:-.03em}
+.owner-seasonal-record header p{margin:0;color:#9e99ad;font-size:10px;line-height:1.5}
+.owner-seasonal-state{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#aaa5bd;font-size:9px;font-weight:750}
+.owner-seasonal-state.is-enabled{border-color:rgba(143,211,162,.22);background:rgba(143,211,162,.06);color:#a7ddb4}
+.owner-seasonal-effective{margin:0;color:#a7a2b5;font-size:11px}
+.owner-seasonal-effective strong{color:#ebe7f7}
+.owner-seasonal-form,.owner-seasonal-reset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.owner-seasonal-form label,.owner-seasonal-reset label{display:grid;align-content:start;gap:5px;min-width:0;color:#a9a4b8;font-size:9px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+.owner-seasonal-form input,.owner-seasonal-form select,.owner-seasonal-reset input{width:100%;min-width:0;min-height:37px;padding:8px 9px;border:1px solid rgba(255,255,255,.11);border-radius:7px;background:#0d0e17;color:#f0edf8;font:inherit;font-size:11px;letter-spacing:normal;text-transform:none}
+.owner-seasonal-reason{grid-column:1/-1}
+.owner-seasonal-form button{grid-column:1/-1;justify-self:start}
+.owner-seasonal-reset{padding-top:11px;border-top:1px solid rgba(255,255,255,.07)}
+.owner-seasonal-reset label{grid-column:1/-1}
+.owner-seasonal-reset small{grid-column:1/-1;color:#817c92;font-size:9px}
+@media(max-width:900px){.owner-seasonal-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.owner-seasonal-record>header{display:grid}.owner-seasonal-form,.owner-seasonal-reset{grid-template-columns:minmax(0,1fr)}.owner-seasonal-form button,.owner-seasonal-reason,.owner-seasonal-reset label,.owner-seasonal-reset small{grid-column:1}}

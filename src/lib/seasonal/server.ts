@@ -38,5 +38,5 @@ export const getSeasonalCalendarOverrides = cache(async (
 
 export async function getSeasonalCalendarOverridesAroundNow() {
   const year = Number(londonDateKey().slice(0,4));
-  return getSeasonalCalendarOverrides(year - 1, year + 2);
+  return getSeasonalCalendarOverrides(year - 1, year + 3);
 }

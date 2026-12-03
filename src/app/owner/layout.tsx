@@ -3,6 +3,7 @@ import "../discovery-form-controls.css";
 import "./owner-discovery.css";
 import "./owner-refresh.css";
 import "./owner-control-centre.css";
+import "./seasonal-worlds.css";
 import { requireOwner } from "@/lib/owner/auth";
 import { OwnerNavigation } from "@/components/owner-navigation";
 import { OwnerCommandPalette } from "@/components/owner-command-palette";
