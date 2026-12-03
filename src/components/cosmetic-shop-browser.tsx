@@ -17,6 +17,7 @@ export type CosmeticShopItem = {
   description: string;
   iconKey: string;
   category: string;
+  family: "collectible" | "static_frame" | "animated_frame" | "background" | "name_effect" | "profile_effect";
   rarity: string;
   shopEnabled: boolean;
   available: boolean;
@@ -26,7 +27,7 @@ export type CosmeticShopItem = {
   checkoutReady: boolean;
 };
 
-type Filter = "all" | "collectibles" | "owned";
+type Filter = "all" | "collectibles" | "avatar-frames" | "backgrounds" | "name-effects" | "profile-effects" | "owned";
 type Sort = "featured" | "name" | "price-low" | "price-high" | "rarity";
 const rarityOrder: Record<string, number> = {
   common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5,
@@ -38,6 +39,15 @@ function formatPrice(price: NonNullable<ShopPrice>) {
     currency: price.currency.toUpperCase(),
   }).format(price.amount / 100);
 }
+
+const familyLabels: Record<CosmeticShopItem["family"], string> = {
+  collectible: "Collectible",
+  static_frame: "Static frame",
+  animated_frame: "Animated frame",
+  background: "Background",
+  name_effect: "Name effect",
+  profile_effect: "Profile effect",
+};
 
 function CosmeticCard({ item }: { item: CosmeticShopItem }) {
   const price = item.price ? formatPrice(item.price) : null;
@@ -51,7 +61,7 @@ function CosmeticCard({ item }: { item: CosmeticShopItem }) {
     <div className="studio-shop-copy">
       <h2>{item.name}</h2>
       <p>{item.description}</p>
-      <span className="studio-shop-category">{item.category.replaceAll("_", " ")}</span>
+      <span className="studio-shop-category">{familyLabels[item.family]}</span>
     </div>
     <div className="studio-shop-card-bottom">
       <div className="studio-shop-offer">
@@ -93,7 +103,11 @@ export function CosmeticShopBrowser({
 
   const counts = useMemo(() => ({
     all: items.length,
-    collectibles: items.filter((item) => item.category === "collectible").length,
+    collectibles: items.filter((item) => item.family === "collectible").length,
+    avatarFrames: items.filter((item) => item.family === "static_frame" || item.family === "animated_frame").length,
+    backgrounds: items.filter((item) => item.family === "background").length,
+    nameEffects: items.filter((item) => item.family === "name_effect").length,
+    profileEffects: items.filter((item) => item.family === "profile_effect").length,
     owned: items.filter((item) => item.owned).length,
   }), [items]);
 
@@ -101,9 +115,13 @@ export function CosmeticShopBrowser({
     const query = search.trim().toLowerCase();
     const filtered = items.filter((item) => {
       if (filter === "owned" && !item.owned) return false;
-      if (filter === "collectibles" && item.category !== "collectible") return false;
+      if (filter === "collectibles" && item.family !== "collectible") return false;
+      if (filter === "avatar-frames" && item.family !== "static_frame" && item.family !== "animated_frame") return false;
+      if (filter === "backgrounds" && item.family !== "background") return false;
+      if (filter === "name-effects" && item.family !== "name_effect") return false;
+      if (filter === "profile-effects" && item.family !== "profile_effect") return false;
       if (!query) return true;
-      return [item.name, item.slug, item.description, item.category, item.rarity]
+      return [item.name, item.slug, item.description, item.category, item.family, item.rarity]
         .some((value) => value.toLowerCase().includes(query));
     });
     if (sort === "name") filtered.sort((a, b) => a.name.localeCompare(b.name));
@@ -121,6 +139,18 @@ export function CosmeticShopBrowser({
         </button>
         <button type="button" aria-pressed={filter === "collectibles"} className={filter === "collectibles" ? "is-active" : ""} onClick={() => setFilter("collectibles")}>
           Collectibles <span>{counts.collectibles}</span>
+        </button>
+        <button type="button" aria-pressed={filter === "avatar-frames"} className={filter === "avatar-frames" ? "is-active" : ""} onClick={() => setFilter("avatar-frames")}>
+          Avatar Frames <span>{counts.avatarFrames}</span>
+        </button>
+        <button type="button" aria-pressed={filter === "backgrounds"} className={filter === "backgrounds" ? "is-active" : ""} onClick={() => setFilter("backgrounds")}>
+          Backgrounds <span>{counts.backgrounds}</span>
+        </button>
+        <button type="button" aria-pressed={filter === "name-effects"} className={filter === "name-effects" ? "is-active" : ""} onClick={() => setFilter("name-effects")}>
+          Name Effects <span>{counts.nameEffects}</span>
+        </button>
+        <button type="button" aria-pressed={filter === "profile-effects"} className={filter === "profile-effects" ? "is-active" : ""} onClick={() => setFilter("profile-effects")}>
+          Profile Effects <span>{counts.profileEffects}</span>
         </button>
         <button type="button" aria-pressed={filter === "owned"} className={filter === "owned" ? "is-active" : ""} onClick={() => setFilter("owned")}>
           Owned <span>{counts.owned}</span>
