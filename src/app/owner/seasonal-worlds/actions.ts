@@ -123,3 +123,99 @@ export async function revokeSeasonalOverride(form: FormData) {
   if (error || data !== true) finish(error?.code === "42501" ? "mfa_required" : "no_active_override");
   finish("override_revoked");
 }
+
+
+export async function setSeasonalChallenge(form: FormData) {
+  const eventId = z.enum(eventIds).safeParse(form.get("event_id"));
+  const eventYear = z.coerce.number().int().min(2020).max(2200).safeParse(form.get("event_year"));
+  const slug = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/).safeParse(form.get("slug"));
+  const title = z.string().trim().min(3).max(100).safeParse(form.get("title"));
+  const description = z.string().trim().min(10).max(240).safeParse(form.get("description"));
+  const type = z.enum(["visit_days","profile_collection","community_milestone"]).safeParse(form.get("challenge_type"));
+  const required = z.coerce.number().int().min(1).max(1000000).safeParse(form.get("required_count"));
+  const points = z.coerce.number().int().min(0).max(10000).safeParse(form.get("points_reward"));
+  const reward = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/).or(z.literal("")).safeParse(form.get("reward_cosmetic_slug") ?? "");
+  const startsRaw = z.string().length(16).safeParse(form.get("starts_at"));
+  const endsRaw = z.string().length(16).safeParse(form.get("ends_at"));
+  const enabled = z.enum(["true","false"]).safeParse(form.get("enabled"));
+  const sortOrder = z.coerce.number().int().min(-100000).max(100000).safeParse(form.get("sort_order"));
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!eventId.success || !eventYear.success || !slug.success || !title.success || !description.success ||
+      !type.success || !required.success || !points.success || !reward.success ||
+      !startsRaw.success || !endsRaw.success || !enabled.success || !sortOrder.success || !reason.success) finish("invalid");
+  let startsAt: string;
+  let endsAt: string;
+  try {
+    startsAt = londonDateTimeToIso(startsRaw.data);
+    endsAt = londonDateTimeToIso(endsRaw.data);
+  } catch {
+    finish("invalid_london_time");
+  }
+  if (Date.parse(endsAt) <= Date.parse(startsAt)) finish("invalid");
+  const client = await ownerAal2Client();
+  const { data, error } = await client.rpc("owner_set_seasonal_challenge", {
+    p_event_id: eventId.data,
+    p_event_year: eventYear.data,
+    p_slug: slug.data,
+    p_title: title.data,
+    p_description: description.data,
+    p_challenge_type: type.data,
+    p_required_count: required.data,
+    p_points_reward: points.data,
+    p_reward_cosmetic_slug: reward.data || null,
+    p_starts_at: startsAt,
+    p_ends_at: endsAt,
+    p_enabled: enabled.data === "true",
+    p_sort_order: sortOrder.data,
+    p_reason: reason.data,
+  });
+  if (error || data !== true) finish(error?.code === "42501" ? "mfa_required" : "save_failed");
+  finish("challenge_saved");
+}
+
+export async function setSeasonalDailyReward(form: FormData) {
+  const eventId = z.enum(eventIds).safeParse(form.get("event_id"));
+  const eventYear = z.coerce.number().int().min(2020).max(2200).safeParse(form.get("event_year"));
+  const dayIndex = z.coerce.number().int().min(1).max(31).safeParse(form.get("day_index"));
+  const claimDate = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).safeParse(form.get("claim_date"));
+  const title = z.string().trim().min(3).max(100).safeParse(form.get("title"));
+  const description = z.string().max(240).safeParse(form.get("description"));
+  const points = z.coerce.number().int().min(0).max(10000).safeParse(form.get("points_reward"));
+  const reward = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/).or(z.literal("")).safeParse(form.get("reward_cosmetic_slug") ?? "");
+  const enabled = z.enum(["true","false"]).safeParse(form.get("enabled"));
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!eventId.success || !eventYear.success || !dayIndex.success || !claimDate.success || !title.success ||
+      !description.success || !points.success || !reward.success || !enabled.success || !reason.success) finish("invalid");
+  const client = await ownerAal2Client();
+  const { data, error } = await client.rpc("owner_set_seasonal_daily_reward", {
+    p_event_id: eventId.data,
+    p_event_year: eventYear.data,
+    p_day_index: dayIndex.data,
+    p_claim_date: claimDate.data,
+    p_title: title.data,
+    p_description: description.data,
+    p_points_reward: points.data,
+    p_reward_cosmetic_slug: reward.data || null,
+    p_enabled: enabled.data === "true",
+    p_reason: reason.data,
+  });
+  if (error || data !== true) finish(error?.code === "42501" ? "mfa_required" : "save_failed");
+  finish("daily_reward_saved");
+}
+
+export async function setSeasonalChallengeProgress(form: FormData) {
+  const challengeId = z.uuid().safeParse(form.get("challenge_id"));
+  const ownerId = z.uuid().safeParse(form.get("owner_id"));
+  const progress = z.coerce.number().int().min(0).max(1000000).safeParse(form.get("progress"));
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!challengeId.success || !ownerId.success || !progress.success || !reason.success) finish("invalid");
+  const client = await ownerAal2Client();
+  const { data, error } = await client.rpc("owner_set_seasonal_challenge_progress", {
+    p_challenge_id: challengeId.data,
+    p_owner_id: ownerId.data,
+    p_progress: progress.data,
+    p_reason: reason.data,
+  });
+  if (error || data !== true) finish(error?.code === "42501" ? "mfa_required" : "save_failed");
+  finish("challenge_progress_saved");
+}
