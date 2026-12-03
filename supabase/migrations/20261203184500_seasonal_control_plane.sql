@@ -259,6 +259,64 @@ as $function$
   limit 1
 $function$;
 
+create or replace function public.get_active_seasonal_theme()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  today date := (now() at time zone 'Europe/London')::date;
+  override_row record;
+  campaign_row record;
+begin
+  select o.override_mode,o.event_id,o.starts_at,o.ends_at
+    into override_row
+  from snoozer.seasonal_event_overrides o
+  where o.revoked_at is null and o.starts_at<=now() and o.ends_at>now()
+  order by o.created_at desc
+  limit 1;
+
+  if found then
+    if override_row.override_mode='force_standard' then
+      return jsonb_build_object('mode','standard');
+    end if;
+    return jsonb_build_object(
+      'mode','event','eventId',override_row.event_id,
+      'eventYear',extract(year from (now() at time zone 'Europe/London'))::integer
+        + case when override_row.event_id='new-year'
+          and extract(month from (now() at time zone 'Europe/London'))::integer=12 then 1 else 0 end
+    );
+  end if;
+
+  select c.event_id,c.event_year,c.start_date,c.end_date
+    into campaign_row
+  from snoozer.seasonal_campaigns c
+  where c.enabled and c.status in ('scheduled','active')
+    and c.start_date<=today and c.end_date>=today
+  order by
+    case c.event_id
+      when 'anniversary' then 100
+      when 'thanksgiving' then 90
+      when 'halloween' then 80
+      when 'new-year' then 70
+      when 'christmas' then 70
+      when 'valentines' then 60
+      else 0
+    end desc,
+    c.start_date desc
+  limit 1;
+
+  if found then
+    return jsonb_build_object(
+      'mode','event','eventId',campaign_row.event_id,'eventYear',campaign_row.event_year
+    );
+  end if;
+  return null;
+end
+$function$;
+
 create or replace function public.owner_get_seasonal_admin_data()
 returns jsonb
 language plpgsql
@@ -393,6 +451,7 @@ end
 $function$;
 
 revoke all on function public.get_seasonal_campaigns(integer),
+  public.get_active_seasonal_theme(),
   public.get_active_seasonal_theme_override(),
   public.owner_get_seasonal_admin_data(),
   public.owner_set_seasonal_campaign(text,integer,text,text,date,date,text,boolean,text),
@@ -400,6 +459,7 @@ revoke all on function public.get_seasonal_campaigns(integer),
   public.owner_revoke_seasonal_event_override(text)
   from public,anon,authenticated,service_role;
 grant execute on function public.get_seasonal_campaigns(integer),
+  public.get_active_seasonal_theme(),
   public.get_active_seasonal_theme_override() to anon,authenticated;
 grant execute on function public.owner_get_seasonal_admin_data(),
   public.owner_set_seasonal_campaign(text,integer,text,text,date,date,text,boolean,text),
