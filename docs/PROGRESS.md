@@ -2,7 +2,7 @@
 
 **Last reviewed:** 3 December 2026  
 **Default branch:** main  
-**Reviewed main commit:** a8bd94e4dacc30091f4076419d0128af2c287d9b
+**Reviewed main commit:** 450f85a7f85021765c7db6acd27261311eae5264
 
 ## Live platform state
 
@@ -11,10 +11,10 @@
 | Main website | Render service `snoozer-uk-production`; ID `srv-dbts6jon74is73en2rjg`; Frankfurt; Node; Free plan; follows `main`; commit auto-deploy enabled |
 | Primary website URL | https://snoozer.uk |
 | Render-generated URL | https://snoozer-uk-staging.onrender.com (the generated slug remains `snoozer-uk-staging`; it was not renamed) |
-| Latest main deployment | Render deploy `dep-dc8hnjom7kps73fn09g0`; status `live`; merge commit `a8bd94e4dacc30091f4076419d0128af2c287d9b`; completed 3 December 2026 at 07:38:34 UTC |
+| Latest main deployment | Render deploy `dep-dc8ku5dg1s2s73aab18g`; status `live`; merge commit `450f85a7f85021765c7db6acd27261311eae5264`; completed 3 December 2026 at 11:16:44 UTC |
 | Status page | Separate Render service `snoozer-status`; ID `srv-dc4o01ajnfac73aclejg`; Frankfurt; Free plan; repository `Truwty/snoozer-status`; https://snoozer-status.onrender.com |
 | Supabase | Production project ref `edgptbiwswcdmmxzwhxv`; region eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
-| Latest production migration | `20261203073050_owner_control_centre_4_foundations` |
+| Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering` |
 | Publications scheduler | `snoozer-publications-v1`; every minute |
 | Analytics cleanup | `snoozer-analytics-cleanup-v1`; every five minutes |
 | Owner automation scheduler | `snoozer-owner-automation-tick`; active every minute; no rules configured at release |
@@ -60,13 +60,33 @@ The five new private tables have RLS enabled and direct `SELECT` revoked from `a
 - The optional infrastructure-page Render API panel requires a read-only `RENDER_API_KEY` in the web service environment. The Owner page safely reports not configured/unavailable when this credential is absent; its configuration was not asserted from the Render service metadata API.
 - Existing Owner 3.0 routes, account/session security, profile/Studio functionality, Discord/Yapper worker credentials and billing entitlement flows remain the source of truth.
 
+
+## Latest main release — Cosmetics Shop Launch
+
+- PR [#203 — Cosmetics Shop Launch](https://github.com/Truwty/snoozer-uk/pull/203) was squash-merged to main as `450f85a7f85021765c7db6acd27261311eae5264`.
+- CI run [#47092899017](https://github.com/Truwty/snoozer-uk/actions/runs/47092899017) completed successfully on the exact tested PR head. The security/quality job, disposable PostgreSQL migration suite, all five Playwright shards and aggregate `validate` gate passed.
+- Production Supabase applied and verified these forward-only migrations before merge:
+  - `20261203100353_profile_cosmetic_equipment` — private account-owned cosmetic inventory/equipment catalogue, per-profile one-per-slot equipment, verified ownership and public published-profile rendering.
+  - `20261203104806_owner_cosmetic_sales_reporting` — extends the authenticated Owner revenue snapshot with item/currency aggregates for active, refunded, disputed and fraud-held cosmetic receipts; separate from subscription MRR.
+  - `20261203110656_cosmetic_product_families` — adds 17 unpriced/unlisted draft cosmetics: four static frames, two animated frames, four backgrounds, four name effects and three profile effects.
+  - `20261203110702_cosmetic_shop_family_filtering` — extends the verified-user catalogue RPC with server-authored family labels for the Studio shop filters.
+- Production verification returned 26 catalogue entries, 23 profile-equipment options, six listed offers, six active GBP Price mappings and 17 new draft options with no Price mapping. The 17 drafts have `shop_enabled=false`; no Stripe Product/Price was created for them.
+- The six existing one-time LIVE Stripe Product/Price mappings were read-verified (active one-time GBP, expected amount, product linkage and cosmetic slug metadata). No Stripe Products/Prices, subscription products, subscription records, payment methods, webhook secrets, customer records or plan entitlements were modified.
+- The storefront includes All, Collectibles, Avatar Frames, Backgrounds, Name Effects, Profile Effects and Owned filters, text search and sorting. Owned products link into Studio → Profile Cosmetics for per-profile equip/unequip.
+- Owner → Achievements → Cosmetic Shop retains the existing AAL2-protected catalogue and Price mapping controls. Owner → Financial Centre reports cosmetic sales by item separately from subscription MRR; the Owner CSV export includes aggregate item/state metrics but no buyer identifiers.
+- Render service `srv-dbts6jon74is73en2rjg` is live on merge commit `450f85a7f85021765c7db6acd27261311eae5264`. Initial code deploy `dep-dc8ksqcs728c738affag` reached `live` at 11:14:15 UTC. A merge-only environment update set `SNOOZER_ACHIEVEMENT_SHOP_LIVE_ENABLED=true` and `SNOOZER_ACHIEVEMENT_SHOP_LEGAL_CONFIRMED=true`; the follow-up deploy `dep-dc8ku5dg1s2s73aab18g` reached `live` at 11:16:44 UTC.
+- The follow-up instance startup reported Next.js ready and Render reported the primary URL `https://snoozer.uk` live. The Premium startup audit continued to report the existing subscription checkout enabled, six prices verified, and the Stripe account and billing portal verified.
+- Cosmetic Checkout still requires the server-side `premiumLiveWebhookConfig()` and `zohoMailReady()` checks in addition to the two flags, Owner-reviewed database policy and an active listed Price. The Render environment-variable read interface is not available in this review, so the presence/readiness of Zoho API credentials and the live webhook secret was not independently read from the service. Do not infer cosmetic checkout readiness from the flags alone; check the Owner Cosmetic Shop page's live configuration status before treating a purchase journey as open.
+- No live purchase was made as part of deployment verification. The 17 draft product-family options remain unpriced/unlisted; their sale requires a separate active LIVE GBP Price with the exact product metadata, Owner mapping/listing and tax/legal review.
+- Direct external HTTP probing from the execution environment was unavailable because its DNS resolver could not resolve the public hostnames. Render's successful deploy event, application startup/readiness logs, build output (including `/studio/shop`, `/studio/cosmetics`, `/owner/revenue` and `/owner/revenue/export`) and production database/RPC checks were used as deployment evidence instead.
+
 ## Product boundary
 
 Snoozer sells its own Plus, Pro and Studio subscriptions. The operator has confirmed that live subscriptions and payments work. General product, documentation and optimisation work must not disable Checkout, change the six approved LIVE GBP prices, replace Stripe credentials/webhooks, or alter customer entitlements. Handle billing changes as a dedicated, explicitly approved and tested change.
 
 The creator marketplace, seller onboarding, creator memberships and Stripe Connect are retired. Historical sandbox tables and migrations remain for audit; they are not active products.
 
-The replacement achievement programme is in main and the production migration history. Its cosmetic shop code is implemented, but the live Studio shop currently reports that no cosmetics are listed. Do not claim there is an available paid cosmetic until a current approved offer is present and the server-side live Checkout gates have been verified.
+The replacement achievement programme and Cosmetics Shop Launch are in main and in the production migration history. The live Studio storefront has six existing listed GBP collectible offers whose LIVE Stripe Price/Product mappings were read-verified. The product catalogue contains 26 cosmetic entries in total: nine original collectible candidates and 17 newer draft options across static frames, animated frames, backgrounds, name effects and profile effects. The 17 new family options are deliberately unlisted and unpriced, so they display as coming soon and cannot be purchased.
 
 Spotify OAuth/API access and Now Playing are not implemented. Use official Spotify embeds only.
 
