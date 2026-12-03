@@ -593,6 +593,13 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.locator(".studio-cosmetic-card")).toHaveCount(6);
     await expect(page.getByText("Not owned", { exact: true })).toHaveCount(6);
 
+    await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Cosmetic Shop", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Cosmetic shop", exact: true })).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search" })).toBeVisible();
+    await expect(page.locator(".studio-shop-card").first()).toBeVisible();
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Owned/ }).click();
+    await expect(page.locator(".studio-shop-filters button[aria-pressed='true']")).toContainText("Owned");
+
     await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Analytics", exact: true }).click();
     for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Visitor Devices","Most Clicked Socials","Most Clicked Buttons","Top Referrers","Top Countries by Views"]) {
       await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
