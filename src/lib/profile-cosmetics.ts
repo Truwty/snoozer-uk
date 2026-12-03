@@ -27,8 +27,6 @@ export const publicProfileCosmeticSchema = z.strictObject({
 export const publicProfileCosmeticsSchema = z.array(publicProfileCosmeticSchema).max(6);
 export type PublicProfileCosmetic = z.infer<typeof publicProfileCosmeticSchema>;
 
-const publicCosmeticsPayload = publicProfileCosmeticsSchema;
-
 export const readPublicProfileCosmetics = cache(async (name: string): Promise<PublicProfileCosmetic[]> => {
   const canonical = canonicalUsername(name);
   if (!username.safeParse(canonical).success) return [];
@@ -41,7 +39,7 @@ export const readPublicProfileCosmetics = cache(async (name: string): Promise<Pu
     return [];
   }
 
-  const parsed = publicCosmeticsPayload.safeParse(data);
+  const parsed = publicProfileCosmeticsSchema.safeParse(data);
   if (!parsed.success) {
     console.error("Public profile cosmetics returned an invalid payload.");
     return [];
