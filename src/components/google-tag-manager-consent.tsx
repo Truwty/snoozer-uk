@@ -7,6 +7,7 @@ import {
   googleAnalyticsConsentStorageKey,
   googleTagManagerContainerId,
   hasGoogleAnalyticsPrivacySignal,
+  isGoogleTagManagerHost,
   resolveGoogleAnalyticsConsent,
   type OptionalAnalyticsConsent,
 } from "@/lib/google-tag-consent";
@@ -16,6 +17,10 @@ declare global {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
   }
+}
+
+function isPrimarySnoozerHost() {
+  return typeof window !== "undefined" && isGoogleTagManagerHost(window.location.hostname);
 }
 
 function privacySignalIsActive() {
@@ -177,7 +182,7 @@ export function GoogleTagManagerConsent() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !isPrimarySnoozerHost()) return;
     if (choice === "granted" && !privacySignalIsActive()) {
       loadGoogleTagManager();
     } else {
@@ -193,7 +198,7 @@ export function GoogleTagManagerConsent() {
     setError("");
   };
 
-  if (!ready || choice !== null || privacySignalIsActive()) return null;
+  if (!isPrimarySnoozerHost() || !ready || choice !== null || privacySignalIsActive()) return null;
 
   return (
     <aside className="google-tag-consent-banner" aria-label="Optional analytics preferences">
@@ -234,6 +239,8 @@ export function GoogleTagManagerPreferences() {
     }
     setError("");
   };
+
+  if (!isPrimarySnoozerHost()) return null;
 
   return (
     <section className="google-tag-preferences" aria-labelledby="google-tag-preferences-title">
