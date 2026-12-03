@@ -5,7 +5,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Draft cosmetic product families", () => {
   it("seeds four static frames, two animated frames, four backgrounds, four name effects and three profile effects", async () => {
-    const migration = await read("supabase/migrations/20261203112000_cosmetic_product_families.sql");
+    const migration = await read("supabase/migrations/20261203110656_cosmetic_product_families.sql");
     const groups = [
       ["static_frame", ["frame-obsidian","frame-aurora","frame-royal","frame-ember"]],
       ["animated_frame", ["frame-nebula","frame-prism"]],
@@ -20,7 +20,7 @@ describe("Draft cosmetic product families", () => {
   });
 
   it("keeps every new product family unlisted with no Stripe Price or Product created", async () => {
-    const migration = await read("supabase/migrations/20261203112000_cosmetic_product_families.sql");
+    const migration = await read("supabase/migrations/20261203110656_cosmetic_product_families.sql");
     expect(migration).toContain("is_shop_item,shop_enabled,enabled,sort_order,metadata");
     expect(migration).toContain("0,true,false,true,");
     expect(migration).toContain("on conflict (slug) do nothing");
@@ -30,7 +30,7 @@ describe("Draft cosmetic product families", () => {
   });
 
   it("extends the private equipment catalogue without changing ownership or table grants", async () => {
-    const migration = await read("supabase/migrations/20261203112000_cosmetic_product_families.sql");
+    const migration = await read("supabase/migrations/20261203110656_cosmetic_product_families.sql");
     expect(migration).toContain("profile_cosmetic_catalog_variant_check");
     expect(migration).toContain("profile_cosmetic_catalog_variant_check");
     expect(migration).toContain("insert into snoozer.profile_cosmetic_catalog(slug,slot,variant)");
@@ -44,7 +44,7 @@ describe("Draft cosmetic product families", () => {
 
   it("exposes a server-authored family value for the storefront category tabs", async () => {
     const [migration, page, browser] = await Promise.all([
-      read("supabase/migrations/20261203113000_cosmetic_shop_family_filtering.sql"),
+      read("supabase/migrations/20261203110702_cosmetic_shop_family_filtering.sql"),
       read("src/app/studio/shop/page.tsx"),
       read("src/components/cosmetic-shop-browser.tsx"),
     ]);
