@@ -170,7 +170,9 @@ as $function$
     on c.slug=equipped.cosmetic_slug and c.slot=equipped.slot and c.enabled
   join snoozer.achievement_catalog a
     on a.slug=c.slug and a.enabled and a.is_shop_item and a.award_mode='cosmetic'
-  where p.username=p_username
+  where p.username=public.resolve_public_address(p_username)
+    and p.published_revision is not null
+    and not snoozer.public_profile_blocked(p.id,p.owner_id)
     and exists (
       select 1 from snoozer.achievement_awards aw
       where aw.owner_id=p.owner_id and aw.profile_id is null
