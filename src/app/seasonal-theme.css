@@ -213,3 +213,93 @@ html[data-season] .status-label {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Event atmospheres: layered, static gradients keep the effect lightweight and
+   decorative. All content remains above the background and fully interactive. */
+html[data-season="new-year"] body {
+  background-image:
+    radial-gradient(circle at 14% 22%, rgba(232,199,125,.18) 0 1px, transparent 2px),
+    radial-gradient(circle at 79% 16%, rgba(232,199,125,.13) 0 2px, transparent 3px),
+    radial-gradient(ellipse at 12% 18%, rgba(205,174,110,.16), transparent 22rem),
+    radial-gradient(ellipse at 88% 8%, rgba(172,151,205,.12), transparent 24rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="valentines"] body {
+  background-image:
+    radial-gradient(ellipse at 8% 16%, rgba(237,145,173,.17), transparent 20rem),
+    radial-gradient(ellipse at 92% 30%, rgba(155,54,92,.20), transparent 25rem),
+    radial-gradient(ellipse at 52% 100%, rgba(237,145,173,.08), transparent 30rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="halloween"] body {
+  background-image:
+    radial-gradient(circle at 82% 9%, rgba(241,154,69,.13), transparent 9rem),
+    radial-gradient(ellipse at 10% 26%, rgba(116,69,158,.24), transparent 25rem),
+    radial-gradient(ellipse at 92% 72%, rgba(74,42,104,.20), transparent 28rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="thanksgiving"] body {
+  background-image:
+    radial-gradient(ellipse at 7% 8%, rgba(217,154,87,.20), transparent 24rem),
+    radial-gradient(ellipse at 95% 32%, rgba(151,88,43,.19), transparent 27rem),
+    radial-gradient(ellipse at 52% 100%, rgba(205,143,82,.09), transparent 30rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="anniversary"] body {
+  background-image:
+    radial-gradient(circle at 15% 14%, rgba(227,193,110,.20) 0 1px, transparent 2px),
+    radial-gradient(circle at 84% 22%, rgba(227,193,110,.16) 0 2px, transparent 3px),
+    radial-gradient(ellipse at 12% 10%, rgba(119,84,180,.22), transparent 24rem),
+    radial-gradient(ellipse at 90% 78%, rgba(227,193,110,.13), transparent 28rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+}
+
+html[data-season="christmas"] body {
+  background-image:
+    radial-gradient(circle at 6% 14%, rgba(245,255,247,.65) 0 1px, transparent 2px),
+    radial-gradient(circle at 26% 38%, rgba(245,255,247,.36) 0 1px, transparent 2px),
+    radial-gradient(circle at 53% 12%, rgba(245,255,247,.50) 0 1px, transparent 2px),
+    radial-gradient(circle at 77% 44%, rgba(245,255,247,.38) 0 1px, transparent 2px),
+    radial-gradient(circle at 94% 18%, rgba(245,255,247,.55) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 12% 20%, rgba(26,116,76,.22), transparent 27rem),
+    radial-gradient(ellipse at 88% 70%, rgba(151,47,56,.12), transparent 28rem),
+    radial-gradient(ellipse at 50% 0%, var(--public-wash), transparent 52%);
+  background-size: 100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,auto,auto,auto;
+}
+
+/* A small amount of motion gives the New Year and Christmas scenes depth
+   without running a particle canvas or permanently animating every component. */
+html[data-season="new-year"] body {
+  animation: snoozer-new-year-glow 12s ease-in-out infinite alternate;
+}
+html[data-season="anniversary"] body {
+  animation: snoozer-anniversary-glow 14s ease-in-out infinite alternate;
+}
+html[data-season="christmas"] body {
+  animation: snoozer-christmas-snow 24s linear infinite;
+}
+@keyframes snoozer-new-year-glow {
+  from { background-position: 0 0,0 0,0 0,0 0,0 0; }
+  to { background-position: 0 0,0 0,2rem 1rem,-2rem 1rem,0 0; }
+}
+@keyframes snoozer-anniversary-glow {
+  from { background-position: 0 0,0 0,0 0,0 0,0 0; }
+  to { background-position: 0 0,0 0,-1rem 1rem,1rem -1rem,0 0; }
+}
+@keyframes snoozer-christmas-snow {
+  from { background-position: 0 -10rem,0 -5rem,0 -12rem,0 -7rem,0 -15rem,0 0,0 0,0 0; }
+  to { background-position: 0 20rem,0 25rem,0 18rem,0 23rem,0 15rem,0 0,0 0,0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-season="new-year"] body,
+  html[data-season="anniversary"] body,
+  html[data-season="christmas"] body {
+    animation: none !important;
+  }
+}
