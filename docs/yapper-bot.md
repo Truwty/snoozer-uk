@@ -133,7 +133,7 @@ Staff and internal text/voice channels are private and role-filtered. Yapper app
 
 ## Bot commands
 
-Yapper registers these commands when the worker starts.
+Yapper registers these commands when the worker starts. Registration uses an idempotent `PUT` with bounded retries for transient 5xx gateway failures, so a brief provider error does not immediately abandon worker startup.
 
 | Command | What it does |
 | --- | --- |
