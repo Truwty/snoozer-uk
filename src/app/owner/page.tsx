@@ -2,7 +2,7 @@ import Link from "next/link";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
 
-export const metadata = { title: "Owner Control Centre 3.0", robots: { index: false, follow: false } };
+export const metadata = { title: "Owner Control Centre 4.0", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const overviewSchema = z.object({
@@ -84,8 +84,8 @@ export default async function OwnerPage() {
     <header className="owner-dashboard-hero">
       <div className="owner-dashboard-hero-copy">
         <p className="eyebrow">SNOOZER / PLATFORM ADMINISTRATION</p>
-        <h1>Owner Control Centre <span className="owner-version-mark">3.0</span></h1>
-        <p className="muted">One place to oversee the platform, its creators, payments, community and operations.</p>
+        <h1>Owner Control Centre <span className="owner-version-mark">4.0</span></h1>
+        <p className="muted">One place to oversee the platform, its creators, finances, community, infrastructure and scheduled operations.</p>
       </div>
       <div className="owner-dashboard-hero-actions">
         <Link className="button primary" href="/owner/users">Find an account</Link>
@@ -183,6 +183,11 @@ export default async function OwnerPage() {
             <Link href="/owner/announcements">Publish an update <span>↗</span></Link>
             <Link href="/owner/gifts">Create a Premium gift <span>↗</span></Link>
             <Link href="/owner/security">Owner security <span>↗</span></Link>
+            <Link href="/owner/infrastructure">Infrastructure centre <span>↗</span></Link>
+            <Link href="/owner/community">Unified community operations <span>↗</span></Link>
+            <Link href="/owner/features">Feature management <span>↗</span></Link>
+            <Link href="/owner/automations">Automation engine <span>↗</span></Link>
+            <Link href="/owner/revenue">Financial centre <span>↗</span></Link>
             <Link href="/studio/billing-diagnostics">Billing diagnostics <span>↗</span></Link>
           </div>
         </section>

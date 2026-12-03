@@ -1,6 +1,6 @@
 # Snoozer feature ledger
 
-**Reviewed:** 2 December 2026  
+**Reviewed:** 3 December 2026  
 **Purpose:** An implementation and product map, not a release promise or proof that every provider-dependent setting is enabled.
 
 ## How to read this ledger
@@ -25,7 +25,11 @@ One state does not imply another. Environment secrets, Auth dashboard settings a
 | Views leaderboard | Public All Time and Monthly rankings for up to 50 eligible published profiles, including zero-view rows; it counts eligible events, not unique visitors | views-leaderboard.md |
 | Achievements | Replacement achievement catalogue, public marks, Studio progress/collection, audited Owner award controls and account notices; cosmetic-only shop code is present but no live cosmetics are currently listed | account-security-and-rewards.md |
 | Billing | Snoozer-owned Plus, Pro and Studio recurring subscriptions through Stripe; gift links and separate sandbox workflows | billing-operations.md; premium-live-launch.md |
-| Owner and trust | Owner AAL2 controls, users/profiles, moderation, reports, appeals, restrictions, audit, billing diagnostics and privacy workflows | owner-administration-acceptance.md; owner-auth-bans-and-appeals.md |
+| Owner and trust | Owner AAL2 controls, users/profiles, moderation, reports, appeals, restrictions, audit, billing diagnostics, privacy workflows and the Owner Control Centre 4.0 workspaces | owner-administration-acceptance.md; owner-auth-bans-and-appeals.md; owner-control-centre-4.md |
+| Owner feature management | Private feature registry, AAL2-gated audited changes and deterministic per-account rollout evaluation; flags remain inert until a feature module consumes the evaluator | owner-control-centre-4.md |
+| Owner automations | Scheduled daily/weekly internal Owner reminders with PostgreSQL cron, idempotent run records and per-Owner notifications; no arbitrary code or privileged external actions | owner-control-centre-4.md |
+| Financial reporting | Read-only Stripe live-account subscription and paid-invoice reporting where existing live read credentials are configured; pagination and unsupported recurring items are labelled | owner-control-centre-4.md; billing-operations.md |
+| Infrastructure overview | Owner-protected application health and optional read-only Render API service/deployment metadata; requires a scoped RENDER_API_KEY | owner-control-centre-4.md |
 | Privacy | Account snapshots, profile/media/billing exports and evidence-based privacy fulfilment; these are not all a universal statutory export | owner20-privacy-fulfilment.md |
 | Discord | Optional Discord Presence, separate community bot/server setup and staff workflows; central cross-platform announcement delivery with independently tracked provider receipts and opt-in notification roles | discord-presence.md; community-notifications.md |
 | Community notifications | Owner announcement centre, member community feed/preferences, shared website/Discord/Yapper queues, scheduled delivery and preference reconciliation; provider delivery remains subject to worker configuration and live service checks | community-notifications.md; discord-presence.md; yapper-bot.md |

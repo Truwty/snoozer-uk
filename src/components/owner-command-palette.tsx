@@ -4,7 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
 const commands = [
-  { label: "Overview", detail: "Open the Owner command centre", href: "/owner", keywords: "dashboard home" },
+  { label: "Overview", detail: "Open Owner Control Centre 4.0", href: "/owner", keywords: "dashboard home" },
+  { label: "Infrastructure centre", detail: "Inspect Render service and provider health", href: "/owner/infrastructure", keywords: "render supabase database workers deployments" },
+  { label: "Feature management", detail: "Manage feature flags and deterministic rollouts", href: "/owner/features", keywords: "flags rollout releases" },
+  { label: "Automation engine", detail: "Manage scheduled Owner reminders and execution history", href: "/owner/automations", keywords: "automation schedule reminders cron" },
+  { label: "Unified community", detail: "View Discord, Yapper and support operations together", href: "/owner/community", keywords: "discord yapper tickets community" },
   { label: "Global record search", detail: "Search accounts, profiles and support tickets", href: "/owner/search", keywords: "find lookup search" },
   { label: "Find accounts", detail: "Search user accounts and identity records", href: "/owner/users", keywords: "users search people" },
   { label: "Find profiles", detail: "Search creator profile inventory", href: "/owner/profiles", keywords: "creator pages" },
@@ -15,7 +19,7 @@ const commands = [
   { label: "Discord control", detail: "Inspect Discord resources, jobs and tickets", href: "/owner/discord", keywords: "bot server guild" },
   { label: "Yapper control", detail: "Inspect Yapper resources, state and queues", href: "/owner/yapper", keywords: "bot server" },
   { label: "Analytics", detail: "Review profile views and click activity", href: "/owner/analytics", keywords: "insights metrics charts" },
-  { label: "Billing overview", detail: "Inspect verified entitlements, prices and invoice holds", href: "/owner/revenue", keywords: "revenue premium stripe payments" },
+  { label: "Financial centre", detail: "Inspect read-only Stripe reporting and entitlements", href: "/owner/revenue", keywords: "revenue mrr arr invoices premium stripe payments" },
   { label: "Notifications", detail: "Review platform items requiring attention", href: "/owner/notifications", keywords: "alerts inbox queue" },
   { label: "Premium", detail: "Open Premium entitlement administration", href: "/owner/premium", keywords: "plus pro studio billing" },
   { label: "Gift links", detail: "Issue and review Premium gifts", href: "/owner/gifts", keywords: "gifts rewards" },

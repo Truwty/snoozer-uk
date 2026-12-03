@@ -277,3 +277,46 @@ a.owner-dashboard-metric:hover { border-color:rgba(167,139,250,.42); background-
 .owner-support-message { display:grid; gap:5px; padding:9px 10px; border-left:2px solid rgba(167,139,250,.36); background:rgba(167,139,250,.035); }
 .owner-support-message > div { display:flex; justify-content:space-between; gap:10px; color:#938da4; font-size:8px; }
 .owner-support-message > p { margin:0; color:#c7c1d4; font-size:10px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* Owner Control Centre 4.0 — feature, automation and provider workspaces. */
+.owner-feature-record {
+  display:grid; gap:10px; min-width:0; padding:14px 0;
+  border-bottom:1px solid var(--owner-line); color:var(--owner-copy);
+}
+.owner-feature-record:last-child { border-bottom:0; }
+.owner-feature-record p { margin:0; color:var(--owner-muted); font-size:11px; line-height:1.6; overflow-wrap:anywhere; }
+.owner-feature-record small { color:var(--owner-muted); font-size:9px; overflow-wrap:anywhere; }
+.owner-feature-record-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; min-width:0; }
+.owner-feature-record-heading > div { display:grid; gap:4px; min-width:0; }
+.owner-feature-record-heading strong { color:var(--owner-copy); font-size:12px; overflow-wrap:anywhere; }
+.owner-feature-record-heading code,.owner-feature-record-heading small { color:var(--owner-muted); font-size:9px; overflow-wrap:anywhere; }
+.owner-feature-state {
+  display:inline-flex; flex:0 0 auto; padding:4px 7px; border:1px solid rgba(221,170,104,.24);
+  border-radius:6px; background:rgba(221,170,104,.06); color:#ddbd91; font-size:8px;
+  font-weight:750; letter-spacing:.04em; text-transform:uppercase;
+}
+.owner-feature-state.is-enabled {
+  border-color:rgba(119,201,151,.22); background:rgba(119,201,151,.06); color:#9dd6b0;
+}
+.owner-feature-update-form,.owner-feature-create-form {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; min-width:0;
+}
+.owner-feature-update-form label,.owner-feature-create-form label {
+  display:grid; gap:6px; min-width:0; color:#bdb6cf; font-size:10px;
+}
+.owner-feature-update-form input,.owner-feature-update-form select,
+.owner-feature-create-form input,.owner-feature-create-form select,.owner-feature-create-form textarea {
+  width:100%; min-width:0; min-height:38px; padding:8px 10px; border:1px solid rgba(167,139,250,.18);
+  border-radius:7px; background:#0b0c15; color:#f0eff8; font:inherit; font-size:10px;
+}
+.owner-feature-create-form > label:has(textarea),.owner-feature-create-form > button,
+.owner-feature-create-form > label:last-of-type { grid-column:1/-1; }
+.owner-feature-create-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.owner-automation-message { padding:10px 12px; border-inline-start:2px solid rgba(167,139,250,.4); background:rgba(167,139,250,.045); }
+.owner-automation-message strong { color:#e6dff8; font-size:10px; }
+.owner-automation-message p { margin:5px 0 0; white-space:pre-wrap; }
+@media (max-width:640px) {
+  .owner-feature-update-form,.owner-feature-create-form,.owner-feature-create-row { grid-template-columns:minmax(0,1fr); }
+  .owner-feature-create-form > label:has(textarea),.owner-feature-create-form > button,
+  .owner-feature-create-form > label:last-of-type { grid-column:auto; }
+}

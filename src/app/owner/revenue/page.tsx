@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
+import { getStripeFinancialReport } from "@/lib/owner/stripe-financial-report";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Owner · Billing overview", robots: { index: false, follow: false } };
+export const metadata = { title: "Owner · Financial centre", robots: { index: false, follow: false } };
 
 const snapshotSchema = z.object({
   grants: z.array(z.object({ plan: z.string(), source: z.string() })),
@@ -17,10 +18,14 @@ const money = (amount: number, currency: string) => new Intl.NumberFormat("en-GB
   style: "currency", currency: currency.toUpperCase(),
 }).format(amount / 100);
 const count = (value: number) => value.toLocaleString("en-GB");
+const monthLabel = (value: string) => new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(value+"-01T00:00:00Z"));
 
 export default async function OwnerRevenuePage() {
   const { client } = await requireOwner();
-  const result = await client.rpc("owner_revenue_snapshot");
+  const [result, stripe] = await Promise.all([
+    client.rpc("owner_revenue_snapshot"),
+    getStripeFinancialReport(),
+  ]);
   const parsed = snapshotSchema.safeParse(result.data);
   const data = parsed.success ? parsed.data : null;
   const activeGrants = data?.grants ?? [];
@@ -35,72 +40,92 @@ export default async function OwnerRevenuePage() {
 
   return <main className="owner-operations-page stack">
     <header className="owner-operations-hero">
-      <div><p className="eyebrow">INSIGHTS / BILLING</p><h1>Billing overview</h1>
-        <p className="muted">A reconciled view of Snoozer entitlement records, configured prices and known payment-processing holds.</p></div>
-      <div className="actions"><Link className="button" href="/studio/billing-diagnostics">Billing diagnostics</Link><Link className="button" href="/owner/premium">Premium administration</Link></div>
+      <div><p className="eyebrow">INSIGHTS / FINANCE</p><h1>Financial centre</h1>
+        <p className="muted">Read-only financial reporting from the existing Snoozer Stripe account, alongside verified entitlement and checkout records.</p></div>
+      <div className="actions"><a className="button" href="/owner/revenue/export">Export summary CSV</a><a className="button" href="https://dashboard.stripe.com/" target="_blank" rel="noreferrer">Open Stripe dashboard ↗</a><Link className="button" href="/studio/billing-diagnostics">Billing diagnostics</Link></div>
     </header>
 
-    {result.error || !data ? <section className="panel"><p role="alert">The protected billing read model is unavailable. No financial totals have been inferred.</p></section> : <>
-      <section className="owner-dashboard-metrics" aria-label="Billing overview">
-        <article className="owner-dashboard-metric"><span>Active Stripe-backed entitlements</span><strong>{count(paidGrants.length)}</strong><small>Current, non-held entitlement grants</small></article>
-        <article className="owner-dashboard-metric"><span>Active complimentary access</span><strong>{count(courtesyGrants.length)}</strong><small>Staff and launch-offer grants</small></article>
-        <article className="owner-dashboard-metric"><span>Active gift entitlements</span><strong>{count(giftGrants.length)}</strong><small>Gift-origin entitlements</small></article>
-        <article className="owner-dashboard-metric"><span>Verified cosmetic purchases</span><strong>{count(verifiedCosmetics.length)}</strong><small>One-time badge-shop purchase records</small></article>
-      </section>
+    <section className="panel stack">
+      <div className="owner-section-heading"><div><p className="eyebrow">STRIPE / PROVIDER-VERIFIED</p><h2>Subscription and paid invoice reporting</h2></div>
+        <span className="owner-feature-state">Read-only</span></div>
+      {stripe.state === "not_configured"
+        ? <p className="muted">The existing LIVE Stripe read credentials are not available to the application. No revenue or MRR values have been estimated. The current entitlement and price information below remains available through Snoozer's protected database read model.</p>
+        : stripe.state === "unavailable"
+          ? <p role="alert">{stripe.reason}</p>
+          : <>
+              <p className="owner-dashboard-footnote">Provider account verified · report checked {new Date(stripe.checkedAt).toLocaleString("en-GB",{timeZone:"Europe/London"})} · invoice period {new Date(stripe.periodStart).toLocaleDateString("en-GB")} to {new Date(stripe.periodEnd).toLocaleDateString("en-GB")}</p>
+              <div className="owner-dashboard-metrics">
+                <article className="owner-dashboard-metric"><span>Active subscriptions</span><strong>{count(stripe.activeSubscriptions)}</strong><small>{stripe.subscriptionsComplete ? "All returned pages read" : "Pagination cap reached · partial count"}</small></article>
+                <article className="owner-dashboard-metric"><span>Paid invoices read</span><strong>{count(stripe.invoicesRead)}</strong><small>{stripe.invoicesComplete ? "12-month period fully paginated" : "Pagination cap reached · partial history"}</small></article>
+                <article className="owner-dashboard-metric"><span>MRR currencies</span><strong>{count(stripe.mrrByCurrency.length)}</strong><small>Never combine currencies</small></article>
+                <article className="owner-dashboard-metric"><span>Unsupported recurring items</span><strong>{count(stripe.unsupportedRecurringItems)}</strong><small>Excluded from MRR totals</small></article>
+              </div>
+              <div className="owner-operations-grid">
+                <section className="panel stack">
+                  <h3>Monthly recurring revenue</h3>
+                  {stripe.mrrByCurrency.length===0 ? <p className="muted">No supported recurring subscription items were returned.</p> : stripe.mrrByCurrency.map(item=><article className="owner-compact-record" key={item.currency}>
+                    <div><strong>{money(item.amount,item.currency)}</strong><small>{item.currency.toUpperCase()} · normalised active recurring subscription value per month</small></div>
+                    <span>{stripe.subscriptionsComplete && stripe.unsupportedRecurringItems===0 ? "Complete source coverage" : "Partial coverage"}</span>
+                  </article>)}
+                  <p className="owner-dashboard-footnote">MRR normalises monthly and annual recurring price intervals for active subscriptions. It is not cash received. Unsupported billing intervals or capped pagination make the result partial.</p>
+                </section>
+                <section className="panel stack">
+                  <h3>Paid invoice totals by month</h3>
+                  {stripe.paidInvoicesByMonth.length===0 ? <p className="muted">No paid invoices were returned for the selected period.</p> : <div className="owner-profiles-list"><table><thead><tr><th>Month</th><th>Currency</th><th>Paid invoice amount</th></tr></thead><tbody>
+                    {stripe.paidInvoicesByMonth.map(item=><tr key={item.month+item.currency}><td>{monthLabel(item.month)}</td><td>{item.currency.toUpperCase()}</td><td>{money(item.amount,item.currency)}</td></tr>)}
+                  </tbody></table></div>}
+                  <p className="owner-dashboard-footnote">Gross invoice amounts paid, before refunds and credit notes. This is not net settlement or bank payout reporting.</p>
+                </section>
+              </div>
+            </>}
+    </section>
 
-      <section className="panel stack">
-        <div><p className="eyebrow">SUBSCRIPTION CONFIGURATION</p><h2>Configured Premium prices</h2></div>
-        {data.prices.length
-          ? <div className="owner-profiles-list"><table><thead><tr><th scope="col">Plan</th><th scope="col">Billing interval</th><th scope="col">Price</th><th scope="col">Catalogue state</th></tr></thead><tbody>
-              {data.prices.map((price) => <tr key={price.plan + "-" + price.billing_interval + "-" + price.plan_version}>
-                <td>{price.plan.toUpperCase()}</td><td>{price.billing_interval}</td>
-                <td>{money(price.unit_amount, price.currency)}</td><td>{price.retired_at ? "Retired" : "Current"}</td>
-              </tr>)}
-            </tbody></table></div>
-          : <p className="muted">No Premium prices are registered.</p>}
-        {data.policy && <div className="owner-analytics-summary">
-          <article><span>Checkout policy</span><strong>{data.policy.checkout_enabled ? "Enabled" : "Disabled"}</strong></article>
-          <article><span>Tax review</span><strong>{data.policy.tax_reviewed ? "Recorded" : "Required"}</strong></article>
-          <article><span>Legal review</span><strong>{data.policy.legal_reviewed ? "Recorded" : "Required"}</strong></article>
-          <article><span>Last review</span><strong>{data.policy.reviewed_at ? new Date(data.policy.reviewed_at).toLocaleDateString("en-GB") : "Not recorded"}</strong></article>
-        </div>}
-      </section>
-
-      <section className="owner-operations-grid">
-        <section className="panel stack">
-          <div><p className="eyebrow">PAYMENT RECONCILIATION</p><h2>Recent checkout states</h2></div>
-          {[...checkoutStates.entries()].length === 0
-            ? <p className="muted">No checkout reconciliation records were returned.</p>
-            : [...checkoutStates.entries()].map(([status, value]) => <article className="owner-compact-record" key={status}>
-                <strong>{status.replaceAll("_", " ")}</strong><strong>{count(value)}</strong>
-              </article>)}
+    <section className="panel stack">
+      <div><p className="eyebrow">SNOOZER / ENTITLEMENTS</p><h2>Paid access and checkout configuration</h2></div>
+      {result.error || !data ? <p role="alert">The protected billing read model is unavailable. No entitlement totals have been inferred.</p> : <>
+        <div className="owner-dashboard-metrics" aria-label="Billing overview">
+          <article className="owner-dashboard-metric"><span>Stripe-backed entitlements</span><strong>{count(paidGrants.length)}</strong><small>Current entitlement grants</small></article>
+          <article className="owner-dashboard-metric"><span>Complimentary access</span><strong>{count(courtesyGrants.length)}</strong><small>Staff and launch-offer grants</small></article>
+          <article className="owner-dashboard-metric"><span>Gift entitlements</span><strong>{count(giftGrants.length)}</strong><small>Gift-origin grants</small></article>
+          <article className="owner-dashboard-metric"><span>Verified cosmetic purchases</span><strong>{count(verifiedCosmetics.length)}</strong><small>One-time badge-shop purchases</small></article>
+        </div>
+        <section className="stack">
+          <h3>Existing Snoozer subscription prices</h3>
+          {data.prices.length
+            ? <div className="owner-profiles-list"><table><thead><tr><th>Plan</th><th>Interval</th><th>Price</th><th>Catalogue state</th></tr></thead><tbody>{data.prices.map(price=><tr key={price.plan+"-"+price.billing_interval+"-"+price.plan_version}>
+              <td>{price.plan.toUpperCase()}</td><td>{price.billing_interval}</td><td>{money(price.unit_amount,price.currency)}</td><td>{price.retired_at?"Retired":"Current"}</td>
+            </tr>)}</tbody></table></div>
+            : <p className="muted">No registered Premium prices were returned.</p>}
+          {data.policy && <div className="owner-analytics-summary">
+            <article><span>Checkout policy</span><strong>{data.policy.checkout_enabled?"Enabled":"Disabled"}</strong></article>
+            <article><span>Tax review</span><strong>{data.policy.tax_reviewed?"Recorded":"Required"}</strong></article>
+            <article><span>Legal review</span><strong>{data.policy.legal_reviewed?"Recorded":"Required"}</strong></article>
+            <article><span>Last review</span><strong>{data.policy.reviewed_at?new Date(data.policy.reviewed_at).toLocaleDateString("en-GB"):"Not recorded"}</strong></article>
+          </div>}
         </section>
-        <section className="panel stack">
-          <div><p className="eyebrow">INVOICE SAFETY</p><h2>Recorded invoice holds</h2></div>
-          {data.holds.length === 0
-            ? <p className="muted">No invoice holds were returned.</p>
-            : data.holds.slice(0, 8).map((hold, index) => <article className="owner-compact-record" key={hold.created_at + "-" + index}>
-                <div><strong>Payment reconciliation hold</strong><small>{hold.reason}</small></div>
-                <small>{new Date(hold.created_at).toLocaleDateString("en-GB")}</small>
-              </article>)}
+        <section className="owner-operations-grid">
+          <section className="panel stack"><h3>Recent checkout states</h3>
+            {[...checkoutStates.entries()].length===0?<p className="muted">No checkout reconciliation records were returned.</p>:[...checkoutStates.entries()].map(([status,value])=><article className="owner-compact-record" key={status}><strong>{status.replaceAll("_"," ")}</strong><strong>{count(value)}</strong></article>)}
+          </section>
+          <section className="panel stack"><h3>Recorded invoice holds</h3>
+            {data.holds.length===0?<p className="muted">No invoice holds were returned.</p>:data.holds.slice(0,8).map((hold,index)=><article className="owner-compact-record" key={hold.created_at+"-"+index}><div><strong>Payment reconciliation hold</strong><small>{hold.reason}</small></div><small>{new Date(hold.created_at).toLocaleDateString("en-GB")}</small></article>)}
+          </section>
         </section>
-      </section>
+        <section className="panel stack"><h3>Verified cosmetic shop receipts</h3>
+          {cosmeticTotals.size===0?<p className="muted">No verified cosmetic purchase receipts were returned.</p>:<div className="owner-analytics-summary">{[...cosmeticTotals.entries()].map(([currency,amount])=><article key={currency}><span>Verified purchases · {currency.toUpperCase()}</span><strong>{money(amount,currency)}</strong></article>)}</div>}
+        </section>
+      </>}
+    </section>
 
-      <section className="panel stack">
-        <div><p className="eyebrow">ONE-TIME COSMETICS</p><h2>Verified badge-shop purchase volume</h2></div>
-        {cosmeticTotals.size === 0
-          ? <p className="muted">No verified cosmetic purchase receipts were returned.</p>
-          : <div className="owner-analytics-summary">{[...cosmeticTotals.entries()].map(([currency, amount]) => <article key={currency}>
-              <span>Verified purchase value · {currency.toUpperCase()}</span><strong>{money(amount, currency)}</strong>
-            </article>)}</div>}
-        <p className="owner-dashboard-footnote">This total is limited to rows with a recorded verification timestamp and only covers the one-time cosmetic shop purchase table.</p>
-      </section>
-
-      <section className="panel stack">
-        <div><p className="eyebrow">REVENUE ACCURACY</p><h2>What this page does not claim</h2></div>
-        <p>Active entitlements are not the same thing as cash received. The current local ledger does not contain complete Stripe invoice line amounts and billing periods for every subscription, so this page deliberately does not calculate gross subscription revenue, net revenue, churn or MRR.</p>
-        <p>Use Stripe’s verified financial reporting for cash revenue. Snoozer’s entitlement and checkout reconciliation records remain the source for whether a plan is currently granted inside the product.</p>
-      </section>
-    </>}
+    <section className="panel stack">
+      <h2>Financial safety boundaries</h2>
+      <ul>
+        <li>This page uses Stripe read endpoints only. It does not create Checkout sessions, issue refunds, cancel subscriptions or modify customer records.</li>
+        <li>MRR is a normalised recurring value, not cash received. Paid invoice totals are gross before refunds and credit notes, not net settlement or bank payouts.</li>
+        <li>Currency totals are kept separate. Partial pagination or unsupported recurring price types are explicitly labelled.</li>
+        <li>Snoozer's entitlement records remain the source of truth for product access. Stripe provider records are the source for paid invoices and subscription state.</li>
+        <li>Existing LIVE GBP prices, Checkout, webhook credentials and customer entitlements are not modified by this reporting view.</li>
+      </ul>
+    </section>
   </main>;
 }
