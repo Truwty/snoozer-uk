@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { AchievementBadgeGlyph } from "@/components/achievement-badges";
-import { sessionClient } from "@/lib/supabase";
+import { requireAccount } from "@/lib/profiles-server";
 import { achievementShopLiveConfig } from "@/lib/achievement-shop-config";
 import { startAchievementShopCheckout } from "./actions";
 
@@ -33,7 +32,7 @@ const catalogueSchema = z.array(z.object({
 
 type CatalogueItem = z.infer<typeof catalogueSchema>[number];
 
-function CosmeticCard({ item }: { item: CatalogueItem }) {
+function CosmeticCard({ item }: { item: CatalogueItem & { checkoutReady: boolean } }) {
   const price = item.price
     ? new Intl.NumberFormat("en-GB", { style: "currency", currency: item.price.currency.toUpperCase() })
         .format(item.price.amount / 100)
@@ -52,12 +51,12 @@ function CosmeticCard({ item }: { item: CatalogueItem }) {
     <div className="studio-shop-card-bottom">
       {item.owned
         ? <span className="studio-shop-owned" role="status">Owned</span>
-        : item.available && price
+        : price
           ? <div className="studio-shop-price">{price}<span> one-time</span></div>
           : <span className="studio-shop-coming-soon">Coming soon</span>}
       {item.owned
         ? <Link className="button small" href="/studio/badges">View collection</Link>
-        : item.available && price
+        : item.available && item.checkoutReady && price
           ? <form action={startAchievementShopCheckout} className="studio-shop-purchase-form">
               <input type="hidden" name="slug" value={item.slug}/>
               <label className="studio-shop-consent">
@@ -68,7 +67,9 @@ function CosmeticCard({ item }: { item: CatalogueItem }) {
               </label>
               <button className="button primary small" type="submit">Purchase</button>
             </form>
-          : <button className="button small" type="button" disabled>Unavailable</button>}
+          : <button className="button small" type="button" disabled>
+              {price ? "Checkout unavailable" : "Coming soon"}
+            </button>}
     </div>
   </article>;
 }
@@ -78,10 +79,10 @@ export default async function AchievementShopPage({
 }: {
   searchParams: Promise<{ purchase?: string | string[] }>;
 }) {
-  const client = await sessionClient();
-  const { data: auth } = await client.auth.getUser();
-  if (!auth.user?.email_confirmed_at) redirect("/sign-in");
-
+  // This shared guard enforces email confirmation, account restrictions and
+  // the AAL2 challenge when the account has a verified authenticator. The
+  // catalogue RPC independently repeats its database-side verified-user check.
+  const { client } = await requireAccount("/studio/shop");
   const params = await searchParams;
   const status = Array.isArray(params.purchase) ? params.purchase[0] : params.purchase;
   const { data, error } = await client.rpc("get_my_achievement_shop_catalogue");
@@ -90,10 +91,17 @@ export default async function AchievementShopPage({
   const items = parsed.success
     ? parsed.data.map((item) => ({
         ...item,
-        available: item.available && serverCheckoutReady,
-        price: item.available && serverCheckoutReady ? item.price : null,
+        checkoutReady: serverCheckoutReady,
+        // Keep catalogue and approved pricing visible even when the separate
+        // server-side purchase gate is unavailable. Only the action is gated.
       }))
     : [];
+
+  if (error) {
+    console.error("Cosmetic shop catalogue read failed:", error.code ?? "unknown");
+  } else if (!parsed.success) {
+    console.error("Cosmetic shop catalogue returned an invalid payload.");
+  }
 
   return <main className="shell studio-shell stack studio-shop-page">
       <header className="studio-shop-heading">
@@ -115,16 +123,19 @@ export default async function AchievementShopPage({
       </p>}
 
       {error || !parsed.success
-        ? <p role="alert">The cosmetic catalogue is temporarily unavailable.</p>
+        ? <p role="alert">The cosmetic catalogue is temporarily unavailable. Your achievements and existing purchases have not been changed.</p>
         : items.length === 0
           ? <section className="studio-dashboard-panel studio-achievements-empty">
               <h2>No cosmetics are listed yet</h2>
-              <p className="muted">The cosmetic catalogue is being prepared. No payment can be started until each item has an approved Stripe product and price, tax and legal review are complete, and the separate server checkout gates are enabled.</p>
+              <p className="muted">There are currently no published cosmetic collectibles. New items will appear here after their catalogue entry, verified Stripe Price and required reviews are complete.</p>
             </section>
           : <>
               <div className="studio-shop-grid">
                 {items.map((item) => <CosmeticCard key={item.slug} item={item}/>)}
               </div>
+              {!serverCheckoutReady && <p className="studio-shop-disclaimer" role="status">
+                Prices and catalogue information are shown for reference. New purchases are temporarily unavailable while the separate shop checkout configuration is checked.
+              </p>}
               <p className="studio-shop-disclaimer">
                 All items are optional cosmetic account achievements. Prices are one-time GBP payments where shown. Ownership is granted only after Snoozer verifies the live Stripe payment and confirms the billing country is the United Kingdom; non-UK payments are automatically refunded. Returning from Checkout alone does not confirm a purchase. Refunds, disputes and confirmed fraud alerts can revoke shop ownership pending review.
               </p>
