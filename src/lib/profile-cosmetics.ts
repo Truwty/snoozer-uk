@@ -6,7 +6,7 @@ import { canonicalUsername, username } from "@/lib/profile";
 import { anonymousClient } from "@/lib/supabase";
 
 export const profileCosmeticSlugs = [
-  "rich", "vampire", "ghost", "fairy", "mysterious", "lucky-number",
+  "rich", "vampire", "ghost", "fairy", "mysterious", "lucky-number", "frame-obsidian", "frame-aurora", "frame-royal", "frame-ember", "frame-nebula", "frame-prism", "background-midnight", "background-aurora", "background-ember", "background-void", "name-neon", "name-gold", "name-frost", "name-cyber", "effect-stardust", "effect-pulse", "effect-ethereal"
 ] as const;
 
 export const profileCosmeticSlots = [
@@ -14,8 +14,7 @@ export const profileCosmeticSlots = [
 ] as const;
 
 export const profileCosmeticVariants = [
-  "rich-gold", "vampire-crimson", "ghost-mist",
-  "fairy-sparkle", "mysterious-veil", "lucky-emerald",
+  "rich-gold", "vampire-crimson", "ghost-mist", "fairy-sparkle", "mysterious-veil", "lucky-emerald", "frame-obsidian", "frame-aurora", "frame-royal", "frame-ember", "frame-nebula", "frame-prism", "background-midnight", "background-aurora", "background-ember", "background-void", "name-neon", "name-gold", "name-frost", "name-cyber", "effect-stardust", "effect-pulse", "effect-ethereal"
 ] as const;
 
 export const publicProfileCosmeticSchema = z.strictObject({
@@ -24,7 +23,7 @@ export const publicProfileCosmeticSchema = z.strictObject({
   variant: z.enum(profileCosmeticVariants),
 });
 
-export const publicProfileCosmeticsSchema = z.array(publicProfileCosmeticSchema).max(6);
+export const publicProfileCosmeticsSchema = z.array(publicProfileCosmeticSchema).max(23);
 export type PublicProfileCosmetic = z.infer<typeof publicProfileCosmeticSchema>;
 
 export const readPublicProfileCosmetics = cache(async (name: string): Promise<PublicProfileCosmetic[]> => {
