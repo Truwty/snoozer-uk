@@ -44,3 +44,12 @@ If a cosmetic award is revoked after a verified refund, dispute or fraud hold, t
 This feature does not create or modify Stripe Products, Prices, Checkout configuration, webhook secrets, Premium subscription products, subscriptions, customer records, subscription entitlements or plan limits. The six existing cosmetic Price/Product mappings are left unchanged.
 
 Tests cover private table grants, verified profile ownership, active award checks, one-per-slot enforcement, public published-profile filtering, Studio navigation and public rendering. Full CI, disposable-Supabase migration application, production migration application and a live Render deployment must be recorded in `docs/PROGRESS.md` after release.
+
+
+## Storefront and Owner operations
+
+The Studio shop uses the verified account guard and retains the catalogue and approved GBP price information even when the server-only Checkout gate is off. Checkout remains unavailable unless the Owner-approved database policy, tax/legal review fields, LIVE Stripe configuration, Zoho purchase-confirmation email readiness and the two dedicated server release flags are all satisfied.
+
+The storefront includes All, Collectibles and Owned filters, search across name/description/rarity, and sorting by featured order, name, price or rarity. A purchased collectible links directly to the profile equipment page so the account can equip it without re-buying.
+
+The Owner page at `/owner/achievements/shop` is AAL2-gated and manages the current cosmetic collectible catalogue, LIVE Stripe Price mappings, listing state and shop policy. The Owner Financial Centre at `/owner/revenue` reports cosmetic sales separately from recurring subscription MRR, with per-item verified/active purchase counts and refunded/disputed/fraud-hold counts. Active gross is not net payout, profit or tax-adjusted revenue. The protected CSV export includes the same per-item aggregates and does not export buyer identifiers.
