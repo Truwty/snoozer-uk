@@ -310,7 +310,7 @@ begin
     return jsonb_build_object('available',false);
   end if;
 
-  select * into promotion
+  select p.* into promotion
   from snoozer.seasonal_promotions p
   join snoozer.seasonal_campaigns c on c.id=p.campaign_id
   where p.status='active' and p.stripe_coupon_id is not null
