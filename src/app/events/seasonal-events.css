@@ -43,3 +43,43 @@
   .seasonal-events-past-list>div { align-items:flex-start; flex-direction:column; }
 }
 @media (prefers-reduced-motion:reduce) { .seasonal-events-hero::after { box-shadow:none; } }
+
+
+.seasonal-progress { padding:clamp(1.25rem,4vw,2.2rem); border:1px solid var(--edge); border-radius:22px; background:linear-gradient(145deg,var(--hero-surface),var(--surface)); }
+.seasonal-progress>.seasonal-events-section-heading { align-items:center; }
+.seasonal-points-total { display:grid; justify-items:end; gap:.1rem; }
+.seasonal-points-total strong { color:var(--accent); font-size:1.85rem; font-variant-numeric:tabular-nums; }
+.seasonal-points-total span { color:var(--muted); font-size:.78rem; }
+.seasonal-reward-message { padding:.75rem .9rem; border:1px solid color-mix(in srgb,var(--ok) 35%,var(--edge)); border-radius:12px; background:color-mix(in srgb,var(--ok) 8%,var(--surface)); }
+.seasonal-reward-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9rem; }
+.seasonal-reward-card { display:grid; gap:.85rem; min-width:0; padding:1rem; border:1px solid var(--edge); border-radius:16px; background:var(--surface); }
+.seasonal-reward-card-heading { display:flex; justify-content:space-between; align-items:start; gap:.6rem; }
+.seasonal-reward-card-heading h3 { margin:.25rem 0 0; font-size:1.05rem; }
+.seasonal-reward-card-heading>span { flex:0 0 auto; color:var(--accent); font-size:.78rem; font-weight:700; }
+.seasonal-reward-card>p,.seasonal-daily-rewards-grid article>p { margin:0; color:var(--muted); font-size:.88rem; line-height:1.55; }
+.seasonal-progress-track { overflow:hidden; height:7px; border-radius:999px; background:var(--surface-2); }
+.seasonal-progress-track>span { display:block; height:100%; border-radius:inherit; background:var(--accent); transition:width 220ms ease; }
+.seasonal-reward-card-bottom { display:flex; justify-content:space-between; align-items:center; gap:.6rem; color:var(--muted); font-size:.8rem; }
+.seasonal-reward-status { color:var(--muted); font-size:.8rem; }
+.seasonal-daily-rewards { display:grid; gap:.9rem; padding-top:1.2rem; border-top:1px solid var(--edge); }
+.seasonal-daily-rewards h3 { margin:0; }
+.seasonal-daily-rewards-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; }
+.seasonal-daily-rewards-grid article { display:grid; align-content:start; gap:.5rem; min-width:0; padding:.9rem; border:1px solid var(--edge); border-radius:14px; background:var(--surface); }
+.seasonal-daily-rewards-grid article[data-claimed="true"] { border-color:color-mix(in srgb,var(--ok) 35%,var(--edge)); }
+.seasonal-daily-day { color:var(--accent); font-size:.7rem; font-weight:750; letter-spacing:.1em; }
+.seasonal-daily-rewards-grid article>strong { font-size:.92rem; }
+.seasonal-daily-rewards-grid form { margin-top:.15rem; }
+.seasonal-progress-join { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:.8rem; padding:1rem 1.2rem; border:1px solid var(--edge); border-radius:14px; background:var(--surface); }
+.seasonal-progress-join p { margin:0; color:var(--muted); }
+@media (max-width:720px) {
+  .seasonal-reward-grid { grid-template-columns:1fr; }
+  .seasonal-daily-rewards-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:460px) {
+  .seasonal-daily-rewards-grid { grid-template-columns:1fr; }
+  .seasonal-progress-join { align-items:stretch; }
+  .seasonal-progress-join .button { width:100%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .seasonal-progress-track>span { transition:none; }
+}
