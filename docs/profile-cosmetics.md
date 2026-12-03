@@ -50,7 +50,7 @@ Tests cover private table grants, verified profile ownership, active award check
 
 The Studio shop uses the verified account guard and retains the catalogue and approved GBP price information even when the server-only Checkout gate is off. Checkout remains unavailable unless the Owner-approved database policy, tax/legal review fields, LIVE Stripe configuration, Zoho purchase-confirmation email readiness and the two dedicated server release flags are all satisfied.
 
-The storefront includes All, Collectibles and Owned filters, search across name/description/rarity, and sorting by featured order, name, price or rarity. A purchased collectible links directly to the profile equipment page so the account can equip it without re-buying.
+The storefront includes All, Collectibles, Avatar Frames, Backgrounds, Name Effects, Profile Effects and Owned filters, search across name/description/rarity/family, and sorting by featured order, name, price or rarity. A purchased collectible links directly to the profile equipment page so the account can equip it without re-buying.
 
 The Owner page at `/owner/achievements/shop` is AAL2-gated and manages the current cosmetic collectible catalogue, LIVE Stripe Price mappings, listing state and shop policy. The Owner Financial Centre at `/owner/revenue` reports cosmetic sales separately from recurring subscription MRR, with per-item verified/active purchase counts and refunded/disputed/fraud-hold counts. Active gross is not net payout, profit or tax-adjusted revenue. The protected CSV export includes the same per-item aggregates and does not export buyer identifiers.
 
