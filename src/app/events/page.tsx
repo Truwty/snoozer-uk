@@ -145,7 +145,12 @@ export default async function SeasonalEventsPage({
   const campaigns = !campaignResult.error && parsed.success
     ? parsed.data
     : fallbackCampaigns(year);
-  const current = getActiveSeasonalEvent(now);
+  const current = !campaignResult.error && parsed.success
+    ? campaigns.find((item) =>
+        item.startDate <= today && item.endDate >= today &&
+        (item.status === "scheduled" || item.status === "active")
+      ) ?? null
+    : getActiveSeasonalEvent(now);
 
   const upcoming = campaigns
     .filter((item) => item.endDate >= today)
