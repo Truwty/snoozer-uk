@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
 import { getActiveSeasonalEvent, getLondonDateKey } from "@/lib/seasonal-calendar";
-import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride, setSeasonalChallenge, setSeasonalDailyReward } from "./actions";
+import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride, setSeasonalChallenge, setSeasonalDailyReward, createSeasonalPromotion, activateSeasonalPromotion } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Owner · Seasonal Worlds", robots: { index: false, follow: false } };
@@ -57,6 +57,26 @@ const dailyRewardSchema = z.object({
   points_reward: z.number().int(),
   reward_cosmetic_slug: z.string().nullable(),
   enabled: z.boolean(),
+});
+const promotionSchema = z.object({
+  id: z.uuid(),
+  campaignId: z.uuid(),
+  eventId: z.enum(["new-year","valentines","halloween","thanksgiving","anniversary","christmas"]),
+  eventYear: z.number().int(),
+  name: z.string(),
+  description: z.string(),
+  discountPercent: z.number().nullable(),
+  discountAmountPence: z.number().int().nullable(),
+  cosmeticSlug: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  maxRedemptions: z.number().int().nullable(),
+  maxPerCustomer: z.number().int(),
+  status: z.string(),
+  stripeCouponId: z.string().nullable(),
+  originalPricePence: z.number().int().nullable(),
+  computedDiscountPence: z.number().int().nullable(),
+  updatedAt: z.string(),
 });
 const adminSchema = z.object({
   campaigns: z.array(campaignSchema).max(24),
@@ -115,9 +135,16 @@ export default async function OwnerSeasonalWorldsPage({
     redirect("/owner/security?reason=mfa_required");
   }
   const params = await searchParams;
-  const { data, error } = await client.rpc("owner_get_seasonal_admin_data");
-  const parsed = adminSchema.safeParse(data);
-  const admin = !error && parsed.success ? parsed.data : null;
+  const [adminResult, promotionResult] = await Promise.all([
+    client.rpc("owner_get_seasonal_admin_data"),
+    client.rpc("owner_get_seasonal_promotions"),
+  ]);
+  const parsed = adminSchema.safeParse(adminResult.data);
+  const promotionsParsed = z.array(promotionSchema).max(500).safeParse(promotionResult.data);
+  const admin = !adminResult.error && parsed.success && !promotionResult.error && promotionsParsed.success
+    ? { ...parsed.data, promotions: promotionsParsed.data }
+    : null;
+  const error = adminResult.error ?? promotionResult.error;
   const active = getActiveSeasonalEvent(new Date());
   const londonToday = getLondonDateKey(new Date());
   const message = resultMessage(params.result);
@@ -273,6 +300,42 @@ export default async function OwnerSeasonalWorldsPage({
                       <button className="button" type="submit">Save daily reward (AAL2)</button>
                     </form>
                   </details>
+                </section>
+
+                <section className="owner-seasonal-subsection stack">
+                  <div><h4>Limited-time cosmetic promotions</h4>
+                    <p className="muted">Promotions apply to one approved seasonal cosmetic and a one-time Stripe payment only. Existing Plus, Pro and Studio subscriptions are excluded.</p>
+                  </div>
+                  {admin.promotions.filter((item) => item.eventId===campaign.event_id && item.eventYear===campaign.event_year).map((promotion) => <div className="owner-seasonal-record" key={promotion.id}>
+                    <div><strong>{promotion.name}</strong>
+                      <span>{promotion.cosmeticSlug} · {promotion.discountPercent !== null ? promotion.discountPercent+"% off" : "£"+((promotion.discountAmountPence ?? 0)/100).toFixed(2)+" off"} · {promotion.maxRedemptions ?? "Unlimited"} redemptions · {promotion.maxPerCustomer} per account</span>
+                      <small>{promotion.status}{promotion.stripeCouponId ? " · "+promotion.stripeCouponId : ""}</small>
+                    </div>
+                    <span className={"owner-seasonal-state "+(promotion.status==="active"?"is-active":"")}>{promotion.status}</span>
+                  </div>)}
+                  <details className="owner-seasonal-editor">
+                    <summary>Create a limited-time discount</summary>
+                    <form action={createSeasonalPromotion} className="owner-seasonal-form">
+                      <input type="hidden" name="campaign_id" value={campaign.id}/>
+                      <label>Promotion name<input name="name" minLength={3} maxLength={100} required placeholder="Winter cosmetic offer"/></label>
+                      <label>Eligible seasonal cosmetic slug<input name="cosmetic_slug" minLength={2} maxLength={64} pattern="[a-z][a-z0-9-]+" required placeholder="christmas-snow-frame"/></label>
+                      <label>Discount percentage (0.01–90)<input type="number" name="discount_percent" min="0.01" max="90" step="0.01" placeholder="15"/></label>
+                      <label>Or fixed discount in pence<input type="number" name="discount_amount_pence" min={50} max={1000000} placeholder="150"/></label>
+                      <label className="owner-seasonal-reason">Description<input name="description" maxLength={240} placeholder="A limited seasonal cosmetic offer."/></label>
+                      <label>Starts (Europe/London)<input type="datetime-local" name="starts_at" required defaultValue={campaign.start_date+"T00:00"}/></label>
+                      <label>Ends (Europe/London)<input type="datetime-local" name="ends_at" required defaultValue={campaign.end_date+"T23:59"}/></label>
+                      <label>Maximum redemptions<input type="number" name="max_redemptions" min={1} max={100000} placeholder="Leave blank for no configured limit"/></label>
+                      <label>Maximum per account<input type="number" name="max_per_customer" min={1} max={20} defaultValue={1} required/></label>
+                      <label className="owner-seasonal-reason">Reason for creating this offer<input name="reason" minLength={8} maxLength={500} required placeholder="Why is this seasonal discount being created?"/></label>
+                      <button className="button" type="submit">Create promotion draft (AAL2)</button>
+                    </form>
+                  </details>
+                  {admin.promotions.filter((item) => item.eventId===campaign.event_id && item.eventYear===campaign.event_year && item.status==="review_required").map((promotion) => <form action={activateSeasonalPromotion} className="owner-seasonal-activate" key={"activate-"+promotion.id}>
+                    <input type="hidden" name="promotion_id" value={promotion.id}/>
+                    <label>Activation audit reason<input name="reason" minLength={8} maxLength={500} required placeholder="Confirm the reviewed offer and Price mapping."/></label>
+                    <button className="button primary" type="submit">Create restricted Stripe Coupon and activate</button>
+                    <small className="muted">Requires an active Owner-approved GBP Price mapping in the Cosmetic Shop. This creates a one-time Coupon restricted to that Stripe Product.</small>
+                  </form>)}
                 </section>
               </article>)}
             </div>
