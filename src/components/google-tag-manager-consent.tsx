@@ -38,7 +38,9 @@ function readChoice(): OptionalAnalyticsConsent | null {
 
 function pushConsentUpdate(analyticsAllowed: boolean) {
   if (!window.dataLayer) return;
-  const gtag = (...args: unknown[]) => window.dataLayer?.push(args);
+  function gtag() {
+    window.dataLayer?.push(arguments);
+  }
   gtag("consent", "update", {
     analytics_storage: analyticsAllowed ? "granted" : "denied",
     ad_storage: "denied",
@@ -51,7 +53,9 @@ function loadGoogleTagManager() {
   if (document.getElementById("snoozer-google-tag-manager")) return;
 
   window.dataLayer = window.dataLayer || [];
-  const gtag = (...args: unknown[]) => window.dataLayer?.push(args);
+  function gtag() {
+    window.dataLayer?.push(arguments);
+  }
 
   // The container is loaded only after an explicit analytics opt-in. Keep
   // advertising-related consent denied even after analytics is accepted.
