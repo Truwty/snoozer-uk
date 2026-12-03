@@ -2,15 +2,23 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { resolveActiveSeason } from "@/lib/seasonal/calendar";
+import {
+  resolveActiveSeason,
+  type SeasonalCalendarOverride,
+} from "@/lib/seasonal/calendar";
 
 /**
- * Refreshes the server-rendered root theme shortly after a London-local
- * event boundary. The 60-second poll is deliberately limited to the
- * canonical Snoozer host and performs no network request until the event ID
- * actually changes.
+ * Refreshes the server-rendered root shortly after a London-local event
+ * boundary. The 60-second check is local-only; a router refresh happens only
+ * when the active event ID actually changes.
  */
-export function SeasonalRefresh({ seasonId }: { seasonId: string }) {
+export function SeasonalRefresh({
+  seasonId,
+  overrides,
+}: {
+  seasonId: string;
+  overrides: SeasonalCalendarOverride[];
+}) {
   const router = useRouter();
   const currentSeason = useRef(seasonId);
   const refreshPending = useRef(false);
@@ -22,7 +30,7 @@ export function SeasonalRefresh({ seasonId }: { seasonId: string }) {
 
   useEffect(() => {
     const checkSeason = () => {
-      const nextSeason = resolveActiveSeason(new Date())?.id ?? "default";
+      const nextSeason = resolveActiveSeason(new Date(), overrides)?.id ?? "default";
       if (nextSeason === currentSeason.current || refreshPending.current) return;
       refreshPending.current = true;
       router.refresh();
@@ -30,7 +38,7 @@ export function SeasonalRefresh({ seasonId }: { seasonId: string }) {
 
     const timer = window.setInterval(checkSeason, 60_000);
     return () => window.clearInterval(timer);
-  }, [router]);
+  }, [router, overrides]);
 
   return null;
 }

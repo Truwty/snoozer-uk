@@ -15,14 +15,14 @@ describe("Snoozer seasonal calendar", () => {
     expect(londonDateKey(new Date("2026-07-01T23:30:00.000Z"))).toBe("2026-07-02");
   });
 
-  it("activates and expires the New Year event on inclusive London dates", () => {
+  it("activates and expires New Year on inclusive London dates", () => {
     expect(resolveActiveSeason(new Date("2026-12-27T12:00:00Z"))).toBeNull();
     expect(resolveActiveSeason(new Date("2026-12-28T00:00:00Z"))?.id).toBe("new-year");
     expect(resolveActiveSeason(new Date("2027-01-05T23:59:59Z"))?.id).toBe("new-year");
     expect(resolveActiveSeason(new Date("2027-01-06T00:00:00Z"))).toBeNull();
   });
 
-  it("uses the approved fixed seasonal windows", () => {
+  it("uses the six approved date windows", () => {
     expect(resolveActiveSeason(new Date("2027-02-12T12:00:00Z"))?.id).toBe("valentines");
     expect(resolveActiveSeason(new Date("2027-02-16T23:00:00Z"))?.id).toBe("valentines");
     expect(resolveActiveSeason(new Date("2027-02-17T00:00:00Z"))).toBeNull();
@@ -37,13 +37,9 @@ describe("Snoozer seasonal calendar", () => {
     expect(resolveActiveSeason(new Date("2027-12-28T00:00:00Z"))?.id).toBe("new-year");
   });
 
-  it("centres Thanksgiving on the fourth Thursday and spans the seven days around it", () => {
-    const events = getSeasonalEventsForYear(2026);
-    const thanksgiving = events.find((item) => item.id === "thanksgiving");
-    expect(thanksgiving).toMatchObject({
-      startDate: "2026-11-23",
-      endDate: "2026-11-29",
-    });
+  it("centres Thanksgiving on the fourth Thursday in a Monday–Sunday window", () => {
+    const thanksgiving = getSeasonalEventsForYear(2026).find((item) => item.id === "thanksgiving");
+    expect(thanksgiving).toMatchObject({ startDate: "2026-11-23", endDate: "2026-11-29" });
     expect(resolveActiveSeason(new Date("2026-11-22T12:00:00Z"))).toBeNull();
     expect(resolveActiveSeason(new Date("2026-11-23T12:00:00Z"))?.id).toBe("thanksgiving");
     expect(resolveActiveSeason(new Date("2026-11-26T12:00:00Z"))?.id).toBe("thanksgiving");
@@ -60,8 +56,22 @@ describe("Snoozer seasonal calendar", () => {
     expect(daysUntilSeasonStart(next, new Date("2026-12-10T12:00:00Z"))).toBe(18);
   });
 
-  it("handles leap years without changing the fixed event boundaries", () => {
+  it("handles leap years", () => {
     expect(resolveActiveSeason(new Date("2028-02-29T12:00:00Z"))).toBeNull();
     expect(resolveActiveSeason(new Date("2028-12-28T12:00:00Z"))?.id).toBe("new-year");
+  });
+
+  it("applies owner date overrides and can pause one event without affecting other seasons", () => {
+    const overrides = [{
+      eventId: "christmas" as const, seasonYear: 2026, enabled: false,
+      startDate: "2026-12-01", endDate: "2026-12-20",
+    }];
+    expect(resolveActiveSeason(new Date("2026-12-10T12:00:00Z"), overrides)).toBeNull();
+    const moved = [{
+      eventId: "christmas" as const, seasonYear: 2026, enabled: true,
+      startDate: "2026-12-01", endDate: "2026-12-20",
+    }];
+    expect(resolveActiveSeason(new Date("2026-12-10T12:00:00Z"), moved)?.startDate).toBe("2026-12-01");
+    expect(getUpcomingSeasonalEvent(new Date("2026-11-01T12:00:00Z"), overrides).id).toBe("anniversary");
   });
 });

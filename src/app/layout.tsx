@@ -5,7 +5,8 @@ import { browserThemeColour } from "@/lib/tokens";
 import { accountLocale } from "@/lib/account-locale";
 import { cookies, headers } from "next/headers";
 import { isSeasonalSiteHost } from "@/lib/seasonal/host";
-import { resolveActiveSeason } from "@/lib/seasonal/calendar";
+import { resolveActiveSeason, londonDateKey } from "@/lib/seasonal/calendar";
+import { getSeasonalCalendarOverridesAroundNow } from "@/lib/seasonal/server";
 import { SeasonalAnnouncement } from "@/components/seasonal-announcement";
 import { SeasonalRefresh } from "@/components/seasonal-refresh";
 import "./styles.css";
@@ -51,12 +52,13 @@ export default async function Layout({ children }: { children: ReactNode }) {
     siteUrl().hostname,
     process.env.NODE_ENV === "development",
   );
-  const activeSeason = seasonalHost ? resolveActiveSeason(new Date()) : null;
+  const overrides = seasonalHost ? await getSeasonalCalendarOverridesAroundNow() : [];
+  const activeSeason = seasonalHost ? resolveActiveSeason(new Date(), overrides) : null;
   const seasonId = activeSeason?.id ?? "default";
 
   return <html lang={locale} data-season={seasonId}><body>
     <GoogleTagManagerConsent />
-    {seasonalHost && <SeasonalRefresh seasonId={seasonId} />}
+    {seasonalHost && <SeasonalRefresh seasonId={seasonId} overrides={overrides} />}
     {activeSeason && <SeasonalAnnouncement event={activeSeason} />}
     <ViewTransition default="none" enter="snoozer-page-enter" exit="snoozer-page-exit">
       {children}
