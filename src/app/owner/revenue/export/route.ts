@@ -20,6 +20,7 @@ const cosmeticSalesSchema = z.array(z.object({
   refunded_purchases: z.number().int().nonnegative(),
   disputed_purchases: z.number().int().nonnegative(),
   fraud_holds: z.number().int().nonnegative(),
+  reinstated_purchases: z.number().int().nonnegative(),
 }));
 
 export async function GET() {
@@ -61,6 +62,7 @@ export async function GET() {
       ["cosmetic_sale",report.periodStart,report.periodEnd,item.currency,item.slug+"_refunded_purchases",item.refunded_purchases,"database-verified"],
       ["cosmetic_sale",report.periodStart,report.periodEnd,item.currency,item.slug+"_disputed_purchases",item.disputed_purchases,"database-verified"],
       ["cosmetic_sale",report.periodStart,report.periodEnd,item.currency,item.slug+"_fraud_holds",item.fraud_holds,"database-verified"],
+      ["cosmetic_sale",report.periodStart,report.periodEnd,item.currency,item.slug+"_reinstated_purchases",item.reinstated_purchases,"database-verified"],
     ]),
   ];
   const body=rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
