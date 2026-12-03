@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
-import { createSeasonalCosmeticCoupon, persistSeasonalCosmeticPromotionCoupon } from "@/lib/achievement-shop-live-service";
+import { createSeasonalCosmeticCoupon } from "@/lib/achievement-shop-live-service";
 
 const eventIds = ["new-year","valentines","halloween","thanksgiving","anniversary","christmas"] as const;
 const reasonSchema = z.string().trim().min(8).max(500);
@@ -318,19 +318,16 @@ export async function activateSeasonalPromotion(form: FormData) {
       endsAt: config.data.endsAt,
       maxRedemptions: config.data.maxRedemptions,
     });
-    await persistSeasonalCosmeticPromotionCoupon({
-      promotionId: config.data.id,
-      couponId: coupon.couponId,
-      productId: coupon.productId,
-      originalPricePence: config.data.originalPricePence,
-      discountPence: coupon.discountPence,
-    });
-    const { data: audited, error: auditError } = await client.rpc("owner_audit_seasonal_promotion_activation", {
+    const { data: activated, error: activationError } = await client.rpc("owner_activate_seasonal_shop_promotion", {
       p_promotion_id: config.data.id,
+      p_coupon_id: coupon.couponId,
+      p_product_id: coupon.productId,
+      p_original_price: config.data.originalPricePence,
+      p_discount_amount: coupon.discountPence,
       p_reason: reason.data,
     });
-    if (auditError || audited !== true) {
-      throw new Error(auditError?.message ?? "The seasonal promotion activation audit could not be written.");
+    if (activationError || activated !== true) {
+      throw new Error(activationError?.message ?? "The audited seasonal promotion activation could not be completed.");
     }
   } catch (error) {
     console.error("Seasonal Stripe coupon activation failed:", error);
