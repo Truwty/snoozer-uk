@@ -249,7 +249,7 @@ export async function completeAchievementShopPurchase(
     amount: z.number().int().min(50).max(1_000_000),
     currency: z.literal("gbp"),
     taxBehavior: z.enum(["inclusive", "exclusive"]),
-    status: z.enum(["pending", "active", "refunded", "disputed", "fraud"]),
+    status: z.enum(["pending", "active", "refunded", "disputed", "fraud", "reinstated"]),
   }).safeParse(attemptData.data);
   if (attemptData.error || !attemptRecord.success
     || attemptRecord.data.slug !== slug
@@ -368,6 +368,7 @@ export async function expireAchievementShopCheckout(stripe: Stripe, rawSessionId
 export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: Stripe.Event) {
   let paymentIntent: string | null = null;
   let reason: "refund" | "dispute" | "fraud";
+  let restoreWonDispute = false;
 
   if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
@@ -379,11 +380,14 @@ export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: 
     const disputeId = (event.data.object as Stripe.Dispute).id;
     const dispute = await stripe.disputes.retrieve(disputeId);
     if (!dispute.livemode || dispute.id !== disputeId) return false;
-    if (event.type === "charge.dispute.closed" && dispute.status === "won") return false;
     const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
     if (!chargeId) return false;
     const charge = await stripe.charges.retrieve(chargeId);
     if (!charge.livemode) return false;
+    // Stripe's current dispute state is authoritative. This also handles an
+    // older created/updated event arriving after the final won event.
+    restoreWonDispute = dispute.status === "won";
+    if (restoreWonDispute && charge.amount_refunded > 0) return false;
     paymentIntent = typeof charge.payment_intent === "string"
       ? charge.payment_intent : charge.payment_intent?.id ?? null;
     reason = "dispute";
@@ -412,6 +416,17 @@ export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: 
   }).safeParse(payment.metadata);
   if (!payment.livemode || payment.status !== "succeeded" || payment.currency !== "gbp"
     || !metadata.success) return false;
+
+  if (restoreWonDispute) {
+    const restored = await storageAdmin().rpc("restore_achievement_shop_payment", {
+      p_event: event.id,
+      p_payment_intent: paymentIntent,
+      p_attempt: metadata.data.snoozer_achievement_shop_purchase,
+      p_owner: metadata.data.snoozer_achievement_shop_owner,
+    });
+    if (restored.error) throw new Error("Won cosmetic dispute could not be reconciled.");
+    return restored.data === true;
+  }
 
   const result = await storageAdmin().rpc("hold_achievement_shop_payment", {
     p_event: event.id,
