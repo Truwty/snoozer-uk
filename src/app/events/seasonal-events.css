@@ -83,3 +83,8 @@
 @media (prefers-reduced-motion:reduce) {
   .seasonal-progress-track>span { transition:none; }
 }
+
+.seasonal-checkin-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.8rem; padding:.85rem 1rem; border:1px solid var(--edge); border-radius:14px; background:var(--surface); }
+.seasonal-checkin-row p { max-width:38rem; margin:0; color:var(--muted); font-size:.86rem; line-height:1.55; }
+.seasonal-checkin-row form { flex:0 0 auto; }
+@media (max-width:520px) { .seasonal-checkin-row { align-items:stretch; } .seasonal-checkin-row form,.seasonal-checkin-row .button { width:100%; } }
