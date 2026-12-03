@@ -94,7 +94,7 @@ begin
           and resolution_event_id ~ ('^evt_[A-Za-z0-9]{1,128}' || chr(36))
           and resolution is not null
           and resolution='dispute_won')
-      )
+      );
   end if;
 end
 $hold_constraint$;
