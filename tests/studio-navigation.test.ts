@@ -26,6 +26,7 @@ describe("Studio 2.0 navigation", () => {
       "/studio",
       "/studio/builder",
       "/studio/customize",
+      "/studio/cosmetics",
       "/studio/links",
       "/studio/widgets",
       "/studio/templates",
