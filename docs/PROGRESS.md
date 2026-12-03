@@ -116,13 +116,16 @@ A clean CI run or source review is not a penetration test and does not guarantee
 
 ## Seasonal Worlds 3.0 (3 December 2026)
 
-- Approved delivery branch: `feature/seasonal-worlds-3`; PR #210 is CI-green and ready to merge. It is not yet in `main` and the Render deployment is pending.
-- The GTM prerequisite is already fulfilled in production: container `GTM-TXJN3PVD` was previously merged/deployed and remains consent-gated. The seasonal branch preserves the single existing loader.
-- The branch now includes the London calendar, six themes, canonical-host boundary, Owner campaign controls, 36 seasonal cosmetics, archive/shop family, challenge/reward engine, free giveaways, Owner draw controls, private winner notice, and one-time cosmetic promotion mechanics.
-- Giveaway public UI is connected to the protected read RPC and entry action. Entry is free, verified-account-only, one per account, and requires 18+ plus the displayed rules version. The winner is not exposed in public RPC output.
-- Owner seasonal campaign controls can save a private event announcement draft through the existing Owner community announcement system. Actual website/Discord/Yapper dispatch remains a separate AAL2 Owner review action.
-- Metricool contains six event-specific Threads-only drafts with `draft=true` and `autoPublish=false`. Existing Instagram/TikTok/YouTube schedule and weekly content remain untouched.
-- Canva contains the existing seasonal lookbook, launch carousel and six one-page editable event copies in the Event Posts folder. Additional Canva AI-generated artwork was blocked by the connected account's exhausted AI-credit quota; no paid route was used. Full-resolution exports for Instagram/TikTok and further bespoke artwork remain outstanding.
-- Nine seasonal SQL migrations have been applied to production and local filenames now match Supabase's recorded versions: `20261203203621`, `20261203203635`, `20261203203637`, `20261203203640`, `20261203203642`, `20261203203644`, `20261203203647`, `20261203203649`, `20261203203651`. Production read-back confirms 36 seasonal cosmetics seeded and all unlisted/unpriced.
-- No seasonal LIVE Stripe Coupon, Price, Product, payment mapping or subscription change has been made. Existing Plus/Pro/Studio prices, active subscriptions and entitlements are untouched.
-- Current CI run and phase-by-phase evidence are tracked in [seasonal-worlds-3.md](seasonal-worlds-3.md). Do not merge, migrate production or deploy while the full PR matrix is red/incomplete.
+- PR #210 is merged to `main` as `f23505fbdbd17d2b823880c434e9ecfbc68400d1`.
+- Render production deployment `dep-dc8tchcipgvc73fma4a0` is live. Next.js 16.4.6 reported Ready; internal `/health/live` passed; Discord and Yapper workers were started after web readiness.
+- Production subscription safeguards remained intact: the Render prestart check reported checkout enabled, six LIVE prices verified, account verified and billing portal verified.
+- All nine seasonal SQL migrations are applied to production and their local filenames match Supabase's recorded versions: `20261203203621`, `20261203203635`, `20261203203637`, `20261203203640`, `20261203203642`, `20261203203644`, `20261203203647`, `20261203203649`, `20261203203651`.
+- Production read-back confirms 36 seasonal cosmetics seeded and all unlisted/unpriced. RLS, no direct table SELECT, empty definer search paths and intended RPC privileges were verified.
+- Seasonal code CI run `47199609853` passed the security/quality job, all five browser shards and validation.
+- The scheduled production health workflow now probes `/events`, `/collections`, `/terms` and `/privacy` with content markers, in addition to liveness, readiness, sign-in and recovery routes.
+- Metricool contains six event-specific Threads drafts with `draft=true` and `autoPublish=false`. Six original non-AI 1080×1350 JPEG event cards are packaged in the downloadable `snoozer_seasonal_worlds_social_assets.zip`. They have not yet been attached to Metricool, and no seasonal post has been published.
+- Instagram/TikTok seasonal drafts and YouTube video remain incomplete; existing scheduled content across these channels was not modified.
+- Canva's existing lookbook, launch carousel and six editable event copies remain unchanged. No additional AI artwork or paid design route was used.
+- No seasonal LIVE Stripe Coupon, Price, Product or promotion was created or activated. No giveaway prize or live giveaway was configured. Existing Plus/Pro/Studio prices, active subscriptions and entitlements were not changed.
+- A separate interactive browser session against the external canonical domain was unavailable in this run. The Render internal health endpoint passed and the new scheduled workflow will provide continuous external route probes.
+

@@ -1,8 +1,8 @@
 # Snoozer Seasonal Worlds 3.0
 
-**Release state:** Production Supabase migrations applied; PR #210 CI green; merge and Render deployment pending  
+**Release state:** Merged to main and deployed live on Render; production Supabase migrations applied and verified  
 **Branch:** `feature/seasonal-worlds-3`  
-**Pull request:** #210 (ready for review)  
+**Pull request:** #210 (merged)  
 **Canonical timezone:** `Europe/London`  
 **Last checked:** 3 December 2026
 
@@ -46,9 +46,9 @@ The sixteen phases below include the prerequisite GTM verification as Phase 0. �
 | 10 | AAL2 Owner controls for campaigns, overrides, challenges, daily rewards, giveaways and promotion drafts | **Implemented and migrated.** Owner reads/writes use the existing Owner helper; writes require AAL2 and are audited. |
 | 11 | Seasonal event announcement drafts connected to the existing community announcement system | **Implemented.** AAL2 Owner controls save announcement drafts through the existing community workflow; no announcement was sent automatically. |
 | 12 | Discord and Yapper announcement dispatch through existing provider workers and receipts | **Integrated; Owner dispatch remains a deliberate review step.** The feature reuses existing website/Discord/Yapper queues and receipts. No external dispatch was initiated during release validation. |
-| 13 | Social campaign content for the six events across connected channels | **Partially complete.** Metricool contains six event-specific Threads drafts with `draft=true` and `autoPublish=false`; all six are verified. Existing scheduled Instagram/TikTok/YouTube content was left untouched. Seasonal IG/TikTok media and a YouTube video were not created; no seasonal post has been published. |
-| 14 | Full security, migration, unit, mobile/browser, accessibility, performance and visual regression validation | **CI and production database validation complete.** Run `47198519906` passed the security/quality job, all five browser shards and validation. All nine migrations passed transactional rehearsal and were applied. Production RLS, no-direct-table-grants, `search_path=''`, function privileges and 36-item catalogue were verified. Live Render browser smoke remains. |
-| 15 | Production migration rehearsal, apply Supabase changes, merge to main, deploy to Render, verify live site and provider/database state | **In progress.** All nine migrations are applied to production under registry versions `20261203203621`, `203635`, `203637`, `203640`, `203642`, `203644`, `203647`, `203649`, `203651`. Local filenames are aligned. CI is green; PR merge, Render deploy and live smoke verification remain. |
+| 13 | Social campaign content for the six events across connected channels | **Partially complete; artwork now exported.** Six original non-AI 1080×1350 (4:5) JPEG event cards have been created and packaged. Metricool retains six Threads drafts with `draft=true` and `autoPublish=false`; no post was published. The images are not yet hosted/attached to the six drafts, and dedicated Instagram/TikTok drafts plus a YouTube video remain outstanding. The downloadable pack is `snoozer_seasonal_worlds_social_assets.zip`. |
+| 14 | Full security, migration, unit, mobile/browser, accessibility, performance and visual regression validation | **CI and production database validation complete.** Latest pre-merge run `47199609853` passed security/quality, all five browser shards and validation. All nine migrations passed transactional rehearsal and were applied. Production RLS, no-direct-table-grants, `search_path=''`, function privileges and 36-item catalogue were verified. Render's internal `/health/live` passed. A new scheduled production probe now checks `/events`, `/collections`, `/terms` and `/privacy` with content markers in addition to existing liveness, readiness, sign-in and recovery routes. |
+| 15 | Production migration rehearsal, apply Supabase changes, merge to main, deploy to Render, verify live site and provider/database state | **Complete.** PR #210 merged to `main` as `f23505fbdbd17d2b823880c434e9ecfbc68400d1`. Render deployment `dep-dc8tchcipgvc73fma4a0` reached `live` at 20:53:44 UTC on 3 December 2026. Next.js reported Ready; the internal `/health/live` check passed; Discord and Yapper workers started after web readiness. Premium startup reconciliation remained enabled and verified six LIVE prices, account and billing portal. All nine production migration versions are registered and local filenames match. |
 
 ## Seasonal theme and creator-brand boundary
 
@@ -101,4 +101,4 @@ A completed draw creates a private generic account notification. Optional email 
 - No seasonal Stripe Coupon, Price/Product mapping, promotion redemption, giveaway or prize has been activated/configured.
 - PR #210 is CI-green and awaiting merge to `main`.
 - Render production deployment of the merged commit and canonical-host live smoke checks are pending.
-- Metricool holds six seasonal Threads drafts; all are `draft=true`, `autoPublish=false`. No seasonal post has been published.
+- Metricool holds six seasonal Threads drafts; all are `draft=true`, `autoPublish=false`. Six original 1080×1350 JPEG event cards are exported in `snoozer_seasonal_worlds_social_assets.zip`; they are not yet attached to the drafts or hosted publicly, and no seasonal post has been published.

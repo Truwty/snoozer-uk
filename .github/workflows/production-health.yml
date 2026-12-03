@@ -32,13 +32,17 @@ jobs:
           import json, subprocess, sys, time
           base = "https://www.snoozer.uk"
           targets = [
-              ("/health/live", "live"),
-              ("/health/ready", "ready"),
-              ("/sign-in", None),
-              ("/appeal/external", None),
+              ("/health/live", "live", None),
+              ("/health/ready", "ready", None),
+              ("/sign-in", None, None),
+              ("/appeal/external", None, None),
+              ("/events", None, "There is always another side to Snoozer."),
+              ("/collections", None, "Seasonal collections"),
+              ("/terms", None, "Terms and Conditions"),
+              ("/privacy", None, "Privacy Policy"),
           ]
           bad = []
-          for path, expected in targets:
+          for path, expected, marker in targets:
               last = "unknown"
               for attempt in range(3):
                   try:
@@ -59,6 +63,8 @@ jobs:
                               last = f"unexpected health status: {str(status)[:60]}"
                           except (ValueError, TypeError, AttributeError):
                               last = "invalid health response"
+                      elif marker and marker not in body:
+                          last = "expected page marker is missing: " + marker
                       else:
                           last = "ok"
                           break
