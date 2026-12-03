@@ -17,6 +17,7 @@ import "./auth-experience.css";
 import "./utility-pages.css";
 import "./google-tag-manager.css";
 import "./seasonal-theme.css";
+import "./seasonal-cosmetics.css";
 import { GoogleTagManagerConsent } from "@/components/google-tag-manager-consent";
 
 export const metadata: Metadata = {
