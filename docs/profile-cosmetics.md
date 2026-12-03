@@ -53,3 +53,17 @@ The Studio shop uses the verified account guard and retains the catalogue and ap
 The storefront includes All, Collectibles and Owned filters, search across name/description/rarity, and sorting by featured order, name, price or rarity. A purchased collectible links directly to the profile equipment page so the account can equip it without re-buying.
 
 The Owner page at `/owner/achievements/shop` is AAL2-gated and manages the current cosmetic collectible catalogue, LIVE Stripe Price mappings, listing state and shop policy. The Owner Financial Centre at `/owner/revenue` reports cosmetic sales separately from recurring subscription MRR, with per-item verified/active purchase counts and refunded/disputed/fraud-hold counts. Active gross is not net payout, profit or tax-adjusted revenue. The protected CSV export includes the same per-item aggregates and does not export buyer identifiers.
+
+## Additional catalogue families
+
+The source and private catalogue also contain 17 draft designs across the five approved families. They are returned in the Studio collection and shown in the shop as coming soon until an Owner has verified a dedicated LIVE one-time GBP Price and listed the item.
+
+| Family | Draft designs | Equip slot |
+| --- | --- | --- |
+| Static frames | Obsidian, Aurora, Royal, Ember | Profile border |
+| Animated frames | Nebula, Prism | Profile border |
+| Backgrounds | Midnight, Aurora, Ember, Void | Background treatment |
+| Name effects | Neon, Gold, Frost, Cyber | Name effect |
+| Profile effects | Stardust, Pulse, Ethereal | Profile glow |
+
+The Nebula, Prism and Pulse treatments animate only when the visitor has not requested reduced motion. None of these 17 draft rows has a Stripe Price mapping or is enabled for sale. Do not list one until Stripe has a separate active live one-time Price, its Product metadata matches the exact slug, its explicit tax behaviour is reviewed, and the Owner listing action records approval. The six original collectible Price mappings are unchanged.
