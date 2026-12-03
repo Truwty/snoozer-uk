@@ -86,7 +86,7 @@ test("Owner Control Centre 4.0 routes load for a protected Owner session", async
     expect(await page.locator("body").evaluate((body) => body.style.overflow)).toBe("");
 
     await menu.click();
-    await page.getByRole("button", { name: "Close Owner navigation" }).click();
+    await page.locator(".owner-sidebar-close").click();
     await expect(menu).toHaveAttribute("aria-expanded", "false");
   } finally {
     if (created.data.user) await admin.auth.admin.deleteUser(created.data.user.id);
