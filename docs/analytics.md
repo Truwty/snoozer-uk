@@ -7,7 +7,7 @@ This guide combines the first-party event contract, public views leaderboard, tr
 
 ## Collection and privacy
 
-Published profiles automatically send a view event when rendered. Marked profile links send click events. Core collection has no analytics opt-in banner. It does not set analytics cookies, read/write analytics local storage or create persistent browser/visitor identifiers.
+Published profiles automatically send a view event when rendered. Marked profile links send click events. The first-party profile analytics pipeline is separate from optional third-party measurement. It does not set analytics cookies, read or write analytics local storage, or create persistent browser/visitor identifiers. Google Tag Manager is a separate optional integration and only loads after an explicit analytics opt-in; see [google-tag-manager.md](google-tag-manager.md).
 
 The event pipeline:
 - accepts only the exact configured site Origin, application/json and a bounded payload;
