@@ -108,8 +108,61 @@ export async function openAchievementShopCheckout(
     throw new Error("This cosmetic cannot be purchased by this account.");
   }
   const attempt = attemptSchema.parse(prepared.data);
+  const discountStateResult = await storageAdmin().rpc("get_achievement_shop_checkout_discount_data", {
+    p_owner: ownerId,
+    p_attempt: attempt.id,
+  });
+  if (discountStateResult.error || !discountStateResult.data) {
+    throw new Error("The cosmetic checkout discount state could not be verified.");
+  }
+  const discountState = z.object({
+    amount: z.number().int().positive(),
+    originalAmount: z.number().int().positive(),
+    discountAmount: z.number().int().nonnegative(),
+    seasonalPromotionId: z.string().uuid().nullable(),
+    couponId: z.string().nullable(),
+    sessionId: z.string().nullable(),
+  }).parse(discountStateResult.data);
+  const originalAmount = discountState.originalAmount;
+  let discountAmount = discountState.discountAmount;
+  let seasonalPromotionId = discountState.seasonalPromotionId;
+  let couponId = discountState.couponId;
+
+  if (!attempt.sessionId && !seasonalPromotionId) {
+    const reservationResult = await storageAdmin().rpc("reserve_seasonal_shop_promotion", {
+      p_owner: ownerId,
+      p_attempt: attempt.id,
+      p_slug: slug,
+      p_original_amount: originalAmount,
+      p_product_id: offer.product_id,
+    });
+    if (reservationResult.error) {
+      throw new Error("The seasonal cosmetic promotion could not be reserved.");
+    }
+    const reservation = z.object({
+      available: z.boolean(),
+      promotionId: z.string().uuid().optional(),
+      couponId: z.string().optional(),
+      discountAmount: z.number().int().nonnegative().optional(),
+      originalAmount: z.number().int().positive().optional(),
+    }).parse(reservationResult.data);
+    if (reservation.available) {
+      seasonalPromotionId = reservation.promotionId ?? null;
+      couponId = reservation.couponId ?? null;
+      discountAmount = reservation.discountAmount ?? 0;
+      if (!seasonalPromotionId || !couponId || discountAmount < 1 ||
+          reservation.originalAmount !== originalAmount || discountAmount > originalAmount - 50) {
+        throw new Error("The seasonal promotion reservation did not match the approved cosmetic Price.");
+      }
+    }
+  }
+
+  if (originalAmount !== attempt.amount && !attempt.sessionId) {
+    throw new Error("The approved cosmetic Price changed during checkout preparation.");
+  }
+
   if (attempt.slug !== slug || attempt.priceId !== offer.price_id
-    || attempt.productId !== offer.product_id || attempt.amount !== offer.unit_amount
+    || attempt.productId !== offer.product_id || originalAmount !== offer.unit_amount
     || attempt.currency !== offer.currency || attempt.taxBehavior !== offer.tax_behavior
     || attempt.automaticTaxEnabled !== offer.automatic_tax_enabled) {
     throw new Error("The approved cosmetic offer changed. Refresh and try again.");
@@ -138,6 +191,7 @@ export async function openAchievementShopCheckout(
       ...(email ? { customer_email: email } : {}),
       customer_creation: "always",
       line_items: [{ price: attempt.priceId, quantity: 1 }],
+    ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
       billing_address_collection: "required",
       ...(attempt.automaticTaxEnabled ? { automatic_tax: { enabled: true } } : {}),
       success_url: new URL("?purchase=processing", returnTo).href,
