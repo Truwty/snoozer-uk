@@ -145,6 +145,87 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
   const save = (expected: number, display: string, links: unknown, publish: boolean) =>
     result("select public.save_profile($1,$2,'Bio','lagoon',false,$3,$4,false) as value", [expected, display, JSON.stringify(links), publish]);
 
+  it("enforces owned profile cosmetic equipment and hides revoked awards from public reads", async () => {
+    await db.exec("reset role");
+    await db.query(
+      `insert into snoozer.achievement_catalog(
+        slug,name,description,icon_key,category,rarity,subject_scope,award_mode,
+        is_shop_item,shop_enabled,enabled,sort_order
+      ) values (
+        'test-cosmetic','Test Cosmetic','A cosmetic used by the equipment integration test.',
+        'cosmetic-glyph','collectible','rare','account','cosmetic',true,true,true,9999
+      ) on conflict (slug) do nothing`,
+    );
+    await db.query(
+      `insert into snoozer.profile_cosmetic_catalog(slug,slot,variant)
+       values ('test-cosmetic','border','rich-gold')
+       on conflict (slug) do nothing`,
+    );
+
+    await act("authenticated", alice);
+    await claim("cosmetic-test-profile");
+    const profileId = (await draft() as { profile_id: string }).profile_id;
+    expect(await save(0,"Cosmetic equipment fixture",[],true)).toBe(1);
+
+    await db.exec("reset role");
+    await db.query(
+      `insert into snoozer.achievement_awards(owner_id,profile_id,achievement_slug,award_source,award_reason)
+       values ($1,null,'test-cosmetic','owner','Cosmetic equipment integration fixture')`,
+      [alice],
+    );
+
+    await act("authenticated", alice);
+    const inventory = await result<Array<{
+      slug: string; owned: boolean; equipped: boolean; slot: string; variant: string;
+    }>>("select public.get_my_profile_cosmetic_inventory($1) as value", [profileId]);
+    expect(inventory).toEqual([expect.objectContaining({
+      slug:"test-cosmetic",owned:true,equipped:false,slot:"border",variant:"rich-gold",
+    })]);
+
+    expect(await result(
+      "select public.set_profile_cosmetic_equipped($1,$2,true) as value",
+      [profileId,"test-cosmetic"],
+    )).toBe(true);
+    const equipped = await result<Array<{slug:string;equipped:boolean}>>(
+      "select public.get_my_profile_cosmetic_inventory($1) as value",[profileId],
+    );
+    expect(equipped).toEqual([expect.objectContaining({slug:"test-cosmetic",equipped:true})]);
+
+    await db.exec("reset role");
+    await act("anon");
+    expect(await result(
+      "select public.get_published_profile_cosmetics('cosmetic-test-profile') as value",
+    )).toEqual([{slug:"test-cosmetic",slot:"border",variant:"rich-gold"}]);
+
+    await db.exec("reset role");
+    await db.query(
+      "update snoozer.achievement_awards set revoked_at=now(),revocation_reason='Cosmetic test award revoked' where owner_id=$1 and achievement_slug='test-cosmetic' and profile_id is null",
+      [alice],
+    );
+    await act("anon");
+    expect(await result(
+      "select public.get_published_profile_cosmetics('cosmetic-test-profile') as value",
+    )).toEqual([]);
+
+    await act("authenticated", alice);
+    const afterRevocation = await result<Array<{slug:string;owned:boolean;equipped:boolean}>>(
+      "select public.get_my_profile_cosmetic_inventory($1) as value",[profileId],
+    );
+    expect(afterRevocation).toEqual([expect.objectContaining({
+      slug:"test-cosmetic",owned:false,equipped:false,
+    })]);
+    await expect(result(
+      "select public.set_profile_cosmetic_equipped($1,$2,true) as value",
+      [profileId,"test-cosmetic"],
+    )).rejects.toMatchObject({code:"42501"});
+
+    await act("authenticated", bob);
+    await expect(result(
+      "select public.get_my_profile_cosmetic_inventory($1) as value",[profileId],
+    )).rejects.toMatchObject({code:"42501"});
+    await db.exec("reset role");
+  });
+
   it("permanently disables removed creator commerce without affecting Snoozer Premium", async () => {
     await db.exec("reset role");
     expect(await result("select enabled as value from snoozer.creator_sandbox_policy")).toBe(false);
