@@ -17,6 +17,18 @@ describe("Owner billing and registry visibility", () => {
     expect(page).not.toContain("stripe.refunds.create");
   });
 
+  it("exports item-level cosmetic sales without exposing purchaser details", async () => {
+    const route = await read("src/app/owner/revenue/export/route.ts");
+    expect(route).toContain('client.rpc("owner_revenue_snapshot")');
+    expect(route).toContain("cosmetic_sales_by_item");
+    expect(route).toContain("active_gross_amount");
+    expect(route).toContain("refunded_purchases");
+    expect(route).toContain("disputed_purchases");
+    expect(route).toContain("fraud_holds");
+    expect(route).not.toContain("owner_id");
+    expect(route).not.toContain("email");
+  });
+
   it("keeps Owner registry view protected and read-only", async () => {
     const page = await read("src/app/owner/security/registry/page.tsx");
     expect(page).toContain("await requireOwner()");
