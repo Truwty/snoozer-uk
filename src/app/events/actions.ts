@@ -10,6 +10,13 @@ function finish(result: string): never {
   redirect("/events?result=" + encodeURIComponent(result));
 }
 
+export async function recordSeasonalDailyVisit() {
+  const { client } = await requireAccount("/events");
+  const { data, error } = await client.rpc("record_seasonal_daily_visit");
+  if (error) finish("check-in-failed");
+  finish(data === true ? "check-in-recorded" : "check-in-already-recorded");
+}
+
 export async function claimSeasonalChallenge(form: FormData) {
   const id = z.uuid().safeParse(form.get("challenge_id"));
   if (!id.success) finish("invalid");
