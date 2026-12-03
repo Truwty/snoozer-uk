@@ -112,3 +112,17 @@ A clean CI run or source review is not a penetration test and does not guarantee
 - [Render release procedure](deploy-render.md)
 - [Supabase operations](setup-supabase.md)
 - [LIVE subscription safeguards](premium-live-launch.md)
+
+
+## Seasonal Worlds 3.0 (3 December 2026)
+
+- Approved delivery branch: `feature/seasonal-worlds-3`; draft PR #210. It is not in `main` and is not deployed.
+- The GTM prerequisite is already fulfilled in production: container `GTM-TXJN3PVD` was previously merged/deployed and remains consent-gated. The seasonal branch preserves the single existing loader.
+- The branch now includes the London calendar, six themes, canonical-host boundary, Owner campaign controls, 36 seasonal cosmetics, archive/shop family, challenge/reward engine, free giveaways, Owner draw controls, private winner notice, and one-time cosmetic promotion mechanics.
+- Giveaway public UI is connected to the protected read RPC and entry action. Entry is free, verified-account-only, one per account, and requires 18+ plus the displayed rules version. The winner is not exposed in public RPC output.
+- Owner seasonal campaign controls can save a private event announcement draft through the existing Owner community announcement system. Actual website/Discord/Yapper dispatch remains a separate AAL2 Owner review action.
+- Metricool holds six Threads-only seasonal drafts with `draft=true` and `autoPublish=false`. Existing weekly scheduled content remains untouched.
+- Canva contains the existing seasonal lookbook, launch carousel and six one-page editable event copies in the Event Posts folder. Additional Canva AI-generated artwork was blocked by the connected account's exhausted AI-credit quota; no paid route was used. Full-resolution exports for Instagram/TikTok and further bespoke artwork remain outstanding.
+- Nine seasonal SQL migrations are in this branch, versions `20261203183500` through `20261203194500`. None have been applied to production. Production Supabase migration history currently ends at `20261203131457`.
+- No seasonal LIVE Stripe Coupon, Price, Product, payment mapping or subscription change has been made. Existing Plus/Pro/Studio prices, active subscriptions and entitlements are untouched.
+- Current CI run and phase-by-phase evidence are tracked in [seasonal-worlds-3.md](seasonal-worlds-3.md). Do not merge, migrate production or deploy while the full PR matrix is red/incomplete.
