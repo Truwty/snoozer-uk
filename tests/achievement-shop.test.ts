@@ -205,7 +205,7 @@ describe("Cosmetic achievement shop", () => {
     expect(page).toContain("await requireOwner()");
   });
 
-  it("masks displayed prices until both database and server release gates are enabled", async () => {
+  it("keeps catalogue prices visible while separately gating Checkout", async () => {
     const [page, browser, config, migration] = await Promise.all([
       read("src/app/studio/shop/page.tsx"),
       read("src/components/cosmetic-shop-browser.tsx"),
