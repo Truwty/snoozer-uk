@@ -211,7 +211,7 @@ export class YapperApiClient {
   }
   async setCommands(commands) {
     if (!Array.isArray(commands) || commands.length > 50) throw new Error("Yapper supports at most 50 commands.");
-    return this.request("/commands", { method: "PUT", body: { commands } });
+    return this.request("/commands", { method: "PUT", body: { commands }, retries: 5, retryServerErrors: true });
   }
   async pollEvents(after, signal) {
     const params = new URLSearchParams({ after: String(after || "0"), wait: "25" });
