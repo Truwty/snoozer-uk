@@ -48,6 +48,13 @@ export const studioNavigationGroups = [
         description: "Shape the visual style and effects of your profile.",
       },
       {
+        label: "Profile Cosmetics",
+        href: "/studio/cosmetics",
+        icon: "✦",
+        keywords: "cosmetics collection equip unequip owned avatar border name glow background profile effects",
+        description: "Equip cosmetic collectibles you own on each of your profiles.",
+      },
+      {
         label: "Links",
         href: "/studio/links",
         icon: "↗",
