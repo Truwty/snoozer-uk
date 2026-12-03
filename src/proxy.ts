@@ -49,11 +49,11 @@ export async function proxy(request: NextRequest) {
   const csp = plainTextPaste ? "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; sandbox" : [
     "default-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'",
     "form-action 'self'", `script-src 'self' 'nonce-${nonce}'${development ? " 'unsafe-eval'" : ""}`,
-    `script-src-elem 'self' 'nonce-${nonce}'`,
+    `script-src-elem 'self' 'nonce-${nonce}' https://www.googletagmanager.com`,
     "script-src-attr 'none'",
-    "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https://images.unsplash.com", "font-src 'self'", "media-src 'self' https: blob:",
+    "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https://images.unsplash.com https://www.googletagmanager.com https://*.google-analytics.com", "font-src 'self'", "media-src 'self' https: blob:",
     "frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://open.spotify.com",
-    `connect-src 'self' ${storage}`, ...(siteUrl().protocol === "https:" ? ["upgrade-insecure-requests"] : []),
+    `connect-src 'self' ${storage} https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com`, ...(siteUrl().protocol === "https:" ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
   const headers = new Headers(request.headers);
   // Next.js reads the request nonce when emitting framework and route scripts.
