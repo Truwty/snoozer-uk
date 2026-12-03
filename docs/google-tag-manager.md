@@ -23,7 +23,7 @@ The standard `<noscript>` iframe is intentionally omitted. It would load the con
 
 ## Content Security Policy
 
-The root proxy enforces a nonce-based Content Security Policy. Its policy now permits the GTM script host and the Google Analytics endpoints needed for analytics-only tags after consent. It does not add `unsafe-inline`, `unsafe-eval`, Google Ads hosts, DoubleClick hosts or advertising endpoints. The dynamically inserted GTM script inherits the per-response nonce so GTM can propagate it to its injected scripts. Google documents the required CSP directives and nonce propagation in its [Tag Manager CSP guide](https://developers.google.com/tag-platform/security/guides/csp).
+The root proxy enforces a nonce-based Content Security Policy. Its policy permits the GTM script host and Google Analytics measurement endpoints after consent. It does not add `unsafe-inline`, `unsafe-eval`, Google Ads hosts, DoubleClick hosts, or the broad Google domains that Google identifies as advertising-feature endpoints. The dynamically inserted GTM script inherits the per-response nonce so GTM can propagate it to its injected scripts. Google documents the required CSP directives and nonce propagation in its [Tag Manager CSP guide](https://developers.google.com/tag-platform/security/guides/csp).
 
 ## Google Tag Manager workspace requirements
 
