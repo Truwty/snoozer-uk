@@ -178,9 +178,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const inventory = await result<Array<{
       slug: string; owned: boolean; equipped: boolean; slot: string; variant: string;
     }>>("select public.get_my_profile_cosmetic_inventory($1) as value", [profileId]);
-    expect(inventory).toContain(expect.objectContaining({
+    expect(inventory).toEqual(expect.arrayContaining([expect.objectContaining({
       slug:"test-cosmetic",owned:true,equipped:false,slot:"border",variant:"rich-gold",
-    }));
+    })]));
 
     expect(await result(
       "select public.set_profile_cosmetic_equipped($1,$2,true) as value",
@@ -189,7 +189,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const equipped = await result<Array<{slug:string;equipped:boolean}>>(
       "select public.get_my_profile_cosmetic_inventory($1) as value",[profileId],
     );
-    expect(equipped).toContain(expect.objectContaining({slug:"test-cosmetic",equipped:true}));
+    expect(equipped).toEqual(expect.arrayContaining([expect.objectContaining({slug:"test-cosmetic",equipped:true})]));
 
     await db.exec("reset role");
     await act("anon");
@@ -211,9 +211,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const afterRevocation = await result<Array<{slug:string;owned:boolean;equipped:boolean}>>(
       "select public.get_my_profile_cosmetic_inventory($1) as value",[profileId],
     );
-    expect(afterRevocation).toContain(expect.objectContaining({
+    expect(afterRevocation).toEqual(expect.arrayContaining([expect.objectContaining({
       slug:"test-cosmetic",owned:false,equipped:false,
-    }));
+    })]));
     await expect(result(
       "select public.set_profile_cosmetic_equipped($1,$2,true) as value",
       [profileId,"test-cosmetic"],
