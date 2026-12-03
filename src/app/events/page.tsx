@@ -2,9 +2,10 @@ import Link from "next/link";
 import { z } from "zod";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { anonymousClient } from "@/lib/supabase";
+import { anonymousClient, sessionClient } from "@/lib/supabase";
 import { getActiveSeasonalEvent, getLondonDateKey, getSeasonalEventsForYear } from "@/lib/seasonal-calendar";
 import { getCurrentAccountLocale } from "@/lib/locale-server";
+import { claimSeasonalChallenge, claimSeasonalDailyReward } from "./actions";
 
 import "./seasonal-events.css";
 
@@ -33,6 +34,78 @@ const names = {
   christmas: "Christmas",
 } as const;
 
+const eventProgressSchema = z.object({
+  campaign: z.object({
+    eventId: z.enum(["new-year","valentines","halloween","thanksgiving","anniversary","christmas"]),
+    year: z.number().int(),
+    title: z.string(),
+    tagline: z.string(),
+    startDate: z.string(),
+    endDate: z.string(),
+  }).nullable(),
+  challenges: z.array(z.object({
+    id: z.uuid(),
+    slug: z.string(),
+    title: z.string(),
+    description: z.string(),
+    type: z.enum(["visit_days","profile_collection","community_milestone"]),
+    required: z.number().int().positive(),
+    pointsReward: z.number().int().nonnegative(),
+    rewardCosmeticSlug: z.string().nullable(),
+    progress: z.number().int().nonnegative(),
+    completedAt: z.string().nullable(),
+    claimedAt: z.string().nullable(),
+    canClaim: z.boolean(),
+  })).max(100),
+  dailyRewards: z.array(z.object({
+    id: z.uuid(),
+    dayIndex: z.number().int(),
+    claimDate: z.string(),
+    title: z.string(),
+    description: z.string(),
+    pointsReward: z.number().int().nonnegative(),
+    rewardCosmeticSlug: z.string().nullable(),
+    claimedAt: z.string().nullable(),
+    canClaim: z.boolean(),
+  })).max(100),
+  points: z.number().int(),
+});
+
+async function readSignedInSeasonalProgress() {
+  try {
+    const client = await sessionClient();
+    const { data: authData, error: authError } = await client.auth.getUser();
+    if (authError || !authData.user?.email_confirmed_at) return null;
+
+    // One unique account/campaign/Europe-London date is recorded by the
+    // database. Refreshing the page cannot create extra visits or rewards.
+    await client.rpc("record_seasonal_daily_visit");
+    const { data, error } = await client.rpc("get_my_seasonal_event_progress");
+    if (error) {
+      console.error("Seasonal progress read failed:", error.code ?? "unknown");
+      return null;
+    }
+    const parsed = eventProgressSchema.safeParse(data);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    // Public events remain available during auth or database outages.
+    return null;
+  }
+}
+
+function progressMessage(value?: string) {
+  const messages: Record<string,string> = {
+    "challenge-claimed": "Challenge reward claimed and added to your collection.",
+    "daily-claimed": "Today's reward has been added to your collection.",
+    "already-claimed": "That reward has already been claimed.",
+    "challenge-incomplete": "The challenge requirements have not been met yet.",
+    "account-check-failed": "Your account could not be verified for this reward.",
+    "claim-failed": "The reward could not be claimed. No new reward was confirmed.",
+    invalid: "The reward request was invalid.",
+  };
+  return value ? messages[value] ?? "" : "";
+}
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London",
@@ -49,14 +122,22 @@ function fallbackCampaigns(year: number) {
   );
 }
 
-export default async function SeasonalEventsPage() {
+export default async function SeasonalEventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ result?: string | string[] }>;
+}) {
   const now = new Date();
   const today = getLondonDateKey(now);
   const year = Number(today.slice(0, 4));
-  const [locale, campaignResult] = await Promise.all([
+  const [locale, campaignResult, seasonalProgress, params] = await Promise.all([
     getCurrentAccountLocale(),
     anonymousClient().rpc("get_seasonal_campaigns", { p_from_year: year }),
+    readSignedInSeasonalProgress(),
+    searchParams,
   ]);
+  const rawResult = Array.isArray(params.result) ? params.result[0] : params.result;
+  const resultText = progressMessage(rawResult);
   const parsed = campaignSchema.safeParse(campaignResult.data);
   const campaigns = !campaignResult.error && parsed.success
     ? parsed.data
@@ -91,6 +172,64 @@ export default async function SeasonalEventsPage() {
           </div>
         </div>
       </header>
+
+      {seasonalProgress?.campaign && <section className="seasonal-progress stack" aria-labelledby="seasonal-progress-heading">
+        <div className="seasonal-events-section-heading">
+          <div><p className="eyebrow">TAKE PART</p><h2 id="seasonal-progress-heading">{seasonalProgress.campaign.title} rewards</h2>
+            <p className="muted">{seasonalProgress.campaign.tagline}</p></div>
+          <div className="seasonal-points-total"><strong>{seasonalProgress.points.toLocaleString("en-GB")}</strong><span>seasonal points</span></div>
+        </div>
+        {resultText && <p className="seasonal-reward-message" role="status">{resultText}</p>}
+        {seasonalProgress.challenges.length > 0 && <div className="seasonal-reward-grid">
+          {seasonalProgress.challenges.map((challenge) => {
+            const percent = Math.min(100,Math.round(challenge.progress/challenge.required*100));
+            return <article className="seasonal-reward-card" key={challenge.id}>
+              <div className="seasonal-reward-card-heading">
+                <div><p className="eyebrow">SEASONAL CHALLENGE</p><h3>{challenge.title}</h3></div>
+                <span>{challenge.pointsReward.toLocaleString("en-GB")} pts</span>
+              </div>
+              <p>{challenge.description}</p>
+              <div className="seasonal-progress-track" role="progressbar" aria-label={challenge.title + " progress"} aria-valuemin={0} aria-valuemax={challenge.required} aria-valuenow={Math.min(challenge.progress,challenge.required)}>
+                <span style={{width: percent + "%"}}/>
+              </div>
+              <div className="seasonal-reward-card-bottom">
+                <span>{Math.min(challenge.progress,challenge.required)} / {challenge.required}</span>
+                {challenge.claimedAt
+                  ? <span className="seasonal-reward-status">Claimed</span>
+                  : challenge.canClaim
+                    ? <form action={claimSeasonalChallenge}>
+                        <input type="hidden" name="challenge_id" value={challenge.id}/>
+                        <button className="button primary small" type="submit">Claim reward</button>
+                      </form>
+                    : <span className="seasonal-reward-status">In progress</span>}
+              </div>
+            </article>;
+          })}
+        </div>}
+        {seasonalProgress.dailyRewards.length > 0 && <div className="seasonal-daily-rewards">
+          <div><h3>Daily rewards</h3><p className="muted">One claim per day, based on Europe/London.</p></div>
+          <div className="seasonal-daily-rewards-grid">
+            {seasonalProgress.dailyRewards.map((reward) => <article key={reward.id} data-claimed={reward.claimedAt ? "true" : "false"}>
+              <span className="seasonal-daily-day">DAY {reward.dayIndex}</span>
+              <strong>{reward.title}</strong>
+              <p>{reward.description}</p>
+              {reward.claimedAt
+                ? <span className="seasonal-reward-status">Claimed</span>
+                : reward.canClaim
+                  ? <form action={claimSeasonalDailyReward}>
+                      <input type="hidden" name="daily_reward_id" value={reward.id}/>
+                      <button className="button primary small" type="submit">Claim today</button>
+                    </form>
+                  : <span className="seasonal-reward-status">{reward.pointsReward ? reward.pointsReward.toLocaleString("en-GB") + " points" : "Locked"}</span>}
+            </article>)}
+          </div>
+        </div>}
+      </section>}
+
+      {seasonalProgress === null && <section className="seasonal-progress-join">
+        <p>Sign in to take part in seasonal challenges and collect event rewards.</p>
+        <Link className="button small" href="/sign-in?next=%2Fevents">Sign in</Link>
+      </section>}
 
       <section className="stack" aria-labelledby="upcoming-seasonal-heading">
         <div className="seasonal-events-section-heading">
