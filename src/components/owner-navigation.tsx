@@ -35,7 +35,7 @@ const groups: NavigationGroup[] = [
     { label: "Infrastructure centre", href: "/owner/infrastructure" },
     { label: "Platform settings", href: "/owner/settings" },
   ] },
-  { label: "Product controls", items: [{ label: "Feature management", href: "/owner/features" }] },
+  { label: "Product controls", items: [{ label: "Feature management", href: "/owner/features" }, { label: "Seasonal Worlds", href: "/owner/seasonal-worlds" }] },
   { label: "Automation", items: [{ label: "Automation engine", href: "/owner/automations" }] },
   { label: "Security", items: [{ label: "Owner security", href: "/owner/security" }, { label: "Owner registry", href: "/owner/security/registry" }, { label: "Audit log", href: "/owner/audit" }] },
 ];
