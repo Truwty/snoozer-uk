@@ -34,7 +34,7 @@ This index lists the maintained product, engineering, security and operating gui
 | Area | Documents |
 | --- | --- |
 | Account security, achievements and gifting | [Account security and rewards](account-security-and-rewards.md), [Google sign-in](google-oauth-setup.md), [Referral attribution](referrals.md) |
-| Profile editor and rendering | [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [Profile designer](profile-designer.md), [Templates](profile-templates.md), [Compact public bio](compact-public-bio.md), [Widgets](profile-widgets.md) |
+| Profile editor and rendering | [Profile blocks](profile-blocks.md), [Studio sections](studio-sections.md), [Profile designer](profile-designer.md), [Profile cosmetics](profile-cosmetics.md), [Templates](profile-templates.md), [Compact public bio](compact-public-bio.md), [Widgets](profile-widgets.md) |
 | Discovery and engagement | [Creator discovery](profile-discovery.md), [Profile analytics](analytics.md), [Views leaderboard](views-leaderboard.md) |
 | Profile delivery | [Custom domains](custom-domains.md), [Public widgets and embeds](public-widgets.md) |
 
