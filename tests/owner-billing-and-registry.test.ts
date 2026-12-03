@@ -9,6 +9,9 @@ describe("Owner billing and registry visibility", () => {
     expect(page).toContain("await requireOwner()");
     expect(page).toContain('client.rpc("owner_revenue_snapshot")');
     expect(page).toContain("getStripeFinancialReport");
+    expect(page).toContain("cosmetic_sales_by_item");
+    expect(page).toContain("Cosmetic shop sales by item");
+    expect(page).toContain("This report is separate from subscription MRR");
     expect(page).toContain("Gross invoice amounts paid, before refunds and credit notes");
     expect(page).toContain("not modified by this reporting view");
     expect(page).not.toContain("stripe.refunds.create");
