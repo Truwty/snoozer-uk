@@ -211,51 +211,7 @@ begin
 end
 $function$;
 
-create or replace function public.activate_seasonal_shop_promotion(
-  p_promotion_id uuid,p_coupon_id text,p_product_id text,
-  p_original_price integer,p_discount_amount integer
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare
-  promotion snoozer.seasonal_promotions;
-  price_row snoozer.achievement_shop_prices;
-begin
-  if auth.jwt()->>'role' is distinct from 'service_role'
-    or p_promotion_id is null or p_coupon_id is null
-    or p_coupon_id !~ '^coupon_[A-Za-z0-9]{1,128}$'
-    or p_product_id is null or p_product_id !~ '^prod_[A-Za-z0-9]{1,128}$'
-    or p_original_price is null or p_discount_amount is null then
-    raise exception 'Service role required' using errcode='42501';
-  end if;
 
-  select * into promotion from snoozer.seasonal_promotions
-    where id=p_promotion_id and status='review_required' and stripe_coupon_id is null
-      and eligible_plan_keys='{}'::text[] and cardinality(eligible_cosmetic_slugs)=1
-    for update;
-  if not found or promotion.starts_at<=now() or promotion.ends_at<=now() then
-    raise exception 'Promotion is no longer eligible for activation' using errcode='22023';
-  end if;
-
-  select * into price_row from snoozer.achievement_shop_prices sp
-    where sp.achievement_slug=promotion.eligible_cosmetic_slugs[1]
-      and sp.retired_at is null and sp.currency='gbp';
-  if not found or price_row.product_id<>p_product_id or price_row.unit_amount<>p_original_price then
-    raise exception 'The approved cosmetic Price changed during activation' using errcode='22023';
-  end if;
-
-  update snoozer.seasonal_promotions
-  set stripe_coupon_id=p_coupon_id,stripe_product_id=p_product_id,
-      original_price_pence=p_original_price,computed_discount_pence=p_discount_amount,
-      status='active',approved_by=null,approved_at=now(),updated_at=now()
-  where id=p_promotion_id;
-
-  return true;
-end
-$function$;
 
 create or replace function public.reserve_seasonal_shop_promotion(
   p_owner uuid,p_attempt uuid,p_slug text,p_original_amount integer,p_product_id text
@@ -561,41 +517,12 @@ for each row when (old.status is distinct from new.status)
 execute function snoozer.reconcile_seasonal_shop_promotion_purchase();
 
 
-create or replace function public.owner_audit_seasonal_promotion_activation(p_promotion_id uuid,p_reason text)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare
-  actor uuid := snoozer.admin_actor(true);
-  promotion snoozer.seasonal_promotions;
-begin
-  if p_promotion_id is null or p_reason is null
-    or char_length(btrim(p_reason)) not between 8 and 500 then
-    raise exception 'Promotion audit reason is required' using errcode='22023';
-  end if;
-  select * into promotion from snoozer.seasonal_promotions
-    where id=p_promotion_id and status='active' for update;
-  if not found then raise exception 'Active promotion not found' using errcode='22023'; end if;
-  update snoozer.seasonal_promotions set approved_by=actor,approved_at=now(),updated_by=actor,updated_at=now()
-    where id=p_promotion_id;
-  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
-  values(actor,p_promotion_id,'seasonal.promotion_activated',btrim(p_reason),
-    jsonb_build_object('stripe_coupon_id',promotion.stripe_coupon_id,
-      'stripe_product_id',promotion.stripe_product_id,
-      'original_price_pence',promotion.original_price_pence,
-      'discount_pence',promotion.computed_discount_pence));
-  return true;
-end
-$function$;
+
 
 revoke all on function public.owner_create_seasonal_promotion(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
   public.owner_get_seasonal_promotions(),
   public.owner_get_seasonal_promotion_activation_data(uuid),
-  public.owner_audit_seasonal_promotion_activation(uuid,text),
   public.owner_activate_seasonal_shop_promotion(uuid,text,text,integer,integer,text),
-  public.activate_seasonal_shop_promotion(uuid,text,text,integer,integer),
   public.reserve_seasonal_shop_promotion(uuid,uuid,text,integer,text),
   public.bind_achievement_shop_discount_session(uuid,uuid,text,uuid,integer,integer,integer),
   public.get_achievement_shop_checkout_attempt(uuid,uuid),
@@ -623,7 +550,6 @@ begin
     or p_coupon_id !~ '^coupon_[A-Za-z0-9]{1,128}(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
   public.owner_get_seasonal_promotions(),
   public.owner_get_seasonal_promotion_activation_data(uuid),
-  public.owner_audit_seasonal_promotion_activation(uuid,text),
   public.owner_activate_seasonal_shop_promotion(uuid,text,text,integer,integer,text)
   to authenticated;
 
@@ -645,8 +571,7 @@ commit;
 
     or p_product_id is null or p_product_id !~ '^prod_[A-Za-z0-9]{1,128}(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
   public.owner_get_seasonal_promotions(),
-  public.owner_get_seasonal_promotion_activation_data(uuid),
-  public.owner_audit_seasonal_promotion_activation(uuid,text)
+  public.owner_get_seasonal_promotion_activation_data(uuid)
   to authenticated;
 
 grant execute on function public.activate_seasonal_shop_promotion(uuid,text,text,integer,integer),
@@ -713,8 +638,7 @@ $function$;
 
 grant execute on function public.owner_create_seasonal_promotion(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
   public.owner_get_seasonal_promotions(),
-  public.owner_get_seasonal_promotion_activation_data(uuid),
-  public.owner_audit_seasonal_promotion_activation(uuid,text)
+  public.owner_get_seasonal_promotion_activation_data(uuid)
   to authenticated;
 
 grant execute on function public.activate_seasonal_shop_promotion(uuid,text,text,integer,integer),
