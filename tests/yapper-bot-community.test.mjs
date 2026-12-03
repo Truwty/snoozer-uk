@@ -142,6 +142,35 @@ test("worker startup maps manual roles before the first setup command is used", 
   assert.ok(api.commands.some(command => command.name === "snoozer-setup"));
 });
 
+test("slow startup panel refresh does not block Yapper online readiness", async () => {
+  let panelRefreshStarted = false;
+  const api = {
+    async getMe() { return { id: uuid(77), username: "Snoozer Bot" }; },
+    async setCommands() { return true; },
+    async getServer() { return { server: { id: serverId, name: "Snoozer" } }; },
+    async getRoles() { return roles; },
+    request() {
+      panelRefreshStarted = true;
+      return new Promise(() => {});
+    },
+  };
+  const store = {
+    async getState() { return { event_cursor: "start-0", config: {} }; },
+    async getResources() { return { map: { getting_started: uuid(501) } }; },
+    async setState() { return true; },
+  };
+  const bot = new YapperCommunityBot({ serverId }, {
+    api, store, logger: { info() {}, warn() {}, error() {} },
+  });
+  bot.publishRoadmap = async () => false;
+
+  await bot.start();
+
+  assert.equal(panelRefreshStarted, true);
+  assert.equal(bot.roleIds.admin, uuid(1));
+  assert.ok(bot.startupPanelRefresh instanceof Promise);
+});
+
 test("maintenance announcements are delivered to their mapped channel and acknowledged", async () => {
   const sent = [];
   const finished = [];
