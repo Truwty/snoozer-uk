@@ -18,6 +18,7 @@ declare global {
 }
 
 function privacySignalIsActive() {
+  if (typeof navigator === "undefined") return false;
   return hasGoogleAnalyticsPrivacySignal({
     doNotTrack: navigator.doNotTrack,
     globalPrivacyControl: (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl,
