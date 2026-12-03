@@ -303,3 +303,9 @@ html[data-season="christmas"] body {
     animation: none !important;
   }
 }
+
+.seasonal-site-announcement{position:relative;z-index:30;display:flex;align-items:center;justify-content:center;gap:8px 14px;flex-wrap:wrap;padding:7px 16px;border-bottom:1px solid var(--border);background:var(--surface);color:var(--text);font-size:11px;text-align:center}
+.seasonal-site-announcement a{color:var(--accent);font-weight:750;text-decoration:none}
+.seasonal-site-announcement a:hover{text-decoration:underline;text-underline-offset:3px}
+.seasonal-events-section-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.seasonal-events-section-actions a{color:var(--accent);font-size:11px;font-weight:700}

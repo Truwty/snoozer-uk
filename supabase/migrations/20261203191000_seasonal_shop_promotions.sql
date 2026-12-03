@@ -516,24 +516,9 @@ after update of status on snoozer.achievement_shop_purchases
 for each row when (old.status is distinct from new.status)
 execute function snoozer.reconcile_seasonal_shop_promotion_purchase();
 
-
-
-
-revoke all on function public.owner_create_seasonal_promotion(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
-  public.owner_get_seasonal_promotions(),
-  public.owner_get_seasonal_promotion_activation_data(uuid),
-  public.owner_activate_seasonal_shop_promotion(uuid,text,text,integer,integer,text),
-  public.reserve_seasonal_shop_promotion(uuid,uuid,text,integer,text),
-  public.bind_achievement_shop_discount_session(uuid,uuid,text,uuid,integer,integer,integer),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid),
-  public.get_achievement_shop_checkout_discount_data(uuid,uuid),
-  public.get_seasonal_promotion_coupon(uuid)
-  from public,anon,authenticated,service_role;
-
-
 create or replace function public.owner_activate_seasonal_shop_promotion(
-  p_promotion_id uuid,p_coupon_id text,p_product_id text,
-  p_original_price integer,p_discount_amount integer,p_reason text
+  p_promotion_id uuid, p_coupon_id text, p_product_id text,
+  p_original_price integer, p_discount_amount integer, p_reason text
 )
 returns boolean
 language plpgsql
@@ -543,78 +528,57 @@ as $function$
 declare
   actor uuid := snoozer.admin_actor(true);
   promotion snoozer.seasonal_promotions;
+  campaign snoozer.seasonal_campaigns;
   price_row snoozer.achievement_shop_prices;
   expected_discount integer;
 begin
-  if p_promotion_id is null or p_coupon_id is null
-    or p_coupon_id !~ '^coupon_[A-Za-z0-9]{1,128}(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
-  public.owner_get_seasonal_promotions(),
-  public.owner_get_seasonal_promotion_activation_data(uuid),
-  public.owner_activate_seasonal_shop_promotion(uuid,text,text,integer,integer,text)
-  to authenticated;
-
-grant execute on function public.activate_seasonal_shop_promotion(uuid,text,text,integer,integer),
-  public.reserve_seasonal_shop_promotion(uuid,uuid,text,integer,text),
-  public.bind_achievement_shop_discount_session(uuid,uuid,text,uuid,integer,integer,integer),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid),
-  public.get_achievement_shop_checkout_discount_data(uuid,uuid),
-  public.get_seasonal_promotion_coupon(uuid)
-  to service_role;
-
-comment on table snoozer.seasonal_promotion_reservations is
-  'Short-lived, idempotent reservations for one-time seasonal cosmetic discounts, limited by promotion and customer.';
-comment on column snoozer.achievement_shop_purchases.original_amount is
-  'Original approved one-time Stripe Price amount before any seasonal cosmetic discount.';
-comment on column snoozer.achievement_shop_purchases.discount_amount is
-  'Exact Stripe coupon discount in GBP pence, reconciled against Checkout Session totals.';
-commit;
-
-    or p_product_id is null or p_product_id !~ '^prod_[A-Za-z0-9]{1,128}(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
-  public.owner_get_seasonal_promotions(),
-  public.owner_get_seasonal_promotion_activation_data(uuid)
-  to authenticated;
-
-grant execute on function public.activate_seasonal_shop_promotion(uuid,text,text,integer,integer),
-  public.reserve_seasonal_shop_promotion(uuid,uuid,text,integer,text),
-  public.bind_achievement_shop_discount_session(uuid,uuid,text,uuid,integer,integer,integer),
-  public.get_achievement_shop_checkout_attempt(uuid,uuid),
-  public.get_achievement_shop_checkout_discount_data(uuid,uuid),
-  public.get_seasonal_promotion_coupon(uuid)
-  to service_role;
-
-comment on table snoozer.seasonal_promotion_reservations is
-  'Short-lived, idempotent reservations for one-time seasonal cosmetic discounts, limited by promotion and customer.';
-comment on column snoozer.achievement_shop_purchases.original_amount is
-  'Original approved one-time Stripe Price amount before any seasonal cosmetic discount.';
-comment on column snoozer.achievement_shop_purchases.discount_amount is
-  'Exact Stripe coupon discount in GBP pence, reconciled against Checkout Session totals.';
-commit;
-
-    or p_original_price is null or p_discount_amount is null
+  if p_promotion_id is null
+    or p_coupon_id is null or p_coupon_id !~ '^coupon_[A-Za-z0-9]{1,128}$'
+    or p_product_id is null or p_product_id !~ '^prod_[A-Za-z0-9]{1,128}$'
+    or p_original_price is null or p_original_price not between 50 and 1000000
+    or p_discount_amount is null or p_discount_amount not between 1 and p_original_price - 50
     or p_reason is null or char_length(btrim(p_reason)) not between 8 and 500 then
     raise exception 'Invalid seasonal promotion activation' using errcode='22023';
   end if;
 
-  select * into promotion from snoozer.seasonal_promotions
-    where id=p_promotion_id and status='review_required'
-      and stripe_coupon_id is null and eligible_plan_keys='{}'::text[]
-      and cardinality(eligible_cosmetic_slugs)=1
-    for update;
-  if not found or promotion.starts_at>now() or promotion.ends_at<=now() then
-    raise exception 'Promotion is not currently eligible for activation' using errcode='22023';
+  select * into promotion
+  from snoozer.seasonal_promotions
+  where id=p_promotion_id and status='review_required'
+    and stripe_coupon_id is null
+    and eligible_plan_keys='{}'::text[]
+    and cardinality(eligible_cosmetic_slugs)=1
+  for update;
+  if not found then
+    raise exception 'Promotion is not awaiting activation' using errcode='22023';
   end if;
 
-  select * into price_row from snoozer.achievement_shop_prices sp
-    where sp.achievement_slug=promotion.eligible_cosmetic_slugs[1]
-      and sp.retired_at is null and sp.currency='gbp';
-  if not found or price_row.product_id<>p_product_id or price_row.unit_amount<>p_original_price then
+  select * into campaign
+  from snoozer.seasonal_campaigns
+  where id=promotion.campaign_id and enabled
+    and status in ('scheduled','active')
+  for update;
+  if not found
+    or promotion.starts_at>now()
+    or promotion.ends_at<=now()
+    or campaign.start_date>(now() at time zone 'Europe/London')::date
+    or campaign.end_date<(now() at time zone 'Europe/London')::date then
+    raise exception 'Promotion or seasonal campaign is not currently active' using errcode='22023';
+  end if;
+
+  select * into price_row
+  from snoozer.achievement_shop_prices sp
+  where sp.achievement_slug=promotion.eligible_cosmetic_slugs[1]
+    and sp.retired_at is null and sp.currency='gbp'
+  for share;
+  if not found or price_row.product_id<>p_product_id
+    or price_row.unit_amount<>p_original_price then
     raise exception 'The approved cosmetic Price changed during activation' using errcode='22023';
   end if;
 
   if promotion.discount_percent is not null then
-    expected_discount := round(p_original_price*promotion.discount_percent/100)::integer;
+    expected_discount:=round(p_original_price*promotion.discount_percent/100)::integer;
   else
-    expected_discount := promotion.discount_amount_pence;
+    expected_discount:=promotion.discount_amount_pence;
   end if;
   if expected_discount is distinct from p_discount_amount
     or expected_discount<1 or expected_discount>p_original_price-50 then
@@ -622,10 +586,10 @@ commit;
   end if;
 
   update snoozer.seasonal_promotions
-  set stripe_coupon_id=p_coupon_id,stripe_product_id=p_product_id,
-      original_price_pence=p_original_price,computed_discount_pence=p_discount_amount,
-      status='active',approved_by=actor,approved_at=now(),
-      updated_by=actor,updated_at=now()
+  set stripe_coupon_id=p_coupon_id, stripe_product_id=p_product_id,
+      original_price_pence=p_original_price, computed_discount_pence=p_discount_amount,
+      status='active', approved_by=actor, approved_at=now(),
+      updated_by=actor, updated_at=now()
   where id=p_promotion_id;
 
   insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
@@ -636,23 +600,38 @@ commit;
 end
 $function$;
 
-grant execute on function public.owner_create_seasonal_promotion(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
+revoke all on function
+  public.owner_create_seasonal_promotion(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
   public.owner_get_seasonal_promotions(),
-  public.owner_get_seasonal_promotion_activation_data(uuid)
-  to authenticated;
-
-grant execute on function public.activate_seasonal_shop_promotion(uuid,text,text,integer,integer),
+  public.owner_get_seasonal_promotion_activation_data(uuid),
+  public.owner_activate_seasonal_shop_promotion(uuid,text,text,integer,integer,text),
   public.reserve_seasonal_shop_promotion(uuid,uuid,text,integer,text),
   public.bind_achievement_shop_discount_session(uuid,uuid,text,uuid,integer,integer,integer),
   public.get_achievement_shop_checkout_attempt(uuid,uuid),
   public.get_achievement_shop_checkout_discount_data(uuid,uuid),
   public.get_seasonal_promotion_coupon(uuid)
-  to service_role;
+from public,anon,authenticated,service_role;
+
+grant execute on function
+  public.owner_create_seasonal_promotion(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
+  public.owner_get_seasonal_promotions(),
+  public.owner_get_seasonal_promotion_activation_data(uuid),
+  public.owner_activate_seasonal_shop_promotion(uuid,text,text,integer,integer,text)
+to authenticated;
+
+grant execute on function
+  public.reserve_seasonal_shop_promotion(uuid,uuid,text,integer,text),
+  public.bind_achievement_shop_discount_session(uuid,uuid,text,uuid,integer,integer,integer),
+  public.get_achievement_shop_checkout_attempt(uuid,uuid),
+  public.get_achievement_shop_checkout_discount_data(uuid,uuid),
+  public.get_seasonal_promotion_coupon(uuid)
+to service_role;
 
 comment on table snoozer.seasonal_promotion_reservations is
   'Short-lived, idempotent reservations for one-time seasonal cosmetic discounts, limited by promotion and customer.';
 comment on column snoozer.achievement_shop_purchases.original_amount is
   'Original approved one-time Stripe Price amount before any seasonal cosmetic discount.';
 comment on column snoozer.achievement_shop_purchases.discount_amount is
-  'Exact Stripe coupon discount in GBP pence, reconciled against Checkout Session totals.';
+  'Exact Stripe Coupon discount in GBP pence, reconciled against Checkout Session totals.';
+
 commit;

@@ -268,7 +268,10 @@ export default async function SeasonalEventsPage({
       <section className="stack" aria-labelledby="upcoming-seasonal-heading">
         <div className="seasonal-events-section-heading">
           <div><p className="eyebrow">THE CALENDAR</p><h2 id="upcoming-seasonal-heading">Upcoming worlds</h2></div>
-          <span>Europe/London dates</span>
+          <div className="seasonal-events-section-actions">
+            <span>Europe/London dates</span>
+            <Link href="/collections">Browse collection archive ↗</Link>
+          </div>
         </div>
         <div className="seasonal-events-grid">
           {upcoming.map((item) => {
@@ -296,7 +299,7 @@ export default async function SeasonalEventsPage({
       {past.length > 0 && <section className="seasonal-events-past stack" aria-labelledby="past-seasonal-heading">
         <div className="seasonal-events-section-heading">
           <div><p className="eyebrow">THE ARCHIVE</p><h2 id="past-seasonal-heading">Earlier this year</h2></div>
-          <Link href="/studio/shop">Browse cosmetics</Link>
+          <Link href="/collections">Browse collection archive ↗</Link>
         </div>
         <div className="seasonal-events-past-list">
           {past.map((item) => <div key={item.eventId + "-" + item.year}>

@@ -160,14 +160,22 @@ export async function openAchievementShopCheckout(
     }
   }
 
+  const finalAmount = originalAmount - discountAmount;
   if (originalAmount !== attempt.amount && !attempt.sessionId) {
     throw new Error("The approved cosmetic Price changed during checkout preparation.");
+  }
+  if (!Number.isInteger(finalAmount) || finalAmount < 50
+    || discountAmount > originalAmount - 50
+    || (discountAmount === 0 && (seasonalPromotionId !== null || couponId !== null))
+    || (discountAmount > 0 && (!seasonalPromotionId || !couponId))) {
+    throw new Error("The seasonal promotion amount or reservation is invalid.");
   }
 
   if (attempt.slug !== slug || attempt.priceId !== offer.price_id
     || attempt.productId !== offer.product_id || originalAmount !== offer.unit_amount
     || attempt.currency !== offer.currency || attempt.taxBehavior !== offer.tax_behavior
-    || attempt.automaticTaxEnabled !== offer.automatic_tax_enabled) {
+    || attempt.automaticTaxEnabled !== offer.automatic_tax_enabled
+    || (attempt.sessionId && attempt.amount !== finalAmount)) {
     throw new Error("The approved cosmetic offer changed. Refresh and try again.");
   }
   await verifyShopPrice(stripe, {
@@ -175,10 +183,24 @@ export async function openAchievementShopCheckout(
     amount: offer.unit_amount, currency: offer.currency, taxBehavior: offer.tax_behavior,
   });
 
+  if (seasonalPromotionId && couponId && discountAmount > 0) {
+    const coupon = await stripe.coupons.retrieve(couponId);
+    if (!coupon.livemode || !coupon.valid || coupon.duration !== "once"
+      || coupon.currency !== "gbp" || coupon.amount_off !== discountAmount
+      || !coupon.applies_to?.products?.includes(offer.product_id)
+      || coupon.metadata.snoozer_seasonal_promotion_id !== seasonalPromotionId
+      || coupon.metadata.snoozer_original_price_pence !== String(originalAmount)
+      || coupon.metadata.snoozer_discount_pence !== String(discountAmount)
+      || coupon.metadata.snoozer_purpose !== "one_time_seasonal_cosmetic") {
+      throw new Error("The seasonal Stripe Coupon no longer matches the approved offer.");
+    }
+  }
+
   const metadata = {
     snoozer_achievement_shop_purchase: attempt.id,
     snoozer_achievement_shop_owner: ownerId,
     snoozer_achievement_shop_slug: slug,
+    ...(seasonalPromotionId ? { snoozer_seasonal_promotion_id: seasonalPromotionId } : {}),
     snoozer_digital_content_consent: "accepted",
     snoozer_digital_content_consent_version: "2026-12-01",
     snoozer_digital_content_consent_at: new Date().toISOString(),
@@ -214,6 +236,10 @@ export async function openAchievementShopCheckout(
     payment_status: z.enum(["paid", "unpaid", "no_payment_required"]),
     currency: z.literal("gbp"),
     amount_total: z.number().int(),
+    amount_subtotal: z.number().int(),
+    total_details: z.object({
+      amount_discount: z.number().int().nonnegative(),
+    }).nullable(),
     url: z.string().nullable(),
     metadata: z.object({
       snoozer_achievement_shop_purchase: z.literal(attempt.id),
@@ -225,17 +251,29 @@ export async function openAchievementShopCheckout(
     }),
   }).parse(session);
 
-  if (checked.amount_total !== attempt.amount) {
-    throw new Error("Stripe Checkout total does not match the approved cosmetic price.");
+  if (checked.amount_subtotal !== originalAmount
+    || checked.amount_total !== finalAmount
+    || (checked.total_details?.amount_discount ?? 0) !== discountAmount
+    || (seasonalPromotionId &&
+      session.metadata.snoozer_seasonal_promotion_id !== seasonalPromotionId)
+    || (attempt.sessionId && checked.id !== attempt.sessionId)) {
+    throw new Error("Stripe Checkout totals or seasonal discount do not match the verified purchase attempt.");
   }
-  if (attempt.sessionId && checked.id !== attempt.sessionId) {
-    throw new Error("Cosmetic Checkout session identity mismatch.");
-  }
-  const bound = await storageAdmin().rpc("bind_achievement_shop_session", {
-    p_owner: ownerId,
-    p_attempt: attempt.id,
-    p_session: checked.id,
-  });
+  const bound = seasonalPromotionId && discountAmount > 0
+    ? await storageAdmin().rpc("bind_achievement_shop_discount_session", {
+        p_owner: ownerId,
+        p_attempt: attempt.id,
+        p_session: checked.id,
+        p_promotion_id: seasonalPromotionId,
+        p_original_amount: originalAmount,
+        p_discount_amount: discountAmount,
+        p_final_amount: finalAmount,
+      })
+    : await storageAdmin().rpc("bind_achievement_shop_session", {
+        p_owner: ownerId,
+        p_attempt: attempt.id,
+        p_session: checked.id,
+      });
   if (bound.error || bound.data !== true) {
     throw new Error("Cosmetic Checkout session could not be safely bound.");
   }
@@ -286,8 +324,7 @@ export async function completeAchievementShopPurchase(
     || pi.metadata.snoozer_digital_content_consent_at !== metadata.data.snoozer_digital_content_consent_at
     || lineItems.data.length !== 1 || lineItems.has_more
     || lineItems.data[0].quantity !== 1
-    || lineItems.data[0].amount_total !== session.amount_total ||
-      lineItems.data[0].amount_subtotal !== attemptRecord.originalAmount
+    || lineItems.data[0].amount_total !== session.amount_total
     || lineItems.data[0].currency !== "gbp") {
     throw new Error("Cosmetic purchase payment proof is incomplete.");
   }
@@ -305,15 +342,43 @@ export async function completeAchievementShopPurchase(
     priceId,
     productId,
     amount: z.number().int().min(50).max(1_000_000),
+    originalAmount: z.number().int().min(50).max(1_000_000),
+    discountAmount: z.number().int().nonnegative(),
+    seasonalPromotionId: z.string().uuid().nullable(),
+    sessionId: sessionId.nullable(),
+    couponId: z.string().nullable(),
     currency: z.literal("gbp"),
     taxBehavior: z.enum(["inclusive", "exclusive"]),
     status: z.enum(["pending", "active", "refunded", "disputed", "fraud", "reinstated"]),
   }).safeParse(attemptData.data);
   if (attemptData.error || !attemptRecord.success
+    || attemptRecord.data.id !== attempt
+    || attemptRecord.data.sessionId !== id
     || attemptRecord.data.slug !== slug
     || attemptRecord.data.priceId !== linePrice
-    || attemptRecord.data.amount !== session.amount_total) {
+    || attemptRecord.data.amount !== session.amount_total
+    || attemptRecord.data.originalAmount !== lineItems.data[0].amount_subtotal
+    || attemptRecord.data.discountAmount !== attemptRecord.data.originalAmount - attemptRecord.data.amount
+    || (session.total_details?.amount_discount ?? 0) !== attemptRecord.data.discountAmount
+    || (attemptRecord.data.discountAmount === 0 &&
+      (attemptRecord.data.seasonalPromotionId !== null || attemptRecord.data.couponId !== null))
+    || (attemptRecord.data.discountAmount > 0 &&
+      (!attemptRecord.data.seasonalPromotionId || !attemptRecord.data.couponId
+        || session.metadata.snoozer_seasonal_promotion_id !== attemptRecord.data.seasonalPromotionId
+        || pi.metadata.snoozer_seasonal_promotion_id !== attemptRecord.data.seasonalPromotionId))) {
     throw new Error("The recorded cosmetic Checkout attempt does not match the Stripe payment.");
+  }
+  if (attemptRecord.data.discountAmount > 0) {
+    const coupon = await stripe.coupons.retrieve(attemptRecord.data.couponId!);
+    if (!coupon.livemode || coupon.duration !== "once"
+      || coupon.currency !== "gbp" || coupon.amount_off !== attemptRecord.data.discountAmount
+      || !coupon.applies_to?.products?.includes(attemptRecord.data.productId)
+      || coupon.metadata.snoozer_seasonal_promotion_id !== attemptRecord.data.seasonalPromotionId
+      || coupon.metadata.snoozer_original_price_pence !== String(attemptRecord.data.originalAmount)
+      || coupon.metadata.snoozer_discount_pence !== String(attemptRecord.data.discountAmount)
+      || coupon.metadata.snoozer_purpose !== "one_time_seasonal_cosmetic") {
+      throw new Error("The Stripe Coupon does not match the recorded seasonal cosmetic payment.");
+    }
   }
   if (session.customer_details?.address?.country !== "GB") {
     const refund = await stripe.refunds.create({
@@ -567,7 +632,7 @@ export async function createSeasonalCosmeticCoupon(input: {
     throw new Error("Invalid seasonal cosmetic promotion price.");
   }
 
-  const stripe = stripeForShop();
+  const { stripe } = await stripeForShop();
   const redeemBy = Math.floor(Date.parse(input.endsAt) / 1000);
   if (!Number.isFinite(redeemBy) || redeemBy <= Math.floor(Date.now() / 1000)) {
     throw new Error("Seasonal promotion has already expired.");
