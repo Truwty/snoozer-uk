@@ -21,6 +21,7 @@ import { canonicalProfileLinkDesignKey } from "@/lib/profile-designer";
 import { InteractiveProfileWidgets } from "./interactive-profile-widgets";
 import { AchievementBadgeList } from "./achievement-badges";
 import type { PublicAchievement } from "@/lib/achievement-badges";
+import type { PublicProfileCosmetic } from "@/lib/profile-cosmetics";
 
 
 
@@ -393,7 +394,7 @@ function LayoutBlock({
   </div>;
 }
 
-export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, previewLabel = "Page preview", discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, selectedLayoutKey, entryExperience = false, achievements = [] }: {
+export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, previewLabel = "Page preview", discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, selectedLayoutKey, entryExperience = false, achievements = [], cosmetics = [] }: {
   profile: PublishedProfile;
   avatarSrc?: string;
   galleryBase?: string;
@@ -407,6 +408,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   selectedLayoutKey?: string;
   entryExperience?: boolean;
   achievements?: PublicAchievement[];
+  cosmetics?: PublicProfileCosmetic[];
 }) {
   const [entered, setEntered] = useState(!entryExperience);
   const entryDetailsRef = useRef<HTMLDetailsElement>(null);
@@ -427,6 +429,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const [musicVolume, setMusicVolume] = useState(0.72);
   const [musicMuted, setMusicMuted] = useState(false);
   const profileAudioRef = useRef<HTMLAudioElement>(null);
+  const cosmeticSlugs = [...new Set(cosmetics.map((cosmetic) => cosmetic.slug))];
   const effects = profile.appearance.effects ?? defaultEffects;
   const layout = normalizeProfilePageLayout(profile.pageLayout, profile);
   const frame: NonNullable<PublishedProfile["appearance"]["avatarFrame"]> = profile.appearance.avatarFrame ?? { style: "none" };
@@ -720,6 +723,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const profileCard = <section className={`profile-card theme-${profile.theme}${entryExperience ? " profile-card--bio-experience" : ""}`} aria-label={preview ? previewLabel : undefined}
     data-entrance={profile.appearance.entrance} data-layout={profile.appearance.layout} data-density={profile.appearance.density} data-corners={profile.appearance.corners}
     data-template-style={profile.appearance.templateStyle ?? "classic"}
+    data-profile-cosmetics={cosmeticSlugs.length ? cosmeticSlugs.join(" ") : undefined}
     data-background-image={backgroundImage ? "true" : undefined}
     data-background-video={backgroundVideoSrc ? "true" : undefined}
     data-custom-cursor={customCursor ? "true" : undefined}
