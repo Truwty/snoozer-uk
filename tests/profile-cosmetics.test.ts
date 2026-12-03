@@ -9,7 +9,7 @@ describe("Owned profile cosmetics", () => {
     for (const slug of ["rich","vampire","ghost","fairy","mysterious","lucky-number"]) {
       expect(migration).toContain("('" + slug + "'");
     }
-    expect(migration).toContain("profile_cosmetic_catalog_one_per_slot");
+    expect(migration).toContain("profile_cosmetic_catalog_slug_slot_unique");
     expect(migration).toContain("unique (profile_id,slot)");
     expect(migration).not.toContain("create product");
     expect(migration).not.toContain("stripe.prices.create");
@@ -84,7 +84,7 @@ describe("Owned profile cosmetics", () => {
     expect(page).toContain("cosmetics={cosmetics}");
     expect(reader).toContain('rpc("get_published_profile_cosmetics"');
     expect(reader).toContain("publicProfileCosmeticsSchema.safeParse(data)");
-    expect(card).toContain("cosmeticSlugs.map");
+    expect(card).toContain("cosmetics.map((cosmetic) => cosmetic.slug)");
     expect(card).toContain("data-profile-cosmetics");
     expect(styles).toContain('.profile-card[data-profile-cosmetics~="rich"]');
     expect(styles).toContain("prefers-reduced-motion:reduce");
