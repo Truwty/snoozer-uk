@@ -8,13 +8,16 @@ const expectedSlots = ["border","avatar","background","name","links","glow"] as 
 describe("Seasonal cosmetic foundations", () => {
   it("seeds six unlisted, unpriced cosmetics per seasonal world", async () => {
     const migration = await read("supabase/migrations/20261203183500_seasonal_cosmetic_foundations.sql");
+    const catalogueStart = migration.indexOf("insert into snoozer.achievement_catalog(");
+    const catalogueEnd = migration.indexOf("on conflict (slug) do nothing;", catalogueStart);
+    const catalogueRows = migration.slice(catalogueStart, catalogueEnd);
     for (const season of expectedSeasons) {
-      const entries = migration.match(new RegExp("\\('" + season + "-[^']+','", "g")) ?? [];
+      const entries = catalogueRows.match(new RegExp("\\('" + season + "-[^']+','", "g")) ?? [];
       expect(entries).toHaveLength(6);
     }
-    expect(migration).toContain("'seasonal','");
-    expect(migration).toContain("'cosmetic'");
-    expect(migration).toContain("true,false,true");
+    expect(catalogueRows.match(/'seasonal','/g)).toHaveLength(36);
+    expect(catalogueRows).toContain("'cosmetic'");
+    expect(catalogueRows).toContain("true,false,true");
     expect(migration).toContain("'shopEnabled'");
     expect(migration).toContain("grant execute on function public.get_my_achievement_shop_catalogue() to authenticated");
     expect(migration).not.toContain("stripe.prices.create");
@@ -23,14 +26,17 @@ describe("Seasonal cosmetic foundations", () => {
 
   it("includes one seasonal cosmetic in each existing profile equipment slot per event", async () => {
     const migration = await read("supabase/migrations/20261203183500_seasonal_cosmetic_foundations.sql");
+    const equipmentStart = migration.indexOf("insert into snoozer.profile_cosmetic_catalog");
+    const equipmentEnd = migration.indexOf("on conflict (slug) do nothing;", equipmentStart);
+    const equipmentRows = migration.slice(equipmentStart, equipmentEnd);
     for (const season of expectedSeasons) {
-      const values = migration.slice(migration.indexOf("insert into snoozer.profile_cosmetic_catalog"), migration.indexOf("on conflict (slug) do nothing;", migration.indexOf("insert into snoozer.profile_cosmetic_catalog")));
-      for (const slot of expectedSlots) expect(values).toContain("'" + slot + "'");
-      expect(values.match(new RegExp("'" + season + "-[^']+'", "g"))?.length).toBeGreaterThanOrEqual(6);
+      const slugs = equipmentRows.match(new RegExp("'" + season + "-[^']+'", "g")) ?? [];
+      expect(slugs).toHaveLength(6);
+      for (const slot of expectedSlots) expect(equipmentRows).toContain("'" + slot + "'");
     }
   });
 
-  it("keeps all seasonal items out of sale until a separate Owner-approved Price and listing exist", async () => {
+  it("keeps every seasonal item unavailable until a separate Owner-approved Price and listing exist", async () => {
     const migration = await read("supabase/migrations/20261203183500_seasonal_cosmetic_foundations.sql");
     expect(migration).toContain("shop_enabled,enabled");
     expect(migration).toContain("true,false,true");
@@ -43,5 +49,17 @@ describe("Seasonal cosmetic foundations", () => {
     expect(migration).not.toContain("premium_live_prices");
     expect(migration).not.toContain("premium_live_subscriptions");
     expect(migration).not.toContain("entitlement_grants");
+  });
+
+  it("extends both public profile and Studio inventory validation to exactly 59 catalogue entries", async () => {
+    const [cosmetics, studio] = await Promise.all([
+      read("src/lib/profile-cosmetics.ts"),
+      read("src/app/studio/cosmetics/page.tsx"),
+    ]);
+    expect(cosmetics).toContain(".max(59)");
+    expect(studio).toContain(".max(59)");
+    for (const season of expectedSeasons) {
+      expect(cosmetics).toContain(season + "-");
+    }
   });
 });
