@@ -269,7 +269,7 @@ describe("Cosmetic achievement shop", () => {
       migration.indexOf("create function public.get_achievement_shop_checkout_attempt"),
     );
     expect(hold).toContain("p_attempt uuid,p_owner uuid");
-    expect(hold).toContain("status in ('pending','active','refunded','disputed','fraud','reinstated')");
+    expect(hold).toContain("status in ('pending','active','refunded','disputed','fraud')");
     expect(hold).toContain("payment_intent_id=coalesce(payment_intent_id,p_payment_intent)");
     expect(service).toContain("stripe.paymentIntents.retrieve(paymentIntent)");
     expect(service).toContain("snoozer_achievement_shop_purchase: z.uuid()");
