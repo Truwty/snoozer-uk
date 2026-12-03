@@ -64,7 +64,7 @@ describe("Seasonal cosmetic promotion safeguards", () => {
     expect(service).toContain("attemptRecord.data.sessionId !== id");
     expect(service).toContain("lineItems.data[0].amount_subtotal");
     expect(service).toContain("session.total_details?.amount_discount");
-    expect(service).toContain("coupon.metadata.snoozer_original_price_pence");
+    expect(service).toContain("coupon.metadata?.snoozer_original_price_pence");
     expect(service).toContain("verifyShopPrice(stripe, {");
   });
 

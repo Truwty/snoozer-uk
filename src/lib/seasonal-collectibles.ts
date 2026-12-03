@@ -16,7 +16,7 @@ export const seasonalCosmeticArchiveSchema = z.array(z.strictObject({
   shopEnabled: z.boolean(),
 })).max(360);
 
-export type SeasonalCosmeticArchiveItem = z.infer<typeof seasonalCosmeticArchiveSchema>;
+export type SeasonalCosmeticArchiveItem = z.infer<typeof seasonalCosmeticArchiveSchema>[number];
 
 export const getSeasonalCosmeticArchive = cache(async (
   fromYear: number,

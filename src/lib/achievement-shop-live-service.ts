@@ -188,10 +188,10 @@ export async function openAchievementShopCheckout(
     if (!coupon.livemode || !coupon.valid || coupon.duration !== "once"
       || coupon.currency !== "gbp" || coupon.amount_off !== discountAmount
       || !coupon.applies_to?.products?.includes(offer.product_id)
-      || coupon.metadata.snoozer_seasonal_promotion_id !== seasonalPromotionId
-      || coupon.metadata.snoozer_original_price_pence !== String(originalAmount)
-      || coupon.metadata.snoozer_discount_pence !== String(discountAmount)
-      || coupon.metadata.snoozer_purpose !== "one_time_seasonal_cosmetic") {
+      || coupon.metadata?.snoozer_seasonal_promotion_id !== seasonalPromotionId
+      || coupon.metadata?.snoozer_original_price_pence !== String(originalAmount)
+      || coupon.metadata?.snoozer_discount_pence !== String(discountAmount)
+      || coupon.metadata?.snoozer_purpose !== "one_time_seasonal_cosmetic") {
       throw new Error("The seasonal Stripe Coupon no longer matches the approved offer.");
     }
   }
@@ -255,7 +255,7 @@ export async function openAchievementShopCheckout(
     || checked.amount_total !== finalAmount
     || (checked.total_details?.amount_discount ?? 0) !== discountAmount
     || (seasonalPromotionId &&
-      session.metadata.snoozer_seasonal_promotion_id !== seasonalPromotionId)
+      session.metadata?.snoozer_seasonal_promotion_id !== seasonalPromotionId)
     || (attempt.sessionId && checked.id !== attempt.sessionId)) {
     throw new Error("Stripe Checkout totals or seasonal discount do not match the verified purchase attempt.");
   }
@@ -364,7 +364,7 @@ export async function completeAchievementShopPurchase(
       (attemptRecord.data.seasonalPromotionId !== null || attemptRecord.data.couponId !== null))
     || (attemptRecord.data.discountAmount > 0 &&
       (!attemptRecord.data.seasonalPromotionId || !attemptRecord.data.couponId
-        || session.metadata.snoozer_seasonal_promotion_id !== attemptRecord.data.seasonalPromotionId
+        || session.metadata?.snoozer_seasonal_promotion_id !== attemptRecord.data.seasonalPromotionId
         || pi.metadata.snoozer_seasonal_promotion_id !== attemptRecord.data.seasonalPromotionId))) {
     throw new Error("The recorded cosmetic Checkout attempt does not match the Stripe payment.");
   }
@@ -373,10 +373,10 @@ export async function completeAchievementShopPurchase(
     if (!coupon.livemode || coupon.duration !== "once"
       || coupon.currency !== "gbp" || coupon.amount_off !== attemptRecord.data.discountAmount
       || !coupon.applies_to?.products?.includes(attemptRecord.data.productId)
-      || coupon.metadata.snoozer_seasonal_promotion_id !== attemptRecord.data.seasonalPromotionId
-      || coupon.metadata.snoozer_original_price_pence !== String(attemptRecord.data.originalAmount)
-      || coupon.metadata.snoozer_discount_pence !== String(attemptRecord.data.discountAmount)
-      || coupon.metadata.snoozer_purpose !== "one_time_seasonal_cosmetic") {
+      || coupon.metadata?.snoozer_seasonal_promotion_id !== attemptRecord.data.seasonalPromotionId
+      || coupon.metadata?.snoozer_original_price_pence !== String(attemptRecord.data.originalAmount)
+      || coupon.metadata?.snoozer_discount_pence !== String(attemptRecord.data.discountAmount)
+      || coupon.metadata?.snoozer_purpose !== "one_time_seasonal_cosmetic") {
       throw new Error("The Stripe Coupon does not match the recorded seasonal cosmetic payment.");
     }
   }
