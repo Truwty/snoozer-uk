@@ -206,33 +206,50 @@ describe("Cosmetic achievement shop", () => {
   });
 
   it("masks displayed prices until both database and server release gates are enabled", async () => {
-    const [page, config, migration] = await Promise.all([
+    const [page, browser, config, migration] = await Promise.all([
       read("src/app/studio/shop/page.tsx"),
+      read("src/components/cosmetic-shop-browser.tsx"),
       read("src/lib/achievement-shop-config.ts"),
       read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
     ]);
     expect(page).toContain("achievementShopLiveConfig()");
     expect(page).toContain("checkoutReady: serverCheckoutReady");
-    expect(page).toContain("Keep catalogue and approved pricing visible even when the separate");
+    expect(page).toContain("<CosmeticShopBrowser items={items}/>");
+    expect(browser).toContain("item.available && item.checkoutReady && price");
+    expect(browser).toContain("item.price ? formatPrice(item.price) : null");
     expect(config).toContain("SNOOZER_ACHIEVEMENT_SHOP_LIVE_ENABLED");
     expect(migration).toContain("coalesce(policy_ready,false)");
   });
 
   it("provides an authenticated storefront and navigation links without a client-side award claim", async () => {
-    const [page, action, studioNavigation, ownerNavigation] = await Promise.all([
+    const [page, browser, action, studioNavigation, ownerNavigation] = await Promise.all([
       read("src/app/studio/shop/page.tsx"),
+      read("src/components/cosmetic-shop-browser.tsx"),
       read("src/app/studio/shop/actions.ts"),
       read("src/lib/studio-navigation.ts"),
       read("src/components/owner-navigation.tsx"),
     ]);
     expect(page).toContain('requireAccount("/studio/shop")');
     expect(page).toContain('client.rpc("get_my_achievement_shop_catalogue")');
-    expect(page).toContain("startAchievementShopCheckout");
+    expect(browser).toContain("startAchievementShopCheckout");
+    expect(browser).toContain('href="/studio/cosmetics">Equip on profile');
     expect(action).toContain("openAchievementShopCheckout");
     expect(action).toContain("await requireAccount()");
     expect(studioNavigation).toContain('href: "/studio/shop"');
     expect(ownerNavigation).toContain('href: "/owner/achievements/shop"');
     expect(page).not.toContain("owner_award_achievement");
+  });
+
+
+  it("supports catalogue search, category/owned filters and deterministic sorting", async () => {
+    const browser = await read("src/components/cosmetic-shop-browser.tsx");
+    expect(browser).toContain('type Filter = "all" | "collectibles" | "owned"');
+    expect(browser).toContain('type Sort = "featured" | "name" | "price-low" | "price-high" | "rarity"');
+    expect(browser).toContain('value={search}');
+    expect(browser).toContain('value={sort}');
+    expect(browser).toContain("setFilter(\"owned\")");
+    expect(browser).toContain("item.owned");
+    expect(browser).toContain("Clear filters");
   });
 
   it("binds early Stripe risk events to pending attempts and never grants after a prior hold", async () => {
