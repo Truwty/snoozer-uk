@@ -1,34 +1,64 @@
 # Snoozer.uk — release and engineering status
 
-**Last reviewed:** 2 December 2026  
+**Last reviewed:** 3 December 2026  
 **Default branch:** main  
-**Reviewed main commit:** 36f17642f39a3d6a5911eeb1ce59a14a2d2ed360
+**Reviewed main commit:** a8bd94e4dacc30091f4076419d0128af2c287d9b
 
 ## Live platform state
 
-| System | Provider state checked 2 December 2026 |
+| System | Verified state on 3 December 2026 |
 | --- | --- |
-| Main website | Render service name snoozer-uk-production; service ID srv-dbts6jon74is73en2rjg; Frankfurt; Node; Free plan; tracks main; auto-deploy on commits |
-| Main website URL | https://snoozer-uk-staging.onrender.com; the Render slug remains snoozer-uk-staging even though the service's display name is production |
-| Status page | Separate Render service snoozer-status; service ID srv-dc4o01ajnfac73aclejg; Frankfurt; Free plan; tracks main; repository Truwty/snoozer-status; https://snoozer-status.onrender.com |
-| Supabase | Project name snoozer-production; ref edgptbiwswcdmmxzwhxv; eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
-| Database migrations | 215 migration records in the connected production history; latest applied version 20261202065726, status_page_v2_component_registry |
-| Publications scheduler | snoozer-publications-v1 active, every minute |
-| Analytics cleanup | snoozer-analytics-cleanup-v1 active, every five minutes |
+| Main website | Render service `snoozer-uk-production`; ID `srv-dbts6jon74is73en2rjg`; Frankfurt; Node; Free plan; follows `main`; commit auto-deploy enabled |
+| Primary website URL | https://snoozer.uk |
+| Render-generated URL | https://snoozer-uk-staging.onrender.com (the generated slug remains `snoozer-uk-staging`; it was not renamed) |
+| Latest main deployment | Render deploy `dep-dc8hnjom7kps73fn09g0`; status `live`; merge commit `a8bd94e4dacc30091f4076419d0128af2c287d9b`; completed 3 December 2026 at 07:38:34 UTC |
+| Status page | Separate Render service `snoozer-status`; ID `srv-dc4o01ajnfac73aclejg`; Frankfurt; Free plan; repository `Truwty/snoozer-status`; https://snoozer-status.onrender.com |
+| Supabase | Production project ref `edgptbiwswcdmmxzwhxv`; region eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
+| Latest production migration | `20261203073050_owner_control_centre_4_foundations` |
+| Publications scheduler | `snoozer-publications-v1`; every minute |
+| Analytics cleanup | `snoozer-analytics-cleanup-v1`; every five minutes |
+| Owner automation scheduler | `snoozer-owner-automation-tick`; active every minute; no rules configured at release |
 
-The Render main web service's configured healthCheckPath currently reads as empty in the provider API, while render.yaml specifies /health/live. This is real configuration drift; do not describe the dashboard health check as configured until it is reconciled and re-read.
+Render's service API still reports an empty `healthCheckPath`, while the repository Blueprint specifies `/health/live`. The new application instance's own startup check explicitly reported `Web service health check passed`; reconcile the Render provider setting separately before claiming that Render's configured health-check path itself is set.
 
 The Status page has its own code repository and Render service. The Snoozer application repository contains the Supabase status-page schema and Owner-facing controls. Do not confuse the separate frontend service with the main profile application.
 
-## Latest main release
+## Latest main release — Owner Control Centre 4.0
 
-- Main points to 36f17642f39a3d6a5911eeb1ce59a14a2d2ed360.
-- The main Render deployment for that commit is live. The provider reported the deployment completed at 06:59:19 UTC on 2 December 2026.
-- The separate status service's latest observed deployment is live on commit c834bfb117302b61ef535a55fa8821edaf4614f0, completed at 08:14:24 UTC on 2 December 2026.
-- Main CI run #1704 completed successfully. The workflow's prepare/validate jobs passed, but security/quality and the five browser shards were skipped by its merged-PR fast path because the associated pull request had already passed the aggregate validate check. Do not cite run #1704 as a fresh full test-suite run.
-- Every documentation change in a new pull request must pass its own applicable latest-head checks.
+- PR [#202 — Owner Control Centre 4.0](https://github.com/Truwty/snoozer-uk/pull/202) is merged.
+- Main is at `a8bd94e4dacc30091f4076419d0128af2c287d9b`.
+- The production Render deployment above is live on that exact commit.
+- The connected production Supabase project accepted migration `20261203073050_owner_control_centre_4_foundations`. The repository migration filename was aligned to this recorded version before merge.
+- CI run [#47058653365](https://github.com/Truwty/snoozer-uk/actions/runs/47058653365) completed successfully on the final PR source head. The aggregate `validate` check passed with security/quality and all five browser shards.
+- Render's production build completed successfully, TypeScript passed, all 74 static pages generated, and the startup script reported its health check passed.
+- Direct external HTTP probing of the website could not be completed from the ChatGPT execution environment because its DNS resolution could not resolve the public hostnames. The Render deployment API, `deploy_ended` success event, application readiness log and service startup logs were checked instead.
 
-[Main CI run #1704](https://github.com/Truwty/snoozer-uk/actions/runs/46828711631)
+### Owner Control Centre 4.0 workspaces
+
+| Area | Delivered capability |
+| --- | --- |
+| Dashboard 2.0 | Existing Owner overview retained; per-Owner hidden modules, 7/30/90-day activity range, pinned internal destinations and quick actions |
+| Infrastructure Centre | Protected application health, optional read-only Render metadata, provider status and bounded PostgreSQL cron inventory |
+| Financial Centre | Read-only reporting from the existing LIVE Stripe configuration; MRR by currency, paid invoice totals by month and aggregate CSV export, plus Snoozer entitlement and price overview |
+| Advanced Moderation | Existing report/case/appeal actions retained; queue totals, search and case-state filters added |
+| Community operations | Unified view of existing Discord, Yapper and cross-platform support read models; dedicated provider pages remain in place |
+| Global Feature Management | Private feature registry, deterministic account rollouts, AAL2-gated changes and audit history |
+| Automation Engine | Scheduled daily/weekly Europe/London internal Owner reminders with idempotent run history and per-Owner notifications |
+| Dashboard preferences | Private, whitelisted per-Owner module visibility, activity range and pinned routes |
+
+The 4 initial feature flags were seeded disabled. Feature flags remain inert until a feature module explicitly calls the evaluator. Automation rules, runs and generated notifications are empty at release; the scheduled tick is active but has no user-defined rules to execute.
+
+The five new private tables have RLS enabled and direct `SELECT` revoked from `authenticated` and `service_role`. The new public RPCs use fixed empty search paths and database-side Owner checks; mutations require the existing Owner AAL2 gate and write to the Owner audit log.
+
+### Release safety and integration checks
+
+- No existing Stripe products/prices, Checkout configuration, webhook secrets, subscriptions, customer records or Snoozer entitlements were modified.
+- Render's Premium startup audit on the new instance reported Checkout enabled, six live prices verified, and the configured Stripe account and billing portal verified.
+- Stripe reporting is read-only. MRR is normalised recurring list-price value before discounts/coupons and taxes, excludes metered usage, and is not cash received. Invoice totals are gross paid invoice totals before refunds/credit notes, not net payouts.
+- Discord worker startup, permission preflight, Gateway connection and configured guild match were logged. Discord Presence initial/targeted refresh succeeded.
+- The Yapper worker started after web readiness and registered 28 commands. Its registration log is not a substitute for a full external guild/provider health assertion.
+- The optional infrastructure-page Render API panel requires a read-only `RENDER_API_KEY` in the web service environment. The Owner page safely reports not configured/unavailable when this credential is absent; its configuration was not asserted from the Render service metadata API.
+- Existing Owner 3.0 routes, account/session security, profile/Studio functionality, Discord/Yapper worker credentials and billing entitlement flows remain the source of truth.
 
 ## Product boundary
 
@@ -36,32 +66,27 @@ Snoozer sells its own Plus, Pro and Studio subscriptions. The operator has confi
 
 The creator marketplace, seller onboarding, creator memberships and Stripe Connect are retired. Historical sandbox tables and migrations remain for audit; they are not active products.
 
-The replacement achievement programme is in the main code and production migration history. Its cosmetic shop code is implemented, but the live Studio shop currently reports that no cosmetics are listed. Do not claim there is an available paid cosmetic until a current approved offer is present and the server-side live Checkout gates have been verified.
+The replacement achievement programme is in main and the production migration history. Its cosmetic shop code is implemented, but the live Studio shop currently reports that no cosmetics are listed. Do not claim there is an available paid cosmetic until a current approved offer is present and the server-side live Checkout gates have been verified.
 
-The Discord Presence worker, Discord community bot and Yapper community bot are present in main. Yapper Login OAuth is a separate website integration. During this audit, the Render feature flags, bot credentials and provider-side permissions for these worker modes were not inspected; their presence in source does not prove that any particular worker is currently connected or operational. The separate setup guides describe supported configuration and acceptance checks.
+Spotify OAuth/API access and Now Playing are not implemented. Use official Spotify embeds only.
 
 ## Security and operations requiring action
 
-The connected Supabase security snapshot on 2 December reports:
+The connected Supabase security snapshot on 2 December reported:
 
 1. Leaked-password protection is disabled. Enable it in Supabase Auth settings if the production plan supports it, then verify the setting.
-2. Security advisors flag 19 SECURITY DEFINER functions executable by anon and 196 executable by authenticated. The SQL review found 554 SECURITY DEFINER functions across public/snoozer; all had a configured search_path. Review each exposed function's intended role, argument checks and internal authorization before altering grants.
-3. One function, snoozer.retire_profile(), has an explicit/default PUBLIC EXECUTE ACL. The snoozer schema has no USAGE grant to anon or authenticated, so this finding alone does not establish PostgREST reachability; keep the schema privilege boundary and confirm the function grant is intentional.
-4. The advisor reports 184 RLS-enabled tables without policies. The read-only grant query returned no direct table grants to anon/authenticated in public or snoozer. Do not add broad RLS policies merely to silence the informational notice.
-5. Performance advice includes 22 unindexed foreign keys, one table without a primary key and 123 unused indexes. Treat these as workload-specific review items, not automatic index-removal instructions.
-6. Render's configured health-check path needs reconciliation with render.yaml.
-7. A production restore drill and a formal independent penetration test were not evidenced in this review.
+2. Security advisors flagged SECURITY DEFINER functions executable by anon and authenticated. Continue reviewing the complete existing function inventory; the Owner 4.0 functions were checked separately and have the intended role grants.
+3. The advisor reported RLS-enabled tables without policies and unused indexes. The reviewed Owner 4.0 private tables have RLS and no direct client/service-role table grants. Do not add broad policies merely to silence informational notices.
+4. Render's provider-reported `healthCheckPath` remains empty even though `render.yaml` specifies `/health/live`; reconcile that provider configuration.
+5. A production restore drill and a formal independent penetration test were not evidenced in this review.
 
-A clean CI run or a source review is not a penetration test and does not guarantee that no vulnerability exists.
-
-## Current working tree and release boundary
-
-This status describes main and the provider state checked on 2 December. It is not a promise that unmerged branches are deployed. The documentation refresh is being prepared on its own docs branch. No production Supabase migration, Render setting change or application deployment is part of that documentation work.
+A clean CI run or source review is not a penetration test and does not guarantee that no vulnerability exists.
 
 ## Source of truth
 
 - [Documentation index](README.md)
 - [Feature ledger](feature-ledger.md)
+- [Owner Control Centre 4.0 implementation and operating boundaries](owner-control-centre-4.md)
 - [Security audit](security-audit.md) and [threat model](threat-model.md)
 - [Render release procedure](deploy-render.md)
 - [Supabase operations](setup-supabase.md)
