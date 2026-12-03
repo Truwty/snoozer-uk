@@ -3259,3 +3259,41 @@ body:has(> .public-page[data-background-image="true"]) {
 @media (prefers-reduced-motion: reduce) {
   .profile-widget-tabs [role="tab"],.profile-reaction-list button { scroll-behavior:auto; transition:none; }
 }
+
+
+/* Owned profile cosmetics. Effects are decorative only and are emitted from
+   the server-verified equipment RPC; they never alter profile permissions. */
+.profile-card[data-profile-cosmetics~="rich"] {
+  border-color:rgba(219,181,91,.72);
+  box-shadow:0 0 0 1px rgba(219,181,91,.13),0 18px 55px rgba(150,105,35,.12);
+}
+.profile-card[data-profile-cosmetics~="vampire"] .profile-avatar-frame {
+  filter:drop-shadow(0 0 10px rgba(197,48,73,.5));
+}
+.profile-card[data-profile-cosmetics~="ghost"] .profile-background-image-layer,
+.profile-card[data-profile-cosmetics~="ghost"] .profile-decoration {
+  opacity:.72;
+  filter:saturate(.62) contrast(.94);
+}
+.profile-card[data-profile-cosmetics~="fairy"] .profile-name-heading {
+  text-shadow:0 0 14px rgba(213,165,255,.34),0 0 28px rgba(106,225,205,.15);
+}
+.profile-card[data-profile-cosmetics~="mysterious"] .profile-social-link,
+.profile-card[data-profile-cosmetics~="mysterious"] .profile-text-links a {
+  box-shadow:0 0 0 1px rgba(166,151,205,.16),0 5px 22px rgba(56,44,88,.18);
+}
+.profile-card[data-profile-cosmetics~="lucky-number"] {
+  box-shadow:0 0 0 1px rgba(118,207,135,.18),0 18px 55px rgba(53,153,89,.12);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .profile-card[data-profile-cosmetics~="fairy"] .profile-name-heading {
+    animation:snoozer-cosmetic-shimmer 5.5s ease-in-out infinite;
+  }
+  @keyframes snoozer-cosmetic-shimmer {
+    0%,100% { filter:brightness(1); }
+    50% { filter:brightness(1.12); }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .profile-card[data-profile-cosmetics] * { animation:none !important; transition:none !important; }
+}
