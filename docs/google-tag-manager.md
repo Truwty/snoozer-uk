@@ -18,7 +18,11 @@ When the container is loaded, the data layer receives a default consent state be
 
 Do Not Track and Global Privacy Control signals keep Google tags disabled, even if a prior opt-in is stored. Withdrawing consent sends an analytics-denied consent update, removes recognised first-party Google Analytics cookies where possible and reloads the page so the container is no longer loaded.
 
-The standard `<noscript>` iframe is intentionally omitted. It would load the container without the client-side preference check and defeat the consent gate.
+The standard `<noscript>` iframe is intentionally omitted. It would load the container without the client-side preference check and defeat the consent gate. The consented script receives the response CSP nonce so Google Tag Manager can propagate it to scripts that the container injects.
+
+## Content Security Policy
+
+The root proxy enforces a nonce-based Content Security Policy. Its policy now permits the GTM script host and the Google Analytics endpoints needed for analytics-only tags after consent. It does not add `unsafe-inline`, `unsafe-eval`, Google Ads hosts, DoubleClick hosts or advertising endpoints. The dynamically inserted GTM script inherits the per-response nonce so GTM can propagate it to its injected scripts. Google documents the required CSP directives and nonce propagation in its [Tag Manager CSP guide](https://developers.google.com/tag-platform/security/guides/csp).
 
 ## Google Tag Manager workspace requirements
 
