@@ -340,7 +340,7 @@ begin
   end if;
 
   update snoozer.seasonal_event_overrides set revoked_at=now()
-    where revoked_at is null and ends_at>now();
+    where revoked_at is null;
   insert into snoozer.seasonal_event_overrides(
     override_mode,event_id,starts_at,ends_at,reason,created_by
   ) values(p_override_mode,p_event_id,p_starts_at,p_ends_at,btrim(p_reason),actor);
@@ -365,7 +365,7 @@ begin
     raise exception 'A reason is required' using errcode='22023';
   end if;
   update snoozer.seasonal_event_overrides set revoked_at=now()
-    where revoked_at is null and ends_at>now();
+    where revoked_at is null;
   get diagnostics changed = row_count;
   insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
   values(actor,actor,'seasonal.override_revoked',btrim(p_reason),jsonb_build_object('rows_changed',changed));
