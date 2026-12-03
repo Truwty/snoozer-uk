@@ -73,7 +73,9 @@ function loadGoogleTagManager() {
     ad_user_data: "denied",
     ad_personalization: "denied",
   });
-
+  // Match the gtag initialisation command in the snippet supplied by the owner.
+  gtag("js", new Date());
+  // Keep the GTM container bootstrap event so GTM receives its start timestamp.
   window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
 
   const script = document.createElement("script");
