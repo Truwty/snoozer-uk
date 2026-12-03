@@ -12,6 +12,11 @@ describe("Seasonal reward engine", () => {
     expect(migration).toContain("on conflict(owner_id,challenge_id) do nothing");
     expect(migration).toContain("on conflict(owner_id,daily_reward_id) do nothing");
     expect(migration).toContain("Europe/London");
+    const dailySeedStart = migration.indexOf("insert into snoozer.seasonal_daily_rewards(");
+    const dailySeedEnd = migration.indexOf("on conflict(campaign_id,day_index) do nothing;",dailySeedStart);
+    const dailySeed = migration.slice(dailySeedStart,dailySeedEnd);
+    expect(dailySeed).toContain("day_value.claim_date");
+    expect(dailySeed).not.toContain("d.claim_date");
   });
 
   it("uses Snoozer's verified account and existing achievement ownership ledger", async () => {
