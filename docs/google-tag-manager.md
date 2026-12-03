@@ -3,10 +3,11 @@
 **Container:** `GTM-TXJN3PVD`  
 **Website:** `https://snoozer.uk`  
 **Integration:** Root Next.js layout via `GoogleTagManagerConsent`
+**Host scope:** `snoozer.uk` only; creator-owned custom domains and Render preview/staging hostnames are excluded.
 
 ## Loading and consent
 
-The Google Tag Manager script is not emitted by the server and is not requested on a fresh visit. It is loaded in the browser only after the visitor actively accepts optional analytics.
+The Google Tag Manager script is not emitted by the server and is not requested on a fresh visit. It is loaded in the browser only on Snoozer's own `snoozer.uk` host, and only after the visitor actively accepts optional analytics. User-owned creator custom domains and non-production Render hostnames never load this container, so the Snoozer privacy link and consent preference stay on the canonical Snoozer site.
 
 The preference is stored in local storage under `snoozer-google-analytics-consent-v1`. The privacy controls are available from the Privacy Policy page. A visitor can reject analytics or change a previous choice there.
 
