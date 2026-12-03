@@ -145,12 +145,28 @@ export default async function SeasonalEventsPage({
   const campaigns = !campaignResult.error && parsed.success
     ? parsed.data
     : fallbackCampaigns(year);
-  const current = !campaignResult.error && parsed.success
+  const resolvedCurrent = !campaignResult.error && parsed.success
     ? campaigns.find((item) =>
         item.startDate <= today && item.endDate >= today &&
         (item.status === "scheduled" || item.status === "active")
       ) ?? null
-    : getActiveSeasonalEvent(now);
+    : (() => {
+        const fallback = getActiveSeasonalEvent(now);
+        return fallback ? {
+          eventId: fallback.id,
+          year: fallback.year,
+          startDate: fallback.startDate,
+          endDate: fallback.endDate,
+        } : null;
+      })();
+  const current = resolvedCurrent && "eventId" in resolvedCurrent
+    ? resolvedCurrent
+    : resolvedCurrent ? {
+        eventId: resolvedCurrent.eventId,
+        year: resolvedCurrent.year,
+        startDate: resolvedCurrent.startDate,
+        endDate: resolvedCurrent.endDate,
+      } : null;
 
   const upcoming = campaigns
     .filter((item) => item.endDate >= today)
@@ -175,7 +191,7 @@ export default async function SeasonalEventsPage({
         <div className="seasonal-events-current">
           <span className="seasonal-events-current-dot" aria-hidden="true"/>
           <div>
-            <strong>{current ? names[current.id] + " is live" : "Standard Snoozer theme"}</strong>
+            <strong>{current ? names[current.eventId] + " is live" : "Standard Snoozer theme"}</strong>
             <span>{current ? formatDate(current.startDate) + " – " + formatDate(current.endDate) : "The next seasonal world is listed below."}</span>
           </div>
         </div>
@@ -246,7 +262,7 @@ export default async function SeasonalEventsPage({
         </div>
         <div className="seasonal-events-grid">
           {upcoming.map((item) => {
-            const active = current?.id === item.eventId && current.year === item.year;
+            const active = current?.eventId === item.eventId && current.year === item.year;
             return <article key={item.eventId + "-" + item.year} className={"seasonal-event-card seasonal-event-card--" + item.eventId} data-active={active ? "true" : "false"}>
               <div className="seasonal-event-card-top">
                 <span>{item.year}</span>
