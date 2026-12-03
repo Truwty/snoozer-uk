@@ -4,7 +4,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Seasonal cosmetic promotion safeguards", () => {
   it("keeps discount accounting attached to the existing one-time cosmetic purchase", async () => {
-    const migration = await read("supabase/migrations/20261203191000_seasonal_shop_promotions.sql");
+    const migration = await read("supabase/migrations/20261203203642_seasonal_shop_promotions.sql");
     expect(migration).toContain("alter table snoozer.achievement_shop_purchases");
     expect(migration).toContain("original_amount");
     expect(migration).toContain("discount_amount");
@@ -15,7 +15,7 @@ describe("Seasonal cosmetic promotion safeguards", () => {
   });
 
   it("restricts every promotion to one seasonal cosmetic and excludes recurring plans", async () => {
-    const migration = await read("supabase/migrations/20261203191000_seasonal_shop_promotions.sql");
+    const migration = await read("supabase/migrations/20261203203642_seasonal_shop_promotions.sql");
     expect(migration).toContain("cardinality(p.eligible_cosmetic_slugs)=1");
     expect(migration).toContain("p.eligible_plan_keys='{}'::text[]");
     expect(migration).toContain("c.metadata->>'season'=campaign.event_id");
@@ -29,7 +29,7 @@ describe("Seasonal cosmetic promotion safeguards", () => {
   });
 
   it("reserves global and per-account redemption capacity transactionally", async () => {
-    const migration = await read("supabase/migrations/20261203191000_seasonal_shop_promotions.sql");
+    const migration = await read("supabase/migrations/20261203203642_seasonal_shop_promotions.sql");
     expect(migration).toContain("pg_advisory_xact_lock");
     expect(migration).toContain("redeemed_count+reserved_count>=promotion.max_redemptions");
     expect(migration).toContain("customer_count>=promotion.max_per_customer");
@@ -71,7 +71,7 @@ describe("Seasonal cosmetic promotion safeguards", () => {
   it("requires Owner AAL2, validates the promotion in SQL and records the activation audit", async () => {
     const [actions, migration] = await Promise.all([
       read("src/app/owner/seasonal-worlds/actions.ts"),
-      read("supabase/migrations/20261203191000_seasonal_shop_promotions.sql"),
+      read("supabase/migrations/20261203203642_seasonal_shop_promotions.sql"),
     ]);
     const page = await read("src/app/owner/seasonal-worlds/page.tsx");
     expect(actions).toContain("owner_get_seasonal_promotion_activation_data");

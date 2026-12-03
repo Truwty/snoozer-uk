@@ -6,7 +6,7 @@ const slugs = ["new-year-midnight-frame","new-year-silver-halo","new-year-countd
 
 describe("Seasonal collection archive", () => {
   it("seeds exactly six cosmetics for each annual event in the existing catalogue", async () => {
-    const migration = await read("supabase/migrations/20261203183500_seasonal_cosmetic_foundations.sql");
+    const migration = await read("supabase/migrations/20261203203621_seasonal_cosmetic_foundations.sql");
     expect(slugs).toHaveLength(36);
     expect(new Set(slugs).size).toBe(36);
     for (const slug of slugs) expect(migration).toContain("'" + slug + "'");
@@ -18,7 +18,7 @@ describe("Seasonal collection archive", () => {
   });
 
   it("publishes only safe catalogue information through a bounded read-only RPC", async () => {
-    const migration = await read("supabase/migrations/20261203192500_seasonal_cosmetic_archive.sql");
+    const migration = await read("supabase/migrations/20261203203644_seasonal_cosmetic_archive.sql");
     expect(migration).toContain("public.get_seasonal_cosmetic_archive");
     expect(migration).toContain("p_to_year - p_from_year > 4");
     expect(migration).toContain("'eventId',c.metadata->>'season'");

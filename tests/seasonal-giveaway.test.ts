@@ -5,7 +5,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Seasonal giveaway entry and draw controls", () => {
   it("keeps giveaway tables private and denies direct table access", async () => {
-    const migration = await read("supabase/migrations/20261203184500_seasonal_control_plane.sql");
+    const migration = await read("supabase/migrations/20261203203635_seasonal_control_plane.sql");
     expect(migration).toContain("create table if not exists snoozer.seasonal_giveaways");
     expect(migration).toContain("create table if not exists snoozer.seasonal_giveaway_entries");
     expect(migration).toContain("purchase_required boolean not null default false check (purchase_required=false)");
@@ -15,7 +15,7 @@ describe("Seasonal giveaway entry and draw controls", () => {
   });
 
   it("requires an email-verified account, explicit 18+ confirmation and the current accepted rules version", async () => {
-    const migration = await read("supabase/migrations/20261203193500_seasonal_giveaways.sql");
+    const migration = await read("supabase/migrations/20261203203647_seasonal_giveaways.sql");
     expect(migration).toContain("actor uuid := snoozer.verified_user()");
     expect(migration).toContain("p_age_confirmed is distinct from true");
     expect(migration).toContain("giveaway.rules_version<>p_rules_version");
@@ -27,7 +27,7 @@ describe("Seasonal giveaway entry and draw controls", () => {
   });
 
   it("auto-opens scheduled entries only inside the London event window and closes on expiry", async () => {
-    const migration = await read("supabase/migrations/20261203194000_seasonal_giveaway_scheduling.sql");
+    const migration = await read("supabase/migrations/20261203203649_seasonal_giveaway_scheduling.sql");
     expect(migration).toContain("time zone 'Europe/London'");
     expect(migration).toContain("g.starts_at<=now() and g.ends_at>now()");
     expect(migration).toContain("then 'open'");
@@ -37,7 +37,7 @@ describe("Seasonal giveaway entry and draw controls", () => {
 
   it("keeps entrant identities private and only returns them in the Owner AAL2 view", async () => {
     const [migration, publicPage, ownerPage] = await Promise.all([
-      read("supabase/migrations/20261203193500_seasonal_giveaways.sql"),
+      read("supabase/migrations/20261203203647_seasonal_giveaways.sql"),
       read("src/app/events/page.tsx"),
       read("src/app/owner/seasonal-worlds/page.tsx"),
     ]);
@@ -58,8 +58,8 @@ describe("Seasonal giveaway entry and draw controls", () => {
 
   it("uses a random, idempotent Owner-only draw and writes the winner to the audit log", async () => {
     const [migration, scheduling] = await Promise.all([
-      read("supabase/migrations/20261203193500_seasonal_giveaways.sql"),
-      read("supabase/migrations/20261203194000_seasonal_giveaway_scheduling.sql"),
+      read("supabase/migrations/20261203203647_seasonal_giveaways.sql"),
+      read("supabase/migrations/20261203203649_seasonal_giveaway_scheduling.sql"),
     ]);
     expect(migration).toContain("snoozer.admin_actor(true)");
     expect(migration).toContain("order by gen_random_uuid()");

@@ -21,8 +21,8 @@ describe("Seasonal Owner controls", () => {
   });
 
   it("records campaign and override changes through the Owner audit RPC functions", async () => {
-    const migration = await read("supabase/migrations/20261203184500_seasonal_control_plane.sql");
-    const rewardControls = await read("supabase/migrations/20261203190000_seasonal_reward_owner_controls.sql");
+    const migration = await read("supabase/migrations/20261203203635_seasonal_control_plane.sql");
+    const rewardControls = await read("supabase/migrations/20261203203640_seasonal_reward_owner_controls.sql");
     expect(migration).toContain("snoozer.admin_actor(true)");
     expect(rewardControls).toContain("snoozer.admin_actor(true)");
     expect(rewardControls).toContain("'seasonal.challenge_changed'");
@@ -35,7 +35,7 @@ describe("Seasonal Owner controls", () => {
   });
 
   it("does not permit purchase-based giveaway entry or direct client table access", async () => {
-    const migration = await read("supabase/migrations/20261203184500_seasonal_control_plane.sql");
+    const migration = await read("supabase/migrations/20261203203635_seasonal_control_plane.sql");
     expect(migration).toContain("purchase_required boolean not null default false check (purchase_required=false)");
     expect(migration).toContain("seasonal_giveaway_entries");
     expect(migration).toContain("from public,anon,authenticated,service_role");
@@ -43,8 +43,8 @@ describe("Seasonal Owner controls", () => {
 
   it("keeps season dates in Europe/London and bounds the override duration", async () => {
     const calendar = await read("src/lib/seasonal-calendar.ts");
-    const migration = await read("supabase/migrations/20261203184500_seasonal_control_plane.sql");
-    const rewardControls = await read("supabase/migrations/20261203190000_seasonal_reward_owner_controls.sql");
+    const migration = await read("supabase/migrations/20261203203635_seasonal_control_plane.sql");
+    const rewardControls = await read("supabase/migrations/20261203203640_seasonal_reward_owner_controls.sql");
     expect(calendar).toContain('"Europe/London"');
     expect(rewardControls).toContain("owner_set_seasonal_challenge");
     expect(rewardControls).toContain("owner_set_seasonal_daily_reward");

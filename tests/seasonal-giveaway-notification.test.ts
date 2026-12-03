@@ -6,7 +6,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 describe("Seasonal giveaway winner notifications", () => {
   it("creates a generic private notice and uses the existing optional email queue", async () => {
     const [migration, base, delivery, inbox, terms] = await Promise.all([
-      read("supabase/migrations/20261203194500_seasonal_giveaway_winner_notice.sql"),
+      read("supabase/migrations/20261203203651_seasonal_giveaway_winner_notice.sql"),
       read("supabase/migrations/20261122065402_owner_privacy_notifications.sql"),
       read("supabase/migrations/20261122082150_owner_notification_delivery.sql"),
       read("src/app/account/notifications/page.tsx"),
@@ -25,7 +25,7 @@ describe("Seasonal giveaway winner notifications", () => {
   });
 
   it("keeps winner identity out of the public giveaway read model", async () => {
-    const migration = await read("supabase/migrations/20261203194000_seasonal_giveaway_scheduling.sql");
+    const migration = await read("supabase/migrations/20261203203649_seasonal_giveaway_scheduling.sql");
     const publicRead = migration.slice(
       migration.indexOf("create or replace function public.get_seasonal_giveaways"),
       migration.indexOf("create or replace function public.enter_seasonal_giveaway"),

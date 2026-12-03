@@ -7,7 +7,7 @@ const expectedSlots = ["border","avatar","background","name","links","glow"] as 
 
 describe("Seasonal cosmetic foundations", () => {
   it("seeds six unlisted, unpriced cosmetics per seasonal world", async () => {
-    const migration = await read("supabase/migrations/20261203183500_seasonal_cosmetic_foundations.sql");
+    const migration = await read("supabase/migrations/20261203203621_seasonal_cosmetic_foundations.sql");
     const catalogueStart = migration.indexOf("insert into snoozer.achievement_catalog(");
     const catalogueEnd = migration.indexOf("on conflict (slug) do nothing;", catalogueStart);
     const catalogueRows = migration.slice(catalogueStart, catalogueEnd);
@@ -25,7 +25,7 @@ describe("Seasonal cosmetic foundations", () => {
   });
 
   it("includes one seasonal cosmetic in each existing profile equipment slot per event", async () => {
-    const migration = await read("supabase/migrations/20261203183500_seasonal_cosmetic_foundations.sql");
+    const migration = await read("supabase/migrations/20261203203621_seasonal_cosmetic_foundations.sql");
     const equipmentStart = migration.indexOf("insert into snoozer.profile_cosmetic_catalog");
     const equipmentEnd = migration.indexOf("on conflict (slug) do nothing;", equipmentStart);
     const equipmentRows = migration.slice(equipmentStart, equipmentEnd);
@@ -37,7 +37,7 @@ describe("Seasonal cosmetic foundations", () => {
   });
 
   it("keeps every seasonal item unavailable until a separate Owner-approved Price and listing exist", async () => {
-    const migration = await read("supabase/migrations/20261203183500_seasonal_cosmetic_foundations.sql");
+    const migration = await read("supabase/migrations/20261203203621_seasonal_cosmetic_foundations.sql");
     expect(migration).toContain("shop_enabled,enabled");
     expect(migration).toContain("true,false,true");
     expect(migration).toContain("sp.price_id is not null");
@@ -45,7 +45,7 @@ describe("Seasonal cosmetic foundations", () => {
   });
 
   it("does not touch recurring subscription products or entitlements", async () => {
-    const migration = await read("supabase/migrations/20261203183500_seasonal_cosmetic_foundations.sql");
+    const migration = await read("supabase/migrations/20261203203621_seasonal_cosmetic_foundations.sql");
     expect(migration).not.toContain("premium_live_prices");
     expect(migration).not.toContain("premium_live_subscriptions");
     expect(migration).not.toContain("entitlement_grants");
