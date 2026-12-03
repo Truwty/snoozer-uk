@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { anonymousClient, sessionClient } from "@/lib/supabase";
 import { getActiveSeasonalEvent, getLondonDateKey, getSeasonalEventsForYear } from "@/lib/seasonal-calendar";
 import { getCurrentAccountLocale } from "@/lib/locale-server";
-import { claimSeasonalChallenge, claimSeasonalDailyReward } from "./actions";
+import { claimSeasonalChallenge, claimSeasonalDailyReward, recordSeasonalDailyVisit } from "./actions";
 
 import "./seasonal-events.css";
 
@@ -79,9 +79,8 @@ async function readSignedInSeasonalProgress() {
       return { signedIn: false, progress: null };
     }
 
-    // One unique account/campaign/Europe-London date is recorded by the
-    // database. Refreshing the page cannot create extra visits or rewards.
-    await client.rpc("record_seasonal_daily_visit");
+    // Daily participation is recorded only after the account holder chooses
+    // the explicit check-in action below.
     const { data, error } = await client.rpc("get_my_seasonal_event_progress");
     if (error) {
       console.error("Seasonal progress read failed:", error.code ?? "unknown");
@@ -97,6 +96,9 @@ async function readSignedInSeasonalProgress() {
 
 function progressMessage(value?: string) {
   const messages: Record<string,string> = {
+    "check-in-recorded": "Today's check-in has been recorded.",
+    "check-in-already-recorded": "You have already checked in today.",
+    "check-in-failed": "Your check-in could not be recorded.",
     "challenge-claimed": "Challenge reward claimed and added to your collection.",
     "daily-claimed": "Today's reward has been added to your collection.",
     "already-claimed": "That reward has already been claimed.",
@@ -206,6 +208,12 @@ export default async function SeasonalEventsPage({
           <div className="seasonal-points-total"><strong>{seasonalProgress.points.toLocaleString("en-GB")}</strong><span>seasonal points</span></div>
         </div>
         {resultText && <p className="seasonal-reward-message" role="status">{resultText}</p>}
+        <div className="seasonal-checkin-row">
+          <p>Check in on the days you visit to make progress towards the event challenges. This records one activity day for your account.</p>
+          <form action={recordSeasonalDailyVisit}>
+            <button className="button primary small" type="submit">Check in today</button>
+          </form>
+        </div>
         {seasonalProgress.challenges.length > 0 && <div className="seasonal-reward-grid">
           {seasonalProgress.challenges.map((challenge) => {
             const percent = Math.min(100,Math.round(challenge.progress/challenge.required*100));
