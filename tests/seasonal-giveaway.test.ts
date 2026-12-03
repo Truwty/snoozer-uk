@@ -14,7 +14,7 @@ describe("Seasonal giveaway entry and draw controls", () => {
     expect(migration).toContain("revoke all on snoozer.%I from public,anon,authenticated,service_role");
   });
 
-  it("requires a verified account, explicit 18+ confirmation and the current accepted rules version", async () => {
+  it("requires an email-verified account, explicit 18+ confirmation and the current accepted rules version", async () => {
     const migration = await read("supabase/migrations/20261203193500_seasonal_giveaways.sql");
     expect(migration).toContain("actor uuid := snoozer.verified_user()");
     expect(migration).toContain("p_age_confirmed is distinct from true");

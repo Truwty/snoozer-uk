@@ -256,7 +256,7 @@ export default async function SeasonalEventsPage({
           <div>
             <p className="eyebrow">COMMUNITY / FREE ENTRY</p>
             <h2 id="seasonal-giveaways-heading">Seasonal giveaways</h2>
-            <p className="muted">No purchase or subscription is required. One entry per verified account.</p>
+            <p className="muted">No purchase or subscription is required. One entry per email-verified Snoozer account.</p>
           </div>
           <span>18+ · Europe/London times</span>
         </div>
@@ -292,9 +292,9 @@ export default async function SeasonalEventsPage({
                     <button className="button primary small" type="submit">Enter for free</button>
                   </form>
                 : giveaway.status === "open"
-                  ? <Link className="button small" href="/sign-in?next=%2Fevents">Sign in to enter for free</Link>
+                  ? <Link className="button small" href="/sign-in?next=%2Fevents">Sign in with an email-verified account to enter for free</Link>
                   : <p className="seasonal-giveaway-entered">{giveaway.status === "drawn" ? "The draw has been completed." : giveaway.status === "closed" ? "Entries are closed." : "Entries have not opened yet."}</p>}
-            <small className="seasonal-giveaway-terms">Free entry. No purchase or paid membership is involved. Entrants must be 18+ and legally eligible. Entry is limited to one per verified account.</small>
+            <small className="seasonal-giveaway-terms">Free entry. No purchase or paid membership is involved. Entrants must be 18+ and legally eligible. Entry is limited to one per email-verified account.</small>
           </article>)}
         </div>
       </section>}

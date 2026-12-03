@@ -367,7 +367,7 @@ export default async function OwnerSeasonalWorldsPage({
                 <section className="owner-seasonal-subsection stack">
                   <div>
                     <h4>Free community giveaways</h4>
-                    <p className="muted">No purchase or subscription entry is permitted. Entrants must be verified accounts, confirm they are 18+, accept the versioned rules and receive one entry per account. Scheduled giveaways open automatically in the Europe/London window. Draws are random, recorded and idempotent.</p>
+                    <p className="muted">No purchase or subscription entry is permitted. Entrants must have email-verified accounts, confirm they are 18+, accept the versioned rules and receive one entry per account. Scheduled giveaways open automatically in the Europe/London window. Draws are random, recorded and idempotent.</p>
                   </div>
                   {admin.giveaways.filter((item) => item.campaignId===campaign.id).map((giveaway) => {
                     const canDraw = giveaway.status === "closed"
