@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
 import { getActiveSeasonalEvent, getLondonDateKey } from "@/lib/seasonal-calendar";
-import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride } from "./actions";
+import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride, setSeasonalChallenge, setSeasonalDailyReward, setSeasonalChallengeProgress } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Owner · Seasonal Worlds", robots: { index: false, follow: false } };
@@ -29,12 +29,42 @@ const overrideSchema = z.object({
   reason: z.string(),
   created_at: z.string(),
 }).nullable();
+const challengeSchema = z.object({
+  id: z.uuid(),
+  event_id: z.enum(["new-year","valentines","halloween","thanksgiving","anniversary","christmas"]),
+  event_year: z.number().int(),
+  slug: z.string(),
+  title: z.string(),
+  description: z.string(),
+  challenge_type: z.enum(["visit_days","profile_collection","community_milestone"]),
+  required_count: z.number().int(),
+  points_reward: z.number().int(),
+  reward_cosmetic_slug: z.string().nullable(),
+  starts_at: z.string(),
+  ends_at: z.string(),
+  enabled: z.boolean(),
+  sort_order: z.number().int(),
+});
+const dailyRewardSchema = z.object({
+  id: z.uuid(),
+  event_id: z.enum(["new-year","valentines","halloween","thanksgiving","anniversary","christmas"]),
+  event_year: z.number().int(),
+  day_index: z.number().int(),
+  claim_date: z.string(),
+  title: z.string(),
+  description: z.string(),
+  points_reward: z.number().int(),
+  reward_cosmetic_slug: z.string().nullable(),
+  enabled: z.boolean(),
+});
 const adminSchema = z.object({
   campaigns: z.array(campaignSchema).max(24),
   override: overrideSchema,
   cosmetic_count: z.number(),
   promotion_count: z.number(),
   challenge_count: z.number(),
+  challenges: z.array(challengeSchema).max(500),
+  daily_rewards: z.array(dailyRewardSchema).max(1000),
 });
 
 const eventLabels = {
@@ -56,9 +86,22 @@ function londonDateTime(value: string) {
     dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London",
   }).format(new Date(value));
 }
+function londonDateTimeInput(value: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(value));
+  const values = Object.fromEntries(parts.map((part) => [part.type,part.value]));
+  return values.year && values.month && values.day && values.hour && values.minute
+    ? values.year+"-"+values.month+"-"+values.day+"T"+values.hour+":"+values.minute
+    : "";
+}
 function resultMessage(value?: string) {
   const messages: Record<string,string> = {
     campaign_saved: "Seasonal campaign settings saved and added to the Owner audit log.",
+    challenge_saved: "Seasonal challenge saved and audited.",
+    daily_reward_saved: "Daily reward saved and audited.",
+    challenge_progress_saved: "Community milestone progress updated and audited.",
     override_saved: "Temporary theme override activated and audited.",
     override_revoked: "The temporary theme override was revoked.",
     invalid: "Check the event dates, status and required reason.",
@@ -114,6 +157,7 @@ export default async function OwnerSeasonalWorldsPage({
             <article className="panel"><span>Seasonal cosmetics</span><strong>{admin.cosmetic_count}</strong><small>Catalogue entries, not all listed for sale</small></article>
             <article className="panel"><span>Promotion records</span><strong>{admin.promotion_count}</strong><small>Draft, reviewed or active records</small></article>
             <article className="panel"><span>Active challenges</span><strong>{admin.challenge_count}</strong><small>Challenge definitions</small></article>
+            <article className="panel"><span>Daily rewards</span><strong>{admin.daily_rewards.length}</strong><small>Configured reward days</small></article>
           </section>
 
           <section className="panel stack">
@@ -183,6 +227,58 @@ export default async function OwnerSeasonalWorldsPage({
                   <button className="button" type="submit">Save campaign (AAL2)</button>
                 </form>
                 <small className="muted">Current window: {londonDate(campaign.start_date)} – {londonDate(campaign.end_date)} · Updated {londonDateTime(campaign.updated_at)}</small>
+
+                <section className="owner-seasonal-subsection stack">
+                  <div><h4>Challenges</h4><p className="muted">Progress is verified by the database. Browser input cannot grant points or collectibles.</p></div>
+                  {admin.challenges.filter((item) => item.event_id===campaign.event_id && item.event_year===campaign.event_year).map((challenge) => <div className="owner-seasonal-record" key={challenge.id}>
+                    <div><strong>{challenge.title}</strong><span>{challenge.slug} · {challenge.challenge_type.replaceAll("_"," ")} · {challenge.required_count} required · {challenge.points_reward} points{challenge.reward_cosmetic_slug ? " · "+challenge.reward_cosmetic_slug : ""}</span></div>
+                    <span className={"owner-seasonal-state "+(challenge.enabled?"is-active":"")}>{challenge.enabled?"enabled":"disabled"}</span>
+                  </div>)}
+                  <details className="owner-seasonal-editor">
+                    <summary>Add or update a challenge</summary>
+                    <form action={setSeasonalChallenge} className="owner-seasonal-form">
+                      <input type="hidden" name="event_id" value={campaign.event_id}/>
+                      <input type="hidden" name="event_year" value={campaign.event_year}/>
+                      <label>Challenge slug<input name="slug" minLength={2} maxLength={64} pattern="[a-z][a-z0-9-]+" required placeholder="visit-three-days"/></label>
+                      <label>Challenge type<select name="challenge_type" defaultValue="visit_days"><option value="visit_days">Visit on separate days</option><option value="profile_collection">Collect seasonal cosmetics</option><option value="community_milestone">Community milestone</option></select></label>
+                      <label>Title<input name="title" minLength={3} maxLength={100} required placeholder="Show up across three days"/></label>
+                      <label>Required count<input type="number" name="required_count" min={1} max={1000000} defaultValue={3} required/></label>
+                      <label className="owner-seasonal-reason">Description<input name="description" minLength={10} maxLength={240} required placeholder="Visit Snoozer on three separate event days."/></label>
+                      <label>Points reward<input type="number" name="points_reward" min={0} max={10000} defaultValue={100} required/></label>
+                      <label>Seasonal cosmetic reward (optional)<input name="reward_cosmetic_slug" maxLength={64} placeholder="christmas-snowfall-glow"/></label>
+                      <label>Starts (Europe/London)<input type="datetime-local" name="starts_at" required defaultValue={campaign.start_date+"T00:00"}/></label>
+                      <label>Ends (Europe/London)<input type="datetime-local" name="ends_at" required defaultValue={campaign.end_date+"T23:59"}/></label>
+                      <label>Sort order<input type="number" name="sort_order" min={-100000} max={100000} defaultValue={10}/></label>
+                      <label>Enabled<select name="enabled" defaultValue="true"><option value="true">Enabled</option><option value="false">Disabled</option></select></label>
+                      <label className="owner-seasonal-reason">Reason<input name="reason" minLength={8} maxLength={500} required placeholder="Why is this challenge being changed?"/></label>
+                      <button className="button" type="submit">Save challenge (AAL2)</button>
+                    </form>
+                  </details>
+                </section>
+
+                <section className="owner-seasonal-subsection stack">
+                  <div><h4>Daily rewards</h4><p className="muted">Rewards can only be claimed on their assigned London-local date, once per account.</p></div>
+                  {admin.daily_rewards.filter((item) => item.event_id===campaign.event_id && item.event_year===campaign.event_year).slice(0,31).map((reward) => <div className="owner-seasonal-record" key={reward.id}>
+                    <div><strong>{reward.title}</strong><span>Day {reward.day_index} · {londonDate(reward.claim_date)} · {reward.points_reward} points{reward.reward_cosmetic_slug ? " · "+reward.reward_cosmetic_slug : ""}</span></div>
+                    <span className={"owner-seasonal-state "+(reward.enabled?"is-active":"")}>{reward.enabled?"enabled":"disabled"}</span>
+                  </div>)}
+                  <details className="owner-seasonal-editor">
+                    <summary>Add or update a daily reward</summary>
+                    <form action={setSeasonalDailyReward} className="owner-seasonal-form">
+                      <input type="hidden" name="event_id" value={campaign.event_id}/>
+                      <input type="hidden" name="event_year" value={campaign.event_year}/>
+                      <label>Day number<input type="number" name="day_index" min={1} max={31} defaultValue={1} required/></label>
+                      <label>Claim date<input type="date" name="claim_date" min={campaign.start_date} max={campaign.end_date} required/></label>
+                      <label>Title<input name="title" minLength={3} maxLength={100} required placeholder="Seasonal daily reward"/></label>
+                      <label>Description<input name="description" maxLength={240} placeholder="Visit Snoozer to collect today's reward."/></label>
+                      <label>Points reward<input type="number" name="points_reward" min={0} max={10000} defaultValue={25} required/></label>
+                      <label>Seasonal cosmetic reward (optional)<input name="reward_cosmetic_slug" maxLength={64} placeholder="christmas-star-halo"/></label>
+                      <label>Enabled<select name="enabled" defaultValue="true"><option value="true">Enabled</option><option value="false">Disabled</option></select></label>
+                      <label className="owner-seasonal-reason">Reason<input name="reason" minLength={8} maxLength={500} required placeholder="Why is this daily reward being changed?"/></label>
+                      <button className="button" type="submit">Save daily reward (AAL2)</button>
+                    </form>
+                  </details>
+                </section>
               </article>)}
             </div>
           </section>
