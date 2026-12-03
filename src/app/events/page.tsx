@@ -3,8 +3,10 @@ import { z } from "zod";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { anonymousClient } from "@/lib/supabase";
-import { getActiveSeasonalEvent, getLondonDateKey, getSeasonalEventsForYear, type SeasonalEvent } from "@/lib/seasonal-calendar";
+import { getActiveSeasonalEvent, getLondonDateKey, getSeasonalEventsForYear } from "@/lib/seasonal-calendar";
 import { getCurrentAccountLocale } from "@/lib/locale-server";
+
+import "./seasonal-events.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
