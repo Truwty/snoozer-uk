@@ -30,6 +30,10 @@ describe("Cosmetic merchant-won dispute recovery", () => {
     expect(fn).toContain("resolution='dispute_won'");
     expect(fn).toContain("revocation_reason='Cosmetic purchase is on hold after a Stripe refund, dispute or fraud alert.'");
     expect(fn).toContain("shop_purchase_id=purchase.id");
+    expect(fn).toContain("insert into snoozer.achievement_awards");
+    expect(fn).toContain("newer.status in ('active','reinstated')");
+    expect(fn).toContain("and a.achievement_slug=purchase.achievement_slug");
+    expect(fn).toContain("on conflict(owner_id,achievement_slug) where profile_id is null do nothing");
     expect(fn).not.toContain("grant execute on function public.restore_achievement_shop_payment(text,text,uuid,uuid) to authenticated");
   });
 
