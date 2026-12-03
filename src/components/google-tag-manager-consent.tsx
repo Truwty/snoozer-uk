@@ -79,6 +79,10 @@ function loadGoogleTagManager() {
   const script = document.createElement("script");
   script.id = "snoozer-google-tag-manager";
   script.async = true;
+  // Reuse the response nonce so GTM can propagate it to scripts it injects.
+  const nonceSource = document.querySelector<HTMLScriptElement>("script[nonce]");
+  const nonce = nonceSource?.nonce || nonceSource?.getAttribute("nonce");
+  if (nonce) script.nonce = nonce;
   script.src = `https://www.googletagmanager.com/gtm.js?id=${googleTagManagerContainerId}`;
   document.head.appendChild(script);
 }
