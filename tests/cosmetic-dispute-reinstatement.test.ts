@@ -5,7 +5,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Cosmetic merchant-won dispute recovery", () => {
   it("links each shop award to the exact purchase that granted it", async () => {
-    const migration = await read("supabase/migrations/20261203125000_cosmetic_dispute_reinstatement.sql");
+    const migration = await read("supabase/migrations/20261203131457_cosmetic_dispute_reinstatement.sql");
     expect(migration).toContain("shop_purchase_id uuid");
     expect(migration).toContain("achievement_awards_shop_purchase_id_fkey");
     expect(migration).toContain("achievement_awards_shop_purchase_source_check");
@@ -17,7 +17,7 @@ describe("Cosmetic merchant-won dispute recovery", () => {
   });
 
   it("only reinstates a disputed payment after a verified Stripe receipt and an active dispute hold", async () => {
-    const migration = await read("supabase/migrations/20261203125000_cosmetic_dispute_reinstatement.sql");
+    const migration = await read("supabase/migrations/20261203131457_cosmetic_dispute_reinstatement.sql");
     const fn = migration.slice(
       migration.indexOf("create or replace function public.restore_achievement_shop_payment"),
       migration.indexOf("create or replace function public.get_achievement_shop_checkout_attempt"),
@@ -38,7 +38,7 @@ describe("Cosmetic merchant-won dispute recovery", () => {
   });
 
   it("preserves refund/fraud holds and makes a won dispute resolution idempotent", async () => {
-    const migration = await read("supabase/migrations/20261203125000_cosmetic_dispute_reinstatement.sql");
+    const migration = await read("supabase/migrations/20261203131457_cosmetic_dispute_reinstatement.sql");
     const hold = migration.slice(
       migration.indexOf("create or replace function public.hold_achievement_shop_payment"),
       migration.indexOf("create or replace function public.restore_achievement_shop_payment"),
@@ -76,7 +76,7 @@ describe("Cosmetic merchant-won dispute recovery", () => {
 
   it("keeps a reinstated sale visible in Owner reporting without mixing it into open disputes", async () => {
     const [migration, page, csv] = await Promise.all([
-      read("supabase/migrations/20261203125000_cosmetic_dispute_reinstatement.sql"),
+      read("supabase/migrations/20261203131457_cosmetic_dispute_reinstatement.sql"),
       read("src/app/owner/revenue/page.tsx"),
       read("src/app/owner/revenue/export/route.ts"),
     ]);
