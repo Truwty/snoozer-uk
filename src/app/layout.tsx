@@ -49,23 +49,26 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const londonDateKey = getLondonDateKey(now);
   let seasonalEvent = getActiveSeasonalEvent(now);
   try {
-    const { data, error } = await anonymousClient().rpc("get_active_seasonal_theme_override");
-    if (!error && data && typeof data === "object" && !Array.isArray(data)) {
-      const override = data as { override_mode?: unknown; event_id?: unknown };
-      if (override.override_mode === "force_standard") {
+    const { data, error } = await anonymousClient().rpc("get_active_seasonal_theme");
+    if (!error && data === null) {
+      // A healthy database with no scheduled campaign intentionally uses
+      // the standard Snoozer theme, even when the fallback annual calendar
+      // would otherwise contain an event.
+      seasonalEvent = null;
+    } else if (!error && data && typeof data === "object" && !Array.isArray(data)) {
+      const resolution = data as { mode?: unknown; eventId?: unknown; eventYear?: unknown };
+      if (resolution.mode === "standard") {
         seasonalEvent = null;
-      } else if (override.override_mode === "force_event" &&
-        typeof override.event_id === "string" &&
-        (SEASONAL_EVENT_IDS as readonly string[]).includes(override.event_id)) {
-        const londonYear = Number(londonDateKey.slice(0, 4));
-        const month = Number(londonDateKey.slice(5, 7));
-        const eventYear = override.event_id === "new-year" && month === 12 ? londonYear + 1 : londonYear;
-        seasonalEvent = getSeasonalEventsForYear(eventYear).find((item) => item.id === override.event_id)
-          ?? getSeasonalEventsForYear(eventYear + 1).find((item) => item.id === override.event_id)
-          ?? null;
+      } else if (resolution.mode === "event" &&
+        typeof resolution.eventId === "string" &&
+        (SEASONAL_EVENT_IDS as readonly string[]).includes(resolution.eventId)) {
+        const year = typeof resolution.eventYear === "number" &&
+          Number.isInteger(resolution.eventYear) && resolution.eventYear >= 2020 && resolution.eventYear <= 2200
+          ? resolution.eventYear : Number(londonDateKey.slice(0, 4));
+        seasonalEvent = getSeasonalEventsForYear(year).find((item) => item.id === resolution.eventId) ?? null;
       }
     } else if (error) {
-      console.warn("Seasonal theme override could not be resolved; using the calendar default.");
+      console.warn("Seasonal theme configuration could not be resolved; using the canonical annual calendar.");
     }
   } catch {
     // A database outage must never stop public pages from rendering. The
