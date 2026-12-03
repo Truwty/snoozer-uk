@@ -106,7 +106,7 @@ function removeGoogleAnalyticsCookies() {
 
   const hostParts = window.location.hostname.split(".").filter(Boolean);
   const domains = new Set<string>([window.location.hostname]);
-  for (let index = 1; index < hostParts.length - 1; index += 1) {
+  for (let index = 0; index < hostParts.length - 1; index += 1) {
     domains.add(hostParts.slice(index).join("."));
   }
 
