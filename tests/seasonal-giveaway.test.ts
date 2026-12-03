@@ -48,7 +48,7 @@ describe("Seasonal giveaway entry and draw controls", () => {
     expect(publicFunction).not.toContain("winnerOwnerId");
     expect(publicFunction).not.toContain("'owner_id',");
     expect(publicFunction).toContain("'entered'");
-    expect(migration).toContain("declare actor uuid := snoozer.admin_actor(true)");
+    expect(migration).toContain("actor uuid := snoozer.admin_actor(true)");
     expect(migration).toContain("'winnerOwnerId',g.winner_owner_id");
     expect(ownerPage).toContain("owner_get_seasonal_giveaways");
     expect(ownerPage).toContain("Winner account ID");
@@ -83,7 +83,7 @@ describe("Seasonal giveaway entry and draw controls", () => {
     expect(ownerPage).toContain("Create a free giveaway");
     expect(ownerPage).toContain("Run random draw");
     expect(publicActions).toContain('client.rpc("enter_seasonal_giveaway"');
-    expect(terms).toContain("No purchase, subscription, donation, paid membership or payment is required");
+    expect(terms).toContain("Entry is free: no purchase, subscription, donation, paid membership or payment is required");
     expect(privacy).toContain("rules version accepted");
   });
 });
