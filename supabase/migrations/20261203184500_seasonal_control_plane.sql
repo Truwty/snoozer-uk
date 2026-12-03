@@ -40,9 +40,9 @@ create table if not exists snoozer.seasonal_event_overrides (
   check ((override_mode='force_event' and event_id is not null) or (override_mode='force_standard' and event_id is null))
 );
 
-create unique index if not exists seasonal_event_overrides_one_live_idx
+create unique index if not exists seasonal_event_overrides_one_unrevoked_idx
   on snoozer.seasonal_event_overrides((true))
-  where revoked_at is null and ends_at > now();
+  where revoked_at is null;
 
 create table if not exists snoozer.seasonal_promotions (
   id uuid primary key default gen_random_uuid(),
@@ -223,7 +223,7 @@ stable
 security definer
 set search_path = ''
 as $function$
-declare selected_year integer := coalesce(p_from_year,(now() at time zone 'Europe/London')::date.year);
+declare selected_year integer := coalesce(p_from_year,extract(year from (now() at time zone 'Europe/London'))::integer);
 begin
   if selected_year not between 2020 and 2200 then
     raise exception 'Invalid campaign year' using errcode='22023';
@@ -289,13 +289,13 @@ set search_path = ''
 as $function$
 declare actor uuid := snoozer.admin_actor(true); prior snoozer.seasonal_campaigns;
 begin
-  if p_event_id not in ('new-year','valentines','halloween','thanksgiving','anniversary','christmas')
+  if p_event_id is null or p_event_id not in ('new-year','valentines','halloween','thanksgiving','anniversary','christmas')
     or p_event_year not between 2020 and 2200
     or p_title is null or char_length(btrim(p_title)) not between 3 and 100
     or p_tagline is null or char_length(p_tagline)>180
     or p_start_date is null or p_end_date is null or p_end_date<p_start_date
     or p_end_date-p_start_date>35
-    or p_status not in ('draft','scheduled','active','completed','paused','cancelled')
+    or p_status is null or p_status not in ('draft','scheduled','active','completed','paused','cancelled')
     or p_enabled is null or p_reason is null
     or char_length(btrim(p_reason)) not between 8 and 500 then
     raise exception 'Invalid seasonal campaign configuration' using errcode='22023';
@@ -329,8 +329,8 @@ set search_path = ''
 as $function$
 declare actor uuid := snoozer.admin_actor(true);
 begin
-  if p_override_mode not in ('force_event','force_standard')
-    or (p_override_mode='force_event' and p_event_id not in ('new-year','valentines','halloween','thanksgiving','anniversary','christmas'))
+  if p_override_mode is null or p_override_mode not in ('force_event','force_standard')
+    or (p_override_mode='force_event' and (p_event_id is null or p_event_id not in ('new-year','valentines','halloween','thanksgiving','anniversary','christmas')))
     or (p_override_mode='force_standard' and p_event_id is not null)
     or p_starts_at is null or p_ends_at is null or p_ends_at<=p_starts_at
     or p_ends_at-p_starts_at>interval '30 days'
