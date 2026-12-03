@@ -12,7 +12,19 @@ const snapshotSchema = z.object({
   checkouts: z.array(z.object({ status: z.string(), last_status: z.string().nullable(), created_at: z.string(), last_checked_at: z.string().nullable() })),
   holds: z.array(z.object({ reason: z.string(), created_at: z.string() })),
   policy: z.object({ checkout_enabled: z.boolean(), tax_reviewed: z.boolean(), legal_reviewed: z.boolean(), reviewed_at: z.string().nullable() }).nullable(),
-  cosmetics: z.array(z.object({ amount: z.number(), currency: z.string(), verified_at: z.string(), created_at: z.string() })),
+  cosmetics: z.array(z.object({
+    slug: z.string(), name: z.string(), amount: z.number(), currency: z.string(),
+    status: z.enum(["active","refunded","disputed","fraud"]), verified_at: z.string(), created_at: z.string(),
+  })),
+  cosmetic_sales_by_item: z.array(z.object({
+    slug: z.string(), name: z.string(), currency: z.string(),
+    verified_purchases: z.number().int().nonnegative(),
+    active_purchases: z.number().int().nonnegative(),
+    active_gross_amount: z.number().int().nonnegative(),
+    refunded_purchases: z.number().int().nonnegative(),
+    disputed_purchases: z.number().int().nonnegative(),
+    fraud_holds: z.number().int().nonnegative(),
+  })),
 });
 const money = (amount: number, currency: string) => {
   const formatter = new Intl.NumberFormat("en-GB", { style: "currency", currency: currency.toUpperCase() });
@@ -35,8 +47,11 @@ export default async function OwnerRevenuePage() {
   const courtesyGrants = activeGrants.filter((item) => ["staff", "launch_offer"].includes(item.source));
   const giftGrants = activeGrants.filter((item) => item.source === "gift");
   const verifiedCosmetics = data?.cosmetics ?? [];
+  const cosmeticSalesByItem = data?.cosmetic_sales_by_item ?? [];
   const cosmeticTotals = new Map<string, number>();
-  for (const item of verifiedCosmetics) cosmeticTotals.set(item.currency, (cosmeticTotals.get(item.currency) ?? 0) + item.amount);
+  for (const item of cosmeticSalesByItem) {
+    cosmeticTotals.set(item.currency, (cosmeticTotals.get(item.currency) ?? 0) + item.active_gross_amount);
+  }
   const checkoutStates = new Map<string, number>();
   for (const item of data?.checkouts ?? []) checkoutStates.set(item.status, (checkoutStates.get(item.status) ?? 0) + 1);
 
@@ -113,8 +128,29 @@ export default async function OwnerRevenuePage() {
             {data.holds.length===0?<p className="muted">No invoice holds were returned.</p>:data.holds.slice(0,8).map((hold,index)=><article className="owner-compact-record" key={hold.created_at+"-"+index}><div><strong>Payment reconciliation hold</strong><small>{hold.reason}</small></div><small>{new Date(hold.created_at).toLocaleDateString("en-GB")}</small></article>)}
           </section>
         </section>
-        <section className="panel stack"><h3>Verified cosmetic shop receipts</h3>
-          {cosmeticTotals.size===0?<p className="muted">No verified cosmetic purchase receipts were returned.</p>:<div className="owner-analytics-summary">{[...cosmeticTotals.entries()].map(([currency,amount])=><article key={currency}><span>Verified purchases · {currency.toUpperCase()}</span><strong>{money(amount,currency)}</strong></article>)}</div>}
+        <section className="panel stack">
+          <h3>Cosmetic shop sales by item</h3>
+          <p className="muted">This report is separate from subscription MRR. Active gross is the recorded one-time purchase amount for items that remain active; it is not net payout, profit or tax-adjusted revenue.</p>
+          {cosmeticTotals.size===0
+            ? <p className="muted">No verified cosmetic purchase receipts have been recorded yet.</p>
+            : <>
+                <div className="owner-analytics-summary">
+                  {[...cosmeticTotals.entries()].map(([currency,amount])=><article key={currency}>
+                    <span>Active cosmetic gross · {currency.toUpperCase()}</span><strong>{money(amount,currency)}</strong>
+                  </article>)}
+                </div>
+                <div className="owner-profiles-list">
+                  <table>
+                    <thead><tr><th>Cosmetic</th><th>Currency</th><th>Verified</th><th>Active</th><th>Active gross</th><th>Refunded</th><th>Disputed</th><th>Fraud holds</th></tr></thead>
+                    <tbody>{cosmeticSalesByItem.map((item)=><tr key={item.slug+"-"+item.currency}>
+                      <td>{item.name}</td><td>{item.currency.toUpperCase()}</td>
+                      <td>{count(item.verified_purchases)}</td><td>{count(item.active_purchases)}</td>
+                      <td>{money(item.active_gross_amount,item.currency)}</td><td>{count(item.refunded_purchases)}</td>
+                      <td>{count(item.disputed_purchases)}</td><td>{count(item.fraud_holds)}</td>
+                    </tr>)}</tbody>
+                  </table>
+                </div>
+              </>}
         </section>
       </>}
     </section>

@@ -118,10 +118,10 @@ describe("Cosmetic achievement shop", () => {
   });
 
   it("requires a recorded express request for immediate digital delivery before live checkout", async () => {
-    const [action, service, page, terms] = await Promise.all([
+    const [action, service, browser, terms] = await Promise.all([
       read("src/app/studio/shop/actions.ts"),
       read("src/lib/achievement-shop-live-service.ts"),
-      read("src/app/studio/shop/page.tsx"),
+      read("src/components/cosmetic-shop-browser.tsx"),
       read("src/app/terms/page.tsx"),
     ]);
     expect(action).toContain('form.get("digital_content_consent") !== "on"');
@@ -129,8 +129,8 @@ describe("Cosmetic achievement shop", () => {
     expect(service).toContain('snoozer_digital_content_consent: "accepted"');
     expect(service).toContain('snoozer_digital_content_consent_version: "2026-12-01"');
     expect(service).toContain("snoozer_digital_content_consent_at");
-    expect(page).toContain('name="digital_content_consent"');
-    expect(page).toContain("I expressly request immediate digital delivery");
+    expect(browser).toContain('name="digital_content_consent"');
+    expect(browser).toContain("I expressly request immediate digital delivery");
     expect(terms).toContain("One-time digital cosmetic purchases");
     expect(terms).toContain("14-day right to cancel once supply begins");
   });
@@ -205,34 +205,55 @@ describe("Cosmetic achievement shop", () => {
     expect(page).toContain("await requireOwner()");
   });
 
-  it("masks displayed prices until both database and server release gates are enabled", async () => {
-    const [page, config, migration] = await Promise.all([
+  it("keeps catalogue prices visible while separately gating Checkout", async () => {
+    const [page, browser, config, migration] = await Promise.all([
       read("src/app/studio/shop/page.tsx"),
+      read("src/components/cosmetic-shop-browser.tsx"),
       read("src/lib/achievement-shop-config.ts"),
       read("supabase/migrations/20261201091410_achievement_cosmetic_shop.sql"),
     ]);
     expect(page).toContain("achievementShopLiveConfig()");
-    expect(page).toContain("available: item.available && serverCheckoutReady");
-    expect(page).toContain("price: item.available && serverCheckoutReady ? item.price : null");
+    expect(page).toContain("checkoutReady: serverCheckoutReady");
+    expect(page).toContain("<CosmeticShopBrowser items={items}/>");
+    expect(browser).toContain("item.available && item.checkoutReady && price");
+    expect(browser).toContain("item.price ? formatPrice(item.price) : null");
     expect(config).toContain("SNOOZER_ACHIEVEMENT_SHOP_LIVE_ENABLED");
     expect(migration).toContain("coalesce(policy_ready,false)");
   });
 
   it("provides an authenticated storefront and navigation links without a client-side award claim", async () => {
-    const [page, action, studioNavigation, ownerNavigation] = await Promise.all([
+    const [page, browser, action, studioNavigation, ownerNavigation] = await Promise.all([
       read("src/app/studio/shop/page.tsx"),
+      read("src/components/cosmetic-shop-browser.tsx"),
       read("src/app/studio/shop/actions.ts"),
       read("src/lib/studio-navigation.ts"),
       read("src/components/owner-navigation.tsx"),
     ]);
-    expect(page).toContain('if (!auth.user?.email_confirmed_at) redirect("/sign-in")');
+    expect(page).toContain('requireAccount("/studio/shop")');
     expect(page).toContain('client.rpc("get_my_achievement_shop_catalogue")');
-    expect(page).toContain("startAchievementShopCheckout");
+    expect(browser).toContain("startAchievementShopCheckout");
+    expect(browser).toContain('href="/studio/cosmetics">Equip on profile');
     expect(action).toContain("openAchievementShopCheckout");
     expect(action).toContain("await requireAccount()");
     expect(studioNavigation).toContain('href: "/studio/shop"');
     expect(ownerNavigation).toContain('href: "/owner/achievements/shop"');
     expect(page).not.toContain("owner_award_achievement");
+  });
+
+
+  it("supports catalogue search, category/owned filters and deterministic sorting", async () => {
+    const browser = await read("src/components/cosmetic-shop-browser.tsx");
+    expect(browser).toContain('type Filter = "all" | "collectibles" | "avatar-frames" | "backgrounds" | "name-effects" | "profile-effects" | "owned"');
+    expect(browser).toContain('type Sort = "featured" | "name" | "price-low" | "price-high" | "rarity"');
+    expect(browser).toContain('value={search}');
+    expect(browser).toContain('value={sort}');
+    expect(browser).toContain("setFilter(\"avatar-frames\")");
+    expect(browser).toContain("setFilter(\"backgrounds\")");
+    expect(browser).toContain("setFilter(\"name-effects\")");
+    expect(browser).toContain("setFilter(\"profile-effects\")");
+    expect(browser).toContain("item.family");
+    expect(browser).toContain("item.owned");
+    expect(browser).toContain("Clear filters");
   });
 
   it("binds early Stripe risk events to pending attempts and never grants after a prior hold", async () => {

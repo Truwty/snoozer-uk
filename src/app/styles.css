@@ -3259,3 +3259,134 @@ body:has(> .public-page[data-background-image="true"]) {
 @media (prefers-reduced-motion: reduce) {
   .profile-widget-tabs [role="tab"],.profile-reaction-list button { scroll-behavior:auto; transition:none; }
 }
+
+
+/* Owned profile cosmetics. Effects are decorative only and are emitted from
+   the server-verified equipment RPC; they never alter profile permissions. */
+.profile-card[data-profile-cosmetics~="rich"] {
+  border-color:rgba(219,181,91,.72);
+  box-shadow:0 0 0 1px rgba(219,181,91,.13),0 18px 55px rgba(150,105,35,.12);
+}
+.profile-card[data-profile-cosmetics~="vampire"] .profile-avatar-frame {
+  filter:drop-shadow(0 0 10px rgba(197,48,73,.5));
+}
+.profile-card[data-profile-cosmetics~="ghost"] .profile-background-image-layer,
+.profile-card[data-profile-cosmetics~="ghost"] .profile-decoration {
+  opacity:.72;
+  filter:saturate(.62) contrast(.94);
+}
+.profile-card[data-profile-cosmetics~="fairy"] .profile-name-heading {
+  text-shadow:0 0 14px rgba(213,165,255,.34),0 0 28px rgba(106,225,205,.15);
+}
+.profile-card[data-profile-cosmetics~="mysterious"] .profile-social-link,
+.profile-card[data-profile-cosmetics~="mysterious"] .profile-text-links a {
+  box-shadow:0 0 0 1px rgba(166,151,205,.16),0 5px 22px rgba(56,44,88,.18);
+}
+.profile-card[data-profile-cosmetics~="lucky-number"] {
+  box-shadow:0 0 0 1px rgba(118,207,135,.18),0 18px 55px rgba(53,153,89,.12);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .profile-card[data-profile-cosmetics~="fairy"] .profile-name-heading {
+    animation:snoozer-cosmetic-shimmer 5.5s ease-in-out infinite;
+  }
+  @keyframes snoozer-cosmetic-shimmer {
+    0%,100% { filter:brightness(1); }
+    50% { filter:brightness(1.12); }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .profile-card[data-profile-cosmetics],
+  .profile-card[data-profile-cosmetics] * { animation:none !important; transition:none !important; }
+}
+
+
+/* Additional draft cosmetic families. These selectors have no effect until
+   the corresponding owned item is equipped through the server-side RPC. */
+.profile-card[data-profile-cosmetics~="frame-obsidian"] {
+  border-color:rgba(169,184,199,.68);
+  box-shadow:0 0 0 1px rgba(169,184,199,.16),0 18px 55px rgba(27,37,54,.24);
+}
+.profile-card[data-profile-cosmetics~="frame-aurora"] {
+  border-color:rgba(95,207,195,.72);
+  box-shadow:0 0 0 1px rgba(95,207,195,.17),0 18px 55px rgba(29,111,122,.18);
+}
+.profile-card[data-profile-cosmetics~="frame-royal"] {
+  border-color:rgba(194,154,89,.72);
+  box-shadow:0 0 0 1px rgba(194,154,89,.18),0 18px 55px rgba(92,48,132,.19);
+}
+.profile-card[data-profile-cosmetics~="frame-ember"] {
+  border-color:rgba(220,116,69,.72);
+  box-shadow:0 0 0 1px rgba(220,116,69,.17),0 18px 55px rgba(120,45,34,.18);
+}
+.profile-card[data-profile-cosmetics~="frame-nebula"] {
+  border-color:rgba(139,121,225,.72);
+  box-shadow:0 0 0 1px rgba(139,121,225,.17),0 18px 55px rgba(82,61,165,.2);
+}
+.profile-card[data-profile-cosmetics~="frame-prism"] {
+  border-color:rgba(133,195,233,.74);
+  box-shadow:0 0 0 1px rgba(133,195,233,.18),0 18px 55px rgba(70,126,180,.2);
+}
+.profile-card[data-profile-cosmetics~="background-midnight"] {
+  background-color:#111a2a;
+  box-shadow:inset 0 0 90px rgba(28,54,98,.28);
+}
+.profile-card[data-profile-cosmetics~="background-aurora"] {
+  background-color:#102122;
+  box-shadow:inset 0 0 100px rgba(37,131,125,.22);
+}
+.profile-card[data-profile-cosmetics~="background-ember"] {
+  background-color:#261914;
+  box-shadow:inset 0 0 100px rgba(151,71,36,.18);
+}
+.profile-card[data-profile-cosmetics~="background-void"] {
+  background-color:#171326;
+  box-shadow:inset 0 0 120px rgba(78,49,137,.24);
+}
+.profile-card[data-profile-cosmetics~="name-neon"] .profile-name-heading {
+  color:#9df5e8;
+  text-shadow:0 0 9px rgba(75,243,211,.4),0 0 22px rgba(75,243,211,.21);
+}
+.profile-card[data-profile-cosmetics~="name-gold"] .profile-name-heading {
+  color:#e6c47f;
+  text-shadow:0 0 10px rgba(214,173,88,.35),0 0 24px rgba(214,173,88,.18);
+}
+.profile-card[data-profile-cosmetics~="name-frost"] .profile-name-heading {
+  color:#c7e9ff;
+  text-shadow:0 0 10px rgba(132,200,243,.4),0 0 24px rgba(132,200,243,.2);
+}
+.profile-card[data-profile-cosmetics~="name-cyber"] .profile-name-heading {
+  color:#b7b4ff;
+  text-shadow:0 0 10px rgba(134,126,255,.4),0 0 25px rgba(134,126,255,.2);
+}
+.profile-card[data-profile-cosmetics~="effect-stardust"] {
+  box-shadow:0 0 0 1px rgba(195,187,255,.18),0 0 34px rgba(151,138,238,.2);
+}
+.profile-card[data-profile-cosmetics~="effect-pulse"] {
+  box-shadow:0 0 0 1px rgba(115,210,194,.18),0 0 35px rgba(92,188,178,.18);
+}
+.profile-card[data-profile-cosmetics~="effect-ethereal"] {
+  box-shadow:0 0 0 1px rgba(187,155,228,.18),0 0 40px rgba(145,108,193,.2);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .profile-card[data-profile-cosmetics~="frame-nebula"] {
+    animation:snoozer-nebula-frame 7s ease-in-out infinite alternate;
+  }
+  .profile-card[data-profile-cosmetics~="frame-prism"] {
+    animation:snoozer-prism-frame 9s ease-in-out infinite alternate;
+  }
+  .profile-card[data-profile-cosmetics~="effect-pulse"] {
+    animation:snoozer-profile-pulse 6s ease-in-out infinite;
+  }
+  @keyframes snoozer-nebula-frame {
+    from { filter:drop-shadow(0 0 5px rgba(120,103,217,.15)); }
+    to { filter:drop-shadow(0 0 12px rgba(120,103,217,.42)); }
+  }
+  @keyframes snoozer-prism-frame {
+    from { filter:hue-rotate(-10deg) drop-shadow(0 0 6px rgba(113,188,224,.18)); }
+    to { filter:hue-rotate(18deg) drop-shadow(0 0 14px rgba(113,188,224,.38)); }
+  }
+  @keyframes snoozer-profile-pulse {
+    0%,100% { filter:brightness(1); }
+    50% { filter:brightness(1.06); }
+  }
+}

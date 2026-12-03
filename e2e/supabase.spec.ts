@@ -582,12 +582,33 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.getByText("Connections", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Last 7 days", exact: true })).toBeVisible();
 
-    const referenceLinks = ["Overview","Page Builder","Appearance","Links","Widgets","Templates","Analytics","Achievements","Cosmetic Shop","Discover","Referrals","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
+    const referenceLinks = ["Overview","Page Builder","Appearance","Profile Cosmetics","Links","Widgets","Templates","Analytics","Achievements","Cosmetic Shop","Discover","Referrals","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
     await expect(page.locator(".studio-sidebar-nav a")).toHaveCount(referenceLinks.length);
     for (const label of referenceLinks) await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: label, exact: true })).toBeVisible();
     await expect(page.locator(".studio-sidebar-nav")).toContainText("Page Builder");
 
-    await page.getByRole("link", { name: "Analytics", exact: true }).click();
+    await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Profile Cosmetics", exact: true }).click();
+    await expect(page).toHaveURL(/\/studio\/cosmetics(?:\?|$)/);
+    await expect(page.getByRole("heading", { name: "Profile Cosmetics", exact: true })).toBeVisible();
+    await expect(page.locator(".studio-cosmetic-card")).toHaveCount(23);
+    await expect(page.getByText("Not owned", { exact: true })).toHaveCount(23);
+
+    await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Cosmetic Shop", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Cosmetic shop", exact: true })).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search" })).toBeVisible();
+    await expect(page.locator(".studio-shop-card").first()).toBeVisible();
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Avatar Frames/ }).click();
+    await expect(page.locator(".studio-shop-card[data-family='static_frame'], .studio-shop-card[data-family='animated_frame']")).toHaveCount(6);
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Backgrounds/ }).click();
+    await expect(page.locator(".studio-shop-card[data-family='background']")).toHaveCount(4);
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Name Effects/ }).click();
+    await expect(page.locator(".studio-shop-card[data-family='name_effect']")).toHaveCount(4);
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Profile Effects/ }).click();
+    await expect(page.locator(".studio-shop-card[data-family='profile_effect']")).toHaveCount(3);
+    await page.locator(".studio-shop-filters").getByRole("button", { name: /Owned/ }).click();
+    await expect(page.locator(".studio-shop-filters button[aria-pressed='true']")).toContainText("Owned");
+
+    await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Analytics", exact: true }).click();
     for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Visitor Devices","Most Clicked Socials","Most Clicked Buttons","Top Referrers","Top Countries by Views"]) {
       await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
     }

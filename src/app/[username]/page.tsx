@@ -11,6 +11,7 @@ import { discordPresencePublic } from "@/lib/discord-presence";
 import { profileBackgroundImage } from "@/lib/profile";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
 import { readPublished, readPublicAchievements } from "@/lib/profiles-server";
+import { readPublicProfileCosmetics } from "@/lib/profile-cosmetics";
 import { storageAdmin } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 
@@ -35,11 +36,12 @@ export default async function Page({ params }: Props) {
   if (name !== profile.username) permanentRedirect(`/${profile.username}`);
   // A selected gallery photo backgrounds the whole published page, not only the card.
   const background = profileBackgroundImage(profile);
-  const [presenceResult, achievements] = await Promise.all([
+  const [presenceResult, achievements, cosmetics] = await Promise.all([
     process.env.DISCORD_PRESENCE_ENABLED === "true"
       ? storageAdmin().rpc("discord_presence_public", { p_username: profile.username })
       : Promise.resolve({ data: null, error: null }),
     readPublicAchievements(profile.username),
+    readPublicProfileCosmetics(profile.username),
   ]);
   const presence = !presenceResult.error ? discordPresencePublic.safeParse(presenceResult.data) : null;
   const presenceNeedsRefresh = process.env.DISCORD_PRESENCE_ENABLED === "true"
@@ -64,7 +66,7 @@ export default async function Page({ params }: Props) {
   return <>
   <main className="public-page public-page-refresh" data-background-image={background ? "true" : undefined} style={pageStyle}>
     <section className="public-profile-stage" aria-label={profile.display_name + " public profile"}>
-      <ProfileCard entryExperience profile={profile} achievements={achievements} discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh} reportBaseUrl={siteUrl().origin} galleryBase={"/media/gallery/" + profile.username} avatarSrc={avatarPath(profile.username, profile.avatar)} />
+      <ProfileCard entryExperience profile={profile} achievements={achievements} cosmetics={cosmetics} discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh} reportBaseUrl={siteUrl().origin} galleryBase={"/media/gallery/" + profile.username} avatarSrc={avatarPath(profile.username, profile.avatar)} />
       <ProfileAnalyticsConsent key={profile.username} username={profile.username} />
       <Link className="public-report-link" href={new URL("/report/" + profile.username, siteUrl()).href}>Report profile</Link>
     </section>

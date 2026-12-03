@@ -9,9 +9,24 @@ describe("Owner billing and registry visibility", () => {
     expect(page).toContain("await requireOwner()");
     expect(page).toContain('client.rpc("owner_revenue_snapshot")');
     expect(page).toContain("getStripeFinancialReport");
+    expect(page).toContain("cosmetic_sales_by_item");
+    expect(page).toContain("Cosmetic shop sales by item");
+    expect(page).toContain("This report is separate from subscription MRR");
     expect(page).toContain("Gross invoice amounts paid, before refunds and credit notes");
     expect(page).toContain("not modified by this reporting view");
     expect(page).not.toContain("stripe.refunds.create");
+  });
+
+  it("exports item-level cosmetic sales without exposing purchaser details", async () => {
+    const route = await read("src/app/owner/revenue/export/route.ts");
+    expect(route).toContain('client.rpc("owner_revenue_snapshot")');
+    expect(route).toContain("cosmetic_sales_by_item");
+    expect(route).toContain("active_gross_amount");
+    expect(route).toContain("refunded_purchases");
+    expect(route).toContain("disputed_purchases");
+    expect(route).toContain("fraud_holds");
+    expect(route).not.toContain("owner_id");
+    expect(route).not.toContain("email");
   });
 
   it("keeps Owner registry view protected and read-only", async () => {
