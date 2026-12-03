@@ -5,7 +5,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Cosmetic sales reporting", () => {
   it("groups cosmetic shop receipts by item and currency without exposing buyers", async () => {
-    const migration = await read("supabase/migrations/20261203103000_owner_cosmetic_sales_reporting.sql");
+    const migration = await read("supabase/migrations/20261203104806_owner_cosmetic_sales_reporting.sql");
     expect(migration).toContain("'cosmetic_sales_by_item'");
     expect(migration).toContain("p.achievement_slug as slug");
     expect(migration).toContain("a.name");
@@ -29,7 +29,7 @@ describe("Cosmetic sales reporting", () => {
   });
 
   it("distinguishes active, refunded, disputed and fraud-held purchase states", async () => {
-    const migration = await read("supabase/migrations/20261203103000_owner_cosmetic_sales_reporting.sql");
+    const migration = await read("supabase/migrations/20261203104806_owner_cosmetic_sales_reporting.sql");
     expect(migration).toContain("p.status='active'");
     expect(migration).toContain("p.status='refunded'");
     expect(migration).toContain("p.status='disputed'");
