@@ -14,6 +14,7 @@ import {
 declare global {
   interface Window {
     dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -36,12 +37,17 @@ function readChoice(): OptionalAnalyticsConsent | null {
   }
 }
 
-function pushConsentUpdate(analyticsAllowed: boolean) {
-  if (!window.dataLayer) return;
-  function gtag() {
+function ensureGoogleTagFunction() {
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function gtag() {
     window.dataLayer?.push(arguments);
-  }
-  gtag("consent", "update", {
+  };
+  return window.gtag;
+}
+
+function pushConsentUpdate(analyticsAllowed: boolean) {
+  if (!window.dataLayer || !window.gtag) return;
+  window.gtag("consent", "update", {
     analytics_storage: analyticsAllowed ? "granted" : "denied",
     ad_storage: "denied",
     ad_user_data: "denied",
@@ -52,10 +58,7 @@ function pushConsentUpdate(analyticsAllowed: boolean) {
 function loadGoogleTagManager() {
   if (document.getElementById("snoozer-google-tag-manager")) return;
 
-  window.dataLayer = window.dataLayer || [];
-  function gtag() {
-    window.dataLayer?.push(arguments);
-  }
+  const gtag = ensureGoogleTagFunction();
 
   // The container is loaded only after an explicit analytics opt-in. Keep
   // advertising-related consent denied even after analytics is accepted.
