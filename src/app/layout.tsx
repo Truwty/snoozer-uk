@@ -13,6 +13,8 @@ import "./public-refresh.css";
 import "./public-profile-refresh.css";
 import "./auth-experience.css";
 import "./utility-pages.css";
+import "./google-tag-manager.css";
+import { GoogleTagManagerConsent } from "@/components/google-tag-manager-consent";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
@@ -39,6 +41,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const savedLocale = jar.get("snoozer_locale")?.value;
   const locale = accountLocale(savedLocale);
   return <html lang={locale}><body>
+    <GoogleTagManagerConsent />
     <ViewTransition default="none" enter="snoozer-page-enter" exit="snoozer-page-exit">
       {children}
     </ViewTransition>
