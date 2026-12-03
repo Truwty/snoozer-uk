@@ -3,7 +3,10 @@ import { ViewTransition, type ReactNode } from "react";
 import { siteUrl } from "@/lib/env";
 import { browserThemeColour } from "@/lib/tokens";
 import { accountLocale } from "@/lib/account-locale";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { isSeasonalSiteHost } from "@/lib/seasonal/host";
+import { resolveActiveSeason } from "@/lib/seasonal/calendar";
+import { SeasonalAnnouncement } from "@/components/seasonal-announcement";
 import "./styles.css";
 import "./design-system.css";
 import "./launch-offer.css";
@@ -14,6 +17,7 @@ import "./public-profile-refresh.css";
 import "./auth-experience.css";
 import "./utility-pages.css";
 import "./google-tag-manager.css";
+import "./seasonal-themes.css";
 import { GoogleTagManagerConsent } from "@/components/google-tag-manager-consent";
 
 export const metadata: Metadata = {
@@ -37,11 +41,20 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: browserThemeColour, viewportFit: "cover" };
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const jar = await cookies();
+  const [jar, requestHeaders] = await Promise.all([cookies(), headers()]);
   const savedLocale = jar.get("snoozer_locale")?.value;
   const locale = accountLocale(savedLocale);
-  return <html lang={locale}><body>
+  const requestHost = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const seasonalHost = isSeasonalSiteHost(
+    requestHost,
+    siteUrl().hostname,
+    process.env.NODE_ENV === "development",
+  );
+  const activeSeason = seasonalHost ? resolveActiveSeason(new Date()) : null;
+
+  return <html lang={locale} data-season={activeSeason?.id ?? "default"}><body>
     <GoogleTagManagerConsent />
+    {activeSeason && <SeasonalAnnouncement event={activeSeason} />}
     <ViewTransition default="none" enter="snoozer-page-enter" exit="snoozer-page-exit">
       {children}
     </ViewTransition>
