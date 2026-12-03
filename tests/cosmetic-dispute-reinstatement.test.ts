@@ -11,6 +11,8 @@ describe("Cosmetic merchant-won dispute recovery", () => {
     expect(migration).toContain("achievement_awards_shop_purchase_source_check");
     expect(migration).toContain("shop_purchase_id=purchase.id");
     expect(migration).toContain("shop_purchase_id=excluded.shop_purchase_id");
+    expect(migration).toContain("p.status in ('active','reinstated','disputed','refunded','fraud')");
+    expect(migration).toContain("a.revocation_reason='Cosmetic purchase is on hold after a Stripe refund, dispute or fraud alert.'");
     expect(migration).toContain("award_source='shop'");
   });
 
@@ -41,10 +43,13 @@ describe("Cosmetic merchant-won dispute recovery", () => {
     expect(migration).toContain("resolution_event_id text");
     expect(migration).toContain("resolution='dispute_won'");
     expect(migration).toContain("status='reinstated'");
-    expect(hold).toContain("when purchase.status='refunded' or p_reason='refund' then 'refunded'");
-    expect(hold).toContain("when purchase.status='fraud' or p_reason='fraud' then 'fraud'");
-    expect(hold).toContain("resolved_at=null");
-    expect(hold).toContain("resolution_event_id=null");
+    expect(hold).toContain("effective_reason text");
+    expect(hold).toContain("when purchase.status='refunded' or effective_reason='refund' then 'refunded'");
+    expect(hold).toContain("when purchase.status='fraud' or effective_reason='fraud' then 'fraud'");
+    expect(hold).toContain("then snoozer.achievement_shop_payment_holds.reason");
+    expect(hold).toContain("resolved_at = case");
+    expect(hold).toContain("else null");
+    expect(hold).toContain("returning reason into effective_reason");
   });
 
   it("re-reads the current live Stripe dispute and does not restore refunded charges", async () => {
@@ -58,6 +63,9 @@ describe("Cosmetic merchant-won dispute recovery", () => {
     expect(service).toContain('payment.status !== "succeeded"');
     expect(service).toContain('payment.currency !== "gbp"');
     expect(service).toContain('storageAdmin().rpc("restore_achievement_shop_payment"');
+    expect(service).toContain("async function restoreWonCosmeticDispute(");
+    expect(service).toContain("if (reason === \"dispute\" && disputeId && result.data === true)");
+    expect(service).toContain("const dispute = await stripe.disputes.retrieve(disputeId)");
     expect(webhook).toContain('"charge.dispute.funds_reinstated"');
     expect(webhook).toContain("holdAchievementShopLifetimePayment(stripe, event)");
   });
