@@ -419,6 +419,10 @@ from snoozer.seasonal_campaigns c
 where c.event_year between 2026 and 2035
 on conflict(campaign_id,slug) do nothing;
 
+
+-- A modest, repeatable event challenge and one milestone challenge are
+-- enabled for each scheduled season through 2035. Completion is verified from
+-- unique visit dates, never from browser-supplied progress.
 -- Christmas receives a full 23-day calendar; the other five events also have
 -- a daily check-in reward for every date in their configured window.
 insert into snoozer.seasonal_daily_rewards(
@@ -687,6 +691,72 @@ begin
 end
 $function$;
 
+
+create or replace function public.owner_get_seasonal_admin_data()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare actor uuid := snoozer.admin_actor();
+begin
+  return jsonb_build_object(
+    'campaigns',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',c.id,'event_id',c.event_id,'event_year',c.event_year,'title',c.title,
+        'tagline',c.tagline,'start_date',c.start_date,'end_date',c.end_date,
+        'status',c.status,'enabled',c.enabled,'assets',c.assets,'updated_at',c.updated_at
+      ) order by c.start_date desc,c.event_id)
+      from snoozer.seasonal_campaigns c
+      where c.event_year between extract(year from (now() at time zone 'Europe/London'))::integer-1
+        and extract(year from (now() at time zone 'Europe/London'))::integer+2
+    ),'[]'::jsonb),
+    'override',(
+      select jsonb_build_object(
+        'id',o.id,'override_mode',o.override_mode,'event_id',o.event_id,
+        'starts_at',o.starts_at,'ends_at',o.ends_at,'reason',o.reason,'created_at',o.created_at
+      )
+      from snoozer.seasonal_event_overrides o
+      where o.revoked_at is null and o.starts_at<=now() and o.ends_at>now()
+      order by o.created_at desc limit 1
+    ),
+    'cosmetic_count',(select count(*) from snoozer.achievement_catalog c
+      where c.metadata->>'family'='seasonal' and c.enabled),
+    'promotion_count',(select count(*) from snoozer.seasonal_promotions p
+      where p.status in ('review_required','approved','active','paused')),
+    'challenge_count',(select count(*) from snoozer.seasonal_challenges ch where ch.enabled),
+    'challenges',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',ch.id,'event_id',c.event_id,'event_year',c.event_year,
+        'slug',ch.slug,'title',ch.title,'description',ch.description,
+        'challenge_type',ch.challenge_type,'required_count',ch.required_count,
+        'points_reward',ch.points_reward,'reward_cosmetic_slug',ch.reward_cosmetic_slug,
+        'starts_at',ch.starts_at,'ends_at',ch.ends_at,'enabled',ch.enabled,
+        'sort_order',ch.sort_order
+      ) order by c.start_date desc,ch.sort_order,ch.slug)
+      from snoozer.seasonal_challenges ch
+      join snoozer.seasonal_campaigns c on c.id=ch.campaign_id
+      where c.event_year between extract(year from (now() at time zone 'Europe/London'))::integer-1
+        and extract(year from (now() at time zone 'Europe/London'))::integer+2
+    ),'[]'::jsonb),
+    'daily_rewards',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',d.id,'event_id',c.event_id,'event_year',c.event_year,
+        'day_index',d.day_index,'claim_date',d.claim_date,
+        'title',d.title,'description',d.description,
+        'points_reward',d.points_reward,'reward_cosmetic_slug',d.reward_cosmetic_slug,
+        'enabled',d.enabled
+      ) order by c.start_date desc,d.day_index)
+      from snoozer.seasonal_daily_rewards d
+      join snoozer.seasonal_campaigns c on c.id=d.campaign_id
+      where c.event_year between extract(year from (now() at time zone 'Europe/London'))::integer-1
+        and extract(year from (now() at time zone 'Europe/London'))::integer+2
+    ),'[]'::jsonb)
+  );
+end
+$function$;
+
 revoke all on function public.record_seasonal_daily_visit(),
   public.get_my_seasonal_event_progress(),
   public.claim_seasonal_challenge(uuid),
@@ -694,7 +764,9 @@ revoke all on function public.record_seasonal_daily_visit(),
   public.owner_set_seasonal_challenge(text,integer,text,text,text,text,integer,integer,text,timestamptz,timestamptz,boolean,integer,text),
   public.owner_set_seasonal_daily_reward(text,integer,integer,date,text,text,integer,text,boolean,text),
   public.owner_set_seasonal_challenge_progress(uuid,uuid,integer,text),
-  public.owner_get_seasonal_admin_data()
+  public.owner_get_seasonal_admin_data(),
+  public.owner_set_seasonal_challenge(text,integer,text,text,text,text,integer,integer,text,timestamptz,timestamptz,boolean,integer,text),
+  public.owner_set_seasonal_daily_reward(text,integer,integer,date,text,text,integer,text,boolean,text)
   from public,anon,authenticated,service_role;
 grant execute on function public.record_seasonal_daily_visit(),
   public.get_my_seasonal_event_progress(),
@@ -704,7 +776,9 @@ grant execute on function
   public.owner_set_seasonal_challenge(text,integer,text,text,text,text,integer,integer,text,timestamptz,timestamptz,boolean,integer,text),
   public.owner_set_seasonal_daily_reward(text,integer,integer,date,text,text,integer,text,boolean,text),
   public.owner_set_seasonal_challenge_progress(uuid,uuid,integer,text),
-  public.owner_get_seasonal_admin_data()
+  public.owner_get_seasonal_admin_data(),
+  public.owner_set_seasonal_challenge(text,integer,text,text,text,text,integer,integer,text,timestamptz,timestamptz,boolean,integer,text),
+  public.owner_set_seasonal_daily_reward(text,integer,integer,date,text,text,integer,text,boolean,text)
   to authenticated;
 
 comment on table snoozer.seasonal_activity_days is
