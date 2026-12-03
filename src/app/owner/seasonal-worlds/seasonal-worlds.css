@@ -57,3 +57,14 @@
   .owner-seasonal-activate { grid-template-columns:1fr; }
   .owner-seasonal-activate button { width:100%; }
 }
+
+.owner-seasonal-giveaway{display:grid;gap:.8rem;min-width:0;padding:.9rem;border:1px solid var(--edge);border-radius:12px;background:var(--surface-2)}
+.owner-seasonal-giveaway-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:.7rem;flex-wrap:wrap}
+.owner-seasonal-giveaway-heading strong,.owner-seasonal-giveaway-heading span{display:block}
+.owner-seasonal-giveaway-heading>div>span{margin-top:.2rem;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
+.owner-seasonal-winner{margin:0;padding:.7rem;border:1px solid color-mix(in srgb,var(--ok) 35%,var(--edge));border-radius:9px;color:var(--ok);overflow-wrap:anywhere}
+.owner-seasonal-winner code{font-size:.82rem}
+.owner-seasonal-draw{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.7rem}
+.owner-seasonal-draw label{display:grid;gap:.35rem;font-size:.9rem;font-weight:600}
+.owner-seasonal-draw button{justify-self:start}
+@media(max-width:620px){.owner-seasonal-draw{grid-template-columns:1fr}.owner-seasonal-draw button{width:100%}}

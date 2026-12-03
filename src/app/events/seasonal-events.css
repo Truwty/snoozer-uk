@@ -88,3 +88,24 @@
 .seasonal-checkin-row p { max-width:38rem; margin:0; color:var(--muted); font-size:.86rem; line-height:1.55; }
 .seasonal-checkin-row form { flex:0 0 auto; }
 @media (max-width:520px) { .seasonal-checkin-row { align-items:stretch; } .seasonal-checkin-row form,.seasonal-checkin-row .button { width:100%; } }
+
+.seasonal-giveaways{display:grid;gap:1rem;padding:clamp(1.25rem,4vw,2.2rem);border:1px solid var(--edge);border-radius:22px;background:linear-gradient(145deg,var(--hero-surface),var(--surface))}
+.seasonal-giveaway-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+.seasonal-giveaway-card{display:grid;align-content:start;gap:.8rem;min-width:0;padding:1.1rem;border:1px solid var(--edge);border-radius:16px;background:var(--surface)}
+.seasonal-giveaway-card-top{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+.seasonal-giveaway-state{display:inline-flex;padding:.22rem .55rem;border:1px solid var(--edge);border-radius:999px;color:var(--muted);font-size:.72rem;text-transform:capitalize}
+.seasonal-giveaway-state.is-open{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--edge))}
+.seasonal-giveaway-card h3{margin:0;font-size:1.22rem}
+.seasonal-giveaway-card>p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.55}
+.seasonal-giveaway-prize{display:grid;gap:.3rem;padding:.85rem;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--edge));border-radius:12px;background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.seasonal-giveaway-prize>span{color:var(--accent);font-size:.68rem;font-weight:750;letter-spacing:.13em}
+.seasonal-giveaway-prize>strong{font-size:.94rem}
+.seasonal-giveaway-meta{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;color:var(--muted);font-size:.76rem}
+.seasonal-giveaway-entry-form{display:grid;gap:.75rem;padding-top:.8rem;border-top:1px solid var(--edge)}
+.seasonal-giveaway-entry-form label{display:flex;align-items:flex-start;gap:.55rem;color:var(--muted);font-size:.8rem;line-height:1.5}
+.seasonal-giveaway-entry-form input[type=checkbox]{flex:0 0 auto;margin-top:.2rem}
+.seasonal-giveaway-entry-form a{color:var(--accent)}
+.seasonal-giveaway-entered{padding:.7rem .8rem;border:1px solid color-mix(in srgb,var(--ok) 36%,var(--edge));border-radius:10px;color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 5%,var(--surface))}
+.seasonal-giveaway-terms{color:var(--muted);font-size:.72rem;line-height:1.5}
+@media(max-width:760px){.seasonal-giveaway-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.seasonal-giveaway-card{transition:none!important;animation:none!important}}

@@ -49,3 +49,27 @@ export async function claimSeasonalDailyReward(form: FormData) {
   if (result.reason === "already_claimed") finish("already-claimed");
   finish("claim-failed");
 }
+
+
+export async function enterSeasonalGiveaway(form: FormData) {
+  const giveawayId = z.uuid().safeParse(form.get("giveaway_id"));
+  const rulesVersion = z.string().regex(/^[a-z0-9-]{12,80}$/).safeParse(form.get("rules_version"));
+  const ageConfirmed = form.get("age_confirmed") === "on";
+  if (!giveawayId.success || !rulesVersion.success || !ageConfirmed) {
+    finish("giveaway-confirmation-required");
+  }
+
+  const { client } = await requireAccount("/events");
+  const { data, error } = await client.rpc("enter_seasonal_giveaway", {
+    p_giveaway_id: giveawayId.data,
+    p_rules_version: rulesVersion.data,
+    p_age_confirmed: true,
+  });
+  if (error || !data || typeof data !== "object") {
+    finish(error?.code === "42501" ? "account-check-failed" : "giveaway-entry-failed");
+  }
+  const result = data as { entered?: unknown; reason?: unknown };
+  if (result.entered === true) finish("giveaway-entered");
+  if (result.reason === "already_entered") finish("giveaway-already-entered");
+  finish("giveaway-entry-failed");
+}

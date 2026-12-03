@@ -207,7 +207,7 @@ export default async function SeasonalEventsPage({
             <p className="muted">{seasonalProgress.campaign.tagline}</p></div>
           <div className="seasonal-points-total"><strong>{seasonalProgress.points.toLocaleString("en-GB")}</strong><span>seasonal points</span></div>
         </div>
-        {resultText && <p className="seasonal-reward-message" role="status">{resultText}</p>}
+        {resultText && !rawResult?.startsWith("giveaway-") && <p className="seasonal-reward-message" role="status">{resultText}</p>}
         <div className="seasonal-checkin-row">
           <p>Check in on the days you visit to make progress towards the event challenges. This records one activity day for your account.</p>
           <form action={recordSeasonalDailyVisit}>

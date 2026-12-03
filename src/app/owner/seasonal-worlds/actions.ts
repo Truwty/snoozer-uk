@@ -335,3 +335,73 @@ export async function activateSeasonalPromotion(form: FormData) {
   }
   finish("promotion_activated");
 }
+
+
+export async function saveSeasonalGiveaway(form: FormData) {
+  const rawId = z.string().safeParse(form.get("giveaway_id") ?? "");
+  const giveawayId = rawId.success && rawId.data.trim() !== ""
+    ? z.uuid().safeParse(rawId.data)
+    : { success: true as const, data: null };
+  const campaignId = z.uuid().safeParse(form.get("campaign_id"));
+  const slug = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/).safeParse(form.get("slug"));
+  const title = z.string().trim().min(3).max(120).safeParse(form.get("title"));
+  const description = z.string().trim().min(10).max(1000).safeParse(form.get("description"));
+  const prize = z.string().trim().min(3).max(240).safeParse(form.get("prize_description"));
+  const startsRaw = z.string().length(16).safeParse(form.get("starts_at"));
+  const endsRaw = z.string().length(16).safeParse(form.get("ends_at"));
+  const status = z.enum(["draft","scheduled","open","closed","cancelled"]).safeParse(form.get("status"));
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!giveawayId.success || !campaignId.success || !slug.success || !title.success
+    || !description.success || !prize.success || !startsRaw.success || !endsRaw.success
+    || !status.success || !reason.success) finish("invalid");
+
+  let startsAt: string;
+  let endsAt: string;
+  try {
+    startsAt = londonDateTimeToIso(startsRaw.data);
+    endsAt = londonDateTimeToIso(endsRaw.data);
+  } catch {
+    finish("invalid_london_time");
+  }
+  if (Date.parse(endsAt) <= Date.parse(startsAt)) finish("invalid");
+
+  const client = await ownerAal2Client();
+  const { data, error } = await client.rpc("owner_set_seasonal_giveaway", {
+    p_giveaway_id: giveawayId.data,
+    p_campaign_id: campaignId.data,
+    p_slug: slug.data,
+    p_title: title.data,
+    p_description: description.data,
+    p_prize_description: prize.data,
+    p_starts_at: startsAt,
+    p_ends_at: endsAt,
+    p_status: status.data,
+    p_reason: reason.data,
+  });
+  if (error || typeof data !== "string" || !z.uuid().safeParse(data).success) {
+    finish(error?.code === "42501" ? "mfa_required" : "giveaway_save_failed");
+  }
+  revalidatePath("/events");
+  finish("giveaway_saved");
+}
+
+export async function drawSeasonalGiveaway(form: FormData) {
+  const giveawayId = z.uuid().safeParse(form.get("giveaway_id"));
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!giveawayId.success || !reason.success) finish("invalid");
+  const client = await ownerAal2Client();
+  const { data, error } = await client.rpc("owner_draw_seasonal_giveaway", {
+    p_giveaway_id: giveawayId.data,
+    p_reason: reason.data,
+  });
+  if (error || !data || typeof data !== "object") {
+    finish(error?.code === "42501" ? "mfa_required" : "giveaway_draw_failed");
+  }
+  const result = data as { drawn?: unknown; reason?: unknown };
+  if (result.drawn !== true && result.reason === "no_entries") {
+    finish("giveaway_empty");
+  }
+  if (result.drawn !== true) finish("giveaway_draw_failed");
+  revalidatePath("/events");
+  finish("giveaway_drawn");
+}
