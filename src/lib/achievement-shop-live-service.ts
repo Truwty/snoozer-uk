@@ -35,6 +35,9 @@ const attemptSchema = z.object({
   automaticTaxEnabled: z.boolean(),
   sessionId: sessionId.nullable(),
   expires: z.number().int().positive(),
+  originalAmount: z.number().int().positive().optional(),
+  discountAmount: z.number().int().nonnegative().optional(),
+  seasonalPromotionId: z.string().uuid().nullable().optional(),
 });
 
 async function stripeForShop() {
