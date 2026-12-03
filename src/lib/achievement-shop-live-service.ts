@@ -606,23 +606,3 @@ export async function createSeasonalCosmeticCoupon(input: {
     redeemBy: coupon.redeem_by,
   };
 }
-
-export async function persistSeasonalCosmeticPromotionCoupon(input: {
-  promotionId: string;
-  couponId: string;
-  productId: string;
-  originalPricePence: number;
-  discountPence: number;
-}) {
-  const { data, error } = await storageAdmin().rpc("activate_seasonal_shop_promotion", {
-    p_promotion_id: input.promotionId,
-    p_coupon_id: input.couponId,
-    p_product_id: input.productId,
-    p_original_price: input.originalPricePence,
-    p_discount_amount: input.discountPence,
-  });
-  if (error || data !== true) {
-    throw new Error(error?.message ?? "Seasonal promotion could not be activated in the database.");
-  }
-  return true;
-}
