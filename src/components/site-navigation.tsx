@@ -58,6 +58,7 @@ export function SiteNavigation({
   const items = [
     ...(showFeatures ? [{ href: "#features", label: featuresLabel }] : []),
     ...destinations.map((item) => ({ href: item.href, label: labels[item.key] })),
+    { href: "/events", label: "Seasonal events" },
   ];
 
   return (
