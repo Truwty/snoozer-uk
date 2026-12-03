@@ -91,7 +91,10 @@ begin
         or
         (resolved_at is not null
           and resolution_event_id is not null
-          and resolution_event_id ~ '^evt_[A-Za-z0-9]{1,128};
+          and resolution_event_id ~ ('^evt_[A-Za-z0-9]{1,128}' || chr(36))
+          and resolution is not null
+          and resolution='dispute_won')
+      )
   end if;
 end
 $hold_constraint$;
