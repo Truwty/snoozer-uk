@@ -460,12 +460,44 @@ begin
       'productId',p.product_id,'amount',a.amount,
       'originalAmount',a.original_amount,'discountAmount',a.discount_amount,
       'seasonalPromotionId',a.seasonal_promotion_id,
+      'sessionId',a.session_id,'expiresAt',a.expires_at,
+      'couponId',sp.stripe_coupon_id,
       'currency',a.currency,'taxBehavior',p.tax_behavior,'status',a.status
     )
     from snoozer.achievement_shop_purchases a
     join snoozer.achievement_shop_prices p on p.price_id=a.price_id
+    left join snoozer.seasonal_promotions sp on sp.id=a.seasonal_promotion_id
     where a.id=p_attempt and a.owner_id=p_owner
-      and a.status in ('pending','active','refunded','disputed','fraud','reinstated')
+      and a.status in ('reserved','pending','active','refunded','disputed','fraud','reinstated')
+  );
+end
+$function$;
+
+
+create or replace function public.get_achievement_shop_checkout_discount_data(p_owner uuid,p_attempt uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.jwt()->>'role' is distinct from 'service_role'
+    or p_owner is null or p_attempt is null then
+    raise exception 'Service role required' using errcode='42501';
+  end if;
+  return (
+    select jsonb_build_object(
+      'amount',a.amount,
+      'originalAmount',coalesce(a.original_amount,a.amount),
+      'discountAmount',coalesce(a.discount_amount,0),
+      'seasonalPromotionId',a.seasonal_promotion_id,
+      'couponId',p.stripe_coupon_id,
+      'sessionId',a.session_id,
+      'expiresAt',a.expires_at
+    )
+    from snoozer.achievement_shop_purchases a
+    left join snoozer.seasonal_promotions p on p.id=a.seasonal_promotion_id
+    where a.id=p_attempt and a.owner_id=p_owner
   );
 end
 $function$;
@@ -566,6 +598,7 @@ revoke all on function public.owner_create_seasonal_promotion(uuid,text,text,tex
   public.reserve_seasonal_shop_promotion(uuid,uuid,text,integer,text),
   public.bind_achievement_shop_discount_session(uuid,uuid,text,uuid,integer,integer,integer),
   public.get_achievement_shop_checkout_attempt(uuid,uuid),
+  public.get_achievement_shop_checkout_discount_data(uuid,uuid),
   public.get_seasonal_promotion_coupon(uuid)
   from public,anon,authenticated,service_role;
 
@@ -579,6 +612,7 @@ grant execute on function public.activate_seasonal_shop_promotion(uuid,text,text
   public.reserve_seasonal_shop_promotion(uuid,uuid,text,integer,text),
   public.bind_achievement_shop_discount_session(uuid,uuid,text,uuid,integer,integer,integer),
   public.get_achievement_shop_checkout_attempt(uuid,uuid),
+  public.get_achievement_shop_checkout_discount_data(uuid,uuid),
   public.get_seasonal_promotion_coupon(uuid)
   to service_role;
 
