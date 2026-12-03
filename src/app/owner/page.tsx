@@ -2,7 +2,7 @@ import Link from "next/link";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
 
-export const metadata = { title: "Owner Control Centre 3.0", robots: { index: false, follow: false } };
+export const metadata = { title: "Owner Control Centre 4.0", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const overviewSchema = z.object({
@@ -41,7 +41,8 @@ const operationsSchema = z.object({
   yapper_latest_state: z.string().nullable(),
 });
 
-type Metric = { label: string; value: string; hint: string; href?: string };
+type Metric = { key: string; label: string; value: string; hint: string; href?: string };
+const preferenceSchema=z.object({hidden_widgets:z.array(z.string()),default_days:z.number().int(),pinned_paths:z.array(z.string()),updated_at:z.string().nullable()});
 const number = (value: number) => value.toLocaleString("en-GB");
 const shortDate = (value?: string | null) => value
   ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London" }).format(new Date(value))
@@ -49,9 +50,16 @@ const shortDate = (value?: string | null) => value
 
 export default async function OwnerPage() {
   const { client } = await requireOwner();
+  const preferenceResult = await client.rpc("owner_dashboard_preferences_get");
+  const parsedPreferences = preferenceSchema.safeParse(preferenceResult.data);
+  const preferences = parsedPreferences.success
+    ? parsedPreferences.data
+    : { hidden_widgets: [], default_days: 30, pinned_paths: [], updated_at: null };
+  const hiddenWidgets = new Set(preferences.hidden_widgets);
+  const dashboardDays = [7,30,90].includes(preferences.default_days) ? preferences.default_days : 30;
   const [overviewResult, activityResult, recentResult, auditResult, operationsResult] = await Promise.all([
     client.rpc("owner_overview"),
-    client.rpc("owner_analytics_days", { p_days: 30 }),
+    client.rpc("owner_analytics_days", { p_days: dashboardDays }),
     client.rpc("owner_recent_profiles", { p_limit: 8 }),
     client.rpc("owner_audit_page", { p_before: null, p_limit: 8 }),
     client.rpc("owner_control_centre_dashboard"),
@@ -66,10 +74,10 @@ export default async function OwnerPage() {
   const clicks30 = activity.success ? activity.data.reduce((sum, day) => sum + day.clicks, 0) : null;
 
   const metrics: Metric[] = [
-    { label: "Registered accounts", value: overview.success ? number(overview.data.accounts) : "Unavailable", hint: "All Snoozer accounts", href: "/owner/users" },
-    { label: "Creator profiles", value: overview.success ? number(overview.data.profiles) : "Unavailable", hint: overview.success ? number(overview.data.published) + " published" : "Inventory unavailable", href: "/owner/profiles" },
-    { label: "Profile views · 30 days", value: views30 === null ? "Unavailable" : number(views30), hint: "Aggregated profile view events", href: "/owner/analytics" },
-    { label: "Link clicks · 30 days", value: clicks30 === null ? "Unavailable" : number(clicks30), hint: "Aggregated link click events", href: "/owner/analytics" },
+    { key: "accounts", label: "Registered accounts", value: overview.success ? number(overview.data.accounts) : "Unavailable", hint: "All Snoozer accounts", href: "/owner/users" },
+    { key: "profiles", label: "Creator profiles", value: overview.success ? number(overview.data.profiles) : "Unavailable", hint: overview.success ? number(overview.data.published) + " published" : "Inventory unavailable", href: "/owner/profiles" },
+    { key: "views", label: "Profile views · " + dashboardDays + " days", value: views30 === null ? "Unavailable" : number(views30), hint: "Aggregated profile view events", href: "/owner/analytics" },
+    { key: "clicks", label: "Link clicks · " + dashboardDays + " days", value: clicks30 === null ? "Unavailable" : number(clicks30), hint: "Aggregated link click events", href: "/owner/analytics" },
   ];
 
   const alerts = [
@@ -84,8 +92,8 @@ export default async function OwnerPage() {
     <header className="owner-dashboard-hero">
       <div className="owner-dashboard-hero-copy">
         <p className="eyebrow">SNOOZER / PLATFORM ADMINISTRATION</p>
-        <h1>Owner Control Centre <span className="owner-version-mark">3.0</span></h1>
-        <p className="muted">One place to oversee the platform, its creators, payments, community and operations.</p>
+        <h1>Owner Control Centre <span className="owner-version-mark">4.0</span></h1>
+        <p className="muted">One place to oversee the platform, its creators, finances, community, infrastructure and scheduled operations.</p>
       </div>
       <div className="owner-dashboard-hero-actions">
         <Link className="button primary" href="/owner/users">Find an account</Link>
@@ -94,7 +102,7 @@ export default async function OwnerPage() {
     </header>
 
     <section className="owner-dashboard-metrics" aria-label="Platform overview">
-      {metrics.map((metric) => <Link className="owner-dashboard-metric" href={metric.href ?? "/owner"} key={metric.label}>
+      {metrics.filter(metric => !hiddenWidgets.has(metric.key)).map((metric) => <Link className="owner-dashboard-metric" href={metric.href ?? "/owner"} key={metric.label}>
         <span>{metric.label}</span>
         <strong>{metric.value}</strong>
         <small>{metric.hint}</small>
@@ -103,7 +111,7 @@ export default async function OwnerPage() {
 
     <section className="owner-dashboard-grid">
       <div className="owner-dashboard-main-column">
-        <section className="panel stack" aria-labelledby="owner-attention-title">
+        {!hiddenWidgets.has("alerts") && <section className="panel stack" aria-labelledby="owner-attention-title">
           <div className="owner-section-heading">
             <div><p className="eyebrow">OPERATIONS</p><h2 id="owner-attention-title">Attention required</h2></div>
             <span className="owner-section-note">Owner-verified queue counts</span>
@@ -117,9 +125,9 @@ export default async function OwnerPage() {
             </Link>)}
           </div>
           <p className="owner-dashboard-footnote">A failed Owner read model is shown as unavailable, never as a zero count. Queue counts are not a live provider connection guarantee.</p>
-        </section>
+        </section>}
 
-        <section className="panel stack" aria-labelledby="owner-activity-title">
+        {!hiddenWidgets.has("activity") && <section className="panel stack" aria-labelledby="owner-activity-title">
           <div className="owner-section-heading">
             <div><p className="eyebrow">ADMINISTRATION</p><h2 id="owner-activity-title">Recent Owner activity</h2></div>
             <Link href="/owner/audit">Full audit log ↗</Link>
@@ -137,9 +145,9 @@ export default async function OwnerPage() {
                     </div>
                   </article>)}
                 </div>}
-        </section>
+        </section>}
 
-        <section className="panel stack" aria-labelledby="owner-recent-profiles-title">
+        {!hiddenWidgets.has("recent_profiles") && <section className="panel stack" aria-labelledby="owner-recent-profiles-title">
           <div className="owner-section-heading">
             <div><p className="eyebrow">CREATORS</p><h2 id="owner-recent-profiles-title">Recently created profiles</h2></div>
             <Link href="/owner/profiles">All profiles ↗</Link>
@@ -155,11 +163,11 @@ export default async function OwnerPage() {
                     <td><time dateTime={profile.created_at}>{new Date(profile.created_at).toLocaleDateString("en-GB", { timeZone: "UTC", dateStyle: "medium" })}</time></td>
                   </tr>)}
                 </tbody></table></div>}
-        </section>
+        </section>}
       </div>
 
       <aside className="owner-dashboard-side-column">
-        <section className="panel stack" aria-labelledby="owner-community-title">
+        {!hiddenWidgets.has("community") && <section className="panel stack" aria-labelledby="owner-community-title">
           <div><p className="eyebrow">COMMUNITY</p><h2 id="owner-community-title">Discord & Yapper</h2></div>
           <article className="owner-integration-summary">
             <div><strong>Discord</strong><small>Last persisted interaction</small></div>
@@ -172,10 +180,14 @@ export default async function OwnerPage() {
             <Link href="/owner/yapper">Open Yapper control ↗</Link>
           </article>
           <p className="owner-dashboard-footnote">These timestamps are database activity evidence, not a live provider connection guarantee.</p>
-        </section>
+        </section>}
 
         <section className="panel stack" aria-labelledby="owner-quick-actions-title">
           <div><p className="eyebrow">SHORTCUTS</p><h2 id="owner-quick-actions-title">Quick actions</h2></div>
+          <Link href="/owner/preferences">Customise dashboard ↗</Link>
+          {preferences.pinned_paths.length > 0 && <div className="owner-quick-links">
+            {preferences.pinned_paths.map(path => <Link key={path} href={path}>{path.replace("/owner/","").replaceAll("-"," ").replaceAll("/"," · ")} <span>↗</span></Link>)}
+          </div>}
           <div className="owner-quick-links">
             <Link href="/owner/users">Search accounts <span>↗</span></Link>
             <Link href="/owner/moderation">Review moderation <span>↗</span></Link>
@@ -183,6 +195,11 @@ export default async function OwnerPage() {
             <Link href="/owner/announcements">Publish an update <span>↗</span></Link>
             <Link href="/owner/gifts">Create a Premium gift <span>↗</span></Link>
             <Link href="/owner/security">Owner security <span>↗</span></Link>
+            <Link href="/owner/infrastructure">Infrastructure centre <span>↗</span></Link>
+            <Link href="/owner/community">Unified community operations <span>↗</span></Link>
+            <Link href="/owner/features">Feature management <span>↗</span></Link>
+            <Link href="/owner/automations">Automation engine <span>↗</span></Link>
+            <Link href="/owner/revenue">Financial centre <span>↗</span></Link>
             <Link href="/studio/billing-diagnostics">Billing diagnostics <span>↗</span></Link>
           </div>
         </section>

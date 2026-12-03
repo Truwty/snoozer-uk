@@ -61,6 +61,15 @@ describe("Owner Control Centre 3.0", () => {
     expect(support).toContain("Provider confirmed");
   });
 
+  it("retains the existing shell while exposing the Owner 4.0 workspaces", async () => {
+    const navigation = await read("src/components/owner-navigation.tsx");
+    for (const href of ["/owner/infrastructure", "/owner/community", "/owner/features", "/owner/automations"]) expect(navigation).toContain(href);
+    const palette = await read("src/components/owner-command-palette.tsx");
+    for (const href of ["/owner/infrastructure", "/owner/community", "/owner/features", "/owner/automations"]) expect(palette).toContain(href);
+    const layout = await read("src/app/owner/layout.tsx");
+    expect(layout).toContain("SNOOZER 4.0");
+  });
+
   it("loads the Owner 3.0 design layer after the existing Owner styles", async () => {
     const layout = await read("src/app/owner/layout.tsx");
     expect(layout).toContain('import "./owner-control-centre.css"');

@@ -15,7 +15,7 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
     <OwnerNavigation/>
     <div className="owner-admin-main">
       <div className="owner-admin-topline">
-        <span>PLATFORM CONTROL / SNOOZER 3.0</span>
+        <span>PLATFORM CONTROL / SNOOZER 4.0</span>
         <span><i aria-hidden="true"/> OWNER SESSION</span>
       </div>
       <div className="owner-admin-utility">

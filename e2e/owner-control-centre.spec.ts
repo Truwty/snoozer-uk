@@ -16,7 +16,7 @@ function provisionOwner(ownerId: string) {
   ], { encoding: "utf8" });
 }
 
-test("Owner Control Centre 3.0 routes load for a protected Owner session", async ({ page }) => {
+test("Owner Control Centre 4.0 routes load for a protected Owner session", async ({ page }) => {
   test.setTimeout(90000);
   if (!url?.startsWith("http://127.0.0.1:54321") || !key || !adminKey) {
     throw new Error("Owner route acceptance must use disposable local Supabase, never production");
@@ -44,7 +44,12 @@ test("Owner Control Centre 3.0 routes load for a protected Owner session", async
       ["/owner/discord", /Discord control/],
       ["/owner/yapper", /Yapper control/],
       ["/owner/support", /Support inbox/],
-      ["/owner/revenue", /Billing overview/],
+      ["/owner/revenue", /Financial centre/],
+      ["/owner/preferences", /Dashboard preferences/],
+      ["/owner/infrastructure", /Infrastructure centre/],
+      ["/owner/community", /Community operations/],
+      ["/owner/features", /Feature management/],
+      ["/owner/automations", /Automation engine/],
       ["/owner/security/registry", /Owner access registry/],
       ["/owner/identities", /Linked identities/],
     ];
@@ -59,7 +64,7 @@ test("Owner Control Centre 3.0 routes load for a protected Owner session", async
   }
 });
 
-test("non-Owner account cannot open Owner Control Centre 3.0 routes", async ({ page }) => {
+test("non-Owner account cannot open Owner Control Centre 4.0 routes", async ({ page }) => {
   test.setTimeout(60000);
   if (!url?.startsWith("http://127.0.0.1:54321") || !key || !adminKey) {
     throw new Error("Owner access acceptance must use disposable local Supabase, never production");

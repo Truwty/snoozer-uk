@@ -9,12 +9,13 @@ type NavigationItem = { label: string; href: string };
 type NavigationGroup = { label: string; items: NavigationItem[] };
 
 const groups: NavigationGroup[] = [
-  { label: "Workspace", items: [{ label: "Overview", href: "/owner" }] },
+  { label: "Workspace", items: [{ label: "Overview", href: "/owner" }, { label: "Dashboard preferences", href: "/owner/preferences" }] },
   { label: "People", items: [{ label: "Users", href: "/owner/users" }, { label: "Profiles", href: "/owner/profiles" }, { label: "Linked identities", href: "/owner/identities" }] },
   { label: "Trust & safety", items: [{ label: "Moderation", href: "/owner/moderation" }, { label: "Templates", href: "/owner/community-templates" }] },
   { label: "Community", items: [
     { label: "Support inbox", href: "/owner/support" },
     { label: "Announcements", href: "/owner/announcements" },
+    { label: "Unified community", href: "/owner/community" },
     { label: "Discord control", href: "/owner/discord" },
     { label: "Yapper control", href: "/owner/yapper" },
   ] },
@@ -31,8 +32,11 @@ const groups: NavigationGroup[] = [
     { label: "Status management", href: "/owner/status" },
     { label: "Privacy requests", href: "/owner/privacy" },
     { label: "System health", href: "/owner/system" },
+    { label: "Infrastructure centre", href: "/owner/infrastructure" },
     { label: "Platform settings", href: "/owner/settings" },
   ] },
+  { label: "Product controls", items: [{ label: "Feature management", href: "/owner/features" }] },
+  { label: "Automation", items: [{ label: "Automation engine", href: "/owner/automations" }] },
   { label: "Security", items: [{ label: "Owner security", href: "/owner/security" }, { label: "Owner registry", href: "/owner/security/registry" }, { label: "Audit log", href: "/owner/audit" }] },
 ];
 
@@ -65,7 +69,7 @@ export function OwnerNavigation() {
     </button>
     {mobileOpen && <button type="button" className="owner-sidebar-scrim" aria-label="Close navigation" onClick={closeMobile}/>}
     <aside className={mobileOpen ? "owner-sidebar is-mobile-open" : "owner-sidebar"}>
-      <div className="owner-sidebar-brand"><Brand/><span className="owner-access-mark">OWNER ACCESS / 3.0</span></div>
+      <div className="owner-sidebar-brand"><Brand/><span className="owner-access-mark">OWNER ACCESS / 4.0</span></div>
       <div className="owner-sidebar-intro">
         <span className="owner-live-dot" aria-hidden="true"/>
         <div><strong>Control centre</strong><span>Platform administration</span></div>
