@@ -51,7 +51,7 @@ const familyLabels: Record<CosmeticShopItem["family"], string> = {
 
 function CosmeticCard({ item }: { item: CosmeticShopItem }) {
   const price = item.price ? formatPrice(item.price) : null;
-  return <article className="studio-shop-card" data-rarity={item.rarity} data-owned={item.owned ? "true" : "false"}>
+  return <article className="studio-shop-card" data-rarity={item.rarity} data-owned={item.owned ? "true" : "false"} data-family={item.family}>
     <div className="studio-shop-card-top">
       <span className="studio-shop-icon">
         <AchievementBadgeGlyph iconKey={item.iconKey as never} label={item.name + ". " + item.description} />
