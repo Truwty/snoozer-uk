@@ -52,6 +52,8 @@ describe("Owned profile cosmetics", () => {
       migration.indexOf("revoke all on function public.get_my_profile_cosmetic_inventory"),
     );
     expect(publicRead).toContain("published.revision=p.published_revision");
+    expect(publicRead).toContain("public.resolve_public_address(p_username)");
+    expect(publicRead).toContain("not snoozer.public_profile_blocked(p.id,p.owner_id)");
     expect(publicRead).toContain("aw.owner_id=p.owner_id and aw.profile_id is null");
     expect(publicRead).toContain("aw.achievement_slug=c.slug and aw.revoked_at is null");
     expect(migration).toContain("grant execute on function public.get_published_profile_cosmetics(text) to anon,authenticated");
