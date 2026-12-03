@@ -50,7 +50,7 @@ describe("Seasonal Owner controls", () => {
     expect(rewardControls).toContain("owner_set_seasonal_daily_reward");
     expect(rewardControls).toContain("owner_set_seasonal_challenge_progress");
     expect(migration).toContain("ends_at-p_starts_at>interval '30 days'");
-    expect(migration).toContain("from 'Europe/London'");
+    expect(migration).toContain("at time zone 'Europe/London'");
     expect(migration).toContain("seasonal_campaigns");
   });
 });
