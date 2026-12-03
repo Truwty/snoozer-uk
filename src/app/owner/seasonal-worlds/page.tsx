@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
@@ -129,8 +130,8 @@ export default async function OwnerSeasonalWorldsPage({
         <h1>Seasonal Worlds</h1>
         <p className="muted">Manage the six annual event windows, preview themes through controlled overrides and keep production dates explicit.</p>
         <div className="owner-seasonal-quick-links">
-          <a className="button button-small" href="/owner/announcements">Plan Discord &amp; Yapper announcements</a>
-          <a className="button button-small" href="/events">View public event calendar</a>
+          <Link className="button button-small" href="/owner/announcements">Plan Discord &amp; Yapper announcements</Link>
+          <Link className="button button-small" href="/events">View public event calendar</Link>
         </div>
       </div>
       <div className="owner-seasonal-status">
