@@ -14,7 +14,7 @@ const snapshotSchema = z.object({
   policy: z.object({ checkout_enabled: z.boolean(), tax_reviewed: z.boolean(), legal_reviewed: z.boolean(), reviewed_at: z.string().nullable() }).nullable(),
   cosmetics: z.array(z.object({
     slug: z.string(), name: z.string(), amount: z.number(), currency: z.string(),
-    status: z.enum(["active","refunded","disputed","fraud"]), verified_at: z.string(), created_at: z.string(),
+    status: z.enum(["active","refunded","disputed","fraud","reinstated"]), verified_at: z.string(), created_at: z.string(),
   })),
   cosmetic_sales_by_item: z.array(z.object({
     slug: z.string(), name: z.string(), currency: z.string(),
@@ -24,6 +24,7 @@ const snapshotSchema = z.object({
     refunded_purchases: z.number().int().nonnegative(),
     disputed_purchases: z.number().int().nonnegative(),
     fraud_holds: z.number().int().nonnegative(),
+    reinstated_purchases: z.number().int().nonnegative(),
   })),
 });
 const money = (amount: number, currency: string) => {
@@ -141,12 +142,13 @@ export default async function OwnerRevenuePage() {
                 </div>
                 <div className="owner-profiles-list">
                   <table>
-                    <thead><tr><th>Cosmetic</th><th>Currency</th><th>Verified</th><th>Active</th><th>Active gross</th><th>Refunded</th><th>Disputed</th><th>Fraud holds</th></tr></thead>
+                    <thead><tr><th>Cosmetic</th><th>Currency</th><th>Verified</th><th>Active</th><th>Active gross</th><th>Refunded</th><th>Disputed</th><th>Fraud holds</th><th>Reinstated</th></tr></thead>
                     <tbody>{cosmeticSalesByItem.map((item)=><tr key={item.slug+"-"+item.currency}>
                       <td>{item.name}</td><td>{item.currency.toUpperCase()}</td>
                       <td>{count(item.verified_purchases)}</td><td>{count(item.active_purchases)}</td>
                       <td>{money(item.active_gross_amount,item.currency)}</td><td>{count(item.refunded_purchases)}</td>
                       <td>{count(item.disputed_purchases)}</td><td>{count(item.fraud_holds)}</td>
+                      <td>{count(item.reinstated_purchases)}</td>
                     </tr>)}</tbody>
                   </table>
                 </div>
