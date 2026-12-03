@@ -4,6 +4,7 @@ import { requireAccount } from "@/lib/profiles-server";
 import { studioProfileList } from "@/lib/studio-profile-list";
 import { AchievementBadgeGlyph } from "@/components/achievement-badges";
 import { setProfileCosmetic } from "./actions";
+import { profileCosmeticSlugs, profileCosmeticVariants } from "@/lib/profile-cosmetics";
 
 export const metadata = {
   title: "Profile Cosmetics · Snoozer Studio",
@@ -12,17 +13,17 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 const inventorySchema = z.array(z.strictObject({
-  slug: z.enum(["rich","vampire","ghost","fairy","mysterious","lucky-number"]),
+  slug: z.enum(profileCosmeticSlugs),
   name: z.string().min(1).max(64),
   description: z.string().min(1).max(240),
   iconKey: z.string().regex(/^[a-z][a-z0-9-]{1,63}$/),
   rarity: z.string(),
   slot: z.enum(["avatar","border","name","background","links","glow"]),
-  variant: z.enum(["rich-gold","vampire-crimson","ghost-mist","fairy-sparkle","mysterious-veil","lucky-emerald"]),
+  variant: z.enum(profileCosmeticVariants),
   owned: z.boolean(),
   ownedAt: z.string().nullable(),
   equipped: z.boolean(),
-})).max(6);
+})).max(23);
 
 const slotLabels = {
   avatar: "Avatar treatment",
