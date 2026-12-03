@@ -20,7 +20,7 @@ describe("Seasonal collection archive", () => {
   it("publishes only safe catalogue information through a bounded read-only RPC", async () => {
     const migration = await read("supabase/migrations/20261203192500_seasonal_cosmetic_archive.sql");
     expect(migration).toContain("public.get_seasonal_cosmetic_archive");
-    expect(migration).toContain("p_to_year-p_from_year>4");
+    expect(migration).toContain("p_to_year - p_from_year > 4");
     expect(migration).toContain("'eventId',c.metadata->>'season'");
     expect(migration).toContain("'releaseYear',(c.metadata->>'release_year')::integer");
     expect(migration).toContain("grant execute on function public.get_seasonal_cosmetic_archive(integer,integer)");
