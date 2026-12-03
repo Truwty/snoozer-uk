@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
 import { getActiveSeasonalEvent, getLondonDateKey } from "@/lib/seasonal-calendar";
-import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride, setSeasonalChallenge, setSeasonalDailyReward, setSeasonalChallengeProgress } from "./actions";
+import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride, setSeasonalChallenge, setSeasonalDailyReward } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Owner · Seasonal Worlds", robots: { index: false, follow: false } };
@@ -85,16 +85,6 @@ function londonDateTime(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London",
   }).format(new Date(value));
-}
-function londonDateTimeInput(value: string) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(new Date(value));
-  const values = Object.fromEntries(parts.map((part) => [part.type,part.value]));
-  return values.year && values.month && values.day && values.hour && values.minute
-    ? values.year+"-"+values.month+"-"+values.day+"T"+values.hour+":"+values.minute
-    : "";
 }
 function resultMessage(value?: string) {
   const messages: Record<string,string> = {
