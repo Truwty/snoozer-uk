@@ -173,8 +173,8 @@ export default async function OwnerSeasonalWorldsPage({
               </label>
               <label>Seasonal world
                 <select name="event_id" defaultValue="christmas">
-                  <option value="new-year">New Year's</option>
-                  <option value="valentines">Valentine's</option>
+                  <option value="new-year">New Year&apos;s</option>
+                  <option value="valentines">Valentine&apos;s</option>
                   <option value="halloween">Halloween</option>
                   <option value="thanksgiving">Thanksgiving</option>
                   <option value="anniversary">Snoozer Anniversary</option>
