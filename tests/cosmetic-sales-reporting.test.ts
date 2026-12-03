@@ -7,7 +7,7 @@ describe("Cosmetic sales reporting", () => {
   it("groups cosmetic shop receipts by item and currency without exposing buyers", async () => {
     const [migration, reinstatement] = await Promise.all([
       read("supabase/migrations/20261203104806_owner_cosmetic_sales_reporting.sql"),
-      read("supabase/migrations/20261203125000_cosmetic_dispute_reinstatement.sql"),
+      read("supabase/migrations/20261203131457_cosmetic_dispute_reinstatement.sql"),
     ]);
     expect(migration).toContain("'cosmetic_sales_by_item'");
     expect(migration).toContain("p.achievement_slug as slug");
@@ -36,7 +36,7 @@ describe("Cosmetic sales reporting", () => {
   it("distinguishes active, refunded, disputed and fraud-held purchase states", async () => {
     const [migration, reinstatement] = await Promise.all([
       read("supabase/migrations/20261203104806_owner_cosmetic_sales_reporting.sql"),
-      read("supabase/migrations/20261203125000_cosmetic_dispute_reinstatement.sql"),
+      read("supabase/migrations/20261203131457_cosmetic_dispute_reinstatement.sql"),
     ]);
     expect(migration).toContain("p.status='active'");
     expect(migration).toContain("p.status='refunded'");
