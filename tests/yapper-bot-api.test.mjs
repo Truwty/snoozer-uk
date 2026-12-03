@@ -87,6 +87,27 @@ test("Yapper channel creation honours Retry-After and spaces later channel creat
   assert.deepEqual(waits, [400, 6_000]);
 });
 
+test("Yapper command registration retries transient 5xx responses with bounded backoff", async () => {
+  let attempts = 0;
+  const waits = [];
+  const commands = [{ name: "snoozer-help", description: "Show Snoozer help" }];
+  const api = new YapperApiClient("token", {
+    rateLimitBaseMs: 1_000,
+    sleep: async ms => { waits.push(ms); },
+    fetcher: async (_url, options) => {
+      attempts += 1;
+      assert.equal(options.method, "PUT");
+      assert.deepEqual(JSON.parse(options.body), { commands });
+      if (attempts < 3) return new Response("Bad Gateway", { status: 502 });
+      return new Response(JSON.stringify({ registered: 1 }), { status: 200 });
+    },
+  });
+
+  assert.deepEqual(await api.setCommands(commands), { registered: 1 });
+  assert.equal(attempts, 3);
+  assert.deepEqual(waits, [1_000, 2_000]);
+});
+
 test("Yapper channel edits use the documented channel endpoint and payload names", async () => {
   let request;
   const api = new YapperApiClient("token", {
