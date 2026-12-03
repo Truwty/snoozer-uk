@@ -64,7 +64,7 @@ export function OwnerNavigation() {
       ) ?? []
     ).filter((element) => element.getClientRects().length > 0);
 
-    getFocusableElements()[0]?.focus();
+    sidebarRef.current?.focus({ preventScroll: true });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -81,10 +81,10 @@ export function OwnerNavigation() {
 
       if (!first || !last) {
         event.preventDefault();
-      } else if (event.shiftKey && document.activeElement === first) {
+      } else if (event.shiftKey && (document.activeElement === sidebarRef.current || document.activeElement === first)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (document.activeElement === sidebarRef.current || document.activeElement === last)) {
         event.preventDefault();
         first.focus();
       }
@@ -119,7 +119,7 @@ export function OwnerNavigation() {
       <span aria-hidden="true">{mobileOpen ? "×" : "☰"}</span><span>Owner menu</span>
     </button>
     {mobileOpen && <button type="button" className="owner-sidebar-scrim" aria-label="Close navigation" onClick={closeMobile}/>}
-    <aside id={navigationId} ref={sidebarRef} className={mobileOpen ? "owner-sidebar is-mobile-open" : "owner-sidebar"} aria-label="Owner navigation" role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen ? true : undefined}>
+    <aside id={navigationId} ref={sidebarRef} className={mobileOpen ? "owner-sidebar is-mobile-open" : "owner-sidebar"} aria-label="Owner navigation" role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen ? true : undefined} tabIndex={-1}>
       <div className="owner-sidebar-brand">
         <Brand/>
         <span className="owner-access-mark">OWNER ACCESS / 4.0</span>
