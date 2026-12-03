@@ -3,12 +3,20 @@ import {
   googleAnalyticsConsentStorageKey,
   googleTagManagerContainerId,
   hasGoogleAnalyticsPrivacySignal,
+  isGoogleTagManagerHost,
   resolveGoogleAnalyticsConsent,
 } from "../src/lib/google-tag-consent";
 
 describe("Google Tag Manager consent", () => {
   it("uses the Snoozer GTM container", () => {
     expect(googleTagManagerContainerId).toBe("GTM-TXJN3PVD");
+  });
+
+  it("only runs on Snoozer's own website, not creator custom domains or staging hosts", () => {
+    expect(isGoogleTagManagerHost("snoozer.uk")).toBe(true);
+    expect(isGoogleTagManagerHost("SNOOZER.UK")).toBe(true);
+    expect(isGoogleTagManagerHost("creator.example")).toBe(false);
+    expect(isGoogleTagManagerHost("snoozer-uk-staging.onrender.com")).toBe(false);
   });
 
   it("keeps optional analytics off until a choice has been stored", () => {
