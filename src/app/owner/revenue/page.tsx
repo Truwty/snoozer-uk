@@ -16,7 +16,7 @@ const snapshotSchema = z.object({
 });
 const money = (amount: number, currency: string) => {
   const formatter = new Intl.NumberFormat("en-GB", { style: "currency", currency: currency.toUpperCase() });
-  const minorUnitScale = 10 ** formatter.resolvedOptions().maximumFractionDigits;
+  const minorUnitScale = 10 ** (formatter.resolvedOptions().maximumFractionDigits ?? 2);
   return formatter.format(amount / minorUnitScale);
 };
 const count = (value: number) => value.toLocaleString("en-GB");
