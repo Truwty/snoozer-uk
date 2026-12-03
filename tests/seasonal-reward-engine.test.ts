@@ -19,6 +19,17 @@ describe("Seasonal reward engine", () => {
     expect(dailySeed).not.toContain("d.claim_date");
   });
 
+  it("records daily activity only after an explicit account-holder check-in", async () => {
+    const [page,actions] = await Promise.all([
+      read("src/app/events/page.tsx"),
+      read("src/app/events/actions.ts"),
+    ]);
+    expect(page).toContain("recordSeasonalDailyVisit");
+    expect(page).toContain("Check in today");
+    expect(page).not.toContain('await client.rpc("record_seasonal_daily_visit")');
+    expect(actions).toContain('client.rpc("record_seasonal_daily_visit")');
+  });
+
   it("uses Snoozer's verified account and existing achievement ownership ledger", async () => {
     const migration = await read("supabase/migrations/20261203185500_seasonal_reward_engine.sql");
     expect(migration).toContain("snoozer.verified_user()");
