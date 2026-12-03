@@ -33,6 +33,7 @@ export async function SiteFooter({ locale: suppliedLocale }: { locale?: AccountL
             <Link href="/help">{copy.footer.help}</Link>
             <Link href="/templates">{copy.footer.templates}</Link>
             <Link href="/discover">{copy.footer.discover}</Link>
+            <Link href="/events">Seasonal events</Link>
             <a href="https://status.snoozer.uk/" target="_blank" rel="noopener noreferrer">Status</a>
           </nav>
         </div>
