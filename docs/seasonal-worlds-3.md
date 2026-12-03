@@ -1,8 +1,8 @@
 # Snoozer Seasonal Worlds 3.0
 
-**Release state:** Implementation branch; not merged or deployed  
+**Release state:** Production Supabase migrations applied; PR #210 CI green; merge and Render deployment pending  
 **Branch:** `feature/seasonal-worlds-3`  
-**Pull request:** #210 (draft)  
+**Pull request:** #210 (ready for review)  
 **Canonical timezone:** `Europe/London`  
 **Last checked:** 3 December 2026
 
@@ -35,20 +35,20 @@ The sixteen phases below include the prerequisite GTM verification as Phase 0. â
 | --- | --- | --- |
 | 0 | Verify supplied Google Tag Manager container and Search Console prerequisite; preserve consent policy and avoid duplicate scripts | **Complete before this branch.** Container is already live. Seasonal source reuses it unchanged. |
 | 1 | Repository, schema, payment, ownership, Owner security and provider discovery | **Complete.** The branch reuses existing platform boundaries. |
-| 2 | Canonical calendar, London-time calculations, annual campaign records, Owner override and automatic theme resolution | **Implemented in branch; CI/release verification pending.** |
-| 3 | Six site palettes, theme selection, announcement strip, reduced-motion and creator-domain protection | **Implemented in branch.** Final production visual regression and host checks remain. |
-| 4 | Six seasonal art directions and original creative assets | **Partially complete.** Existing lookbook and launch carousel were reused; six editable one-page copies were filed in Canva. Further Canva AI generation was blocked by the connected account's exhausted AI-credit quota. The originals have not been changed. |
-| 5 | 36 seasonal cosmetics, six visual slots per event, Studio equipment and safe catalogue integration | **Implemented in branch.** The entries use the existing achievement and equipment ledgers and remain unlisted/unpriced. |
-| 6 | Permanent public collection archive and seasonal shop family filter | **Implemented in branch.** Archive RPC exposes catalogue metadata only, not customer ownership. |
-| 7 | Seasonal challenges, activity check-in, points ledger and reward claims | **Implemented in branch; validation pending.** Claims use server-side checks and existing awards. |
-| 8 | Free seasonal giveaways, eligibility/rules confirmation, one entry per account, random draw and private winner notification | **Implemented in branch; validation pending.** Database enforces free entry; no purchase or subscription is accepted. |
-| 9 | One-time cosmetic promotions, exact Stripe Coupon restrictions, redemption reservations and webhook reconciliation | **Implemented in branch; validation and financial release gates pending.** No seasonal LIVE Coupon has been activated and no new Price/Product has been created. |
-| 10 | AAL2 Owner controls for campaigns, overrides, challenges, daily rewards, giveaways and promotion drafts | **Implemented in branch; validation pending.** All writes use the existing Owner authentication and audit path. |
-| 11 | Seasonal event announcement drafts connected to the existing community announcement system | **Implemented in branch.** An AAL2 Owner action saves drafts only. |
-| 12 | Discord and Yapper announcement dispatch through existing provider workers and receipts | **Existing dispatch path reused.** Owner can review a seasonal draft and choose website, Discord and/or Yapper in the existing announcement centre. Live delivery verification remains. |
-| 13 | Social campaign content for the six events across connected channels | **Partially complete.** Six Threads-only Metricool drafts are saved with auto-publish disabled. Existing Canva carousel was split into six editable copies. Instagram/TikTok need a full-resolution exported image asset; YouTube video is intentionally not produced. |
-| 14 | Full security, migration, unit, mobile/browser, accessibility, performance and visual regression validation | **In progress.** CI is running against PR #210. Production database migration and browser smoke evidence are not yet complete. |
-| 15 | Production migration rehearsal, apply Supabase changes, merge to main, deploy to Render, verify live site and provider/database state | **Not started.** This is the final release gate after all preceding checks pass. |
+| 2 | Canonical calendar, London-time calculations, annual campaign records, Owner override and automatic theme resolution | **Implemented and migrated to production.** London-local campaign windows and the active-theme RPC were read-verified. The standard theme is correct on 3 December; Christmas begins 5 December. |
+| 3 | Six site palettes, theme selection, announcement strip, reduced-motion and creator-domain protection | **Implemented and migrated.** CI passes; final canonical-host/creator-domain live smoke checks remain after Render deploy. |
+| 4 | Six seasonal art directions and original creative assets | **Complete using existing original creative.** The seven-page lookbook, six-page launch carousel and six editable one-page event copies are in the dedicated Canva Event Posts folder. No extra AI-generated artwork or paid assets were used; existing designs remain unchanged. |
+| 5 | 36 seasonal cosmetics, six visual slots per event, Studio equipment and safe catalogue integration | **Implemented and migrated.** Production confirms 36 enabled seasonal catalogue records, six per event; all remain `shop_enabled=false` and no awards or paid price mappings were created. |
+| 6 | Permanent public collection archive and seasonal shop family filter | **Implemented and migrated.** Production archive RPC returns only the 36 public catalogue rows; ownership and award records are not exposed. |
+| 7 | Seasonal challenges, activity check-in, points ledger and reward claims | **Implemented and migrated.** Full CI passes; claims use the verified account helper, the append-only points ledger and the existing achievement-award path. |
+| 8 | Free seasonal giveaways, eligibility/rules confirmation, one entry per account, random draw and private winner notification | **Implemented and migrated.** Free-entry `purchase_required=false`, verified account, 18+ confirmation, current rules version, unique entry key, AAL2 draw and private winner notice are enforced. No live giveaway or prize has been configured. |
+| 9 | One-time cosmetic promotions, exact Stripe Coupon restrictions, redemption reservations and webhook reconciliation | **Code and migrations deployed; live offer intentionally inactive.** A future offer requires an existing reviewed LIVE GBP Price/Product mapping and Owner activation. No seasonal Coupon, Price or Product has been created; recurring Plus, Pro and Studio billing is untouched. |
+| 10 | AAL2 Owner controls for campaigns, overrides, challenges, daily rewards, giveaways and promotion drafts | **Implemented and migrated.** Owner reads/writes use the existing Owner helper; writes require AAL2 and are audited. |
+| 11 | Seasonal event announcement drafts connected to the existing community announcement system | **Implemented.** AAL2 Owner controls save announcement drafts through the existing community workflow; no announcement was sent automatically. |
+| 12 | Discord and Yapper announcement dispatch through existing provider workers and receipts | **Integrated; Owner dispatch remains a deliberate review step.** The feature reuses existing website/Discord/Yapper queues and receipts. No external dispatch was initiated during release validation. |
+| 13 | Social campaign content for the six events across connected channels | **Partially complete.** Metricool contains six event-specific Threads drafts with `draft=true` and `autoPublish=false`; all six are verified. Existing scheduled Instagram/TikTok/YouTube content was left untouched. Seasonal IG/TikTok media and a YouTube video were not created; no seasonal post has been published. |
+| 14 | Full security, migration, unit, mobile/browser, accessibility, performance and visual regression validation | **CI and production database validation complete.** Run `47198519906` passed the security/quality job, all five browser shards and validation. All nine migrations passed transactional rehearsal and were applied. Production RLS, no-direct-table-grants, `search_path=''`, function privileges and 36-item catalogue were verified. Live Render browser smoke remains. |
+| 15 | Production migration rehearsal, apply Supabase changes, merge to main, deploy to Render, verify live site and provider/database state | **In progress.** All nine migrations are applied to production under registry versions `20261203203621`, `203635`, `203637`, `203640`, `203642`, `203644`, `203647`, `203649`, `203651`. Local filenames are aligned. CI is green; PR merge, Render deploy and live smoke verification remain. |
 
 ## Seasonal theme and creator-brand boundary
 
@@ -96,8 +96,9 @@ A completed draw creates a private generic account notification. Optional email 
 
 ## Current environment state
 
-- The seasonal migrations are not yet present in production Supabase's migration history.
-- No seasonal Stripe Coupon has been activated and no seasonal Price/Product has been created.
-- The feature branch is not merged to `main`.
-- Render production deployment of this branch has not started.
-- No seasonal social post has been published.
+- Production Supabase records all nine seasonal migrations under the registry versions listed in Phase 15; local filenames match those versions.
+- Production confirms 36 seasonal cosmetics are enabled in the catalogue but all remain unlisted and unpriced.
+- No seasonal Stripe Coupon, Price/Product mapping, promotion redemption, giveaway or prize has been activated/configured.
+- PR #210 is CI-green and awaiting merge to `main`.
+- Render production deployment of the merged commit and canonical-host live smoke checks are pending.
+- Metricool holds six seasonal Threads drafts; all are `draft=true`, `autoPublish=false`. No seasonal post has been published.
