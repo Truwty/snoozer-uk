@@ -75,7 +75,9 @@ async function readSignedInSeasonalProgress() {
   try {
     const client = await sessionClient();
     const { data: authData, error: authError } = await client.auth.getUser();
-    if (authError || !authData.user?.email_confirmed_at) return null;
+    if (authError || !authData.user?.email_confirmed_at) {
+      return { signedIn: false, progress: null };
+    }
 
     // One unique account/campaign/Europe-London date is recorded by the
     // database. Refreshing the page cannot create extra visits or rewards.
@@ -83,13 +85,13 @@ async function readSignedInSeasonalProgress() {
     const { data, error } = await client.rpc("get_my_seasonal_event_progress");
     if (error) {
       console.error("Seasonal progress read failed:", error.code ?? "unknown");
-      return null;
+      return { signedIn: true, progress: null };
     }
     const parsed = eventProgressSchema.safeParse(data);
-    return parsed.success ? parsed.data : null;
+    return { signedIn: true, progress: parsed.success ? parsed.data : null };
   } catch {
     // Public events remain available during auth or database outages.
-    return null;
+    return { signedIn: false, progress: null };
   }
 }
 
@@ -130,7 +132,7 @@ export default async function SeasonalEventsPage({
   const now = new Date();
   const today = getLondonDateKey(now);
   const year = Number(today.slice(0, 4));
-  const [locale, campaignResult, seasonalProgress, params] = await Promise.all([
+  const [locale, campaignResult, seasonalViewer, params] = await Promise.all([
     getCurrentAccountLocale(),
     anonymousClient().rpc("get_seasonal_campaigns", { p_from_year: year }),
     readSignedInSeasonalProgress(),
@@ -138,6 +140,7 @@ export default async function SeasonalEventsPage({
   ]);
   const rawResult = Array.isArray(params.result) ? params.result[0] : params.result;
   const resultText = progressMessage(rawResult);
+  const seasonalProgress = seasonalViewer.progress;
   const parsed = campaignSchema.safeParse(campaignResult.data);
   const campaigns = !campaignResult.error && parsed.success
     ? parsed.data
@@ -226,7 +229,7 @@ export default async function SeasonalEventsPage({
         </div>}
       </section>}
 
-      {seasonalProgress === null && <section className="seasonal-progress-join">
+      {!seasonalViewer.signedIn && <section className="seasonal-progress-join">
         <p>Sign in to take part in seasonal challenges and collect event rewards.</p>
         <Link className="button small" href="/sign-in?next=%2Fevents">Sign in</Link>
       </section>}
