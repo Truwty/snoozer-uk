@@ -240,7 +240,7 @@ export function GoogleTagManagerPreferences() {
     setError("");
   };
 
-  if (!isPrimarySnoozerHost()) return null;
+  if (!ready || !isPrimarySnoozerHost()) return null;
 
   return (
     <section className="google-tag-preferences" aria-labelledby="google-tag-preferences-title">
