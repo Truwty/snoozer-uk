@@ -42,7 +42,7 @@ function ensureGoogleTagFunction() {
   window.gtag = window.gtag || function gtag() {
     window.dataLayer?.push(arguments);
   };
-  return window.gtag;
+  return window.gtag!;
 }
 
 function pushConsentUpdate(analyticsAllowed: boolean) {
@@ -79,7 +79,7 @@ function loadGoogleTagManager() {
   // Match the gtag initialisation command in the snippet supplied by the owner.
   gtag("js", new Date());
   // Keep the GTM container bootstrap event so GTM receives its start timestamp.
-  window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+  window.dataLayer!.push({ "gtm.start": Date.now(), event: "gtm.js" });
 
   const script = document.createElement("script");
   script.id = "snoozer-google-tag-manager";
