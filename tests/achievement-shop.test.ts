@@ -118,10 +118,10 @@ describe("Cosmetic achievement shop", () => {
   });
 
   it("requires a recorded express request for immediate digital delivery before live checkout", async () => {
-    const [action, service, page, terms] = await Promise.all([
+    const [action, service, browser, terms] = await Promise.all([
       read("src/app/studio/shop/actions.ts"),
       read("src/lib/achievement-shop-live-service.ts"),
-      read("src/app/studio/shop/page.tsx"),
+      read("src/components/cosmetic-shop-browser.tsx"),
       read("src/app/terms/page.tsx"),
     ]);
     expect(action).toContain('form.get("digital_content_consent") !== "on"');
@@ -129,8 +129,8 @@ describe("Cosmetic achievement shop", () => {
     expect(service).toContain('snoozer_digital_content_consent: "accepted"');
     expect(service).toContain('snoozer_digital_content_consent_version: "2026-12-01"');
     expect(service).toContain("snoozer_digital_content_consent_at");
-    expect(page).toContain('name="digital_content_consent"');
-    expect(page).toContain("I expressly request immediate digital delivery");
+    expect(browser).toContain('name="digital_content_consent"');
+    expect(browser).toContain("I expressly request immediate digital delivery");
     expect(terms).toContain("One-time digital cosmetic purchases");
     expect(terms).toContain("14-day right to cancel once supply begins");
   });
