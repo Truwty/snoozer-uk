@@ -36,3 +36,7 @@
   .owner-seasonal-heading { align-items:stretch; }
   .owner-seasonal-status { width:100%; }
 }
+
+.owner-seasonal-quick-links { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:.8rem; }
+.owner-seasonal-quick-links .button { text-decoration:none; }
+@media (max-width:520px) { .owner-seasonal-quick-links { display:grid; grid-template-columns:1fr; } }
