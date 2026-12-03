@@ -1,0 +1,191 @@
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { requireOwner } from "@/lib/owner/auth";
+import { getActiveSeasonalEvent, getLondonDateKey } from "@/lib/seasonal-calendar";
+import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride } from "./actions";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Owner · Seasonal Worlds", robots: { index: false, follow: false } };
+
+const campaignSchema = z.object({
+  id: z.uuid(),
+  event_id: z.enum(["new-year","valentines","halloween","thanksgiving","anniversary","christmas"]),
+  event_year: z.number().int(),
+  title: z.string(),
+  tagline: z.string(),
+  start_date: z.string(),
+  end_date: z.string(),
+  status: z.enum(["draft","scheduled","active","completed","paused","cancelled"]),
+  enabled: z.boolean(),
+  assets: z.record(z.string(),z.unknown()),
+  updated_at: z.string(),
+});
+const overrideSchema = z.object({
+  id: z.uuid(),
+  override_mode: z.enum(["force_event","force_standard"]),
+  event_id: z.string().nullable(),
+  starts_at: z.string(),
+  ends_at: z.string(),
+  reason: z.string(),
+  created_at: z.string(),
+}).nullable();
+const adminSchema = z.object({
+  campaigns: z.array(campaignSchema).max(24),
+  override: overrideSchema,
+  cosmetic_count: z.number(),
+  promotion_count: z.number(),
+  challenge_count: z.number(),
+});
+
+const eventLabels = {
+  "new-year": "New Year's",
+  valentines: "Valentine's",
+  halloween: "Halloween",
+  thanksgiving: "Thanksgiving",
+  anniversary: "Snoozer Anniversary",
+  christmas: "Christmas",
+} as const;
+
+function londonDate(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium", timeZone: "Europe/London",
+  }).format(new Date(value + "T12:00:00Z"));
+}
+function londonDateTime(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London",
+  }).format(new Date(value));
+}
+function resultMessage(value?: string) {
+  const messages: Record<string,string> = {
+    campaign_saved: "Seasonal campaign settings saved and added to the Owner audit log.",
+    override_saved: "Temporary theme override activated and audited.",
+    override_revoked: "The temporary theme override was revoked.",
+    invalid: "Check the event dates, status and required reason.",
+    invalid_london_time: "That local time does not exist because of the UK daylight-saving change. Choose another time.",
+    save_failed: "The database rejected the change. No settings were confirmed as saved.",
+    mfa_required: "Verified Owner MFA (AAL2) is required for this action.",
+    no_active_override: "There is no active override to revoke.",
+  };
+  return value ? messages[value] ?? "The requested action was not completed." : "";
+}
+
+export default async function OwnerSeasonalWorldsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ result?: string }>;
+}) {
+  const { client } = await requireOwner();
+  const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance.error || assurance.data?.currentLevel !== "aal2") {
+    redirect("/owner/security?reason=mfa_required");
+  }
+  const params = await searchParams;
+  const { data, error } = await client.rpc("owner_get_seasonal_admin_data");
+  const parsed = adminSchema.safeParse(data);
+  const admin = !error && parsed.success ? parsed.data : null;
+  const active = getActiveSeasonalEvent(new Date());
+  const londonToday = getLondonDateKey(new Date());
+  const message = resultMessage(params.result);
+  const failed = ["invalid","invalid_london_time","save_failed","mfa_required","no_active_override"].includes(params.result ?? "");
+
+  return <main className="owner-seasonal stack">
+    <header className="owner-seasonal-heading">
+      <div>
+        <p className="eyebrow">PRODUCT CONTROLS / SEASONAL WORLDS 3.0</p>
+        <h1>Seasonal Worlds</h1>
+        <p className="muted">Manage the six annual event windows, preview themes through controlled overrides and keep production dates explicit.</p>
+      </div>
+      <div className="owner-seasonal-status">
+        <span className="owner-seasonal-status-dot" aria-hidden="true"/>
+        <div><strong>{active ? eventLabels[active.id] : "Standard Snoozer theme"}</strong><span>Calculated from Europe/London · {londonToday}</span></div>
+      </div>
+    </header>
+
+    {message && <p className={failed ? "owner-seasonal-alert is-error" : "owner-seasonal-alert"} role={failed ? "alert" : "status"}>{message}</p>}
+
+    {error || !admin
+      ? <section className="panel stack" role="alert">
+          <h2>Seasonal control data unavailable</h2>
+          <p className="muted">The campaign migration must be applied to the connected Supabase project before these controls can be used. No production settings have been changed by loading this page.</p>
+        </section>
+      : <>
+          <section className="owner-seasonal-metrics" aria-label="Seasonal system totals">
+            <article className="panel"><span>Seasonal cosmetics</span><strong>{admin.cosmetic_count}</strong><small>Catalogue entries, not all listed for sale</small></article>
+            <article className="panel"><span>Promotion records</span><strong>{admin.promotion_count}</strong><small>Draft, reviewed or active records</small></article>
+            <article className="panel"><span>Active challenges</span><strong>{admin.challenge_count}</strong><small>Challenge definitions</small></article>
+          </section>
+
+          <section className="panel stack">
+            <div><h2>Temporary theme override</h2><p className="muted">Use for controlled previews or emergency recovery. Overrides expire automatically and never rewrite the annual calendar.</p></div>
+            {admin.override
+              ? <div className="owner-seasonal-override">
+                  <div><strong>{admin.override.override_mode === "force_standard" ? "Standard Snoozer theme" : eventLabels[admin.override.event_id as keyof typeof eventLabels] ?? "Seasonal theme"}</strong>
+                    <span>{londonDateTime(admin.override.starts_at)} – {londonDateTime(admin.override.ends_at)}</span>
+                    <small>{admin.override.reason}</small>
+                  </div>
+                  <form action={revokeSeasonalOverride} className="owner-seasonal-inline-form">
+                    <label>Revocation reason<input name="reason" minLength={8} maxLength={500} required placeholder="Why is the override ending?"/></label>
+                    <button className="button button-small" type="submit">Revoke override</button>
+                  </form>
+                </div>
+              : <p className="muted">No override is currently active.</p>}
+            <form action={setSeasonalOverride} className="owner-seasonal-form">
+              <label>Override mode
+                <select name="override_mode" defaultValue="force_event">
+                  <option value="force_event">Preview or force a seasonal world</option>
+                  <option value="force_standard">Force the standard theme</option>
+                </select>
+              </label>
+              <label>Seasonal world
+                <select name="event_id" defaultValue="christmas">
+                  <option value="new-year">New Year's</option>
+                  <option value="valentines">Valentine's</option>
+                  <option value="halloween">Halloween</option>
+                  <option value="thanksgiving">Thanksgiving</option>
+                  <option value="anniversary">Snoozer Anniversary</option>
+                  <option value="christmas">Christmas</option>
+                </select>
+              </label>
+              <label>Starts (Europe/London)<input type="datetime-local" name="starts_at" required/></label>
+              <label>Ends (Europe/London)<input type="datetime-local" name="ends_at" required/></label>
+              <label className="owner-seasonal-reason">Reason<input name="reason" minLength={8} maxLength={500} required placeholder="Record why this temporary override is required."/></label>
+              <button className="button primary" type="submit">Save temporary override (AAL2)</button>
+            </form>
+          </section>
+
+          <section className="stack">
+            <div><h2>Annual campaign calendar</h2><p className="muted">Each event has its own record per year. Editing a date does not change the canonical recurring scheduler until you explicitly enable the event and save it.</p></div>
+            <div className="owner-seasonal-campaigns">
+              {admin.campaigns.map((campaign) => <article className="panel stack" key={campaign.id} data-season={campaign.event_id}>
+                <div className="owner-seasonal-campaign-heading">
+                  <div><p className="eyebrow">{eventLabels[campaign.event_id]} · {campaign.event_year}</p><h3>{campaign.title}</h3><p className="muted">{campaign.tagline}</p></div>
+                  <span className={"owner-seasonal-state is-" + campaign.status}>{campaign.status.replaceAll("_"," ")}</span>
+                </div>
+                <form action={setSeasonalCampaign} className="owner-seasonal-form">
+                  <input type="hidden" name="event_id" value={campaign.event_id}/>
+                  <input type="hidden" name="event_year" value={campaign.event_year}/>
+                  <label>Display title<input name="title" minLength={3} maxLength={100} required defaultValue={campaign.title}/></label>
+                  <label>Tagline<input name="tagline" maxLength={180} defaultValue={campaign.tagline}/></label>
+                  <label>Start date<input type="date" name="start_date" required defaultValue={campaign.start_date}/></label>
+                  <label>End date<input type="date" name="end_date" required defaultValue={campaign.end_date}/></label>
+                  <label>Status
+                    <select name="status" defaultValue={campaign.status}>
+                      <option value="draft">Draft</option><option value="scheduled">Scheduled</option>
+                      <option value="active">Active</option><option value="completed">Completed</option>
+                      <option value="paused">Paused</option><option value="cancelled">Cancelled</option>
+                    </select>
+                  </label>
+                  <label>Enabled
+                    <select name="enabled" defaultValue={String(campaign.enabled)}><option value="true">Enabled</option><option value="false">Disabled</option></select>
+                  </label>
+                  <label className="owner-seasonal-reason">Reason for change<input name="reason" minLength={8} maxLength={500} required placeholder="Record the campaign change."/></label>
+                  <button className="button" type="submit">Save campaign (AAL2)</button>
+                </form>
+                <small className="muted">Current window: {londonDate(campaign.start_date)} – {londonDate(campaign.end_date)} · Updated {londonDateTime(campaign.updated_at)}</small>
+              </article>)}
+            </div>
+          </section>
+        </>}
+  </main>;
+}
