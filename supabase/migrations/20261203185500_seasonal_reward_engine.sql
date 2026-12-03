@@ -255,7 +255,7 @@ begin
     progress=excluded.progress,
     completed_at=case when excluded.progress>=challenge.required_count
       then coalesce(snoozer.seasonal_challenge_progress.completed_at,now())
-      else snoozer.seasonal_challenge_progress.completed_at end,
+      else null end,
     updated_at=now();
 
   if verified_progress<challenge.required_count then
@@ -449,8 +449,8 @@ select c.id,
 from snoozer.seasonal_campaigns c
 cross join lateral generate_series(
   c.start_date::timestamp,c.end_date::timestamp,interval '1 day'
-) as d(claim_timestamp)
-cross join lateral (select d.claim_timestamp::date as claim_date) d
+) as day_series(claim_timestamp)
+cross join lateral (select day_series.claim_timestamp::date as claim_date) day_value
 where c.event_year between 2026 and 2035
 on conflict(campaign_id,day_index) do nothing;
 
@@ -495,10 +495,10 @@ commit;
     or p_title is null or char_length(btrim(p_title)) not between 3 and 100
     or p_description is null or char_length(btrim(p_description)) not between 10 and 240
     or p_challenge_type is null or p_challenge_type not in ('visit_days','profile_collection','community_milestone')
-    or p_required_count not between 1 and 1000000
-    or p_points_reward not between 0 and 10000
+    or p_required_count is null or p_required_count not between 1 and 1000000
+    or p_points_reward is null or p_points_reward not between 0 and 10000
     or p_starts_at is null or p_ends_at is null or p_ends_at<=p_starts_at
-    or p_enabled is null or p_sort_order not between -100000 and 100000
+    or p_enabled is null or p_sort_order is null or p_sort_order not between -100000 and 100000
     or p_reason is null or char_length(btrim(p_reason)) not between 8 and 500 then
     raise exception 'Invalid seasonal challenge configuration' using errcode='22023';
   end if;
@@ -563,7 +563,7 @@ declare
 begin
   if p_event_id is null or p_event_id not in ('new-year','valentines','halloween','thanksgiving','anniversary','christmas')
     or p_event_year not between 2020 and 2200
-    or p_day_index not between 1 and 31 or p_claim_date is null
+    or p_day_index is null or p_day_index not between 1 and 31 or p_claim_date is null
     or p_title is null or char_length(btrim(p_title)) not between 3 and 100
     or p_description is null or char_length(p_description)>240
     or p_points_reward not between 0 and 10000
@@ -620,7 +620,7 @@ declare
   actor uuid := snoozer.admin_actor(true);
   challenge snoozer.seasonal_challenges;
 begin
-  if p_challenge_id is null or p_owner_id is null or p_progress not between 0 and 1000000
+  if p_challenge_id is null or p_owner_id is null or p_progress is null or p_progress not between 0 and 1000000
     or p_reason is null or char_length(btrim(p_reason)) not between 8 and 500 then
     raise exception 'Invalid challenge progress change' using errcode='22023';
   end if;
