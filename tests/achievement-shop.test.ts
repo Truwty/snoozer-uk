@@ -182,7 +182,10 @@ describe("Cosmetic achievement shop", () => {
     expect(service).toContain("hold_achievement_shop_payment");
     expect(service).toContain('reason = "refund"');
     expect(service).toContain('reason = "dispute"');
-    expect(service).toContain('event.type === "charge.dispute.closed" && dispute.status === "won"');
+    expect(service).toContain("dispute.status === \"won\"");
+    expect(service).toContain("restore_achievement_shop_payment");
+    expect(service).toContain("charge.amount_refunded > 0");
+    expect(webhook).toContain('"charge.dispute.funds_reinstated"');
     expect(service).toContain('reason = "fraud"');
     expect(webhook).toContain("holdAchievementShopLifetimePayment(stripe, event)");
   });
@@ -266,7 +269,7 @@ describe("Cosmetic achievement shop", () => {
       migration.indexOf("create function public.get_achievement_shop_checkout_attempt"),
     );
     expect(hold).toContain("p_attempt uuid,p_owner uuid");
-    expect(hold).toContain("status in ('pending','active','refunded','disputed','fraud')");
+    expect(hold).toContain("status in ('pending','active','refunded','disputed','fraud','reinstated')");
     expect(hold).toContain("payment_intent_id=coalesce(payment_intent_id,p_payment_intent)");
     expect(service).toContain("stripe.paymentIntents.retrieve(paymentIntent)");
     expect(service).toContain("snoozer_achievement_shop_purchase: z.uuid()");
