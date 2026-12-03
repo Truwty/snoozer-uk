@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
+import { createSeasonalCosmeticCoupon, persistSeasonalCosmeticPromotionCoupon } from "@/lib/achievement-shop-live-service";
 
 const eventIds = ["new-year","valentines","halloween","thanksgiving","anniversary","christmas"] as const;
 const reasonSchema = z.string().trim().min(8).max(500);
