@@ -283,7 +283,8 @@ export async function completeAchievementShopPurchase(
     || pi.metadata.snoozer_digital_content_consent_at !== metadata.data.snoozer_digital_content_consent_at
     || lineItems.data.length !== 1 || lineItems.has_more
     || lineItems.data[0].quantity !== 1
-    || lineItems.data[0].amount_total !== session.amount_total
+    || lineItems.data[0].amount_total !== session.amount_total ||
+      lineItems.data[0].amount_subtotal !== attemptRecord.originalAmount
     || lineItems.data[0].currency !== "gbp") {
     throw new Error("Cosmetic purchase payment proof is incomplete.");
   }
