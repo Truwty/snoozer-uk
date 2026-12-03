@@ -528,9 +528,40 @@ after update of status on snoozer.achievement_shop_purchases
 for each row when (old.status is distinct from new.status)
 execute function snoozer.reconcile_seasonal_shop_promotion_purchase();
 
+
+create or replace function public.owner_audit_seasonal_promotion_activation(p_promotion_id uuid,p_reason text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  actor uuid := snoozer.admin_actor(true);
+  promotion snoozer.seasonal_promotions;
+begin
+  if p_promotion_id is null or p_reason is null
+    or char_length(btrim(p_reason)) not between 8 and 500 then
+    raise exception 'Promotion audit reason is required' using errcode='22023';
+  end if;
+  select * into promotion from snoozer.seasonal_promotions
+    where id=p_promotion_id and status='active' for update;
+  if not found then raise exception 'Active promotion not found' using errcode='22023'; end if;
+  update snoozer.seasonal_promotions set approved_by=actor,approved_at=now(),updated_by=actor,updated_at=now()
+    where id=p_promotion_id;
+  insert into snoozer.admin_audit_events(actor_id,target_id,action,reason,details)
+  values(actor,p_promotion_id,'seasonal.promotion_activated',btrim(p_reason),
+    jsonb_build_object('stripe_coupon_id',promotion.stripe_coupon_id,
+      'stripe_product_id',promotion.stripe_product_id,
+      'original_price_pence',promotion.original_price_pence,
+      'discount_pence',promotion.computed_discount_pence));
+  return true;
+end
+$function$;
+
 revoke all on function public.owner_create_seasonal_promotion(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
   public.owner_get_seasonal_promotions(),
   public.owner_get_seasonal_promotion_activation_data(uuid),
+  public.owner_audit_seasonal_promotion_activation(uuid,text),
   public.activate_seasonal_shop_promotion(uuid,text,text,integer,integer),
   public.reserve_seasonal_shop_promotion(uuid,uuid,text,integer,text),
   public.bind_achievement_shop_discount_session(uuid,uuid,text,uuid,integer,integer,integer),
@@ -540,7 +571,8 @@ revoke all on function public.owner_create_seasonal_promotion(uuid,text,text,tex
 
 grant execute on function public.owner_create_seasonal_promotion(uuid,text,text,text,numeric,integer,timestamptz,timestamptz,integer,integer,text),
   public.owner_get_seasonal_promotions(),
-  public.owner_get_seasonal_promotion_activation_data(uuid)
+  public.owner_get_seasonal_promotion_activation_data(uuid),
+  public.owner_audit_seasonal_promotion_activation(uuid,text)
   to authenticated;
 
 grant execute on function public.activate_seasonal_shop_promotion(uuid,text,text,integer,integer),
