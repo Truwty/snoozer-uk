@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand } from "@/components/shell";
@@ -48,6 +48,54 @@ export function OwnerNavigation() {
   const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const navigationId = useId();
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const getFocusableElements = () => Array.from(
+      sidebarRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ) ?? []
+    ).filter((element) => element.getClientRects().length > 0);
+
+    getFocusableElements()[0]?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMobileOpen(false);
+        mobileTriggerRef.current?.focus();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = getFocusableElements();
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (!first || !last) {
+        event.preventDefault();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen]);
   const navigationItems = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return groups.map((group) => ({
@@ -61,15 +109,22 @@ export function OwnerNavigation() {
     .filter((item) => selectedPath(pathname, item.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
-  const closeMobile = () => setMobileOpen(false);
+  const closeMobile = () => {
+    setMobileOpen(false);
+    mobileTriggerRef.current?.focus();
+  };
 
   return <>
-    <button type="button" className="owner-mobile-menu" aria-label={mobileOpen ? "Close Owner navigation" : "Open Owner navigation"} aria-expanded={mobileOpen} onClick={() => setMobileOpen((value) => !value)}>
+    <button type="button" ref={mobileTriggerRef} className="owner-mobile-menu" aria-label={mobileOpen ? "Close Owner navigation" : "Open Owner navigation"} aria-expanded={mobileOpen} aria-controls={navigationId} onClick={() => setMobileOpen((value) => !value)}>
       <span aria-hidden="true">{mobileOpen ? "×" : "☰"}</span><span>Owner menu</span>
     </button>
     {mobileOpen && <button type="button" className="owner-sidebar-scrim" aria-label="Close navigation" onClick={closeMobile}/>}
-    <aside className={mobileOpen ? "owner-sidebar is-mobile-open" : "owner-sidebar"}>
-      <div className="owner-sidebar-brand"><Brand/><span className="owner-access-mark">OWNER ACCESS / 4.0</span></div>
+    <aside id={navigationId} ref={sidebarRef} className={mobileOpen ? "owner-sidebar is-mobile-open" : "owner-sidebar"} aria-label="Owner navigation" role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen ? true : undefined}>
+      <div className="owner-sidebar-brand">
+        <Brand/>
+        <span className="owner-access-mark">OWNER ACCESS / 4.0</span>
+        <button type="button" className="owner-sidebar-close" aria-label="Close Owner navigation" onClick={closeMobile}>×</button>
+      </div>
       <div className="owner-sidebar-intro">
         <span className="owner-live-dot" aria-hidden="true"/>
         <div><strong>Control centre</strong><span>Platform administration</span></div>
