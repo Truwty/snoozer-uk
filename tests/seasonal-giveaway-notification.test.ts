@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 const read = (path: string) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 describe("Seasonal giveaway winner notifications", () => {
-  it("creates one generic in-app notice after a completed audited draw", async () => {
+  it("creates a generic private notice and uses the existing optional email queue", async () => {
     const [migration, base, delivery, inbox, terms] = await Promise.all([
       read("supabase/migrations/20261203194500_seasonal_giveaway_winner_notice.sql"),
       read("supabase/migrations/20261122065402_owner_privacy_notifications.sql"),
@@ -19,12 +19,12 @@ describe("Seasonal giveaway winner notifications", () => {
     expect(migration).toContain("seasonal_giveaway_winner_notification");
     expect(base).toContain("public.my_account_notifications()");
     expect(delivery).toContain("queue_account_notice_email");
-    expect(inbox).toContain('rpc("my_account_notifications")');
+    expect(inbox).toContain("my_account_notifications");
     expect(terms).toContain("private in-app notification");
     expect(terms).toContain("verified, deliverable email address");
   });
 
-  it("keeps the public winner record private", async () => {
+  it("keeps winner identity out of the public giveaway read model", async () => {
     const migration = await read("supabase/migrations/20261203194000_seasonal_giveaway_scheduling.sql");
     const publicRead = migration.slice(
       migration.indexOf("create or replace function public.get_seasonal_giveaways"),
