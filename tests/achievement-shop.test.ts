@@ -246,7 +246,7 @@ describe("Cosmetic achievement shop", () => {
 
   it("supports catalogue search, category/owned filters and deterministic sorting", async () => {
     const browser = await read("src/components/cosmetic-shop-browser.tsx");
-    expect(browser).toContain('type Filter = "all" | "collectibles" | "avatar-frames" | "backgrounds" | "name-effects" | "profile-effects" | "owned"');
+    expect(browser).toContain('type Filter = "all" | "collectibles" | "avatar-frames" | "backgrounds" | "name-effects" | "profile-effects" | "seasonal" | "owned"');
     expect(browser).toContain('type Sort = "featured" | "name" | "price-low" | "price-high" | "rarity"');
     expect(browser).toContain('value={search}');
     expect(browser).toContain('value={sort}');
@@ -254,6 +254,7 @@ describe("Cosmetic achievement shop", () => {
     expect(browser).toContain("setFilter(\"backgrounds\")");
     expect(browser).toContain("setFilter(\"name-effects\")");
     expect(browser).toContain("setFilter(\"profile-effects\")");
+    expect(browser).toContain("setFilter(\"seasonal\")");
     expect(browser).toContain("item.family");
     expect(browser).toContain("item.owned");
     expect(browser).toContain("Clear filters");
