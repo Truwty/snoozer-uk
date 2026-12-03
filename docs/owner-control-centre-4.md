@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Owner Control Centre 4.0 adds dedicated infrastructure, financial, feature-management, automation and unified-community workspaces to the existing Owner application. It extends the deployed Owner 3.0 foundations; it does not replace the original user, profile, moderation, privacy, security, Discord, Yapper, support, announcements, analytics or status workflows.
+Owner Control Centre 4.0 adds dedicated infrastructure, financial, feature-management, automation, dashboard-personalisation and unified-community workspaces to the existing Owner application. It extends the deployed Owner 3.0 foundations; it does not replace the original user, profile, moderation, privacy, security, Discord, Yapper, support, announcements, analytics or status workflows.
 
 All routes remain under `/owner` and the shared server-side `requireOwner()` gate. Existing destinations and their underlying RPCs are preserved.
 
@@ -20,6 +20,7 @@ All routes remain under `/owner` and the shared server-side `requireOwner()` gat
 | `/owner/revenue/export` | Owner-only CSV summary with aggregated values and no customer-level personal data |
 | `/owner/moderation` | Existing reports, cases and appeals with queue totals and search/status filters |
 | `/owner/community` | Unified read-only summary of Discord, Yapper and cross-platform support queues |
+| `/owner/preferences` | Per-Owner dashboard widget visibility, default analytics range and whitelisted pinned destinations |
 | `/owner/features` | Private feature registry and deterministic account rollout controls |
 | `/owner/automations` | Scheduled internal Owner reminders, notifications and execution history |
 
@@ -34,6 +35,10 @@ The existing `/owner/discord`, `/owner/yapper`, `/owner/support`, `/owner/announ
 - Every new mutation records an event in the existing `snoozer.admin_audit_events` history.
 - The new migration is forward-only. Never rewrite or replay an already applied migration.
 - No new service-role key, Stripe credential, Render credential, Discord bot token, Yapper bot token or Zoho secret is returned to the browser.
+
+## Dashboard preferences
+
+The private `snoozer.owner_dashboard_preferences` table stores each Owner’s hidden widget IDs, default activity range (7/30/90 days) and pinned internal Owner destinations. Reads use an Owner-checked RPC; writes require AAL2 and an audit record. Widget IDs and destination paths are strict database allow-lists. These preferences change only the current Owner’s dashboard presentation, not platform configuration or access.
 
 ## Feature registry
 

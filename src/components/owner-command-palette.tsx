@@ -5,6 +5,7 @@ import Link from "next/link";
 
 const commands = [
   { label: "Overview", detail: "Open Owner Control Centre 4.0", href: "/owner", keywords: "dashboard home" },
+  { label: "Dashboard preferences", detail: "Customise Owner widgets, date range and pinned pages", href: "/owner/preferences", keywords: "settings personalisation layout widgets" },
   { label: "Infrastructure centre", detail: "Inspect Render service and provider health", href: "/owner/infrastructure", keywords: "render supabase database workers deployments" },
   { label: "Feature management", detail: "Manage feature flags and deterministic rollouts", href: "/owner/features", keywords: "flags rollout releases" },
   { label: "Automation engine", detail: "Manage scheduled Owner reminders and execution history", href: "/owner/automations", keywords: "automation schedule reminders cron" },

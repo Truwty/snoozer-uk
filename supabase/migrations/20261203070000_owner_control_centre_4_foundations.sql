@@ -18,6 +18,18 @@ create table if not exists snoozer.owner_feature_flags (
   updated_at timestamptz not null default now()
 );
 
+
+create table if not exists snoozer.owner_dashboard_preferences (
+  owner_id uuid primary key references snoozer.platform_owners(owner_id) on delete cascade,
+  hidden_widgets text[] not null default '{}'::text[],
+  default_days smallint not null default 30 check (default_days in (7,30,90)),
+  pinned_paths text[] not null default '{}'::text[],
+  updated_at timestamptz not null default now()
+);
+
+alter table snoozer.owner_dashboard_preferences enable row level security;
+revoke all on table snoozer.owner_dashboard_preferences from public, anon, authenticated, service_role;
+
 create index if not exists owner_feature_flags_category_idx
   on snoozer.owner_feature_flags(category, feature_key);
 
@@ -89,6 +101,76 @@ alter table snoozer.owner_automation_notifications enable row level security;
 revoke all on table snoozer.owner_automation_rules from public, anon, authenticated, service_role;
 revoke all on table snoozer.owner_automation_runs from public, anon, authenticated, service_role;
 revoke all on table snoozer.owner_automation_notifications from public, anon, authenticated, service_role;
+
+
+create or replace function public.owner_dashboard_preferences_get()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := snoozer.admin_actor(false);
+  v_result jsonb;
+begin
+  select jsonb_build_object(
+    'hidden_widgets',hidden_widgets,
+    'default_days',default_days,
+    'pinned_paths',pinned_paths,
+    'updated_at',updated_at
+  ) into v_result
+  from snoozer.owner_dashboard_preferences
+  where owner_id=v_actor;
+
+  return coalesce(v_result,jsonb_build_object(
+    'hidden_widgets','[]'::jsonb,
+    'default_days',30,
+    'pinned_paths','[]'::jsonb,
+    'updated_at',null
+  ));
+end
+$function$;
+
+create or replace function public.owner_dashboard_preferences_set(
+  p_hidden_widgets text[],
+  p_default_days integer,
+  p_pinned_paths text[],
+  p_reason text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := snoozer.admin_actor(true);
+  v_hidden text[] := coalesce(p_hidden_widgets,'{}'::text[]);
+  v_pinned text[] := coalesce(p_pinned_paths,'{}'::text[]);
+begin
+  if p_default_days not in (7,30,90)
+    or pg_catalog.cardinality(v_hidden)>8
+    or pg_catalog.cardinality(v_pinned)>8
+    or not (v_hidden <@ array['accounts','profiles','views','clicks','alerts','activity','recent_profiles','community']::text[])
+    or not (v_pinned <@ array['/owner/users','/owner/profiles','/owner/moderation','/owner/support','/owner/discord','/owner/yapper','/owner/analytics','/owner/revenue','/owner/infrastructure','/owner/features','/owner/automations']::text[])
+    or char_length(trim(coalesce(p_reason,''))) not between 8 and 500 then
+    raise exception 'Invalid Owner dashboard preferences' using errcode = '22023';
+  end if;
+
+  insert into snoozer.owner_dashboard_preferences(owner_id,hidden_widgets,default_days,pinned_paths,updated_at)
+  values(v_actor,v_hidden,p_default_days,v_pinned,now())
+  on conflict(owner_id) do update set
+    hidden_widgets=excluded.hidden_widgets,
+    default_days=excluded.default_days,
+    pinned_paths=excluded.pinned_paths,
+    updated_at=now();
+
+  insert into snoozer.admin_audit_events(actor_id,action,reason,details)
+  values(v_actor,'owner.dashboard.preferences.updated',trim(p_reason),
+    jsonb_build_object('hidden_widgets',v_hidden,'default_days',p_default_days,'pinned_paths',v_pinned));
+  return true;
+end
+$function$;
 
 create or replace function public.owner_feature_flags_snapshot()
 returns jsonb
@@ -474,6 +556,8 @@ $function$;
 -- as its database owner and calls the private tick function internally.
 revoke all on function snoozer.owner_automation_tick() from public,anon,authenticated,service_role;
 
+revoke all on function public.owner_dashboard_preferences_get() from public,anon,authenticated,service_role;
+revoke all on function public.owner_dashboard_preferences_set(text[],integer,text[],text) from public,anon,authenticated,service_role;
 revoke all on function public.owner_feature_flags_snapshot() from public,anon,authenticated,service_role;
 revoke all on function public.owner_cron_jobs_snapshot() from public,anon,authenticated,service_role;
 revoke all on function public.owner_feature_flag_create(text,text,text,text,boolean,integer,text) from public,anon,authenticated,service_role;
@@ -484,6 +568,8 @@ revoke all on function public.owner_automation_create(text,text,text,time,text,t
 revoke all on function public.owner_automation_set_enabled(uuid,boolean,text) from public,anon,authenticated,service_role;
 revoke all on function public.owner_automation_notification_read(uuid) from public,anon,authenticated,service_role;
 
+grant execute on function public.owner_dashboard_preferences_get() to authenticated;
+grant execute on function public.owner_dashboard_preferences_set(text[],integer,text[],text) to authenticated;
 grant execute on function public.owner_feature_flags_snapshot() to authenticated;
 grant execute on function public.owner_cron_jobs_snapshot() to authenticated;
 grant execute on function public.owner_feature_flag_create(text,text,text,text,boolean,integer,text) to authenticated;

@@ -7,8 +7,8 @@ type SubscriptionLike = {
     price?: {
       currency?: string;
       unit_amount?: number | null;
-      unit_amount_decimal?: string | null;
-      recurring?: { interval?: string; interval_count?: number } | null;
+      unit_amount_decimal?: unknown;
+      recurring?: { interval?: string; interval_count?: number; usage_type?: string } | null;
     };
   }> };
 };
@@ -26,7 +26,7 @@ export function calculateMonthlyRecurringTotals(subscriptions: SubscriptionLike[
         : price?.unit_amount;
       const quantity = item.quantity ?? 1;
       const intervalCount = recurring?.interval_count ?? 1;
-      if (!currency || !Number.isFinite(amount) || !recurring || quantity < 0
+      if (!currency || amount == null || !Number.isFinite(Number(amount)) || !recurring || recurring.usage_type === "metered" || quantity < 0
         || !Number.isInteger(intervalCount) || intervalCount < 1
         || !["month", "year"].includes(recurring.interval ?? "")) {
         unsupportedItems += 1;

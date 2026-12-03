@@ -9,7 +9,7 @@ describe("Owner Control Centre 4.0 security and integration contracts", () => {
     const navigation = await read("src/components/owner-navigation.tsx");
     const palette = await read("src/components/owner-command-palette.tsx");
     expect(layout).toContain("await requireOwner()");
-    for (const route of ["/owner/infrastructure","/owner/community","/owner/features","/owner/automations"]) {
+    for (const route of ["/owner/infrastructure","/owner/community","/owner/features","/owner/automations","/owner/preferences"]) {
       expect(navigation).toContain(route);
       expect(palette).toContain(route);
     }
@@ -17,7 +17,7 @@ describe("Owner Control Centre 4.0 security and integration contracts", () => {
 
   it("uses RLS, private tables, fixed search paths, Owner AAL2 mutations and explicit grants", async () => {
     const sql = await read("supabase/migrations/20261203070000_owner_control_centre_4_foundations.sql");
-    for (const table of ["owner_feature_flags","owner_automation_rules","owner_automation_runs","owner_automation_notifications"]) {
+    for (const table of ["owner_feature_flags","owner_dashboard_preferences","owner_automation_rules","owner_automation_runs","owner_automation_notifications"]) {
       expect(sql).toContain("alter table snoozer." + table + " enable row level security");
       expect(sql).toContain("revoke all on table snoozer." + table + " from public, anon, authenticated, service_role");
     }
@@ -26,8 +26,26 @@ describe("Owner Control Centre 4.0 security and integration contracts", () => {
     expect(sql).toContain("revoke all on function public.owner_feature_flag_set");
     expect(sql).toContain("grant execute on function public.owner_feature_flag_set");
     expect(sql).toContain("snoozer.owner_automation_tick()");
+    expect(sql).toContain("owner_dashboard_preferences_set");
+    expect(sql).toContain("owner_dashboard_preferences");
     expect(sql).toContain("cron.schedule");
     expect(sql).toContain("to_regnamespace('cron')");
+  });
+
+  it("persists whitelisted dashboard preferences behind Owner AAL2 and renders them on the dashboard", async () => {
+    const sql = await read("supabase/migrations/20261203070000_owner_control_centre_4_foundations.sql");
+    const page = await read("src/app/owner/preferences/page.tsx");
+    const action = await read("src/app/owner/preferences/actions.ts");
+    const dashboard = await read("src/app/owner/page.tsx");
+    expect(sql).toContain("owner_dashboard_preferences_set");
+    expect(sql).toContain("snoozer.admin_actor(true)");
+    expect(sql).toContain("pinned_paths <@ array");
+    expect(action).toContain('client.rpc("owner_dashboard_preferences_set"');
+    expect(page).toContain("defaultDays");
+    expect(page).toContain("pinnedPaths");
+    expect(dashboard).toContain('client.rpc("owner_dashboard_preferences_get")');
+    expect(dashboard).toContain("hiddenWidgets.has");
+    expect(dashboard).toContain("preferences.pinned_paths.map");
   });
 
   it("keeps feature-flag evaluation deterministic and fail-closed", async () => {

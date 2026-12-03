@@ -14,9 +14,11 @@ const snapshotSchema = z.object({
   policy: z.object({ checkout_enabled: z.boolean(), tax_reviewed: z.boolean(), legal_reviewed: z.boolean(), reviewed_at: z.string().nullable() }).nullable(),
   cosmetics: z.array(z.object({ amount: z.number(), currency: z.string(), verified_at: z.string(), created_at: z.string() })),
 });
-const money = (amount: number, currency: string) => new Intl.NumberFormat("en-GB", {
-  style: "currency", currency: currency.toUpperCase(),
-}).format(amount / 100);
+const money = (amount: number, currency: string) => {
+  const formatter = new Intl.NumberFormat("en-GB", { style: "currency", currency: currency.toUpperCase() });
+  const minorUnitScale = 10 ** formatter.resolvedOptions().maximumFractionDigits;
+  return formatter.format(amount / minorUnitScale);
+};
 const count = (value: number) => value.toLocaleString("en-GB");
 const monthLabel = (value: string) => new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(value+"-01T00:00:00Z"));
 
@@ -42,14 +44,14 @@ export default async function OwnerRevenuePage() {
     <header className="owner-operations-hero">
       <div><p className="eyebrow">INSIGHTS / FINANCE</p><h1>Financial centre</h1>
         <p className="muted">Read-only financial reporting from the existing Snoozer Stripe account, alongside verified entitlement and checkout records.</p></div>
-      <div className="actions"><a className="button" href="/owner/revenue/export">Export summary CSV</a><a className="button" href="https://dashboard.stripe.com/" target="_blank" rel="noreferrer">Open Stripe dashboard ↗</a><Link className="button" href="/studio/billing-diagnostics">Billing diagnostics</Link></div>
+      <div className="actions"><Link className="button" href="/owner/revenue/export">Export summary CSV</Link><a className="button" href="https://dashboard.stripe.com/" target="_blank" rel="noreferrer">Open Stripe dashboard ↗</a><Link className="button" href="/studio/billing-diagnostics">Billing diagnostics</Link></div>
     </header>
 
     <section className="panel stack">
       <div className="owner-section-heading"><div><p className="eyebrow">STRIPE / PROVIDER-VERIFIED</p><h2>Subscription and paid invoice reporting</h2></div>
         <span className="owner-feature-state">Read-only</span></div>
       {stripe.state === "not_configured"
-        ? <p className="muted">The existing LIVE Stripe read credentials are not available to the application. No revenue or MRR values have been estimated. The current entitlement and price information below remains available through Snoozer's protected database read model.</p>
+        ? <p className="muted">The existing LIVE Stripe read credentials are not available to the application. No revenue or MRR values have been estimated. The current entitlement and price information below remains available through Snoozer&apos;s protected database read model.</p>
         : stripe.state === "unavailable"
           ? <p role="alert">{stripe.reason}</p>
           : <>
@@ -123,7 +125,7 @@ export default async function OwnerRevenuePage() {
         <li>This page uses Stripe read endpoints only. It does not create Checkout sessions, issue refunds, cancel subscriptions or modify customer records.</li>
         <li>MRR is a normalised recurring value, not cash received. Paid invoice totals are gross before refunds and credit notes, not net settlement or bank payouts.</li>
         <li>Currency totals are kept separate. Partial pagination or unsupported recurring price types are explicitly labelled.</li>
-        <li>Snoozer's entitlement records remain the source of truth for product access. Stripe provider records are the source for paid invoices and subscription state.</li>
+        <li>Snoozer&apos;s entitlement records remain the source of truth for product access. Stripe provider records are the source for paid invoices and subscription state.</li>
         <li>Existing LIVE GBP prices, Checkout, webhook credentials and customer entitlements are not modified by this reporting view.</li>
       </ul>
     </section>

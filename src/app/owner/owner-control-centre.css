@@ -320,3 +320,18 @@ a.owner-dashboard-metric:hover { border-color:rgba(167,139,250,.42); background-
   .owner-feature-create-form > label:has(textarea),.owner-feature-create-form > button,
   .owner-feature-create-form > label:last-of-type { grid-column:auto; }
 }
+
+/* Owner dashboard preference controls. */
+.owner-preference-check-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.owner-preference-check-list label {
+  display:flex; align-items:flex-start; gap:9px; min-width:0; padding:10px 11px;
+  border:1px solid var(--owner-line); border-radius:8px; background:rgba(255,255,255,.018);
+  color:#d6d1e3; font-size:10px; line-height:1.45; cursor:pointer;
+}
+.owner-preference-check-list input { flex:0 0 auto; width:15px; height:15px; margin:0; accent-color:#a78bfa; }
+.owner-preference-inline { display:grid; gap:7px; max-width:560px; color:#bdb6cf; font-size:10px; }
+.owner-preference-inline input,.owner-preference-inline select {
+  width:100%; min-width:0; min-height:40px; padding:8px 10px; border:1px solid rgba(167,139,250,.18);
+  border-radius:7px; background:#0b0c15; color:#f0eff8; font:inherit; font-size:10px;
+}
+@media (max-width:640px) { .owner-preference-check-list { grid-template-columns:minmax(0,1fr); } }

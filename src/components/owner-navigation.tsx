@@ -9,7 +9,7 @@ type NavigationItem = { label: string; href: string };
 type NavigationGroup = { label: string; items: NavigationItem[] };
 
 const groups: NavigationGroup[] = [
-  { label: "Workspace", items: [{ label: "Overview", href: "/owner" }] },
+  { label: "Workspace", items: [{ label: "Overview", href: "/owner" }, { label: "Dashboard preferences", href: "/owner/preferences" }] },
   { label: "People", items: [{ label: "Users", href: "/owner/users" }, { label: "Profiles", href: "/owner/profiles" }, { label: "Linked identities", href: "/owner/identities" }] },
   { label: "Trust & safety", items: [{ label: "Moderation", href: "/owner/moderation" }, { label: "Templates", href: "/owner/community-templates" }] },
   { label: "Community", items: [

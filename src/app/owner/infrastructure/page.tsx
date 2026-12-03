@@ -108,7 +108,7 @@ export default async function OwnerInfrastructurePage() {
 
     <section className="panel stack">
       <div><p className="eyebrow">THIRD-PARTY PROVIDERS</p><h2>Public provider status</h2></div>
-      <p className="muted">Public status-page information does not prove the health of Snoozer's own service, account, credentials or integration.</p>
+      <p className="muted">Public status-page information does not prove the health of Snoozer&apos;s own service, account, credentials or integration.</p>
       {providers.map(provider=><article className="owner-feature-record" key={provider.provider}>
         <div className="owner-feature-record-heading"><strong>{provider.provider}</strong><State value={provider.indicator}/></div>
         <p>{provider.description}</p>
