@@ -90,7 +90,7 @@ begin
   ) ownership on true
   left join snoozer.profile_cosmetic_equipment equipment
     on equipment.owner_id=actor and equipment.profile_id=p_profile
-    and equipment.cosmetic_slug=c.slug
+    and equipment.cosmetic_slug=c.slug and ownership.awarded_at is not null
   where c.enabled and a.enabled and a.is_shop_item and a.award_mode='cosmetic';
 
   return inventory;
