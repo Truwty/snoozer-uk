@@ -113,6 +113,11 @@ function resultMessage(value?: string) {
     challenge_saved: "Seasonal challenge saved and audited.",
     daily_reward_saved: "Daily reward saved and audited.",
     challenge_progress_saved: "Community milestone progress updated and audited.",
+    promotion_created: "Promotion draft created. It is not live until a reviewed Stripe Coupon is activated.",
+    promotion_activated: "The restricted one-time Stripe Coupon is active for the configured cosmetic.",
+    promotion_create_failed: "The promotion draft could not be saved.",
+    promotion_activation_failed: "Stripe or the approved Price mapping did not pass activation checks. No live offer was confirmed.",
+
     override_saved: "Temporary theme override activated and audited.",
     override_revoked: "The temporary theme override was revoked.",
     invalid: "Check the event dates, status and required reason.",
