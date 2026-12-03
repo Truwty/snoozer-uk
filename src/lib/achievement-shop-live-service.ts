@@ -249,7 +249,7 @@ export async function completeAchievementShopPurchase(
     amount: z.number().int().min(50).max(1_000_000),
     currency: z.literal("gbp"),
     taxBehavior: z.enum(["inclusive", "exclusive"]),
-    status: z.enum(["pending", "active", "refunded", "disputed", "fraud"]),
+    status: z.enum(["pending", "active", "refunded", "disputed", "fraud", "reinstated"]),
   }).safeParse(attemptData.data);
   if (attemptData.error || !attemptRecord.success
     || attemptRecord.data.slug !== slug
@@ -365,9 +365,43 @@ export async function expireAchievementShopCheckout(stripe: Stripe, rawSessionId
   if (result.error) throw new Error("Cosmetic Checkout expiry could not be recorded.");
 }
 
+async function restoreWonCosmeticDispute(
+  stripe: Stripe,
+  event: Stripe.Event,
+  disputeId: string,
+  paymentIntent: string,
+  owner: string,
+  attempt: string,
+): Promise<boolean> {
+  // Re-read Stripe immediately before restoring. Webhook delivery order is not
+  // guaranteed, so the event's original snapshot is never treated as final.
+  const dispute = await stripe.disputes.retrieve(disputeId);
+  if (!dispute.livemode || dispute.id !== disputeId || dispute.status !== "won") return false;
+
+  const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
+  if (!chargeId) return false;
+  const charge = await stripe.charges.retrieve(chargeId);
+  if (!charge.livemode || charge.id !== chargeId || charge.amount_refunded > 0) return false;
+
+  const chargePaymentIntent = typeof charge.payment_intent === "string"
+    ? charge.payment_intent : charge.payment_intent?.id ?? null;
+  if (chargePaymentIntent !== paymentIntent) return false;
+
+  const restored = await storageAdmin().rpc("restore_achievement_shop_payment", {
+    p_event: event.id,
+    p_payment_intent: paymentIntent,
+    p_attempt: attempt,
+    p_owner: owner,
+  });
+  if (restored.error) throw new Error("Won cosmetic dispute could not be reconciled.");
+  return restored.data === true;
+}
+
 export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: Stripe.Event) {
   let paymentIntent: string | null = null;
   let reason: "refund" | "dispute" | "fraud";
+  let disputeId: string | null = null;
+  let restoreWonDispute = false;
 
   if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
@@ -376,14 +410,18 @@ export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: 
       ? charge.payment_intent : charge.payment_intent?.id ?? null;
     reason = "refund";
   } else if (event.type.startsWith("charge.dispute.")) {
-    const disputeId = (event.data.object as Stripe.Dispute).id;
-    const dispute = await stripe.disputes.retrieve(disputeId);
-    if (!dispute.livemode || dispute.id !== disputeId) return false;
-    if (event.type === "charge.dispute.closed" && dispute.status === "won") return false;
+    const currentDisputeId = (event.data.object as Stripe.Dispute).id;
+    disputeId = currentDisputeId;
+    const dispute = await stripe.disputes.retrieve(currentDisputeId);
+    if (!dispute.livemode || dispute.id !== currentDisputeId) return false;
     const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
     if (!chargeId) return false;
     const charge = await stripe.charges.retrieve(chargeId);
     if (!charge.livemode) return false;
+    // Stripe's current dispute state is authoritative. This also handles an
+    // older created/updated event arriving after the final won event.
+    restoreWonDispute = dispute.status === "won";
+    if (restoreWonDispute && charge.amount_refunded > 0) return false;
     paymentIntent = typeof charge.payment_intent === "string"
       ? charge.payment_intent : charge.payment_intent?.id ?? null;
     reason = "dispute";
@@ -413,6 +451,14 @@ export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: 
   if (!payment.livemode || payment.status !== "succeeded" || payment.currency !== "gbp"
     || !metadata.success) return false;
 
+  if (restoreWonDispute && disputeId) {
+    return restoreWonCosmeticDispute(
+      stripe,event,disputeId,paymentIntent,
+      metadata.data.snoozer_achievement_shop_owner,
+      metadata.data.snoozer_achievement_shop_purchase,
+    );
+  }
+
   const result = await storageAdmin().rpc("hold_achievement_shop_payment", {
     p_event: event.id,
     p_payment_intent: paymentIntent,
@@ -421,5 +467,18 @@ export async function holdAchievementShopLifetimePayment(stripe: Stripe, event: 
     p_owner: metadata.data.snoozer_achievement_shop_owner,
   });
   if (result.error) throw new Error("Cosmetic purchase payment hold could not be recorded.");
+
+  // Close the race where a created/updated event read the old dispute state,
+  // then committed its hold after the closed/won event was already processed.
+  // Re-read after the hold write so the later Stripe state wins over delivery order.
+  if (reason === "dispute" && disputeId && result.data === true) {
+    const restored = await restoreWonCosmeticDispute(
+      stripe,event,disputeId,paymentIntent,
+      metadata.data.snoozer_achievement_shop_owner,
+      metadata.data.snoozer_achievement_shop_purchase,
+    );
+    if (restored) return true;
+  }
+
   return result.data === true;
 }

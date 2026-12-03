@@ -16,7 +16,8 @@ const types = new Set([
   "customer.subscription.updated", "customer.subscription.deleted",
   "invoice.paid", "invoice.payment_failed", "invoice.payment_action_required",
   "invoice.finalization_failed", "charge.refunded", "charge.dispute.created",
-  "charge.dispute.closed", "radar.early_fraud_warning.created",
+  "charge.dispute.closed", "charge.dispute.funds_reinstated",
+  "radar.early_fraud_warning.created",
 ]);
 
 export async function processPremiumLiveEvent(stripe: Stripe, event: Stripe.Event) {

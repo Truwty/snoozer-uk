@@ -63,3 +63,5 @@ Stripe-paid sandbox gifts are separate test-mode functionality and must never gr
 ## Privacy and account removal
 
 Self-service account snapshots, archives, media export and billing summaries have explicitly limited scope. A snapshot is not necessarily a complete statutory data export. Reviewed privacy fulfilment and restricted erasure require separate identity, processor, billing, storage, legal-retention and evidence checks. See [privacy fulfilment](owner20-privacy-fulfilment.md) and [the erasure runbook](owner20-safe-erasure.md).
+
+- Verified Stripe dispute recovery is supported: a merchant-won live dispute reinstates only the exact purchase-linked cosmetic award after the current Stripe Dispute and Charge/PaymentIntent are re-read and the charge has no refund. Unrelated manual revocations and newer purchases remain untouched; the resolution stays in the hold audit row.
