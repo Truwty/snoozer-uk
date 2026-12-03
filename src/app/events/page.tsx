@@ -145,28 +145,30 @@ export default async function SeasonalEventsPage({
   const campaigns = !campaignResult.error && parsed.success
     ? parsed.data
     : fallbackCampaigns(year);
-  const resolvedCurrent = !campaignResult.error && parsed.success
+  const configuredCurrent = !campaignResult.error && parsed.success
     ? campaigns.find((item) =>
         item.startDate <= today && item.endDate >= today &&
         (item.status === "scheduled" || item.status === "active")
       ) ?? null
-    : (() => {
-        const fallback = getActiveSeasonalEvent(now);
-        return fallback ? {
-          eventId: fallback.id,
-          year: fallback.year,
-          startDate: fallback.startDate,
-          endDate: fallback.endDate,
-        } : null;
-      })();
-  const current = resolvedCurrent && "eventId" in resolvedCurrent
-    ? resolvedCurrent
-    : resolvedCurrent ? {
-        eventId: resolvedCurrent.eventId,
-        year: resolvedCurrent.year,
-        startDate: resolvedCurrent.startDate,
-        endDate: resolvedCurrent.endDate,
-      } : null;
+    : null;
+  const fallbackCurrent = !campaignResult.error && parsed.success
+    ? null
+    : getActiveSeasonalEvent(now);
+  const current = configuredCurrent
+    ? {
+        eventId: configuredCurrent.eventId,
+        year: configuredCurrent.year,
+        startDate: configuredCurrent.startDate,
+        endDate: configuredCurrent.endDate,
+      }
+    : fallbackCurrent
+      ? {
+          eventId: fallbackCurrent.id,
+          year: fallbackCurrent.year,
+          startDate: fallbackCurrent.startDate,
+          endDate: fallbackCurrent.endDate,
+        }
+      : null;
 
   const upcoming = campaigns
     .filter((item) => item.endDate >= today)
