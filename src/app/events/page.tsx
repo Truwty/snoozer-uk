@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { anonymousClient, sessionClient } from "@/lib/supabase";
 import { getActiveSeasonalEvent, getLondonDateKey, getSeasonalEventsForYear } from "@/lib/seasonal-calendar";
 import { getCurrentAccountLocale } from "@/lib/locale-server";
-import { claimSeasonalChallenge, claimSeasonalDailyReward, recordSeasonalDailyVisit } from "./actions";
+import { claimSeasonalChallenge, claimSeasonalDailyReward, enterSeasonalGiveaway, recordSeasonalDailyVisit } from "./actions";
 
 import "./seasonal-events.css";
 
@@ -71,6 +71,46 @@ const eventProgressSchema = z.object({
   points: z.number().int(),
 });
 
+const seasonalGiveawaySchema = z.array(z.object({
+  id: z.uuid(),
+  eventId: z.enum(["new-year","valentines","halloween","thanksgiving","anniversary","christmas"]),
+  year: z.number().int(),
+  title: z.string().min(3).max(120),
+  description: z.string().min(10).max(1000),
+  prizeDescription: z.string().min(3).max(240),
+  startsAt: z.string().datetime({ offset: true }),
+  endsAt: z.string().datetime({ offset: true }),
+  status: z.enum(["scheduled","open","closed","drawn"]),
+  rulesVersion: z.string().min(12).max(80),
+  entryCount: z.number().int().nonnegative(),
+  entered: z.boolean(),
+})).max(100);
+
+async function readSeasonalGiveaways(year: number) {
+  try {
+    const session = await sessionClient();
+    const { data: authData, error: authError } = await session.auth.getUser();
+    const client = !authError && authData.user?.email_confirmed_at
+      ? session
+      : anonymousClient();
+    const { data, error } = await client.rpc("get_seasonal_giveaways", {
+      p_from_year: year,
+    });
+    if (error) {
+      console.error("Seasonal giveaway read failed:", error.code ?? "unknown");
+      return [];
+    }
+    const parsed = seasonalGiveawaySchema.safeParse(data);
+    if (!parsed.success) {
+      console.error("Seasonal giveaway read returned an invalid payload.");
+      return [];
+    }
+    return parsed.data;
+  } catch {
+    return [];
+  }
+}
+
 async function readSignedInSeasonalProgress() {
   try {
     const client = await sessionClient();
@@ -105,6 +145,10 @@ function progressMessage(value?: string) {
     "challenge-incomplete": "The challenge requirements have not been met yet.",
     "account-check-failed": "Your account could not be verified for this reward.",
     "claim-failed": "The reward could not be claimed. No new reward was confirmed.",
+    "giveaway-entered": "Your free giveaway entry has been recorded.",
+    "giveaway-already-entered": "You already have an entry in this giveaway.",
+    "giveaway-entry-failed": "The giveaway entry could not be recorded. Check that the entry window is still open.",
+    "giveaway-confirmation-required": "Confirm the 18+ eligibility requirement and accept the free-entry rules to enter.",
     invalid: "The reward request was invalid.",
   };
   return value ? messages[value] ?? "" : "";
@@ -139,10 +183,11 @@ export default async function SeasonalEventsPage({
   const now = new Date();
   const today = getLondonDateKey(now);
   const year = Number(today.slice(0, 4));
-  const [locale, campaignResult, seasonalViewer, params] = await Promise.all([
+  const [locale, campaignResult, seasonalViewer, giveaways, params] = await Promise.all([
     getCurrentAccountLocale(),
     anonymousClient().rpc("get_seasonal_campaigns", { p_from_year: year }),
     readSignedInSeasonalProgress(),
+    readSeasonalGiveaways(year),
     searchParams,
   ]);
   const rawResult = Array.isArray(params.result) ? params.result[0] : params.result;
@@ -205,6 +250,54 @@ export default async function SeasonalEventsPage({
           </div>
         </div>
       </header>
+
+      {giveaways.length > 0 && <section className="seasonal-giveaways stack" aria-labelledby="seasonal-giveaways-heading">
+        <div className="seasonal-events-section-heading">
+          <div>
+            <p className="eyebrow">COMMUNITY / FREE ENTRY</p>
+            <h2 id="seasonal-giveaways-heading">Seasonal giveaways</h2>
+            <p className="muted">No purchase or subscription is required. One entry per verified account.</p>
+          </div>
+          <span>18+ · Europe/London times</span>
+        </div>
+        {rawResult?.startsWith("giveaway-") && resultText && <p className="seasonal-reward-message" role="status">{resultText}</p>}
+        <div className="seasonal-giveaway-grid">
+          {giveaways.map((giveaway) => <article className="seasonal-giveaway-card" key={giveaway.id} data-status={giveaway.status}>
+            <div className="seasonal-giveaway-card-top">
+              <span className="eyebrow">{names[giveaway.eventId]} / {giveaway.year}</span>
+              <span className={"seasonal-giveaway-state is-" + giveaway.status}>
+                {giveaway.status === "open" ? "Open" : giveaway.status === "drawn" ? "Draw complete" : giveaway.status === "closed" ? "Entries closed" : "Upcoming"}
+              </span>
+            </div>
+            <h3>{giveaway.title}</h3>
+            <p>{giveaway.description}</p>
+            <div className="seasonal-giveaway-prize">
+              <span>THE PRIZE</span>
+              <strong>{giveaway.prizeDescription}</strong>
+            </div>
+            <div className="seasonal-giveaway-meta">
+              <span>{formatLondonDateTime(giveaway.startsAt)} – {formatLondonDateTime(giveaway.endsAt)}</span>
+              <span>{giveaway.entryCount.toLocaleString("en-GB")} {giveaway.entryCount === 1 ? "entry" : "entries"}</span>
+            </div>
+            {giveaway.entered
+              ? <p className="seasonal-giveaway-entered" role="status">You are entered. One entry per account.</p>
+              : giveaway.status === "open" && seasonalViewer.signedIn
+                ? <form action={enterSeasonalGiveaway} className="seasonal-giveaway-entry-form">
+                    <input type="hidden" name="giveaway_id" value={giveaway.id}/>
+                    <input type="hidden" name="rules_version" value={giveaway.rulesVersion}/>
+                    <label>
+                      <input type="checkbox" name="age_confirmed" value="on" required/>
+                      <span>I confirm that I am 18 or over, am legally eligible to enter where I live, and accept the free-entry rules and <Link href="/terms">Terms</Link>.</span>
+                    </label>
+                    <button className="button primary small" type="submit">Enter for free</button>
+                  </form>
+                : giveaway.status === "open"
+                  ? <Link className="button small" href="/sign-in?next=%2Fevents">Sign in to enter for free</Link>
+                  : <p className="seasonal-giveaway-entered">{giveaway.status === "drawn" ? "The draw has been completed." : giveaway.status === "closed" ? "Entries are closed." : "Entries have not opened yet."}</p>}
+            <small className="seasonal-giveaway-terms">Free entry. No purchase or paid membership is involved. Entrants must be 18+ and legally eligible. Entry is limited to one per verified account.</small>
+          </article>)}
+        </div>
+      </section>}
 
       {seasonalProgress?.campaign && <section className="seasonal-progress stack" aria-labelledby="seasonal-progress-heading">
         <div className="seasonal-events-section-heading">
