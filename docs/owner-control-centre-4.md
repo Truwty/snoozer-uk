@@ -91,7 +91,7 @@ The reporting integration calls `premiumLiveReadConfig()`, which validates the e
 - Paid invoices from the preceding 12 months are paginated up to a fixed maximum and grouped by their UTC paid month and currency.
 - Pagination caps and unsupported recurring items make the relevant report explicitly partial.
 - Invoice totals are gross paid invoice amounts before refunds and credit notes. They are not net settlement, bank payouts or profit.
-- MRR is normalised recurring value, not cash received.
+- MRR is normalised recurring list-price value before subscription discounts/coupons and taxes, not cash received. Metered usage is excluded.
 - The CSV export contains aggregate amounts only and does not export customer names, email addresses or payment details.
 
 This reporting page does not create Checkout sessions, mutate subscriptions, issue refunds, update Stripe products/prices, change webhooks or grant/revoke Snoozer entitlements. Existing LIVE GBP prices, Checkout, customer access and webhook configuration must remain intact.

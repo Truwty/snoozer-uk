@@ -39,7 +39,7 @@ describe("Owner Control Centre 4.0 security and integration contracts", () => {
     const dashboard = await read("src/app/owner/page.tsx");
     expect(sql).toContain("owner_dashboard_preferences_set");
     expect(sql).toContain("snoozer.admin_actor(true)");
-    expect(sql).toContain("pinned_paths <@ array");
+    expect(sql).toContain("v_pinned <@ array");
     expect(action).toContain('client.rpc("owner_dashboard_preferences_set"');
     expect(page).toContain("defaultDays");
     expect(page).toContain("pinnedPaths");

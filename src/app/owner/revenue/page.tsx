@@ -69,7 +69,7 @@ export default async function OwnerRevenuePage() {
                     <div><strong>{money(item.amount,item.currency)}</strong><small>{item.currency.toUpperCase()} · normalised active recurring subscription value per month</small></div>
                     <span>{stripe.subscriptionsComplete && stripe.unsupportedRecurringItems===0 ? "Complete source coverage" : "Partial coverage"}</span>
                   </article>)}
-                  <p className="owner-dashboard-footnote">MRR normalises monthly and annual recurring price intervals for active subscriptions. It is not cash received. Unsupported billing intervals or capped pagination make the result partial.</p>
+                  <p className="owner-dashboard-footnote">MRR normalises supported monthly and annual recurring list prices for active subscriptions. It does not deduct subscription discounts/coupons or taxes, and excludes metered usage. It is not cash received. Unsupported billing intervals or capped pagination make the result partial.</p>
                 </section>
                 <section className="panel stack">
                   <h3>Paid invoice totals by month</h3>

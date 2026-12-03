@@ -9,7 +9,7 @@ describe("Owner Stripe financial reporting calculations", () => {
       {items:{data:[{quantity:1,price:{currency:"usd",unit_amount:500,recurring:{interval:"month",interval_count:1}}}]}},
     ]);
     expect(result.totals).toEqual([
-      {currency:"gbp",amount:3000},
+      {currency:"gbp",amount:3400},
       {currency:"usd",amount:500},
     ]);
     expect(result.unsupportedItems).toBe(0);
