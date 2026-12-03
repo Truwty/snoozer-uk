@@ -325,6 +325,13 @@ export async function activateSeasonalPromotion(form: FormData) {
       originalPricePence: config.data.originalPricePence,
       discountPence: coupon.discountPence,
     });
+    const { data: audited, error: auditError } = await client.rpc("owner_audit_seasonal_promotion_activation", {
+      p_promotion_id: config.data.id,
+      p_reason: reason.data,
+    });
+    if (auditError || audited !== true) {
+      throw new Error(auditError?.message ?? "The seasonal promotion activation audit could not be written.");
+    }
   } catch (error) {
     console.error("Seasonal Stripe coupon activation failed:", error);
     finish("promotion_activation_failed");
