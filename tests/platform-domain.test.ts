@@ -1,6 +1,6 @@
 import { afterEach,beforeEach,expect,it,vi } from "vitest";
 import { NextRequest } from "next/server";
-import { proxy } from "../src/proxy";
+import { proxy, isTopLevelPage } from "../src/proxy";
 vi.mock("server-only",()=>({}));
 vi.mock("../src/lib/domains-server",()=>({refreshDomain:vi.fn()}));
 beforeEach(()=>{
@@ -9,7 +9,14 @@ beforeEach(()=>{
 });
 afterEach(()=>vi.unstubAllEnvs());
 const request=(host:string,path="/",method="GET")=>new NextRequest("https://"+host+path,{method,headers:{host}});
-it("keeps the canonical domain and redirects Render browser visits with their path and query",async()=>{
+
+it("reserves first-party seasonal routes instead of treating them as creator usernames",()=>{
+  for(const slug of ["events","collections","sign-in","privacy","terms"]) {
+    expect(isTopLevelPage(slug),slug).toBe(true);
+  }
+  expect(isTopLevelPage("truwty")).toBe(false);
+});
+\nit("keeps the canonical domain and redirects Render browser visits with their path and query",async()=>{
   expect((await proxy(request("snoozer.uk"))).headers.get("x-middleware-next")).toBe("1");
   for(const method of ["GET","HEAD"]) {
     const response=await proxy(request("snoozer-uk-staging.onrender.com","/sign-in?from=domain",method));
