@@ -84,6 +84,6 @@ describe("Seasonal giveaway entry and draw controls", () => {
     expect(ownerPage).toContain("Run random draw");
     expect(publicActions).toContain('client.rpc("enter_seasonal_giveaway"');
     expect(terms).toContain("Entry is free: no purchase, subscription, donation, paid membership or payment is required");
-    expect(privacy).toContain("rules version accepted");
+    expect(privacy).toContain("giveaway rules version you accepted");
   });
 });

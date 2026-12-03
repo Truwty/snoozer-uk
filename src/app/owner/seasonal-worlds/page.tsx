@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireOwner } from "@/lib/owner/auth";
 import { getActiveSeasonalEvent, getLondonDateKey } from "@/lib/seasonal-calendar";
-import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride, setSeasonalChallenge, setSeasonalDailyReward, createSeasonalPromotion, activateSeasonalPromotion, saveSeasonalGiveaway, drawSeasonalGiveaway } from "./actions";
+import { revokeSeasonalOverride, setSeasonalCampaign, setSeasonalOverride, setSeasonalChallenge, setSeasonalDailyReward, createSeasonalPromotion, activateSeasonalPromotion, saveSeasonalGiveaway, drawSeasonalGiveaway, createSeasonalCommunityAnnouncementDraft } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Owner · Seasonal Worlds", robots: { index: false, follow: false } };
@@ -151,6 +151,8 @@ function resultMessage(value?: string) {
     giveaway_drawn: "The giveaway draw has been recorded. The winner account is shown in the Owner record.",
     giveaway_empty: "The giveaway was closed, but no eligible entries were received.",
     giveaway_draw_failed: "The draw could not be completed. No winner was recorded.",
+    community_draft_created: "Seasonal community announcement saved as a draft. It has not been sent to Discord or Yapper.",
+    community_draft_failed: "The seasonal community announcement draft could not be saved.",
 
     override_saved: "Temporary theme override activated and audited.",
     override_revoked: "The temporary theme override was revoked.",
@@ -291,6 +293,24 @@ export default async function OwnerSeasonalWorldsPage({
                   <button className="button" type="submit">Save campaign (AAL2)</button>
                 </form>
                 <small className="muted">Current window: {londonDate(campaign.start_date)} – {londonDate(campaign.end_date)} · Updated {londonDateTime(campaign.updated_at)}</small>
+
+                <section className="owner-seasonal-subsection stack">
+                  <div>
+                    <h4>Discord and Yapper event announcement</h4>
+                    <p className="muted">Create a private draft in the existing community announcement system. It is not sent automatically. Open Community Announcements to choose Discord and/or Yapper, review the message and schedule delivery.</p>
+                  </div>
+                  <form action={createSeasonalCommunityAnnouncementDraft} className="owner-seasonal-form">
+                    <input type="hidden" name="campaign_id" value={campaign.id}/>
+                    <label className="owner-seasonal-reason">Announcement title
+                      <input name="title" minLength={4} maxLength={180} required defaultValue={campaign.title + " is coming to Snoozer"}/>
+                    </label>
+                    <label className="owner-seasonal-reason">Announcement copy
+                      <textarea name="body" minLength={10} maxLength={2000} rows={3} required defaultValue={campaign.tagline + " Explore the seasonal calendar and event details at https://snoozer.uk/events"}/>
+                    </label>
+                    <button className="button" type="submit">Save community announcement draft (AAL2)</button>
+                    <small className="muted">Draft only · no Discord or Yapper message is sent by this action.</small>
+                  </form>
+                </section>
 
                 <section className="owner-seasonal-subsection stack">
                   <div><h4>Challenges</h4><p className="muted">Progress is verified by the database. Browser input cannot grant points or collectibles.</p></div>

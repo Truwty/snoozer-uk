@@ -405,3 +405,24 @@ export async function drawSeasonalGiveaway(form: FormData) {
   revalidatePath("/events");
   finish("giveaway_drawn");
 }
+
+
+export async function createSeasonalCommunityAnnouncementDraft(form: FormData) {
+  const campaignId = z.uuid().safeParse(form.get("campaign_id"));
+  const title = z.string().trim().min(4).max(180).safeParse(form.get("title"));
+  const body = z.string().trim().min(10).max(2000).safeParse(form.get("body"));
+  if (!campaignId.success || !title.success || !body.success) finish("invalid");
+
+  const client = await ownerAal2Client();
+  const { data, error } = await client.rpc("owner_community_announcement_save_draft", {
+    p_category: "events",
+    p_title: title.data,
+    p_body: body.data,
+    p_priority: "normal",
+  });
+  if (error || !z.uuid().safeParse(data).success) {
+    finish(error?.code === "42501" ? "mfa_required" : "community_draft_failed");
+  }
+  revalidatePath("/owner/announcements");
+  finish("community_draft_created");
+}
