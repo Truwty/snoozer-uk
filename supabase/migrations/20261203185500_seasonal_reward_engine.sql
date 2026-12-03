@@ -430,23 +430,23 @@ insert into snoozer.seasonal_daily_rewards(
   reward_cosmetic_slug,enabled
 )
 select c.id,
-  (d.claim_date-c.start_date+1)::smallint,
-  d.claim_date,
+  (day_value.claim_date-c.start_date+1)::smallint,
+  day_value.claim_date,
   case
-    when c.event_id='christmas' and extract(day from d.claim_date)=25 then 'Christmas Day gift'
-    when d.claim_date=c.end_date then c.title||' finale reward'
-    else 'Day '||(d.claim_date-c.start_date+1)::text||' reward'
+    when c.event_id='christmas' and extract(day from day_value.claim_date)=25 then 'Christmas Day gift'
+    when day_value.claim_date=c.end_date then c.title||' finale reward'
+    else 'Day '||(day_value.claim_date-c.start_date+1)::text||' reward'
   end,
   'Visit Snoozer on this event day to claim your seasonal reward.',
-  case when c.event_id='christmas' and extract(day from d.claim_date)=25 then 100
-    when d.claim_date=c.end_date then 50 else 25 end,
+  case when c.event_id='christmas' and extract(day from day_value.claim_date)=25 then 100
+    when day_value.claim_date=c.end_date then 50 else 25 end,
   case
-    when d.claim_date=c.end_date and c.event_id='new-year' then 'new-year-silver-halo'
-    when d.claim_date=c.end_date and c.event_id='valentines' then 'valentines-heart-halo'
-    when d.claim_date=c.end_date and c.event_id='halloween' then 'halloween-bat-halo'
-    when d.claim_date=c.end_date and c.event_id='thanksgiving' then 'thanksgiving-harvest-halo'
-    when d.claim_date=c.end_date and c.event_id='anniversary' then 'anniversary-crown-halo'
-    when c.event_id='christmas' and extract(day from d.claim_date)=25 then 'christmas-star-halo'
+    when day_value.claim_date=c.end_date and c.event_id='new-year' then 'new-year-silver-halo'
+    when day_value.claim_date=c.end_date and c.event_id='valentines' then 'valentines-heart-halo'
+    when day_value.claim_date=c.end_date and c.event_id='halloween' then 'halloween-bat-halo'
+    when day_value.claim_date=c.end_date and c.event_id='thanksgiving' then 'thanksgiving-harvest-halo'
+    when day_value.claim_date=c.end_date and c.event_id='anniversary' then 'anniversary-crown-halo'
+    when c.event_id='christmas' and extract(day from day_value.claim_date)=25 then 'christmas-star-halo'
     else null
   end,
   true
