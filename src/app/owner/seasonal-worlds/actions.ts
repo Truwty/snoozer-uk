@@ -219,3 +219,114 @@ export async function setSeasonalChallengeProgress(form: FormData) {
   if (error || data !== true) finish(error?.code === "42501" ? "mfa_required" : "save_failed");
   finish("challenge_progress_saved");
 }
+
+
+export async function createSeasonalPromotion(form: FormData) {
+  const campaignId = z.uuid().safeParse(form.get("campaign_id"));
+  const name = z.string().trim().min(3).max(100).safeParse(form.get("name"));
+  const description = z.string().max(240).safeParse(form.get("description"));
+  const cosmeticSlug = z.string().regex(/^[a-z][a-z0-9-]{1,63}$/).safeParse(form.get("cosmetic_slug"));
+  const percentRaw = z.string().safeParse(form.get("discount_percent") ?? "");
+  const amountRaw = z.string().safeParse(form.get("discount_amount_pence") ?? "");
+  const startsRaw = z.string().length(16).safeParse(form.get("starts_at"));
+  const endsRaw = z.string().length(16).safeParse(form.get("ends_at"));
+  const maxRaw = z.string().safeParse(form.get("max_redemptions") ?? "");
+  const perCustomer = z.coerce.number().int().min(1).max(20).safeParse(form.get("max_per_customer"));
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  const percent = percentRaw.success && percentRaw.data.trim() !== ""
+    ? z.coerce.number().min(0.01).max(90).safeParse(percentRaw.data) : { success: true as const, data: null };
+  const amount = amountRaw.success && amountRaw.data.trim() !== ""
+    ? z.coerce.number().int().min(50).max(1000000).safeParse(amountRaw.data) : { success: true as const, data: null };
+  const max = maxRaw.success && maxRaw.data.trim() !== ""
+    ? z.coerce.number().int().min(1).max(100000).safeParse(maxRaw.data) : { success: true as const, data: null };
+  if (!campaignId.success || !name.success || !description.success || !cosmeticSlug.success ||
+      !percent.success || !amount.success || !startsRaw.success || !endsRaw.success ||
+      !max.success || !perCustomer.success || !reason.success ||
+      (percent.data === null) === (amount.data === null)) finish("invalid");
+  let startsAt: string;
+  let endsAt: string;
+  try {
+    startsAt = londonDateTimeToIso(startsRaw.data);
+    endsAt = londonDateTimeToIso(endsRaw.data);
+  } catch {
+    finish("invalid_london_time");
+  }
+  if (Date.parse(endsAt) <= Date.parse(startsAt)) finish("invalid");
+
+  const client = await ownerAal2Client();
+  const { data, error } = await client.rpc("owner_create_seasonal_promotion", {
+    p_campaign_id: campaignId.data,
+    p_name: name.data,
+    p_description: description.data,
+    p_cosmetic_slug: cosmeticSlug.data,
+    p_discount_percent: percent.data,
+    p_discount_amount_pence: amount.data,
+    p_starts_at: startsAt,
+    p_ends_at: endsAt,
+    p_max_redemptions: max.data,
+    p_max_per_customer: perCustomer.data,
+    p_reason: reason.data,
+  });
+  if (error || typeof data !== "string" || !z.uuid().safeParse(data).success) {
+    finish(error?.code === "42501" ? "mfa_required" : "promotion_create_failed");
+  }
+  finish("promotion_created");
+}
+
+export async function activateSeasonalPromotion(form: FormData) {
+  const promotionId = z.uuid().safeParse(form.get("promotion_id"));
+  const reason = reasonSchema.safeParse(form.get("reason"));
+  if (!promotionId.success || !reason.success) finish("invalid");
+  const client = await ownerAal2Client();
+  const { data, error } = await client.rpc("owner_get_seasonal_promotion_activation_data", {
+    p_promotion_id: promotionId.data,
+  });
+  if (error || !data || typeof data !== "object") finish("promotion_activation_failed");
+
+  const config = z.object({
+    id: z.uuid(),
+    name: z.string().min(3).max(100),
+    discountPercent: z.number().nullable(),
+    discountAmountPence: z.number().int().nullable(),
+    startsAt: z.string(),
+    endsAt: z.string(),
+    maxRedemptions: z.number().int().nullable(),
+    priceId: z.string().regex(/^price_[A-Za-z0-9]{1,128}$/),
+    productId: z.string().regex(/^prod_[A-Za-z0-9]{1,128}$/),
+    originalPricePence: z.number().int().min(50),
+    currency: z.literal("gbp"),
+  }).safeParse(data);
+  if (!config.success || Date.parse(config.data.startsAt) >= Date.parse(config.data.endsAt) ||
+      Date.parse(config.data.endsAt) <= Date.now()) finish("promotion_activation_failed");
+
+  const discountPence = config.data.discountPercent !== null
+    ? Math.round(config.data.originalPricePence * config.data.discountPercent / 100)
+    : config.data.discountAmountPence;
+  if (!discountPence || discountPence < 1 || discountPence > config.data.originalPricePence - 50) {
+    finish("promotion_activation_failed");
+  }
+
+  try {
+    const coupon = await createSeasonalCosmeticCoupon({
+      promotionId: config.data.id,
+      name: config.data.name,
+      productId: config.data.productId,
+      originalPricePence: config.data.originalPricePence,
+      discountPence,
+      startsAt: config.data.startsAt,
+      endsAt: config.data.endsAt,
+      maxRedemptions: config.data.maxRedemptions,
+    });
+    await persistSeasonalCosmeticPromotionCoupon({
+      promotionId: config.data.id,
+      couponId: coupon.couponId,
+      productId: coupon.productId,
+      originalPricePence: config.data.originalPricePence,
+      discountPence: coupon.discountPence,
+    });
+  } catch (error) {
+    console.error("Seasonal Stripe coupon activation failed:", error);
+    finish("promotion_activation_failed");
+  }
+  finish("promotion_activated");
+}
