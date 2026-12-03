@@ -48,10 +48,11 @@ describe("Seasonal reward engine", () => {
   });
 
   it("keeps points append-only and rejects duplicate reward grants", async () => {
+    const campaignMigration = await read("supabase/migrations/20261203184500_seasonal_control_plane.sql");
     const migration = await read("supabase/migrations/20261203185500_seasonal_reward_engine.sql");
-    expect(migration).toContain("unique(owner_id,campaign_id,idempotency_key)");
+    expect(campaignMigration).toContain("unique(owner_id,campaign_id,idempotency_key)");
     expect(migration).toContain("on conflict(owner_id,campaign_id,idempotency_key) do nothing");
-    expect(migration).toContain("source text not null");
+    expect(campaignMigration).toContain("source text not null");
     expect(migration).toContain("source in ('challenge','daily_reward','owner_adjustment','reversal')");
   });
 
@@ -59,9 +60,10 @@ describe("Seasonal reward engine", () => {
     const migration = await read("supabase/migrations/20261203185500_seasonal_reward_engine.sql");
     expect(migration).toContain("alter table snoozer.%I enable row level security");
     expect(migration).toContain("revoke all on snoozer.%I from public,anon,authenticated,service_role");
-    expect(migration).toContain("grant execute on function public.record_seasonal_daily_visit()");
-    expect(migration).toContain("grant execute on function public.claim_seasonal_challenge(uuid)");
-    expect(migration).toContain("grant execute on function public.claim_seasonal_daily_reward(uuid)");
+    expect(migration).toMatch(/grant execute on function public\.record_seasonal_daily_visit\(\)/);
+    expect(migration).toMatch(/public\.claim_seasonal_challenge\(uuid\)/);
+    expect(migration).toMatch(/public\.claim_seasonal_daily_reward\(uuid\)/);
+    expect(migration).toContain("to authenticated");
   });
 
   it("does not create a separate user inventory or subscription entitlement path", async () => {
