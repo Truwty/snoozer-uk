@@ -14,6 +14,7 @@ describe("Cosmetic sales reporting", () => {
     expect(migration).toContain("refunded_purchases");
     expect(migration).toContain("disputed_purchases");
     expect(migration).toContain("fraud_holds");
+    expect(migration).toContain("reinstated_purchases");
     expect(migration).not.toContain("owner_id");
     expect(migration).not.toContain("email");
   });
@@ -24,6 +25,7 @@ describe("Cosmetic sales reporting", () => {
     expect(page).toContain("Cosmetic shop sales by item");
     expect(page).toContain("This report is separate from subscription MRR");
     expect(page).toContain("active_gross_amount");
+    expect(page).toContain("reinstated_purchases");
     expect(page).toContain("not net payout");
     expect(page).not.toContain("stripe.refunds.create");
   });
@@ -34,5 +36,6 @@ describe("Cosmetic sales reporting", () => {
     expect(migration).toContain("p.status='refunded'");
     expect(migration).toContain("p.status='disputed'");
     expect(migration).toContain("p.status='fraud'");
+    expect(migration).toContain("p.status='reinstated'");
   });
 });
