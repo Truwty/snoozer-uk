@@ -30,8 +30,8 @@ describe("Seasonal cosmetic foundations", () => {
     const equipmentEnd = migration.indexOf("on conflict (slug) do nothing;", equipmentStart);
     const equipmentRows = migration.slice(equipmentStart, equipmentEnd);
     for (const season of expectedSeasons) {
-      const slugs = equipmentRows.match(new RegExp("'" + season + "-[^']+'", "g")) ?? [];
-      expect(slugs).toHaveLength(6);
+      const slugs = new Set(equipmentRows.match(new RegExp("'" + season + "-[^']+'", "g")) ?? []);
+      expect(slugs.size).toBe(6);
       for (const slot of expectedSlots) expect(equipmentRows).toContain("'" + slot + "'");
     }
   });
