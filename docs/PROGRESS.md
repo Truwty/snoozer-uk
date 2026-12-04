@@ -2,7 +2,7 @@
 
 **Last reviewed:** 4 December 2026  
 **Default branch:** main  
-**Reviewed main commit:** a9c1da634f472c5f96b962763f9c010835686ea2
+**Reviewed main commit:** 4a27770936628be835bc1c477f519796a4e5a070
 
 ## Live platform state
 
@@ -11,7 +11,7 @@
 | Main website | Render service `snoozer-uk-production`; ID `srv-dbts6jon74is73en2rjg`; Frankfurt; Node; Free plan; follows `main`; commit auto-deploy enabled |
 | Primary website URL | https://snoozer.uk |
 | Render-generated URL | https://snoozer-uk-staging.onrender.com (the generated slug remains `snoozer-uk-staging`; it was not renamed) |
-| Latest main deployment | Render deploy `dep-dc965sgm7kps73ficrvg`; status `live`; merge commit `a9c1da634f472c5f96b962763f9c010835686ea2`; completed 4 December 2026 at 06:53:44 UTC |
+| Latest main deployment | Render deploy `dep-dc98vrp5efls73aiscv0`; status `live`; merge commit `4a27770936628be835bc1c477f519796a4e5a070`; completed 4 December 2026 at 10:05:52 UTC |
 | Status page | Separate Render service `snoozer-status`; ID `srv-dc4o01ajnfac73aclejg`; Frankfurt; Free plan; repository `Truwty/snoozer-status`; https://snoozer-status.onrender.com |
 | Supabase | Production project ref `edgptbiwswcdmmxzwhxv`; region eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
 | Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering`; `20261204094458_profile_media_moderation_discord_rate_limits`; `20261204094542_achievement_progress_primary_key_and_fk_indexes` |
@@ -136,8 +136,11 @@ A clean CI run or source review is not a penetration test and does not guarantee
 **Remediation branch:** `security/full-codebase-remediation-2026-12-04`  
 **Pull request:** [#217 — Security & Codebase Remediation](https://github.com/Truwty/snoozer-uk/pull/217)  
 **Baseline commit:** `a9c1da634f472c5f96b962763f9c010835686ea2`  
-**Validated PR head:** `eff49a83ca4cdadcc8af6b80bc6f1fe6c925d600`  
-**Full CI:** [run #47309932549](https://github.com/Truwty/snoozer-uk/actions/runs/47309932549) — all jobs successful.
+**Validated PR head:** `c9974801a155f05ea0508b0382866f3cd18fe69d`  
+**PR full CI:** [run #47311618048](https://github.com/Truwty/snoozer-uk/actions/runs/47311618048) — all jobs successful.  
+**Merged commit:** `4a27770936628be835bc1c477f519796a4e5a070`  
+**Post-merge CI:** [run #47312299497](https://github.com/Truwty/snoozer-uk/actions/runs/47312299497) — successful.  
+**Render:** `dep-dc98vrp5efls73aiscv0` — live on the merged commit.
 
 ### Verified work in the branch
 
@@ -151,19 +154,24 @@ A clean CI run or source review is not a penetration test and does not guarantee
 - Tightened the post-merge CI fast path to verify the exact workflow, event, commit and successful aggregate job.
 - Refreshed this progress record's companion documents: `docs/security-audit.md` and `docs/threat-model.md`.
 
-### Production database changes complete; code release pending
+### Production database and code release complete
 
-Both production migrations below were applied and verified in the connected production project before the code release. PR #217 remains the release gate; no merge or Render deploy of the remediation branch has occurred as of this record. The applied migrations are:
+Both production migrations below were applied and verified in the connected production project. PR #217 was squash-merged as `4a27770936628be835bc1c477f519796a4e5a070`; main CI run [#47312299497](https://github.com/Truwty/snoozer-uk/actions/runs/47312299497) passed on that SHA; and Render deploy `dep-dc98vrp5efls73aiscv0` is live on the exact merge commit.
 
 1. `20261204094458_profile_media_moderation_discord_rate_limits`
 2. `20261204094542_achievement_progress_primary_key_and_fk_indexes`
 
-Do not mark this programme released until PR #217 is merged, Render reports the exact main merge commit live, and post-deploy smoke checks are complete.
+The new app instance logged its internal startup health check as passed. The Discord worker opened its Gateway and Yapper came online. The Premium billing startup audit verified Checkout, six live prices, the account and the billing portal. No payment catalogue or subscription data was modified.
 
-### Operator configuration still required
+The separate Status project includes the canonical `/trusnooze` profile-probe path correction (commit `f1bf1be0cfa7ac66b77efd83a6dc6a0aaebe5005`), preserved by main commit `5a615d5affad52d13cb23024b098327eca78583a`. Status CI run [#47315927856](https://github.com/Truwty/snoozer-status/actions/runs/47315927856) passed and Render deploy `dep-dc99ajlg1s2s73aceucg` is live. Profile response times remain variable around the 2-second monitor threshold; this is a performance follow-up, not a confirmed outage.
+
+A direct external HTTP probe was unavailable from the execution environment due DNS resolution failure. Do not describe the external browser smoke test as complete; Render's internal startup health check and deployment event are the verified evidence.
+
+### Operator configuration and performance follow-up still required
 
 - Supabase Auth Manual Linking is disabled in production, as shown by Auth `404: Manual linking is disabled` logs. Enable it in Authentication settings to restore Discord identity linking.
-- Supabase leaked-password protection is disabled according to the Security Advisor. Enable it if the current plan supports it.
-- Render's service metadata still reports a blank health-check path even though `render.yaml` specifies `/health/live`. The route exists; the provider setting remains discrepant.
+- Supabase leaked-password protection is disabled according to the current Security Advisor. Enable it in Auth settings if the project's plan supports it.
+- Render's service metadata still reports a blank health-check path even though `render.yaml` specifies `/health/live`. The route exists and the new instance passes its startup self-check; the provider-level setting remains discrepant.
+- The separate Status monitor's public profile probe still occasionally exceeds 2 seconds after correcting the canonical route. Keep the monitor threshold; investigate the public profile SSR/RPC path separately.
 
-See `docs/security-audit.md` for the full evidence, counts and review limitations, and `docs/threat-model.md` for the updated threat boundaries.
+See `docs/security-audit.md` for the evidence, counts and review limitations, and `docs/threat-model.md` for the updated threat boundaries.
