@@ -91,8 +91,8 @@ function AchievementItem({ achievement }: { achievement: PublicAchievement }) {
 
 export function AchievementBadgeList({ achievements }: { achievements: PublicAchievement[] }) {
   if (!achievements.length) return null;
-  const visible = achievements.slice(0, 9);
-  const overflow = achievements.slice(9);
+  const visible = achievements.slice(0, 12);
+  const overflow = achievements.slice(12);
   return <div className="profile-achievement-strip">
     <ul className="profile-achievement-list" aria-label="Earned achievements">
       {visible.map((achievement) => <AchievementItem key={achievement.slug} achievement={achievement} />)}
