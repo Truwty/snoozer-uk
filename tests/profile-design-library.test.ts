@@ -35,6 +35,13 @@ describe("expanded profile design library", () => {
     }
   });
 
+  it("provides six desktop designer tabs and preserves narrower responsive breakpoints", async () => {
+    const css = await readFile(new URL("../src/app/studio/studio-design-phase4.css", import.meta.url), "utf8");
+    expect(css).toContain("grid-template-columns: repeat(6,minmax(0,1fr));");
+    expect(css).toContain("grid-template-columns: repeat(3,minmax(0,1fr));");
+    expect(css).toContain("grid-template-columns: repeat(2,minmax(0,1fr));");
+  });
+
   it("does not allocate the generic floating-node layer for CSS-driven backgrounds", async () => {
     const renderer = await readFile(new URL("../src/components/profile-effects.tsx", import.meta.url), "utf8");
     for (const background of ["topographic", "film-grain", "silk-flow", "light-leak"]) {
