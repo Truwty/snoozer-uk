@@ -252,7 +252,7 @@ begin
       and exists(
         select 1 from snoozer.yapper_bot_resources r
         where r.resource_type='role'
-          and r.resource_key='role_'||c.metadata->>'community_role_key'
+          and r.resource_key=('role_'||(c.metadata->>'community_role_key'))
           and r.external_id=any(coalesce(p_role_ids,'{}'::text[]))
       )
     on conflict(provider,owner_id,role_key) do update set synced_at=now();
