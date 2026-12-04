@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
 import { sessionClientForSlot } from "@/lib/supabase";
 import { cookies } from "next/headers";
-import { chooseAccount, clearPending, pendingSlot, saveAccount, storedAccounts } from "@/lib/account-session-server";
+import { chooseAccount, clearPending, pendingSlot, pendingUserId, saveAccount, storedAccounts } from "@/lib/account-session-server";
 import { z } from "zod";
 import { safeNextPath } from "@/lib/account-security";
 
@@ -38,15 +38,16 @@ export async function GET(request: Request) {
     if (!slot) return failed();
     const client = await sessionClientForSlot(slot);
     let activeClient = client;
-    const expected = googleLinkFlow ? storedAccounts(jar).find((entry) => entry.slot === slot) : null;
-    const before = googleLinkFlow ? await client.auth.getUser() : null;
-    if (googleLinkFlow && (!expected?.userId || before?.data.user?.id !== expected.userId)) return failed();
+    const linkingFlow = googleLinkFlow || presenceFlow;
+    const expectedUserId = linkingFlow ? pendingUserId(jar) : null;
+    const before = linkingFlow ? await client.auth.getUser() : null;
+    if (linkingFlow && (!expectedUserId || before?.data.user?.id !== expectedUserId)) return failed();
     const { data, error } = await client.auth.exchangeCodeForSession(code);
-    if (error || !data.user?.email_confirmed_at || (googleLinkFlow && data.user.id !== expected?.userId)) {
+    if (error || !data.user?.email_confirmed_at || (linkingFlow && data.user.id !== expectedUserId)) {
       if (data.session) await client.auth.signOut({ scope: "local" });
       return failed();
     }
-    const existing = googleLinkFlow ? null : storedAccounts(jar).find((entry) => entry.userId === data.user.id && entry.slot !== slot);
+    const existing = linkingFlow ? null : storedAccounts(jar).find((entry) => entry.userId === data.user.id && entry.slot !== slot);
     if (existing) {
       await client.auth.signOut({ scope: "local" });
       chooseAccount(jar, existing.slot);
