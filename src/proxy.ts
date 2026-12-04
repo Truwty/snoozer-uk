@@ -178,7 +178,7 @@ export async function proxy(request: NextRequest) {
   let missing = false;
   let destination: URL | undefined;
   let redirectStatus: 307 | 308 = 307;
-  if (!custom && !canonicalTarget && slug && !isTopLevelPage(slug) && username.safeParse(slug).success
+  if (!custom && !canonicalTarget && slug && !isTopLevelPage(slug)
     && username.safeParse(canonicalUsername(slug)).success
     && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method)) {
     // Cache the alias/existence projection briefly. The profile RPC remains
