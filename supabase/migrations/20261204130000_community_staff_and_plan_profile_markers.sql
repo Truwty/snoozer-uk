@@ -203,7 +203,7 @@ declare
   target_owner uuid;
   role_count integer := 0;
 begin
-  if p_provider not in ('discord','yapper') or p_external_user_id is null
+  if p_provider is null or p_provider not in ('discord','yapper') or p_external_user_id is null
     or coalesce(array_length(p_role_ids,1),0)>100
     or exists(select 1 from unnest(coalesce(p_role_ids,'{}'::text[])) role_id
       where role_id is null or char_length(role_id)>128) then
@@ -240,7 +240,7 @@ begin
       and exists(
         select 1 from snoozer.discord_bot_resources r
         where r.resource_type='role'
-          and r.resource_key='role_'||c.metadata->>'community_role_key'
+          and r.resource_key=('role_'||(c.metadata->>'community_role_key'))
           and r.discord_id=any(coalesce(p_role_ids,'{}'::text[]))
       )
     on conflict(provider,owner_id,role_key) do update set synced_at=now();
@@ -456,17 +456,17 @@ grant execute on function public.get_public_profile_achievements(text) to servic
 
 do $block$
 declare
-  owner_id uuid;
+  owner_account_id uuid;
   target_id uuid;
   item record;
 begin
-  select p.owner_id into owner_id
+  select p.owner_id into owner_account_id
   from snoozer.profiles p
   where p.username='truwty'
   order by p.updated_at desc
   limit 1;
 
-  if owner_id is not null then
+  if owner_account_id is not null then
     -- Permanent account-owner recognition is visual only. It does not assign
     -- Discord/Yapper permissions or Plus/Pro/Studio subscription entitlements.
     for item in
@@ -484,20 +484,20 @@ begin
         owner_id,profile_id,achievement_slug,award_source,awarded_by,
         award_reason,is_public,awarded_at,revoked_at,revoked_by,revocation_reason
       ) values(
-        owner_id,null,item.slug,'owner',owner_id,
+        owner_account_id,null,item.slug,'owner',owner_account_id,
         'Permanent recognition marker for the official Snoozer owner account; no plan entitlement or staff permission is granted by this icon.',
         true,now(),null,null,null
       )
       on conflict(owner_id,achievement_slug) where profile_id is null do update set
-        award_source='owner',awarded_by=owner_id,
+        award_source='owner',awarded_by=owner_account_id,
         award_reason='Permanent recognition marker for the official Snoozer owner account; no plan entitlement or staff permission is granted by this icon.',
         is_public=true,
         awarded_at=case when snoozer.achievement_awards.revoked_at is null
           then snoozer.achievement_awards.awarded_at else now() end,
         revoked_at=null,revoked_by=null,revocation_reason=null;
     end loop;
-    perform snoozer.reconcile_community_staff_role_awards(owner_id);
-    perform snoozer.reconcile_plan_achievement_awards(owner_id);
+    perform snoozer.reconcile_community_staff_role_awards(owner_account_id);
+    perform snoozer.reconcile_plan_achievement_awards(owner_account_id);
   end if;
 
   for target_id in
