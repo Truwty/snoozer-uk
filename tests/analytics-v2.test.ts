@@ -135,6 +135,19 @@ describe("Deeper Creator Analytics 2.0 calculations", () => {
     expect(generateAnalyticsV2Insights(lowSample)).toEqual([]);
   });
 
+  it("does not misidentify untagged traffic as a named campaign insight", () => {
+    const withCampaigns = snapshot({
+      campaigns: [
+        { id: nilUuid, label: "No campaign", views: 500, clicks: 200, previous_views: 0, previous_clicks: 0 },
+        { id: "00000000-0000-4000-8000-000000000012", label: "Launch", views: 30, clicks: 10, previous_views: 20, previous_clicks: 5 },
+        { id: "00000000-0000-4000-8000-000000000013", label: "Newsletter", views: 25, clicks: 8, previous_views: 20, previous_clicks: 4 },
+      ],
+    });
+    const campaignInsight = generateAnalyticsV2Insights(withCampaigns).find((item) => item.id === "top-campaign");
+    expect(campaignInsight?.detail).toContain("Launch");
+    expect(campaignInsight?.detail).not.toContain("No campaign");
+  });
+
   it("neutralises spreadsheet formulas and quotes exported values", () => {
     expect(analyticsV2CsvCell("=1+1")).toBe("\"'=1+1\"");
     expect(analyticsV2CsvCell('A, "B"')).toBe("\"A, \"\"B\"\"\"");
