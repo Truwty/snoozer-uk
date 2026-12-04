@@ -67,14 +67,14 @@ export const entranceAnimationSettings = z.strictObject({
   stagger: z.number().int().min(0).max(1000).optional(),
   easing: z.enum(["ease","ease-in","ease-out","ease-in-out","spring"]).optional(),
   elements: z.strictObject({
-    avatar: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"]).optional(),
-    username: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
-    bio: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
-    socials: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
-    links: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
-    sections: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
-    blocks: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
-    widgets: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+    avatar: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap","float","wipe","pop","unfold","snap"]).optional(),
+    username: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"]).optional(),
+    bio: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"]).optional(),
+    socials: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"]).optional(),
+    links: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"]).optional(),
+    sections: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"]).optional(),
+    blocks: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"]).optional(),
+    widgets: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"]).optional(),
   }).optional(),
 });
 export const defaultAppearance = {
