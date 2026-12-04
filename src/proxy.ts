@@ -11,6 +11,31 @@ import { canonicalUsername, username } from "@/lib/profile";
 import { withAbortTimeout } from "@/lib/fetch-signal";
 
 const topLevelPages = new Set(["sign-in", "sign-up", "help", "forgot-password", "reset-password", "studio", "templates", "store", "profile-not-found", "privacy", "terms", "leaderboard", "discover", "pricing", "legal", "owner", "appeal", "report", "gift", "account-restricted", "maintenance", "events", "collections"]);
+
+let maintenanceSnapshot: { enabled: boolean; expiresAt: number } | null = null;
+let maintenanceLookup: Promise<boolean> | null = null;
+
+async function maintenanceEnabled() {
+  if (maintenanceSnapshot && Date.now() < maintenanceSnapshot.expiresAt) {
+    return maintenanceSnapshot.enabled;
+  }
+  if (maintenanceLookup) return maintenanceLookup;
+
+  const lookup = anonymousClient().rpc("platform_maintenance_enabled")
+    .then(({ data, error }) => {
+      const enabled = !error && data === true;
+      maintenanceSnapshot = { enabled, expiresAt: Date.now() + (error ? 1_000 : 5_000) };
+      return enabled;
+    })
+    .catch(() => {
+      maintenanceSnapshot = { enabled: false, expiresAt: Date.now() + 1_000 };
+      return false;
+    })
+    .finally(() => { maintenanceLookup = null; });
+  maintenanceLookup = lookup;
+  return lookup;
+}
+
 // Creator marketplace removed. Keep Snoozer-owned Premium subscriptions under /studio/plan
 // and /api/v1/billing intact. Historical test-purchase records are retained, but provider-side recovery
 // is intentionally disabled. Never reopen seller onboarding.
@@ -71,8 +96,7 @@ export async function proxy(request: NextRequest) {
     // A provider outage must never make the Owner recovery route inaccessible.
     // A transient RPC failure fails open, while a confirmed maintenance flag
     // rewrites public pages to a real 503 (never caches successful content).
-    const status = await anonymousClient().rpc("platform_maintenance_enabled");
-    if (!status.error && status.data === true) {
+    if (await maintenanceEnabled()) {
       const unavailable = NextResponse.rewrite(new URL("/maintenance", request.url), {
         status: 503, request: { headers },
       });
@@ -133,26 +157,9 @@ export async function proxy(request: NextRequest) {
     return response;
   }
   const slug = request.nextUrl.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)?.[1];
-  let missing = false;
-  let destination: URL | undefined;
-  let redirectStatus: 307 | 308 = 307;
-  if (!custom && !canonicalTarget && slug && !isTopLevelPage(slug) && username.safeParse(canonicalUsername(slug)).success
-    && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method)) {
-    // Next's async dynamic notFound fallback can be blank without JavaScript.
-    const { data, error } = await anonymousClient().rpc("resolve_public_address", { p_name: canonicalUsername(slug) });
-    missing = !error && data === null;
-    const target = username.safeParse(data);
-    if (!error && target.success && target.data !== slug) {
-      destination = new URL(`/${target.data}`, siteUrl());
-      destination.search = request.nextUrl.search;
-      redirectStatus = target.data === canonicalUsername(slug) ? 308 : 307;
-    }
-  }
   const response = canonicalTarget ? NextResponse.redirect(canonicalTarget, { status: 308 })
     : domainFailure ? new NextResponse(domainFailure === 503 ? "This profile domain is temporarily unavailable." : "Page not found.", { status: domainFailure })
     : domainTarget ? NextResponse.rewrite(new URL(`/${domainTarget}${request.nextUrl.search}`, request.url), { request: { headers } })
-    : destination ? NextResponse.redirect(destination, { status: redirectStatus }) : missing
-    ? NextResponse.rewrite(new URL("/profile-not-found", request.url), { status: 404, request: { headers } })
     : NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("X-Content-Type-Options", "nosniff");
