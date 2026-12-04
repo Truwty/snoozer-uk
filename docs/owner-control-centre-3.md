@@ -93,7 +93,7 @@ The final identity view adds:
 
 A production permission review confirmed that \`service_role\` and authenticated client roles do not have direct SELECT access to the private bot, billing, Owner-registry or identity tables. The Owner 3.0 pages therefore do not query those tables directly.
 
-Migration \`20261202170000_owner_control_centre_3_read_models.sql\` adds ten \`SECURITY DEFINER\` RPCs. Each invokes \`snoozer.admin_actor(false)\` before reading private records. Execute is revoked from public, anon and service_role and granted only to authenticated; the functions are called with the active Owner session. The migration does not widen table grants, expose provider secrets or alter Stripe entitlements.
+Migration \`20261202174056_owner_control_centre_3_read_models.sql\` adds ten \`SECURITY DEFINER\` RPCs. Each invokes \`snoozer.admin_actor(false)\` before reading private records. Execute is revoked from public, anon and service_role and granted only to authenticated; the functions are called with the active Owner session. The migration does not widen table grants, expose provider secrets or alter Stripe entitlements.
 
 The global search ticket query excludes ticket bodies; the separate Owner support queue uses the protected read model. Account-level Discord/Yapper identity details and the full identity inventory also use Owner-checked RPCs.
 
@@ -103,9 +103,9 @@ Production migrations are applied and recorded as follows:
 
 | Migration file | Recorded production version | Purpose |
 |---|---:|---|
-| `20261202170000_owner_control_centre_3_read_models.sql` | `20261202174056` | Ten Owner-checked private read RPCs |
-| `20261202173000_owner_community_dispatch.sql` | `20261202174104` | AAL2 Owner reply outbox, worker claim/finish, idempotency and delivery history |
-| `20261202174600_fix_owner_dispatch_claim_cte.sql` | `20261202174757` | Correct PostgreSQL data-modifying CTE placement in the worker claim RPC |
+| `20261202174056_owner_control_centre_3_read_models.sql` | `20261202174056` | Ten Owner-checked private read RPCs |
+| `20261202174104_owner_community_dispatch.sql` | `20261202174104` | AAL2 Owner reply outbox, worker claim/finish, idempotency and delivery history |
+| `20261202174757_fix_owner_dispatch_claim_cte.sql` | `20261202174757` | Correct PostgreSQL data-modifying CTE placement in the worker claim RPC |
 
 Production privilege checks confirmed that the private outbox is not directly readable by `service_role` or `authenticated`; Owner enqueue and read-history RPCs are authenticated-only; and worker claim/finish RPCs are service-role-only. No direct grants were added to private bot, identity, billing or Owner tables. The outbox was empty at final verification.
 
@@ -132,7 +132,7 @@ Each rendered support reply form carries a fresh UUID idempotency token. The out
 
 ## Production dispatch hotfix
 
-The initial Owner 3.0 deploy exposed a PostgreSQL limitation in the worker claim query: a data-modifying CTE was nested inside a RETURN expression. Forward migration `20261202174600_fix_owner_dispatch_claim_cte.sql` rewrote the operation as a top-level CTE statement, retained the three-attempt abandoned-lease audit, and preserved service-role-only claim access. It is applied in production (recorded version `20261202174757`). Post-fix Render logs show Discord Gateway READY and Yapper event polling without further claim-RPC errors.
+The initial Owner 3.0 deploy exposed a PostgreSQL limitation in the worker claim query: a data-modifying CTE was nested inside a RETURN expression. Forward migration `20261202174757_fix_owner_dispatch_claim_cte.sql` rewrote the operation as a top-level CTE statement, retained the three-attempt abandoned-lease audit, and preserved service-role-only claim access. It is applied in production (recorded version `20261202174757`). Post-fix Render logs show Discord Gateway READY and Yapper event polling without further claim-RPC errors.
 
 ## Yapper worker isolation hardening
 
