@@ -30,6 +30,21 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
       create function auth.jwt() returns jsonb language sql stable
         as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb) $$;
+      -- Model only the pg_cron surface used by applied migrations. The embedded
+      -- database does not run a scheduler; this adapter allows schema SQL and
+      -- the surrounding data-retention statements to be tested deterministically.
+      create schema cron;
+      create table cron.job_run_details(runid bigint, jobid bigint, end_time timestamptz);
+      create function cron.alter_job(
+        job_id bigint,
+        schedule text default null,
+        command text default null,
+        database text default null,
+        username text default null,
+        active boolean default null
+      ) returns boolean language sql as $ select true $;
+      create function cron.schedule(job_name text, schedule text, command text)
+        returns bigint language sql as $ select 1::bigint $;
       create schema storage;
       create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
       create table storage.objects(bucket_id text, name text, created_at timestamptz);
