@@ -147,6 +147,35 @@ export async function linkGoogleIdentity() {
   redirect(data.url);
 }
 
+// Link Discord to the account already signed in to Snoozer. This works
+// independently of public Discord Presence, which is a separate opt-in feature.
+export async function linkDiscordIdentity() {
+  if (!supabaseUrl || !supabaseKey) redirect("/studio/account?discord=unavailable");
+  const jar = await cookies();
+  const slot = currentSlot(jar);
+  const client = await sessionClientForSlot(slot);
+  const { data: current, error: userError } = await client.auth.getUser();
+  if (userError || !current.user?.email_confirmed_at) redirect("/sign-in");
+  const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance.error) redirect("/studio/account?discord=unavailable");
+  if (assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2") {
+    redirect("/auth/mfa?next=" + encodeURIComponent("/studio/account"));
+  }
+  markPending(jar, slot, current.user.id);
+  const { data, error: authError } = await client.auth.linkIdentity({
+    provider: "discord",
+    options: {
+      redirectTo: new URL("/auth/callback?flow=discord-link", siteUrl()).href,
+      scopes: "identify email",
+    },
+  });
+  if (authError || !data.url) {
+    clearPending(jar);
+    redirect("/studio/account?discord=failed");
+  }
+  redirect(data.url);
+}
+
 export async function requestReset(_: ActionState, form: FormData): Promise<ActionState> {
   const address = email.safeParse(form.get("email"));
   if (!address.success) return error("Enter a valid email address.");
