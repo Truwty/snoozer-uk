@@ -17,7 +17,7 @@ The production project was ACTIVE_HEALTHY in eu-west-1 on PostgreSQL 17.12. The 
 - 647 SECURITY DEFINER functions across `public` and `snoozer`; all 647 have an explicitly configured fixed `search_path`.
 - 24 public-schema SECURITY DEFINER functions callable by `anon` and 255 callable by `authenticated`. These advisor counts are not 279 confirmed vulnerabilities: they include deliberately public catalogue/profile reads and signed-in RPCs that enforce identity, ownership, service-role or AAL2 checks. The exposed anonymous RPCs were reviewed individually; required public features were not bulk-revoked.
 - Zero critical Supabase security findings.
-- Performance notices before remediation: 51 foreign keys without a suitable leading-column index, 129 indexes reported unused, and one table without a primary key. After remediation: zero unindexed foreign keys and the missing primary key is present. The unused-index advisor now reports 195; this rose after the new FK indexes and primary key were created and have not yet accrued workload usage. Do not drop them based on an immediate post-migration snapshot. `snoozer.achievement_progress` has 333 rows, no duplicate logical account/profile achievement keys and no primary key in the snapshot.
+- Performance notices before remediation: 51 foreign keys without a suitable leading-column index, 129 indexes reported unused, and one table without a primary key. After remediation: zero unindexed foreign keys and the missing primary key is present. The unused-index advisor now reports 193; this rose after the new FK indexes and primary key were created and have not yet accrued workload usage. Do not drop them based on an immediate post-migration snapshot. `snoozer.achievement_progress` has 333 rows, no duplicate logical account/profile achievement keys and no primary key in the snapshot.
 - No active profile blocks or account restrictions at the query time; six published profiles were active.
 
 This is a substantial code and configuration review, not an independent penetration-test certification. It does not prove Snoozer is free of vulnerabilities.
@@ -76,18 +76,19 @@ The previous post-merge CI fast path trusted any successful check named `validat
 
 The disposable CI database also gets a temporary pg_cron catalogue fixture with the existing production job IDs; the fixture is created only inside the runner and does not change repository migrations or production cron jobs.
 
-**Status:** the full security/quality job and all five Playwright shards passed on PR head `e2c0703519591e365086d1a5ce781f66bc72051e`. Migration filenames and two test references were then aligned to the Supabase-assigned production timestamps; a fresh exact-head run is required before merge.
+**Status:** CI run [#47309932549](https://github.com/Truwty/snoozer-uk/actions/runs/47309932549) completed successfully on the exact PR head `eff49a83ca4cdadcc8af6b80bc6f1fe6c925d600` on 4 December 2026. The run passed full-history Gitleaks (no leaks found), dependency/policy audit, ESLint, TypeScript, 98 Vitest files / 690 tests, 157 Node tests, all five Playwright shards (112 passed), and the aggregate `validate` job.
 
 ## Migration history reconciliation
 
 The production migration registry now contains 241 versions. The remediation branch now contains 241 migration files, all aligned to the live version timestamps:
 
-- All 239 production versions are represented in the repository.
+- All 241 production migration version numbers are represented in the repository and match the remote version set exactly.
 - The three applied production migrations previously absent from Git were restored using the SQL stored in the production migration registry.
 - Timestamp mismatches were corrected using the exact applied SQL statements.
 - Duplicate applied historical archive versions are both retained because production records both timestamps.
 - Three repository-only migrations that would reintroduce superseded/retired behaviour were removed.
 - The two new migrations have been applied and recorded as `20261204094458_profile_media_moderation_discord_rate_limits` and `20261204094542_achievement_progress_primary_key_and_fk_indexes`.
+- The remote registry retains the historical display name `20261203125000_cosmetic_dispute_reinstatement` for version `20261203131457`, while the repository filename uses the assigned version prefix and shortened descriptor. The migration version itself matches; this metadata label does not represent a pending schema change.
 
 Both approved forward-only migrations have been applied and verified. The local repository filenames have been renamed to the exact production-assigned versions. No other pending application migrations remain. Do not use an unreviewed bulk `db push` to reconcile migration history.
 
