@@ -1,10 +1,10 @@
 # Advanced Profile Designer
 
-**Reviewed:** 2 December 2026  
+**Reviewed:** 4 December 2026  
 **Introduced:** 29 November 2026  
-**Scope:** Avatar frames, background adjustments, per-link presentation, entrance animations and account-owned appearance themes.
+**Scope:** Avatar frames, background adjustments, per-link presentation, entrance animations, visual-effect presets, the expanded design library and account-owned appearance themes.
 
-The designer source, entitlement helpers, saved-theme actions, automated tests and migrations are present in main. The connected snoozer-production migration registry is current through 2 December 2026 and includes the Studio/profile feature migrations. This guide documents code and database contracts; it does not claim that every visual combination has been independently accepted on every device or account tier.
+The existing designer stores its settings in the profile `appearance` JSON snapshot. The Expanded Profile Design Library adds six avatar frames, five entrance animations, nine visual treatments, six effect presets and six additional template compositions (24 palette variants). The changes use the existing designer, renderer and validation paths; the release record identifies the exact CI, production migration and deployment evidence.
 
 ## Studio entry point
 
@@ -14,7 +14,7 @@ All settings are stored in the existing profile `appearance` JSON snapshot. The 
 
 ## Avatar frames
 
-The avatar frame wraps the existing avatar image (or fallback initial) without editing the uploaded media. Options include minimal, double ring, neon, gradient, orbit, chrome, glass, pulse, holographic, royal, cyber and eclipse. Owners can tune ring colours, width, glow and motion.
+The avatar frame wraps the existing avatar image (or fallback initial) without editing the uploaded media. Options include minimal, double ring, neon, gradient, orbit, chrome, glass, pulse, holographic, royal, cyber, eclipse, laurel, prism ring, signal, starlight, shard and halo. The six new frames are Laurel and Prism Ring (Plus), Signal and Starlight (Pro), and Shard and Halo (Studio). Owners can tune ring colours, width, glow and motion.
 
 The frame uses the same identity renderer in Studio and on public pages. Reduced-motion preferences disable decorative frame movement.
 
@@ -34,7 +34,7 @@ When a link is removed, its old design reference is harmless because it is not r
 
 ## Entrance animation builder
 
-Animations target the avatar, username, biography, social icons, text links, sections, blocks and widgets. Effects include fade, rise, slide, zoom, blur, flip, bounce and glitch. The editor controls duration, initial delay, stagger and easing. The animations run once when the profile loads; they do not replace scroll reveal.
+Animations target the avatar, username, biography, social icons, text links, sections, blocks and widgets. Effects include fade, rise, slide, zoom, blur, flip, bounce, glitch, float, wipe, pop, unfold and snap. Float and Wipe are Plus; Pop and Unfold are Pro; Snap is Studio. The Design Library can apply one of the five new arrivals to all eight supported element groups, after which each group remains independently editable in the Motion tab. The editor controls duration, initial delay, stagger and easing. The animations run once when the profile loads; they do not replace scroll reveal.
 
 The public renderer uses CSS keyframes and does not keep content hidden as a JavaScript dependency. `prefers-reduced-motion: reduce` disables entrance and frame motion. Content remains visible when motion is reduced or unavailable.
 
@@ -70,7 +70,7 @@ Current tier mapping:
 - Pro: neon/gradient/pulse frames, background overlay/blur, advanced link presentation, advanced motion and twenty saved themes.
 - Studio: exclusive frames, extended background zoom, neon link treatment, glitch animation and fifty saved themes.
 
-Existing Advanced Effects tier rules continue to be enforced by the existing effect catalogue and database guard.
+The Advanced Effects catalogue includes four new backgrounds (Topographic, Film Grain, Silk Flow and Light Leak), three new particle treatments (Falling Leaves, Ribbons and Glow Motes), and two new borders (Etched and Beacon). Six complete presets are available: Field Notes and Soft Focus (Plus), Wildflower, Tidal Glass and Silver Screen (Pro), and Night Orbit (Studio). Each preset is a predefined combination of existing/new layers, remains editable after application, and still passes the normal per-layer and active-layer-count checks. Existing Advanced Effects tier rules continue to be enforced by the effect catalogue and database guard.
 
 ## Database and privacy
 
@@ -84,8 +84,10 @@ No user-supplied CSS, HTML, JavaScript or executable animation payloads are acce
 
 Automated coverage present in the repository:
 
-- `tests/profile-designer.test.ts`: subscription-tier rules and saved-theme slot limits.
+- `tests/profile-designer.test.ts`: subscription-tier rules, expanded frame/animation access and saved-theme slot limits.
 - `tests/appearance-transfer.test.ts`: v2 export, v1 compatibility, private media exclusion and invalid codes.
-- `tests/database.test.ts`: SQL validation, saved-theme limits and owner isolation using the repository's PGlite migration suite.
+- `tests/profile-effects.test.ts`: bounded effect catalogues, new presets, plan mappings and layer-count limits.
+- `tests/design.test.ts`: all 144 template variants and 36 distinct compositions.
+- `tests/database.test.ts`: SQL validation, new allowlists, tier guards, saved-theme limits and owner isolation using the repository's PGlite migration suite.
 
 For a change to this feature, run the current pull-request CI and inspect the actual job outcomes. The production migration registry and deployment SHA are recorded in PROGRESS.md. Do not rerun or edit an already-applied migration; use a new additive migration for schema changes.
