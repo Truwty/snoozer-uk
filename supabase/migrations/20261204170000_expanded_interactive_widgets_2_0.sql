@@ -194,28 +194,9 @@ alter table snoozer.published_profiles alter column widgets set default '{"versi
 alter table snoozer.profiles drop constraint if exists profiles_widgets_check;
 alter table snoozer.published_profiles drop constraint if exists published_profiles_widgets_check;
 
--- Give all existing V2 drafts and immutable publications disabled defaults for V3.
-update snoozer.profiles
-set widgets = widgets || jsonb_build_object(
-  'version', 3,
-  'order', (widgets->'order') || '["events","progress","timeline","team"]'::jsonb,
-  'events', '{"enabled":false,"heading":"Upcoming events","items":[],"presentation":"cards"}'::jsonb,
-  'progress', '{"enabled":false,"heading":"Projects in progress","items":[],"presentation":"bar"}'::jsonb,
-  'timeline', '{"enabled":false,"heading":"Milestones","items":[],"presentation":"vertical"}'::jsonb,
-  'team', '{"enabled":false,"heading":"Team & credits","items":[],"presentation":"grid"}'::jsonb,
-  'layout', '{"preset":"stacked","spacing":"balanced","widths":{"guestbook":"third","testimonials":"third","poll":"third","faq":"third","tabs":"third","updates":"third","availability":"third","reactions":"third","events":"third","progress":"third","timeline":"third","team":"third"},"alignments":{"guestbook":"left","testimonials":"left","poll":"left","faq":"left","tabs":"left","updates":"left","availability":"left","reactions":"left","events":"left","progress":"left","timeline":"left","team":"left"}}'::jsonb
-) where widgets->>'version' = '2';
-
-update snoozer.published_profiles
-set widgets = widgets || jsonb_build_object(
-  'version', 3,
-  'order', (widgets->'order') || '["events","progress","timeline","team"]'::jsonb,
-  'events', '{"enabled":false,"heading":"Upcoming events","items":[],"presentation":"cards"}'::jsonb,
-  'progress', '{"enabled":false,"heading":"Projects in progress","items":[],"presentation":"bar"}'::jsonb,
-  'timeline', '{"enabled":false,"heading":"Milestones","items":[],"presentation":"vertical"}'::jsonb,
-  'team', '{"enabled":false,"heading":"Team & credits","items":[],"presentation":"grid"}'::jsonb,
-  'layout', '{"preset":"stacked","spacing":"balanced","widths":{"guestbook":"third","testimonials":"third","poll":"third","faq":"third","tabs":"third","updates":"third","availability":"third","reactions":"third","events":"third","progress":"third","timeline":"third","team":"third"},"alignments":{"guestbook":"left","testimonials":"left","poll":"left","faq":"left","tabs":"left","updates":"left","availability":"left","reactions":"left","events":"left","progress":"left","timeline":"left","team":"left"}}'::jsonb
-) where widgets->>'version' = '2';
+-- Historical V1/V2 drafts and publications are intentionally not rewritten.
+-- The retained V2 validator accepts old saves, and the shared Zod schema
+-- normalises them to V3 on read. New writes use the V3 database default.
 
 -- Rebind the existing CHECK constraints to the V1/V2/V3-aware validator.
 alter table snoozer.profiles add constraint profiles_widgets_check check (snoozer.valid_profile_widgets(widgets)) not valid;
