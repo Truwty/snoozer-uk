@@ -90,7 +90,7 @@ export function SeasonalWorldBanner({ event }: { event: SeasonalEvent }) {
           <span className="seasonal-world-banner__motif" aria-hidden="true">{scene.motif}</span>
           {scene.eyebrow}
         </p>
-        <h1 id="seasonal-world-heading">{scene.title}</h1>
+        <p className="seasonal-world-banner__title" id="seasonal-world-heading">{scene.title}</p>
         <p className="seasonal-world-banner__description">{scene.description}</p>
         <div className="seasonal-world-banner__footer">
           <span className="seasonal-world-banner__dates">{dateRange} · London time</span>
