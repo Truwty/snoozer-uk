@@ -111,6 +111,22 @@ describe("Studio 2.0 final cross-phase integration", () => {
     expect(phone).toContain("> .preview {\n    grid-column: 1;\n    grid-row: 3;");
   });
 
+  it("loads the desktop full-page canvas and individual widget layout model", async () => {
+    const rootLayout = await read("../src/app/layout.tsx");
+    const studioLayout = await read("../src/app/studio/layout.tsx");
+    const profileLayout = await read("../src/lib/profile-layout.ts");
+    const publicDesktop = await read("../src/app/public-profile-desktop.css");
+    const studioDesktop = await read("../src/app/studio/studio-desktop-canvas.css");
+    expect(rootLayout).toContain('import "./public-profile-desktop.css"');
+    expect(studioLayout).toContain('import "./studio-desktop-canvas.css"');
+    expect(profileLayout).toContain('type: z.literal("widget")');
+    expect(profileCard).toContain('renderWidgets(item.kind)');
+    expect(profileCard).toContain('data-widget-width={widgetWidth}');
+    expect(publicDesktop).toContain("grid-template-columns: repeat(12, minmax(0, 1fr))");
+    expect(publicDesktop).toContain('data-widget-width="half"');
+    expect(studioDesktop).toContain("grid-template-columns: minmax(14rem, 17rem) minmax(21rem, 25rem) minmax(0, 1fr)");
+  });
+
   it("includes end-to-end coverage for link filters, widget keyboard tabs and moderation search", () => {
     expect(e2e).toContain('getByLabel("Search existing links", { exact: true })');
     expect(e2e).toContain('getByRole("group", { name: "Filter links by visibility" })');
