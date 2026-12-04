@@ -28,8 +28,8 @@
       "id": "interactive-widgets",
       "category": "website",
       "title": "More interactive profile widgets",
-      "status": "planned",
-      "summary": "Explore additional widget types and richer layout controls beyond the eight creator-managed widgets already available in Studio."
+      "status": "in_progress",
+      "summary": "Implementation in progress: twelve creator-managed widgets, four new modules, five responsive layout presets and the Studio Widget Canvas. The production rollout remains pending full CI, database verification and Render release."
     },
     {
       "id": "live-listening-status",
