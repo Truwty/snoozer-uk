@@ -37,6 +37,12 @@ export async function runYapperWorker(options = {}) {
     repoSlug: env.RENDER_GIT_REPO_SLUG,
   }, { api, store, fetcher: options.fetcher, logger });
   const { state } = await bot.start();
+  try {
+    await bot.syncProfileRoleAchievements?.();
+  } catch (error) {
+    logger.warn("[yapper-bot] initial staff role recognition sync deferred:", error?.message ?? error);
+  }
+  let lastRoleAchievementSyncAt = Date.now();
   let cursor = String(state?.event_cursor ?? "0");
   let failures = 0;
   let lastHealthReportAt = Date.now();
@@ -61,6 +67,14 @@ export async function runYapperWorker(options = {}) {
       if (!events.length && batch?.last !== undefined && batch?.last !== null) {
         cursor = String(batch.last);
         await store.setState(serverId, bot.botUserId, cursor, bot.stateConfig ?? state?.config ?? {});
+      }
+      if (Date.now() - lastRoleAchievementSyncAt >= 60_000) {
+        try {
+          await bot.syncProfileRoleAchievements?.();
+        } catch (error) {
+          logger.warn("[yapper-bot] staff role recognition sync deferred:", error?.message ?? error);
+        }
+        lastRoleAchievementSyncAt = Date.now();
       }
       await bot.flushAnnouncements?.();
       try {

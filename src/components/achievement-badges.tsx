@@ -79,16 +79,20 @@ function AchievementItem({ achievement }: { achievement: PublicAchievement }) {
   const label = achievement.name + ". " + achievement.description;
   return <li className="profile-achievement-item" data-category={achievement.category}
     data-rarity={achievement.rarity}>
-    <span className="profile-achievement-icon" title={label}>
+    <span className="profile-achievement-icon" title={label} tabIndex={0} aria-label={label}>
       <AchievementBadgeGlyph iconKey={achievement.iconKey} label={label} />
+      <span className="profile-achievement-tooltip" role="tooltip">
+        <strong>{achievement.name}</strong>
+        <span>{achievement.description}</span>
+      </span>
     </span>
   </li>;
 }
 
 export function AchievementBadgeList({ achievements }: { achievements: PublicAchievement[] }) {
   if (!achievements.length) return null;
-  const visible = achievements.slice(0, 9);
-  const overflow = achievements.slice(9);
+  const visible = achievements.slice(0, 12);
+  const overflow = achievements.slice(12);
   return <div className="profile-achievement-strip">
     <ul className="profile-achievement-list" aria-label="Earned achievements">
       {visible.map((achievement) => <AchievementItem key={achievement.slug} achievement={achievement} />)}

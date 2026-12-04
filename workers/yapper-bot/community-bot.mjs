@@ -168,6 +168,28 @@ export class YapperCommunityBot {
     const ids = extractYapperMemberRoleIds(member);
     return keys.some(key => this.roleIds[key] && ids.has(String(this.roleIds[key]).toLowerCase()));
   }
+  async syncProfileRoleAchievements() {
+    if (!this.store?.communityRoleAchievementTargets || !this.store?.communityRoleAchievementSync) return 0;
+    const targets = await this.store.communityRoleAchievementTargets("yapper");
+    let synced = 0;
+    for (const target of Array.isArray(targets) ? targets : []) {
+      const externalUserId = target?.external_user_id;
+      if (!UUID.test(externalUserId ?? "")) continue;
+      let roleIds = [];
+      try {
+        const member = await this.api.getMember(this.serverId, externalUserId);
+        roleIds = [...extractYapperMemberRoleIds(member)];
+      } catch (error) {
+        if (error?.status !== 404 && !/HTTP 404/.test(String(error?.message ?? ""))) {
+          this.logger.warn("[yapper-bot] linked member role recognition sync deferred:", error?.message ?? error);
+          continue;
+        }
+      }
+      await this.store.communityRoleAchievementSync("yapper", externalUserId, roleIds);
+      synced += 1;
+    }
+    return synced;
+  }
   isOwner(userId) {
     return UUID.test(userId ?? "") && Boolean(this.ownerId) && String(userId).toLowerCase() === this.ownerId;
   }

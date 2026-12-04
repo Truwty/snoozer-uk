@@ -40,7 +40,7 @@ describe("public replacement achievements", () => {
     expect(renderer).toContain("achievements?: PublicAchievement[]");
     expect(renderer).toContain("!preview && achievements.length > 0");
     expect(component).toContain('role={label ? "img" : undefined} aria-label={label}');
-    expect(component).toContain('<span className="profile-achievement-icon" title={label}>');
+    expect(component).toContain('<span className="profile-achievement-icon" title={label} tabIndex={0} aria-label={label}>');
     expect(component).toContain("ACHIEVEMENT_ICON_KEYS");
     expect(renderer).not.toContain("ProfileBadgeList");
     expect(renderer).not.toContain("profile-owner-badge");

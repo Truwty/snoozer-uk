@@ -144,6 +144,7 @@ export class DiscordPresenceWorker {
     this.discordStore = null;
     this.securityGuard = null;
     this.activityTimer = null;
+    this.roleAchievementSyncTimer = null;
     this.activityBuffer = new Map();
     this.voiceSessions = new Map();
     this.communityStatusTimer = null;
@@ -552,6 +553,41 @@ export class DiscordPresenceWorker {
     this.activityBuffer.set(userId,current);
   }
 
+  async syncCommunityRoleAchievements(discordUserId,roleIds=[]) {
+    if (!this.discordStore || !/^[1-9][0-9]{16,19}$/.test(discordUserId ?? "")) return false;
+    try {
+      await this.discordStore.communityRoleAchievementSync(discordUserId, Array.isArray(roleIds) ? roleIds : []);
+      return true;
+    } catch (error) {
+      this.logger.warn("[discord-presence] staff role recognition sync deferred:", error?.message ?? error);
+      return false;
+    }
+  }
+
+  async refreshCommunityRoleAchievements() {
+    if (!this.discordStore) return 0;
+    const targets = await this.discordStore.communityRoleAchievementTargets();
+    let synced = 0;
+    for (const target of Array.isArray(targets) ? targets : []) {
+      const discordUserId = target?.external_user_id;
+      if (!/^[1-9][0-9]{16,19}$/.test(discordUserId ?? "")) continue;
+      try {
+        const member = await this.discordApi.request(
+          "/guilds/" + this.config.guildId + "/members/" + discordUserId,
+        );
+        const roles = Array.isArray(member?.roles) ? member.roles : [];
+        if (await this.syncCommunityRoleAchievements(discordUserId, roles)) synced += 1;
+      } catch (error) {
+        if (error?.status === 404 || /HTTP 404/.test(String(error?.message ?? ""))) {
+          if (await this.syncCommunityRoleAchievements(discordUserId, [])) synced += 1;
+        } else {
+          this.logger.warn("[discord-presence] linked member role refresh deferred:", error?.message ?? error);
+        }
+      }
+    }
+    return synced;
+  }
+
   async flushActivity() {
     if(!this.discordStore||this.activityBuffer.size===0)return;
     const pending=[...this.activityBuffer.entries()];
@@ -643,6 +679,7 @@ export class DiscordPresenceWorker {
         if(data.guild_id===this.config.guildId){
           const userId=data.user?.id;
           await this.logServerEvent({title:"Member joined the server",description:"Member: "+(userId?"<@"+userId+">":"Unknown member")+"\nAccount: "+(data.user?.username??"unknown")});
+          if (userId && Array.isArray(data.roles)) await this.syncCommunityRoleAchievements(userId, data.roles);
           if(this.securityGuard)await this.securityGuard.handleMemberJoin(data);
           if(this.communityBot){
             await this.communityBot.welcomeMember(data);
@@ -654,6 +691,7 @@ export class DiscordPresenceWorker {
         if(data.guild_id===this.config.guildId){
           const userId=data.user?.id;
           await this.logServerEvent({title:"Member left the server",description:"Member: "+(userId?"<@"+userId+">":"Unknown member")+"\nAccount: "+(data.user?.username??"unknown")});
+          if (userId) await this.syncCommunityRoleAchievements(userId, []);
           if(this.communityBot){
             try{await this.communityBot.goodbyeMember(data);}
             catch(error){this.logger.warn("[discord-presence] goodbye message failed:",error?.message??error);}
@@ -665,6 +703,9 @@ export class DiscordPresenceWorker {
         if(data.guild_id===this.config.guildId){
           if(Object.prototype.hasOwnProperty.call(data,"nick")||Array.isArray(data.roles)){
             await this.logServerEvent({title:"Member profile or roles updated",description:"Member: <@"+(data.user?.id??"unknown")+">\nNickname: "+(data.nick??"none")+"\nAssigned roles: "+(data.roles?.length??"not supplied")});
+          }
+          if (data.user?.id && Array.isArray(data.roles)) {
+            await this.syncCommunityRoleAchievements(data.user.id, data.roles);
           }
           if(this.communityBot)await this.communityBot.handleMemberUpdate(data);
         }
@@ -961,16 +1002,28 @@ export class DiscordPresenceWorker {
         this.logger.error("[discord-presence] could not register Snoozer guild commands:", error?.message ?? error);
       }
     }
+    if (this.discordStore) {
+      void this.refreshCommunityRoleAchievements().catch(error => {
+        this.logger.warn("[discord-presence] initial staff role recognition refresh deferred:", error?.message ?? error);
+      });
+      this.roleAchievementSyncTimer = setInterval(() => {
+        void this.refreshCommunityRoleAchievements().catch(error => {
+          this.logger.warn("[discord-presence] scheduled staff role recognition refresh deferred:", error?.message ?? error);
+        });
+      }, 60_000);
+      this.roleAchievementSyncTimer.unref?.();
+    }
     this.connect();
   }
 
   async stop() {
     this.stopped = true;
-    for (const timer of [this.subscriptionTimer, this.snapshotTimer, this.workerHeartbeatTimer, this.reconnectTimer]) if (timer) clearInterval(timer);
+    for (const timer of [this.subscriptionTimer, this.snapshotTimer, this.workerHeartbeatTimer, this.reconnectTimer, this.roleAchievementSyncTimer]) if (timer) clearInterval(timer);
     this.subscriptionTimer = null;
     this.snapshotTimer = null;
     this.workerHeartbeatTimer = null;
     this.reconnectTimer = null;
+    this.roleAchievementSyncTimer = null;
     if (this.communityStatusTimer) clearInterval(this.communityStatusTimer);
     this.communityStatusTimer = null;
     this.communityPanels?.stop();

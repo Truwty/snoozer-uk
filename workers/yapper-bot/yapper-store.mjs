@@ -20,6 +20,8 @@ export class YapperStore {
       "community_notification_preference_baseline_targets",
       "community_notification_sync_claim",
       "community_notification_sync_finish",
+      "community_role_achievement_targets",
+      "community_role_achievement_sync",
       "owner_community_dispatch_claim",
       "owner_community_dispatch_finish",
     ]);
@@ -150,6 +152,18 @@ export class YapperStore {
   finishCommunityAnnouncementDelivery(id,success,messageId=null,error=null) {
     return this.rpc("community_announcement_delivery_finish", {
       p_id:id,p_success:success,p_provider_message_id:messageId,p_error:error,
+    });
+  }
+  communityRoleAchievementTargets(provider="yapper") {
+    if (!["discord","yapper"].includes(provider)) throw new Error("Invalid community role provider.");
+    return this.rpc("community_role_achievement_targets", { p_provider:provider });
+  }
+  communityRoleAchievementSync(provider,externalUserId,roleIds=[]) {
+    if (!["discord","yapper"].includes(provider) || !Array.isArray(roleIds) || roleIds.length>100) {
+      throw new Error("Invalid community role synchronisation input.");
+    }
+    return this.rpc("community_role_achievement_sync", {
+      p_provider:provider,p_external_user_id:externalUserId,p_role_ids:roleIds,
     });
   }
   setCommunityPreferenceFromProvider(provider,externalUserId,category,enabled) {
