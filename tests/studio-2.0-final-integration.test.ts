@@ -124,6 +124,10 @@ describe("Studio 2.0 final cross-phase integration", () => {
     expect(profileCard).toContain('data-widget-width={widgetWidth}');
     expect(publicDesktop).toContain("grid-template-columns: repeat(12, minmax(0, 1fr))");
     expect(publicDesktop).toContain('data-widget-width="half"');
+    expect(publicDesktop).toContain('grid-column: span 6;');
+    expect(publicDesktop).toContain('grid-column: span 4;');
+    expect(studioDesktop).toContain('.profile-content-block[data-width="half"]');
+    expect(studioDesktop).toContain('.profile-content-block[data-width="third"]');
     expect(studioDesktop).toContain("grid-template-columns: minmax(14rem, 17rem) minmax(21rem, 25rem) minmax(0, 1fr)");
     expect(studioDesktop).toContain("> .editor-sidebar {\n    grid-column: 1;\n    grid-row: 1;");
     expect(studioDesktop).toContain("> .editor-column {\n    grid-column: 2;\n    grid-row: 1;");
