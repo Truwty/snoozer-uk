@@ -113,6 +113,14 @@
     grid-column: span 6;
   }
 
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block:has(> .profile-content-block[data-width="half"]) {
+    grid-column: span 6;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block:has(> .profile-content-block[data-width="third"]) {
+    grid-column: span 4;
+  }
+
   .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="third"] {
     grid-column: span 4;
   }
