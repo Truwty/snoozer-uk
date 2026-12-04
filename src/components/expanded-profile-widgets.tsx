@@ -27,7 +27,9 @@ export function ProjectProgressWidget({ heading, items, presentation }: { headin
     const percent = Math.max(0, Math.min(100, item.current / item.target * 100));
     const values = item.current.toLocaleString("en-GB") + " / " + item.target.toLocaleString("en-GB") + (item.unit ? " " + item.unit : "");
     return <article className="profile-progress-item" key={item.id}><div className="profile-progress-heading"><h3>{item.title}</h3><strong>{presentation === "number" ? values : Math.round(percent) + "%"}</strong></div>
-      {item.description && <p>{item.description}</p>}{presentation !== "number" && <div className="profile-progress-track" role="progressbar" aria-label={item.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}><span style={{ width: Math.round(percent) + "%" }}/></div>}
+      {item.description && <p>{item.description}</p>}
+      {presentation === "bar" && <div className="profile-progress-track" role="progressbar" aria-label={item.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}><span style={{ width: Math.round(percent) + "%" }}/></div>}
+      {presentation === "ring" && <div className="profile-progress-ring" role="progressbar" aria-label={item.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}><svg viewBox="0 0 36 36" aria-hidden="true"><circle className="profile-progress-ring-track" cx="18" cy="18" r="15.9" pathLength="100"/><circle className="profile-progress-ring-value" cx="18" cy="18" r="15.9" pathLength="100" strokeDasharray="100 100" strokeDashoffset={100 - percent}/></svg><span>{Math.round(percent)}%</span></div>}
       {presentation === "number" && <p className="profile-progress-values">{values}</p>}</article>;
   })}</div></section>;
 }
