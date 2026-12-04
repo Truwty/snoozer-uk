@@ -71,6 +71,30 @@ describe("public profile moderation and Discord abuse controls", () => {
     expect(migration).toContain("to service_role;");
   });
 
+  it("does not resolve aliases for moderated or restricted profiles", () => {
+    const start = migration.indexOf("create or replace function public.resolve_profile_alias");
+    const end = migration.indexOf("$function$;", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(migration.slice(start, end)).toContain("not snoozer.public_profile_blocked(p.id,p.owner_id)");
+  });
+
+  it("does not expose owner status for a blocked public profile", () => {
+    const start = migration.indexOf("create or replace function public.is_owner_profile");
+    const end = migration.indexOf("$function$;", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(migration.slice(start, end)).toContain("not snoozer.public_profile_blocked(p.id,p.owner_id)");
+  });
+
+  it("excludes individually hidden achievements from public holder statistics", () => {
+    const start = migration.indexOf("create or replace function public.get_public_achievement_holder_stats");
+    const end = migration.indexOf("$function$;", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(migration.slice(start, end)).toContain("a.is_public");
+  });
+
   it("enforces the ticket cooldown inside the ticket-opening transaction", () => {
     const start = migration.indexOf("create or replace function public.discord_bot_open_ticket");
     const end = migration.indexOf("$$;", start);
