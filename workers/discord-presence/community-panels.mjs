@@ -1413,9 +1413,22 @@ export class DiscordCommunityPanels{
         const marker="SNOOZER_ANNOUNCEMENT:"+item.announcement_id;
         const recent=await this.api.request("/channels/"+channelId+"/messages?limit=100");
         const existing=Array.isArray(recent)?recent.find(message=>(message.embeds??[]).some(embed=>embed.footer?.text===marker)):null;
+        const pinImportant=async messageId=>{
+          if(!["important","critical"].includes(item.priority))return;
+          if(!SF.test(messageId??"")){
+            this.logger.warn("[discord-panels] announcement delivered but no message ID was returned for pinning.",item.id);
+            return;
+          }
+          try{
+            await this.api.request("/channels/"+channelId+"/pins/"+messageId,{method:"PUT"});
+          }catch(pinError){
+            this.logger.warn("[discord-panels] announcement delivered but Discord could not pin it (check Manage Messages permission).",item.id,pinError?.message??pinError);
+          }
+        };
         if(existing?.id){
+          await pinImportant(existing.id);
           await this.store.finishCommunityAnnouncementDelivery(item.id,true,existing.id);
-          delivered+=1;
+          delivered++;
           continue;
         }
         const roleId=this.roleIds["notify_"+item.category];
@@ -1425,15 +1438,26 @@ export class DiscordCommunityPanels{
           const configuredRole=Array.isArray(roles)?roles.find(role=>role.id===roleId):null;
           if(configuredRole?.mentionable===true)mention="<@&"+roleId+">";
         }
-        const message=await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:{
-          content:mention,
-          embeds:[{title:clean(item.title,180),description:clean(item.body,3500),color:item.priority==="critical"?0xd65a68:item.priority==="important"?0xd5a33c:0x35a79b,
+        const wantsEveryonePing=item.source==="owner"&&/(^|\s)@everyone(?=\s|$)/i.test(String(item.body??""));
+        const bodyDescription=clean(item.body,3500).replace(/(^|\s)@everyone(?=\s|$)/gi," ").trim();
+        const buildPost=includeEveryone=>({
+          content:[includeEveryone?"@everyone":"",mention].filter(Boolean).join(" "),
+          embeds:[{title:clean(item.title,180),description:bodyDescription,color:item.priority==="critical"?0xd65a68:item.priority==="important"?0xd5a33c:0x35a79b,
             footer:{text:marker},timestamp:new Date().toISOString()}],
-          allowed_mentions:{parse:[],roles:mention?[roleId]:[]},
-        }});
+          allowed_mentions:{parse:includeEveryone?["everyone"]:[],roles:mention?[roleId]:[]},
+        });
+        let message;
+        try{
+          message=await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:buildPost(wantsEveryonePing)});
+        }catch(postError){
+          if(!wantsEveryonePing||!/50013|Missing Permissions/i.test(String(postError?.message??postError)))throw postError;
+          this.logger.warn("[discord-panels] @everyone ping unavailable: the bot lacks Discord's Mention @everyone permission. Sending the announcement without the mass ping.",item.id);
+          message=await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:buildPost(false)});
+        }
         if(!SF.test(message?.id??""))throw new Error("Discord did not confirm the announcement message.");
+        await pinImportant(message.id);
         await this.store.finishCommunityAnnouncementDelivery(item.id,true,message.id);
-        delivered+=1;
+        delivered++;
       }catch(error){
         const detail=clean(error?.message??"Discord delivery failed",900);
         await this.store.finishCommunityAnnouncementDelivery(item.id,false,null,detail).catch(()=>{});
@@ -1442,7 +1466,6 @@ export class DiscordCommunityPanels{
     }
     return delivered;
   }
-
   async flushCommunityPreferenceSync(){
     if(!this.communityAnnouncementsEnabled)return 0;
     let completed=0;
