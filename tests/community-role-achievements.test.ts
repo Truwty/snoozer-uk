@@ -6,7 +6,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Snoozer staff and plan profile recognition", () => {
   it("defines all ten configured Snoozer staff roles as non-purchasable identity markers", async () => {
-    const migration = await read("supabase/migrations/20261204130000_community_staff_and_plan_profile_markers.sql");
+    const migration = await read("supabase/migrations/20261204063403_community_staff_and_plan_profile_markers.sql");
     const roleKeys = [
       "admin", "senior_moderator", "moderator", "community_manager", "support_manager",
       "support_team", "ticket_support", "developer", "event_host", "community_helper",
@@ -19,7 +19,7 @@ describe("Snoozer staff and plan profile recognition", () => {
   });
 
   it("uses icon glyphs that the public profile renderer actually supports", async () => {
-    const migration = await read("supabase/migrations/20261204130000_community_staff_and_plan_profile_markers.sql");
+    const migration = await read("supabase/migrations/20261204063403_community_staff_and_plan_profile_markers.sql");
     const icons = [...migration.matchAll(/\('staff-[^']+','[^']+','[^']+','([a-z][a-z0-9-]+)','identity'/g)]
       .map((match) => match[1]);
     expect(icons).toHaveLength(10);
@@ -27,7 +27,7 @@ describe("Snoozer staff and plan profile recognition", () => {
   });
 
   it("sorts owner and staff markers before Plus, Pro, Studio and cosmetic achievements", async () => {
-    const migration = await read("supabase/migrations/20261204130000_community_staff_and_plan_profile_markers.sql");
+    const migration = await read("supabase/migrations/20261204063403_community_staff_and_plan_profile_markers.sql");
     expect(migration).toContain("sort_order=1");
     expect(migration).toContain("sort_order=2");
     expect(migration).toContain("'plan-plus'");
