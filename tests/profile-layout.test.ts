@@ -37,17 +37,22 @@ describe("profile page layout", () => {
       { type: "section", index: 1 },
       { type: "links" },
       { type: "widgets" },
+      { type: "widget", kind: "poll" },
+      { type: "widget", kind: "faq" },
     ]);
   });
 
-  it("moves sections, links, widgets and gallery across category boundaries", () => {
+  it("moves sections, links and individual widgets across category boundaries", () => {
     const current = normalizeProfilePageLayout(undefined, content());
-    const moved = moveProfilePageElement(current, 3, 0, content());
+    const pollPosition = current.items.findIndex((item) => item.type === "widget" && item.kind === "poll");
+    const moved = moveProfilePageElement(current, pollPosition, 0, content());
     expect(moved.items).toEqual([
-      { type: "widgets" },
+      { type: "widget", kind: "poll" },
       { type: "section", index: 0 },
       { type: "section", index: 1 },
       { type: "links" },
+      { type: "widgets" },
+      { type: "widget", kind: "faq" },
     ]);
   });
 
@@ -73,6 +78,8 @@ describe("profile page layout", () => {
       { type: "section", index: 0 },
       { type: "links" },
       { type: "widgets" },
+      { type: "widget", kind: "poll" },
+      { type: "widget", kind: "faq" },
     ]);
   });
 
@@ -130,6 +137,8 @@ describe("profile page layout", () => {
       { type: "block", id: second },
       { type: "links" },
       { type: "widgets" },
+      { type: "widget", kind: "poll" },
+      { type: "widget", kind: "faq" },
     ]);
     expect(profilePageLayout.safeParse(normalized).success).toBe(true);
     expect(profilePageLayout.safeParse({
@@ -154,6 +163,8 @@ describe("profile page layout", () => {
       { type: "links" },
       { type: "section", index: 0 },
       { type: "widgets" },
+      { type: "widget", kind: "poll" },
+      { type: "widget", kind: "faq" },
     ]);
   });
 });
