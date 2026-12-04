@@ -7,29 +7,29 @@
       "id": "expanded-profile-designs",
       "category": "website",
       "title": "Expanded profile design library",
-      "status": "planned",
-      "summary": "Add more distinctive avatar frames, animation styles, visual effects and ready-made theme combinations to give creators more ways to personalise their pages."
+      "status": "complete",
+      "summary": "Shipped in the Expanded Profile Design Library release: six frames, five entrance animations, nine visual treatments, six presets and six template compositions."
     },
     {
       "id": "discovery-upgrades",
       "category": "website",
       "title": "Smarter creator discovery",
-      "status": "planned",
-      "summary": "Improve creator search and filtering, make collections easier to explore, and give people better ways to find profiles that match their interests."
+      "status": "complete",
+      "summary": "The opt-in creator directory, search and category filters, curated collections and opt-in related-creator recommendations are implemented."
     },
     {
       "id": "analytics-insights",
       "category": "website",
-      "title": "Deeper creator analytics",
+      "title": "Deeper Creator Analytics 2.0",
       "status": "planned",
-      "summary": "Build clearer performance trends, more useful link-level insights and better ways for creators to understand how their profiles are performing."
+      "summary": "Approved 4 December 2026: expand Studio with period comparisons, link and campaign intelligence, traffic analysis, deterministic creator insights and private reporting exports."
     },
     {
       "id": "interactive-widgets",
       "category": "website",
       "title": "More interactive profile widgets",
       "status": "planned",
-      "summary": "Expand the profile widget library with more configurable components and layout options that creators can add without writing code."
+      "summary": "Explore additional widget types and richer layout controls beyond the eight creator-managed widgets already available in Studio."
     },
     {
       "id": "live-listening-status",
@@ -53,29 +53,29 @@
       "id": "community-events",
       "category": "discord",
       "title": "Community events and activities",
-      "status": "planned",
-      "summary": "Introduce a more organised events programme with announcements, reminders and simple ways for members to take part."
+      "status": "complete",
+      "summary": "Date-based community event publishing, stored event records and cross-platform announcement delivery are implemented in the community bots."
     },
     {
       "id": "suggestion-voting",
       "category": "discord",
       "title": "Community suggestions and voting",
-      "status": "planned",
-      "summary": "Give suggestions a clearer lifecycle with member voting, visible staff decisions and updates when an idea is accepted, being worked on or declined."
+      "status": "complete",
+      "summary": "Member suggestions, persistent voting and staff-facing suggestion workflows are implemented in the Yapper community bot."
     },
     {
       "id": "support-improvements",
       "category": "discord",
       "title": "Improved support tickets",
-      "status": "planned",
-      "summary": "Make support easier to follow with clearer ticket states, better requester updates, staff queue visibility and a smoother close-and-feedback flow."
+      "status": "complete",
+      "summary": "The community support workflow includes ticket intake, requester/staff DM replies, staff queue handling and close controls."
     },
     {
       "id": "moderation-tools",
       "category": "discord",
       "title": "Stronger moderation and safety tools",
-      "status": "planned",
-      "summary": "Continue improving staff workflows, moderation case visibility, incident response and safeguards against raids or disruptive automation."
+      "status": "complete",
+      "summary": "Staff moderation commands, case history, appeals and Owner moderation workflows are implemented with role and account checks."
     }
   ]
 }
