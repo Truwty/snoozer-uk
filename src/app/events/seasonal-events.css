@@ -14,17 +14,19 @@
 .seasonal-events-section-heading h2 { font-size:clamp(1.6rem,4vw,2.3rem); margin:0; }
 .seasonal-events-section-heading>span { color:var(--muted); font-size:.84rem; }
 .seasonal-events-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
-.seasonal-event-card { --event-accent:var(--accent); display:flex; flex-direction:column; min-height:17rem; padding:1.25rem; border:1px solid color-mix(in srgb,var(--event-accent) 24%,var(--edge)); border-radius:18px; background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--event-accent) 16%,transparent),transparent 58%),var(--surface); }
-.seasonal-event-card--new-year { --event-accent:#e8c77d; }
-.seasonal-event-card--valentines { --event-accent:#ed91ad; }
-.seasonal-event-card--halloween { --event-accent:#f19a45; }
-.seasonal-event-card--thanksgiving { --event-accent:#d99a57; }
-.seasonal-event-card--anniversary { --event-accent:#e3c16e; }
-.seasonal-event-card--christmas { --event-accent:#d6b766; }
+.seasonal-event-card { --event-accent:var(--accent); position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; min-height:24rem; padding:1.1rem; border:1px solid color-mix(in srgb,var(--event-accent) 34%,var(--edge)); border-radius:18px; background:linear-gradient(180deg,color-mix(in srgb,var(--event-accent) 9%,var(--surface)),var(--surface) 72%); box-shadow:0 14px 38px rgba(0,0,0,.18); }
+.seasonal-event-card--new-year { --event-accent:#e8c77d; --event-image:url('https://images.unsplash.com/photo-1752586907567-2bc9c71cb3aa?auto=format&fit=crop&w=1000&q=80'); }
+.seasonal-event-card--valentines { --event-accent:#ed91ad; --event-image:url('https://images.unsplash.com/photo-1766393030924-ac10a03d8853?auto=format&fit=crop&w=1000&q=80'); }
+.seasonal-event-card--halloween { --event-accent:#f19a45; --event-image:url('https://images.unsplash.com/photo-1761940654784-39278a10d6fb?auto=format&fit=crop&w=1000&q=80'); }
+.seasonal-event-card--thanksgiving { --event-accent:#d99a57; --event-image:url('https://images.pexels.com/photos/6554674/pexels-photo-6554674.jpeg?auto=compress&cs=tinysrgb&w=1000'); }
+.seasonal-event-card--anniversary { --event-accent:#e3c16e; --event-image:url('https://images.unsplash.com/photo-1734014938182-f76684b62fac?auto=format&fit=crop&w=1000&q=80'); }
+.seasonal-event-card--christmas { --event-accent:#e5c878; --event-image:url('https://images.unsplash.com/photo-1764902727630-414e8d4156b2?auto=format&fit=crop&w=1000&q=80'); }
+.seasonal-event-card::before { content:""; position:absolute; inset:0 0 auto; z-index:-1; height:10rem; background-image:linear-gradient(180deg,rgba(5,8,10,.08),rgba(5,8,10,.08) 46%,var(--surface)),var(--event-image); background-size:cover; background-position:center 44%; }
+.seasonal-event-card::after { content:""; position:absolute; inset:9.85rem 0 auto; z-index:-1; height:2px; background:linear-gradient(90deg,transparent,var(--event-accent),transparent); opacity:.82; }
 .seasonal-event-card-top,.seasonal-event-card-bottom { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem; }
-.seasonal-event-card-top { color:var(--muted); font-size:.8rem; }
+.seasonal-event-card-top { color:#fff; font-size:.8rem; text-shadow:0 1px 8px rgba(0,0,0,.5); }
 .seasonal-event-live,.seasonal-event-archive-label { border:1px solid color-mix(in srgb,var(--event-accent) 55%,transparent); border-radius:999px; padding:.22rem .55rem; color:var(--event-accent); font-size:.72rem; }
-.seasonal-event-card-copy { margin-block:2.2rem 1.5rem; }
+.seasonal-event-card-copy { margin-block:1.4rem 1.5rem; }
 .seasonal-event-card-copy .eyebrow { color:var(--event-accent); }
 .seasonal-event-card-copy h3 { font-size:1.5rem; margin:.35rem 0; }
 .seasonal-event-card-copy p:last-child { color:var(--muted); line-height:1.55; }
@@ -39,7 +41,10 @@
   .seasonal-events-shell { padding-inline:0; }
   .seasonal-events-hero { border-radius:18px; }
   .seasonal-events-grid { grid-template-columns:1fr; }
-  .seasonal-event-card { min-height:14rem; }
+  .seasonal-event-card { min-height:21rem; }
+  .seasonal-event-card::before { height:9rem; }
+  .seasonal-event-card::after { top:8.85rem; }
+  .seasonal-event-card-copy { margin-block:1.25rem 1.2rem; }
   .seasonal-events-past-list>div { align-items:flex-start; flex-direction:column; }
 }
 @media (prefers-reduced-motion:reduce) { .seasonal-events-hero::after { box-shadow:none; } }
