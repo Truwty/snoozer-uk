@@ -43,7 +43,7 @@ async function resolvePublicAddress(name: string) {
   if (cached) publicAddressCache.delete(name);
 
   const result = await Promise.resolve(anonymousClient().rpc("resolve_public_address", { p_name: name }));
-  if (!result.error) {
+  if (!result.error && result.data !== null) {
     if (publicAddressCache.size >= 500) {
       const oldest = publicAddressCache.keys().next().value;
       if (oldest) publicAddressCache.delete(oldest);
