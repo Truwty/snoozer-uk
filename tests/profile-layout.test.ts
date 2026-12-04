@@ -122,6 +122,19 @@ describe("profile page layout", () => {
     expect(profilePageLayout.safeParse(migrated).success).toBe(true);
   });
 
+  it("preserves widget positions interleaved with content after a save and reload", () => {
+    const savedOrder = [
+      { type: "section" as const, index: 0 },
+      { type: "widgets" as const },
+      { type: "widget" as const, kind: "faq" as const },
+      { type: "links" as const },
+      { type: "widget" as const, kind: "poll" as const },
+      { type: "section" as const, index: 1 },
+    ];
+    const reloaded = normalizeProfilePageLayout({ version: 1, items: savedOrder }, content());
+    expect(reloaded.items).toEqual(savedOrder);
+  });
+
   it("validates independent widget identifiers and rejects duplicate widget placements", () => {
     expect(profilePageLayout.safeParse({
       version: 1,
