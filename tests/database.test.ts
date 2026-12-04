@@ -2877,7 +2877,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
     const topographic = { ...effect, background: "topographic" };
     const fallingLeaves = { ...effect, particles: "falling-leaves" };
-    const newPreset = { ...effect, background: "topographic", particles: "falling-leaves", preset: "field-notes" };
+    const newPreset = { ...effect, background: "topographic", border: "none", particles: "falling-leaves", preset: "field-notes" };
     const nightOrbit = {
       ...effect, background: "light-leak", border: "beacon", particles: "ribbons",
       links: "magnetic", text: "shimmer", interaction: "orbit", preset: "night-orbit",
