@@ -151,10 +151,10 @@ A clean CI run or source review is not a penetration test and does not guarantee
 
 ### Production changes still pending
 
-No production SQL has been applied and no merge or Render deploy has occurred as of this record. The two pending migrations are:
+Both production migrations were applied and verified. PR #217 remains the release gate; no merge or Render deploy has occurred as of this record. The two pending migrations are:
 
-1. `20261204082000_profile_media_moderation_discord_rate_limits`
-2. `20261204082100_achievement_progress_primary_key_and_fk_indexes`
+1. `20261204094458_profile_media_moderation_discord_rate_limits`
+2. `20261204094542_achievement_progress_primary_key_and_fk_indexes`
 
 Do not mark this programme released until both migrations are applied and verified, PR #217 is merged, and Render reports the exact main merge commit live with post-deploy smoke checks complete.
 
