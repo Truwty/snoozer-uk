@@ -165,10 +165,10 @@ begin
     or jsonb_typeof(p_value->'layout'->'spacing') is distinct from 'string'
     or p_value->'layout'->>'spacing' not in ('compact','balanced','spacious')
     or jsonb_typeof(p_value->'layout'->'widths') is distinct from 'object'
-    or jsonb_object_length(p_value->'layout'->'widths') <> 12
+    or (select count(*) from jsonb_object_keys(p_value->'layout'->'widths')) <> 12
     or p_value->'layout'->'widths' - array['guestbook','testimonials','poll','faq','tabs','updates','availability','reactions','events','progress','timeline','team'] <> '{}'::jsonb
     or jsonb_typeof(p_value->'layout'->'alignments') is distinct from 'object'
-    or jsonb_object_length(p_value->'layout'->'alignments') <> 12
+    or (select count(*) from jsonb_object_keys(p_value->'layout'->'alignments')) <> 12
     or p_value->'layout'->'alignments' - array['guestbook','testimonials','poll','faq','tabs','updates','availability','reactions','events','progress','timeline','team'] <> '{}'::jsonb then
     return false;
   end if;
@@ -185,6 +185,10 @@ exception when others then
 end $$;
 revoke execute on function snoozer.valid_profile_widgets_v2(jsonb) from public,anon,authenticated,service_role;
 revoke execute on function snoozer.valid_profile_widgets(jsonb) from public,anon,authenticated,service_role;
+
+-- Rebind the existing CHECK constraints to the V1/V2/V3-aware validator.
+alter table snoozer.profiles drop constraint if exists profiles_widgets_check;
+alter table snoozer.published_profiles drop constraint if exists published_profiles_widgets_check;
 
 -- Give all existing V2 drafts and immutable publications disabled defaults for V3.
 update snoozer.profiles
@@ -210,9 +214,7 @@ set widgets = widgets || jsonb_build_object(
 ) where widgets->>'version' = '2';
 
 -- Rebind the existing CHECK constraints to the V1/V2/V3-aware validator.
-alter table snoozer.profiles drop constraint if exists profiles_widgets_check;
 alter table snoozer.profiles add constraint profiles_widgets_check check (snoozer.valid_profile_widgets(widgets)) not valid;
-alter table snoozer.published_profiles drop constraint if exists published_profiles_widgets_check;
 alter table snoozer.published_profiles add constraint published_profiles_widgets_check check (snoozer.valid_profile_widgets(widgets)) not valid;
 alter table snoozer.profiles validate constraint profiles_widgets_check;
 alter table snoozer.published_profiles validate constraint published_profiles_widgets_check;
