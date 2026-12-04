@@ -20,6 +20,8 @@ declare
   actor uuid := snoozer.verified_user();
   owner_id uuid;
   retention_days integer;
+  activation_day date;
+  reporting_minimum_day date;
   today_utc date := (now() at time zone 'UTC')::date;
   minimum_day date;
   current_start date;
@@ -54,14 +56,21 @@ begin
   end if;
 
   minimum_day := today_utc - retention_days + 1;
+  select coalesce((pp.activated_at at time zone 'UTC')::date, today_utc)
+    into activation_day
+  from snoozer.profiles p
+  left join snoozer.published_profiles pp
+    on pp.profile_id = p.id and pp.revision = p.published_revision
+  where p.id = p_profile;
+  reporting_minimum_day := greatest(minimum_day, coalesce(activation_day, today_utc));
   current_end := least(coalesce(p_end, today_utc), today_utc);
   if p_start is null then
     select coalesce(min(d.day), today_utc) into current_start
     from snoozer.profile_view_days d
-    where d.profile_id = p_profile and d.day between minimum_day and current_end;
-    current_start := greatest(current_start, minimum_day);
+    where d.profile_id = p_profile and d.day between reporting_minimum_day and current_end;
+    current_start := greatest(current_start, reporting_minimum_day);
   else
-    current_start := greatest(p_start, minimum_day);
+    current_start := greatest(p_start, reporting_minimum_day);
   end if;
 
   if current_start > current_end then
@@ -76,7 +85,7 @@ begin
     if p_previous_end < p_previous_start or p_previous_end >= current_start then
       raise exception 'Invalid comparison date range' using errcode = '22023';
     end if;
-    if p_previous_start >= minimum_day then
+    if p_previous_start >= reporting_minimum_day then
       previous_start := p_previous_start;
       previous_end := p_previous_end;
       comparison_available := true;
