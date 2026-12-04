@@ -21,7 +21,7 @@ async function maintenanceEnabled() {
   }
   if (maintenanceLookup) return maintenanceLookup;
 
-  const lookup = anonymousClient().rpc("platform_maintenance_enabled")
+  const lookup = Promise.resolve(anonymousClient().rpc("platform_maintenance_enabled"))
     .then(({ data, error }) => {
       const enabled = !error && data === true;
       maintenanceSnapshot = { enabled, expiresAt: Date.now() + (error ? 1_000 : 5_000) };
@@ -156,7 +156,6 @@ export async function proxy(request: NextRequest) {
     response.headers.set("X-Content-Type-Options", "nosniff");
     return response;
   }
-  const slug = request.nextUrl.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)?.[1];
   const response = canonicalTarget ? NextResponse.redirect(canonicalTarget, { status: 308 })
     : domainFailure ? new NextResponse(domainFailure === 503 ? "This profile domain is temporarily unavailable." : "Page not found.", { status: domainFailure })
     : domainTarget ? NextResponse.rewrite(new URL(`/${domainTarget}${request.nextUrl.search}`, request.url), { request: { headers } })
