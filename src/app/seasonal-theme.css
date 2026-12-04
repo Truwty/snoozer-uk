@@ -353,6 +353,7 @@ html[data-season] body {
   background-position: center, center 0;
   background-repeat: no-repeat;
   background-attachment: fixed;
+  animation: none;
 }
 .seasonal-world-banner {
   --banner-edge: color-mix(in srgb, var(--accent) 48%, transparent);
@@ -428,7 +429,7 @@ html[data-season] body {
   line-height: 1;
   letter-spacing: 0;
 }
-.seasonal-world-banner h1 {
+.seasonal-world-banner__title {
   max-width: 16ch;
   margin: 0;
   color: #fffaf1;
@@ -517,7 +518,7 @@ html[data-season] body {
       linear-gradient(90deg, rgba(5,8,11,.91), rgba(5,8,11,.68)),
       linear-gradient(0deg, rgba(5,8,11,.44), transparent 70%);
   }
-  .seasonal-world-banner h1 { max-width: 13ch; font-size: clamp(2rem, 9vw, 2.7rem); }
+  .seasonal-world-banner__title { max-width: 13ch; font-size: clamp(2rem, 9vw, 2.7rem); }
   .seasonal-world-banner__description { max-width: 43ch; }
 }
 @media (prefers-reduced-motion: reduce) {
