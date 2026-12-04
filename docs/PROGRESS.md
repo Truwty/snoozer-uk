@@ -2,7 +2,7 @@
 
 **Last reviewed:** 4 December 2026  
 **Default branch:** main  
-**Reviewed main commit:** 4a27770936628be835bc1c477f519796a4e5a070
+**Reviewed main commit:** 63f70429cd334edf87a7a42b121248ccdc85bfe5
 
 ## Live platform state
 
@@ -11,10 +11,10 @@
 | Main website | Render service `snoozer-uk-production`; ID `srv-dbts6jon74is73en2rjg`; Frankfurt; Node; Free plan; follows `main`; commit auto-deploy enabled |
 | Primary website URL | https://snoozer.uk |
 | Render-generated URL | https://snoozer-uk-staging.onrender.com (the generated slug remains `snoozer-uk-staging`; it was not renamed) |
-| Latest main deployment | Render deploy `dep-dc98vrp5efls73aiscv0`; status `live`; merge commit `4a27770936628be835bc1c477f519796a4e5a070`; completed 4 December 2026 at 10:05:52 UTC |
+| Latest main deployment | Render deploy `dep-dc9a3crrjlhs73fpa5hg`; status `live`; merge commit `63f70429cd334edf87a7a42b121248ccdc85bfe5`; completed 4 December 2026 at 11:21:46 UTC |
 | Status page | Separate Render service `snoozer-status`; ID `srv-dc4o01ajnfac73aclejg`; Frankfurt; Free plan; repository `Truwty/snoozer-status`; https://snoozer-status.onrender.com |
 | Supabase | Production project ref `edgptbiwswcdmmxzwhxv`; region eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
-| Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering`; `20261204094458_profile_media_moderation_discord_rate_limits`; `20261204094542_achievement_progress_primary_key_and_fk_indexes` |
+| Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering`; `20261204094458_profile_media_moderation_discord_rate_limits`; `20261204094542_achievement_progress_primary_key_and_fk_indexes`; `20261204111441_expanded_profile_design_library` |
 | Publications scheduler | `snoozer-publications-v1`; every minute |
 | Analytics cleanup | `snoozer-analytics-cleanup-v1`; every five minutes |
 | Owner automation scheduler | `snoozer-owner-automation-tick`; active every minute; no rules configured at release |
@@ -175,3 +175,33 @@ A direct external HTTP probe was unavailable from the execution environment due 
 - The separate Status monitor's public profile probe still occasionally exceeds 2 seconds after correcting the canonical route. Keep the monitor threshold; investigate the public profile SSR/RPC path separately.
 
 See `docs/security-audit.md` for the evidence, counts and review limitations, and `docs/threat-model.md` for the updated threat boundaries.
+
+## Expanded Profile Design Library — 4 December 2026
+
+**Pull request:** [#218 — Expanded Profile Design Library](https://github.com/Truwty/snoozer-uk/pull/218)  
+**Validated PR head:** `b1ceef6c1fa0368a6f4b4e7557712feed9f07d50`  
+**Full PR CI:** [run #47323537242](https://github.com/Truwty/snoozer-uk/actions/runs/47323537242) — successful; security/quality, unit/database suite, all five Playwright shards and aggregate `validate` passed.  
+**Merged commit:** `63f70429cd334edf87a7a42b121248ccdc85bfe5`  
+**Post-merge CI:** [run #47324138578](https://github.com/Truwty/snoozer-uk/actions/runs/47324138578) — successful on the exact merge commit. The repository's post-merge fast path verified the successful PR CI before accepting the aggregate validation result.  
+**Production Supabase migration:** `20261204111441_expanded_profile_design_library` — applied and verified in project `edgptbiwswcdmmxzwhxv`. Production migration registry now contains 242 versions; the repository filename exactly matches the recorded production version.  
+**Render:** deployment `dep-dc9a3crrjlhs73fpa5hg` — `live` on the exact merge commit at 11:21:46 UTC on 4 December 2026.
+
+### Delivered catalogue and Studio integration
+
+- Six avatar frames: Laurel and Prism Ring (Plus); Signal and Starlight (Pro); Shard and Halo (Studio).
+- Five entrance animations: Float and Wipe (Plus); Pop and Unfold (Pro); Snap (Studio). All eight existing profile element targets accept the new identifiers.
+- Nine visual treatments: Topographic and Film Grain backgrounds (Plus), Silk Flow (Pro) and Light Leak (Studio); Falling Leaves particles (Plus), Ribbons and Glow Motes particles (Pro); Etched border (Pro) and Beacon border (Studio).
+- Six editable effect presets: Field Notes and Soft Focus (Plus); Wildflower, Tidal Glass and Silver Screen (Pro); Night Orbit (Studio).
+- Six new first-party template compositions — Monolith, Signal Path, Contour, Prism Cut, Solstice and Atelier Grid — across the four existing palettes. The built-in library now contains 144 designs across 36 compositions.
+- Added the Design Library tab to the existing Advanced Profile Designer. The desktop navigation uses six columns and retains the existing responsive breakpoints. New background treatments avoid allocating the existing generic floating-node layer, keeping the new CSS treatments bounded.
+- Existing saved themes, profile appearance storage, revision-checked saves, draft/publication flow, appearance transfer, backgrounds, videos, cursors, media and public ProfileCard renderer remain on the existing paths.
+
+### Database and safety verification
+
+- Applied the additive migration `20261204111441_expanded_profile_design_library`; no tables or customer/profile rows were added or rewritten.
+- Production SQL read-back verified each new template/frame/animation/effect identifier, unknown-token rejection, and the Plus/Pro/Studio entitlement boundaries for Laurel, Snap, Field Notes and Night Orbit.
+- The five replaced functions — `snoozer.valid_profile_appearance`, `snoozer.valid_profile_appearance_v2`, `snoozer.profile_designer_permitted`, `snoozer.valid_profile_effects` and `snoozer.effect_required_tier` — retained their pre-migration owner (`postgres`), immutable volatility, non-`SECURITY DEFINER` mode, empty search path and `postgres`-only execute ACL.
+- No Stripe Products, Prices, Checkout settings, webhooks, subscriptions, customer records or subscription entitlements were changed. New effects are editable design tokens, not new cosmetic shop products.
+- Render's build compiled successfully, TypeScript passed, all 74 static pages were generated, and the new application instance logged Next.js 16.4.6 `Ready in 1510ms`. Render recorded the deploy as `live` and emitted a successful `deploy_ended` event.
+- The external canonical-domain browser probe could not be completed from this execution environment; do not describe that separate external smoke test as completed. Production release evidence is the successful Render build/deploy/readiness, exact deployed commit, full PR CI and production Supabase verification.
+
