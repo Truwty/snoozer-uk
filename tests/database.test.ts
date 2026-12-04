@@ -4031,7 +4031,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
 
   it("returns a retention-bounded Analytics 2.0 snapshot only to the verified profile owner", async () => {
-    await act("authenticated", alice);
+    await act("authenticated", bob);
     await claim("analytics-v2-snapshot");
     const profileId = (await draft() as { profile_id: string }).profile_id;
     expect(await save(0, "Analytics snapshot profile", [], true)).toBe(1);
@@ -4135,7 +4135,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     `);
     expect(grants.rows[0]).toEqual({ anon: false, authenticated: true, service: false });
 
-    await act("authenticated", bob);
+    await act("authenticated", alice);
     await expect(db.query(
       "select public.get_my_profile_analytics_snapshot($1,null,null,null,null)",
       [profileId],
