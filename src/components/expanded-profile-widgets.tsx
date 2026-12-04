@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { ProfileWidgets } from "@/lib/profile-widgets";
 type EventItem = ProfileWidgets["events"]["items"][number];
 type ProgressItem = ProfileWidgets["progress"]["items"][number];
@@ -11,11 +12,13 @@ function SafeLink({ href, label }: { href?: string; label: string }) {
   return href ? <a className="profile-widget-action" href={href} target="_blank" rel="ugc nofollow noreferrer">{label}</a> : null;
 }
 export function EventsScheduleWidget({ heading, items, presentation }: { heading: string; items: EventItem[]; presentation: ProfileWidgets["events"]["presentation"] }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); }, []);
   if (!items.length) return null;
   return <section className="profile-widget profile-events-widget" data-presentation={presentation}><h2>{heading}</h2><div className="profile-events-list">{items.map((item) => {
-    const past = new Date(item.startsAt).getTime() < Date.now();
+    const past = now !== null && new Date(item.startsAt).getTime() < now;
     return <article className="profile-event-item" key={item.id} data-event-state={past ? "past" : "upcoming"}>
-      <div className="profile-event-heading"><h3>{item.title}</h3><span>{past ? "Past event" : "Upcoming"}</span></div>
+      <div className="profile-event-heading"><h3>{item.title}</h3><span>{now === null ? "Event" : past ? "Past event" : "Upcoming"}</span></div>
       <p className="profile-event-date"><time dateTime={item.startsAt}>{formatDate(item.startsAt, item.timezone)} · {item.timezone}</time></p>
       {item.location && <p className="profile-event-location">{item.location}</p>}{item.description && <p>{item.description}</p>}<SafeLink href={item.url} label="Event details"/>
     </article>;
