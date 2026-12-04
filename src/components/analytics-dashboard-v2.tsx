@@ -343,7 +343,7 @@ export function AnalyticsDashboardV2({
       {activeTab === "reports" && <>
         <div className="analytics-v2-section-heading">
           <div><span className="analytics-v2-eyebrow">YOUR DATA</span><h2>Download reports</h2></div>
-          <p>Exports use the selected reporting period and your account's existing retention window.</p>
+          <p>Exports use the selected reporting period and your account&apos;s existing retention window.</p>
         </div>
         <div className="analytics-v2-report-list">
           <article><div><strong>Summary report</strong><span>Views, clicks, event ratio and average daily activity.</span></div><ExportLink profile={profile} range={range} breakdown="summary" label="Download CSV" /></article>
