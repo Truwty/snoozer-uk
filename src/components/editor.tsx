@@ -106,7 +106,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   const pageLayout = normalizeProfilePageLayout(content.pageLayout, { ...content, gallery: saved.gallery });
   const hiddenBlockItems: ProfilePageLayoutItem[] = content.blocks.filter((block) => block.hidden)
     .map((block) => ({ type: "block", id: block.id }));
-  const layerItems: ProfilePageLayoutItem[] = [...pageLayout.items, ...hiddenBlockItems];
+  const layerItems: ProfilePageLayoutItem[] = [...pageLayout.items.filter((item) => item.type !== "widgets"), ...hiddenBlockItems];
   const selectedLayerItem = layerItems.find((item) => layoutItemKey(item) === selectedLayerKey);
   const selectedLayerLabel = selectedLayerItem ? getLayerLabel(selectedLayerItem) : null;
   const { list: linkList, dropIndex: linkDropIndex, handle: linkHandle } = usePointerReorder(content.links, move);
@@ -133,7 +133,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
 
   function layoutItemKey(item: ProfilePageLayoutItem): string {
     return item.type === "section" ? `section:${item.index}`
-      : item.type === "block" ? `block:${item.id}` : item.type;
+      : item.type === "block" ? `block:${item.id}`
+      : item.type === "widget" ? `widget:${item.kind}` : item.type;
   }
 
   function getLayerLabel(item: ProfilePageLayoutItem): string {
@@ -149,7 +150,16 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       const count = content.links.filter((link) => link.hidden !== true).length;
       return `Social links · ${count}`;
     }
-    if (item.type === "widgets") return "Interactive widgets";
+    if (item.type === "widget") {
+      const labels: Record<ProfileWidgetKind, string> = {
+        guestbook: "Guestbook", testimonials: "Testimonials", poll: "Poll", faq: "FAQ",
+        tabs: "Tabbed content", updates: "Creator updates", availability: "Availability",
+        reactions: "Profile reactions", events: "Events & schedule", progress: "Project progress",
+        timeline: "Milestone timeline", team: "Team and credits",
+      };
+      return labels[item.kind];
+    }
+    if (item.type === "widgets") return "Widget layout marker";
     return "Gallery";
   }
 
@@ -553,10 +563,10 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
                       if (item.type === "section") setTab("Sections");
                       else if (item.type === "block") setTab("Blocks");
                       else if (item.type === "links") setTab("Links");
-                      else if (item.type === "widgets") setTab("Widgets");
+                      else if (item.type === "widgets" || item.type === "widget") setTab("Widgets");
                       else setTab("Design");
                     }}>
-                    <span className="studio-builder-layer-grip" aria-hidden="true">{item.type === "section" ? "▤" : item.type === "block" ? "▦" : item.type === "links" ? "↗" : item.type === "widgets" ? "◉" : "▧"}</span>
+                    <span className="studio-builder-layer-grip" aria-hidden="true">{item.type === "section" ? "▤" : item.type === "block" ? "▦" : item.type === "links" ? "↗" : item.type === "widgets" || item.type === "widget" ? "◉" : "▧"}</span>
                     <span className="studio-builder-layer-copy"><strong>{label}</strong><small>{hidden ? "Hidden" : "On page"}</small></span>
                   </button>
                   <div className="studio-builder-layer-actions" role="group" aria-label={`Actions for ${label}`}>
@@ -1098,7 +1108,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
             if (item.type === "section") setTab("Sections");
             else if (item.type === "block") setTab("Blocks");
             else if (item.type === "links") setTab("Links");
-            else if (item.type === "widgets") setTab("Widgets");
+            else if (item.type === "widgets" || item.type === "widget") setTab("Widgets");
             else setTab("Design");
           }} />
         {dropActive && <div className="preview-drop-overlay" aria-hidden="true"><span>Drop to add to your page</span></div>}
