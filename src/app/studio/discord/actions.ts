@@ -15,10 +15,15 @@ export async function connectDiscordPresence(formData: FormData) {
   if (process.env.DISCORD_PRESENCE_ENABLED !== "true") redirect(studioHref("/studio/discord?error=disabled", profileId.data));
   if (formData.get("discordAgeConfirmed") !== "on") redirect(studioHref("/studio/discord?error=age", profileId.data));
 
-  const { client } = await requireAccount();
+  const { client, user } = await requireAccount();
+  const { data: ownedProfile, error: profileError } = await client.rpc("get_draft", { p_profile: profileId.data });
+  const owned = z.object({ profile_id: z.uuid() }).safeParse(ownedProfile);
+  if (profileError || !owned.success || owned.data.profile_id !== profileId.data) {
+    redirect(studioHref("/studio/discord?error=profile", profileId.data));
+  }
   const jar = await cookies();
   const slot = currentSlot(jar);
-  markPending(jar, slot);
+  markPending(jar, slot, user.id);
 
   const { data, error } = await client.auth.linkIdentity({
     provider: "discord",
