@@ -3,8 +3,10 @@
 **Review date:** 4 December 2026  
 **Repository:** Truwty/snoozer-uk  
 **Production project:** `snoozer-production` (`edgptbiwswcdmmxzwhxv`)  
-**Review baseline:** main commit `a9c1da634f472c5f96b962763f9c010835686ea2`  
-**Remediation branch:** `security/full-codebase-remediation-2026-12-04`  
+**Reviewed release commit:** main commit `4a27770936628be835bc1c477f519796a4e5a070`  
+**Release PR:** [#217 — Security & Codebase Remediation](https://github.com/Truwty/snoozer-uk/pull/217) — merged 4 December 2026  
+**Main CI:** [run #47312299497](https://github.com/Truwty/snoozer-uk/actions/runs/47312299497) — successful on the exact merge commit  
+**Main Render deploy:** `dep-dc98vrp5efls73aiscv0` — live on the exact merge commit  
 **Scope:** repository inventory, high-risk application routes and Server Actions, Auth/OAuth, public profile/media delivery, database grants and function definitions, migration registry, CI, Render service metadata/logs, Supabase security/performance/health advisors, and connected production catalog queries.
 
 ## Executive result
@@ -17,7 +19,7 @@ The production project was ACTIVE_HEALTHY in eu-west-1 on PostgreSQL 17.12. The 
 - 647 SECURITY DEFINER functions across `public` and `snoozer`; all 647 have an explicitly configured fixed `search_path`.
 - 24 public-schema SECURITY DEFINER functions callable by `anon` and 255 callable by `authenticated`. These advisor counts are not 279 confirmed vulnerabilities: they include deliberately public catalogue/profile reads and signed-in RPCs that enforce identity, ownership, service-role or AAL2 checks. The exposed anonymous RPCs were reviewed individually; required public features were not bulk-revoked.
 - Zero critical Supabase security findings.
-- Performance notices before remediation: 51 foreign keys without a suitable leading-column index, 129 indexes reported unused, and one table without a primary key. After remediation: zero unindexed foreign keys and the missing primary key is present. The unused-index advisor now reports 193; this rose after the new FK indexes and primary key were created and have not yet accrued workload usage. Do not drop them based on an immediate post-migration snapshot. `snoozer.achievement_progress` has 333 rows, no duplicate logical account/profile achievement keys and no primary key in the snapshot.
+- Performance notices before remediation: 51 foreign keys without a suitable leading-column index, 129 indexes reported unused, and one table without a primary key. After remediation: zero unindexed foreign keys and the missing primary key is present. The unused-index advisor now reports 193; this rose after the new FK indexes and primary key were created and have not yet accrued workload usage. Do not drop them based on an immediate post-migration snapshot. `snoozer.achievement_progress` had 333 rows before remediation. The new primary key is now present; all 333 IDs were verified non-null and unique after the migration, while the existing logical account/profile uniqueness indexes were retained.
 - No active profile blocks or account restrictions at the query time; six published profiles were active.
 
 This is a substantial code and configuration review, not an independent penetration-test certification. It does not prove Snoozer is free of vulnerabilities.
@@ -58,7 +60,7 @@ The remediation adds a UUID primary key to `snoozer.achievement_progress` while 
 
 The private `snoozer.retire_profile()` trigger function had a `PUBLIC EXECUTE` ACL. The schema itself is not USAGE-granted to the API roles and the function is a trigger target, so no exploit was confirmed. The remediation explicitly revokes `PUBLIC`, anon and authenticated execute privileges without affecting its trigger.
 
-Other anonymous and authenticated SECURITY DEFINER grants were reviewed in context. No broad revoke was made because it would break intended published-profile, campaign, seasonal, leaderboard, account and Owner RPCs.
+Other anonymous and authenticated SECURITY DEFINER grants were reviewed in context. The 24 anon-callable functions have an explicit empty `search_path` and were confirmed read-only; no anonymous RPC body contained a write statement. The authenticated-callable functions include both user-scoped account operations and Owner-only operations. The inspected mutating paths use verified-session/identity helpers, including `snoozer.privacy_actor()`, `snoozer.verified_user()`, `public.assert_community_owner_aal2()` and `public.assert_status_owner_aal2()`. The Owner helpers explicitly require `auth.uid()`, platform-owner status and AAL2. No broad revoke was made because it would break intended published-profile, campaign, seasonal, leaderboard, account and Owner RPCs.
 
 **Status:** applied and verified in production: `PUBLIC` execute is false and the retirement trigger remains present.
 
@@ -68,7 +70,7 @@ The shared Supabase fetch wrapper previously replaced the caller's AbortSignal w
 
 Render logged Node `Error: aborted` / `ECONNRESET` exceptions, but there were no matching 5xx request records in the reviewed request-log window. Several Supabase statement timeout events were also present. The source changes improve cancellation handling, but the exact peer that closed the web requests has not been proven; errors have not been suppressed.
 
-**Status:** code and regression tests are in the remediation branch; verify against post-deploy logs after the Render release.
+**Status:** merged and deployed in PR #217. The updated application started cleanly and passed its internal web readiness check. The precise source of the historical `Error: aborted` / `ECONNRESET` messages has not been proven; continue monitoring rather than suppressing those errors.
 
 ### 7. CI validation bypass
 
@@ -76,7 +78,7 @@ The previous post-merge CI fast path trusted any successful check named `validat
 
 The disposable CI database also gets a temporary pg_cron catalogue fixture with the existing production job IDs; the fixture is created only inside the runner and does not change repository migrations or production cron jobs.
 
-**Status:** CI run [#47309932549](https://github.com/Truwty/snoozer-uk/actions/runs/47309932549) completed successfully on the exact PR head `eff49a83ca4cdadcc8af6b80bc6f1fe6c925d600` on 4 December 2026. The run passed full-history Gitleaks (no leaks found), dependency/policy audit, ESLint, TypeScript, 98 Vitest files / 690 tests, 157 Node tests, all five Playwright shards (112 passed), and the aggregate `validate` job.
+**Status:** full PR validation [#47311618048](https://github.com/Truwty/snoozer-uk/actions/runs/47311618048) completed successfully on exact tested PR head `c9974801a155f05ea0508b0382866f3cd18fe69d`; security/quality, all five browser shards and aggregate `validate` passed. The post-merge run [#47312299497](https://github.com/Truwty/snoozer-uk/actions/runs/47312299497) also completed successfully on merge commit `4a27770936628be835bc1c477f519796a4e5a070`. The PR run included full-history Gitleaks, dependency/policy audit, ESLint, TypeScript, unit/database tests and all five Playwright shards.
 
 ## Migration history reconciliation
 
@@ -92,6 +94,16 @@ The production migration registry now contains 241 versions. The remediation bra
 
 Both approved forward-only migrations have been applied and verified. The local repository filenames have been renamed to the exact production-assigned versions. No other pending application migrations remain. Do not use an unreviewed bulk `db push` to reconcile migration history.
 
+## Release verification — 4 December 2026
+
+PR #217 was squash-merged as `4a27770936628be835bc1c477f519796a4e5a070`. GitHub main-branch CI run #47312299497 passed on that exact SHA. Render deploy `dep-dc98vrp5efls73aiscv0` finished with status `live` on the same SHA at 10:05:52 UTC. The new instance logged `Web service health check passed`, then started the Discord worker and Yapper worker. Discord opened its Gateway WebSocket; Yapper registered 28 commands, came online and began event polling.
+
+The production startup billing audit reported Checkout enabled, all six live prices verified, the Stripe account verified and the billing portal verified. No checkout, price, customer, subscription or entitlement data was changed by this remediation.
+
+The separate Status project also contains the canonical public-profile probe fix (commit `f1bf1be0cfa7ac66b77efd83a6dc6a0aaebe5005`); its later main commit `5a615d5affad52d13cb23024b098327eca78583a` retains the fix. Status CI run [#47315927856](https://github.com/Truwty/snoozer-status/actions/runs/47315927856) passed, and Render deploy `dep-dc99ajlg1s2s73aceucg` is live on that exact commit. The scheduled profile probes after the canonical-path correction still varied between 1.757s and 2.133s in the observed 10:15–10:25 UTC samples. Because the monitor threshold is 2 seconds, profile-render performance remains an open observation; the path correction removed an unnecessary casing redirect but did not eliminate every slow probe.
+
+The application Render deployment emitted its own internal startup/readiness success. Direct external HTTP probing was not available from this execution environment because public DNS resolution failed here; this audit does not claim an independently completed external browser smoke test.
+
 ## Controls confirmed during application review
 
 The inspected source contains appropriate safeguards including server-side Supabase Auth identity validation, PKCE OAuth callbacks, separate HttpOnly account-session slots, MFA/AAL2 requirements for privileged Owner actions, ownership checks, bounded request bodies, private Storage paths, signed webhook validation and billing read-back. Stripe billing records, prices, subscriptions, checkout and entitlement data have not been modified.
@@ -101,9 +113,10 @@ All 22 API route files, 38 Server Action files, 15 worker files and the reposito
 ## Operator settings and deployment items still outstanding
 
 1. **Supabase manual identity linking:** disabled according to Auth logs. Enable the Manual Linking option in the Supabase project's Authentication configuration. Documentation: https://supabase.com/docs/guides/auth/auth-identity-linking
-2. **Supabase leaked-password protection:** the security advisor reports it disabled. Supabase documents the feature as available on Pro and above; enable it in Auth settings if the project's plan supports it. Documentation: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
-3. **Render health-check metadata:** the connected service API reports an empty health-check path while `render.yaml` specifies `/health/live`. The route exists and returns a no-store 200 response, but the provider setting remains discrepant. The connected Render actions do not expose a service-config update operation.
-4. **Generated Render hostname:** the service still has its historical staging-labelled generated hostname. The canonical public site is `https://snoozer.uk`; do not claim the generated slug itself has been renamed.
+2. **Supabase leaked-password protection:** still disabled according to the current Security Advisor. Enable it in Auth settings if the project's plan supports it. Documentation: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+3. **Render health-check metadata:** the connected service API still reports an empty health-check path while `render.yaml` specifies `/health/live`. The route exists and the app's startup self-check passes, but the provider-level setting remains discrepant. The connected Render actions do not expose a service-config update operation.
+4. **Generated Render hostname:** the main service still has its historical staging-labelled generated hostname. The canonical public site is `https://snoozer.uk`; do not claim that generated slug has been renamed.
+5. **Public-profile performance:** the separate Status monitor still occasionally classifies the public profile probe as degraded (>2 seconds) after the canonical URL correction. Investigate Next.js SSR and the serial/parallel Supabase RPC fan-out; do not raise the alert threshold simply to hide the latency.
 
 ## Verification limits
 
@@ -111,6 +124,7 @@ All 22 API route files, 38 Server Action files, 15 worker files and the reposito
 - No production backup/restore rehearsal was evidenced.
 - The Render `ECONNRESET` origin is not conclusively identified.
 - The Supabase Auth manual-linking and leaked-password settings require dashboard access not exposed by the connected database actions.
+- Render's connected tools could read but not update the provider-level service health-check field.
 - A successful CI run is release evidence, not a guarantee of security.
 
 ## Re-audit triggers
