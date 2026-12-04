@@ -18,11 +18,12 @@ describe("Expanded Interactive Widgets 2.0", () => {
   it("provides five presets, drag ordering and accessible alternatives", () => {
     for (const preset of ["stacked", "split", "grid", "editorial", "compact"]) expect(editor).toContain("value=\"" + preset + "\"");
     expect(editor).toContain("onDragStart"); expect(editor).toContain("onDrop");
-    expect(editor).toContain("Move up"); expect(editor).toContain("Move down");
+    expect(editor).toContain(">Up</button>"); expect(editor).toContain(">Down</button>");
     expect(defaultProfileWidgets.order).toHaveLength(12);
   });
   it("renders the new widget types with responsive layout styles", () => {
-    for (const kind of ["events", "progress", "timeline", "team"]) expect(renderer).toContain("kind === \"" + kind + "\"");
+    for (const kind of ["events", "progress", "timeline"]) expect(renderer).toContain("kind === \"" + kind + "\"");
+    expect(renderer).toContain("<TeamCreditsWidget key={kind}");
     for (const name of ["EventsScheduleWidget", "ProjectProgressWidget", "MilestoneTimelineWidget", "TeamCreditsWidget"]) expect(components).toContain("export function " + name);
     expect(renderer).toContain("data-layout-preset={widgets.layout.preset}");
     expect(styles).toContain(".profile-widgets-v3"); expect(styles).toContain("@media (max-width:700px)");
