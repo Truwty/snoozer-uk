@@ -60,7 +60,7 @@ function ExportLink({ profile, range, breakdown, label }: {
   const href = "/api/v1/analytics/export?profile=" + encodeURIComponent(profile)
     + "&breakdown=" + encodeURIComponent(breakdown)
     + "&range=" + encodeURIComponent(range);
-  return <Link className="analytics-v2-export-link" href={href}>{label} <span aria-hidden="true">↓</span></Link>;
+  return <a className="analytics-v2-export-link" href={href}>{label} <span aria-hidden="true">↓</span></a>;
 }
 
 function Metric({ title, value, previous, note }: {
@@ -148,7 +148,7 @@ export function AnalyticsDashboardV2({
   const linkTotal = snapshot.links.reduce((sum, row) => sum + row.clicks, 0);
   const rangeLabel = analyticsV2RangeLabel(range);
   const requestedDays = range === "all" ? null : Number(range.slice(0, -1));
-  const retentionLimited = requestedDays !== null && totals.period_days < requestedDays;
+  const availableDaysLimited = requestedDays !== null && totals.period_days < requestedDays;
 
   return <div className="analytics-v2">
     <section className="analytics-v2-toolbar" aria-label="Analytics filters">
@@ -156,7 +156,7 @@ export function AnalyticsDashboardV2({
         <span className="analytics-v2-eyebrow">REPORTING PERIOD</span>
         <strong>{rangeLabel}</strong>
         <small>{meta.range_start} to {meta.range_end} · UTC</small>
-        {retentionLimited && <small role="status">Your plan retains {number(meta.retention_days)} days, so this report shows {number(totals.period_days)} available days.</small>}
+        {availableDaysLimited && <small role="status">This report covers {number(totals.period_days)} calendar days within your {number(meta.retention_days)}-day plan retention and profile activation history.</small>}
       </div>
       <form action="/studio/analytics" method="get" className="analytics-v2-range-form">
         <input type="hidden" name="profile" value={profile} />
