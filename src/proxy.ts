@@ -35,7 +35,7 @@ async function maintenanceEnabled() {
   maintenanceLookup = lookup;
   return lookup;
 }
-let publicAddressCache = new Map<string, { data: unknown; expiresAt: number }>();
+const publicAddressCache = new Map<string, { data: unknown; expiresAt: number }>();
 
 async function resolvePublicAddress(name: string) {
   const cached = publicAddressCache.get(name);
