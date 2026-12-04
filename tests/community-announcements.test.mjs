@@ -181,3 +181,45 @@ test("Yapper uses the shared delivery record and a stable message marker", async
   assert.equal(finished[0][1], true);
   assert.equal(finished[0][2], messageId);
 });
+
+test("Discord sends an explicit owner @everyone ping and pins an important announcement", async () => {
+  const posted = [];
+  const pinned = [];
+  const finished = [];
+  const channelId = snowflake(30);
+  const messageId = snowflake(31);
+  const announcementId = uuid(30);
+  const panels = new DiscordCommunityPanels({
+    guildId: snowflake(32), botUserId: snowflake(33), applicationId: snowflake(34),
+    communityAnnouncementsEnabled: true,
+  }, {
+    api: {
+      async request(path, options = {}) {
+        if (path.endsWith("/messages?limit=100")) return [];
+        if (options.method === "POST") { posted.push(options.body); return { id: messageId }; }
+        if (options.method === "PUT") { pinned.push(path); return null; }
+        throw new Error("Unexpected Discord request " + path);
+      },
+    },
+    store: {
+      async claimCommunityAnnouncementDeliveries() {
+        return [{
+          id: uuid(35), announcement_id: announcementId, category: "events",
+          title: "Christmas is coming to Snoozer",
+          body: "Christmas arrives tomorrow. @everyone please take a look.",
+          priority: "important", source: "owner",
+        }];
+      },
+      async finishCommunityAnnouncementDelivery(...args) { finished.push(args); return true; },
+    },
+    logger: { info() {}, warn() {}, error() {} },
+  });
+  panels.resources = { announcements: channelId };
+  assert.equal(await panels.flushCommunityAnnouncements(), 1);
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].content, "@everyone");
+  assert.deepEqual(posted[0].allowed_mentions, { parse: ["everyone"], roles: [] });
+  assert.doesNotMatch(posted[0].embeds[0].description, /@everyone/i);
+  assert.deepEqual(pinned, ["/channels/" + channelId + "/pins/" + messageId]);
+  assert.equal(finished[0][1], true);
+});
