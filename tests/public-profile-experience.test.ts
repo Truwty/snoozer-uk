@@ -171,4 +171,13 @@ describe("Snoozer V2 published profile experience", () => {
     expect(css).toContain("@keyframes profile-loading-shimmer");
   });
 
+
+  it("avoids serial duplicate Supabase lookups in the public navigation proxy", async () => {
+    const proxy = await read("src/proxy.ts");
+    expect(proxy).toContain("async function maintenanceEnabled()");
+    expect(proxy).toContain("Date.now() + (error ? 1_000 : 5_000)");
+    expect(proxy).not.toContain('rpc("resolve_public_address"');
+    expect(proxy).not.toContain("let missing = false");
+  });
+
 });
