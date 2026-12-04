@@ -2,7 +2,7 @@
 
 **Last reviewed:** 4 December 2026  
 **Default branch:** main  
-**Reviewed main commit:** 63f70429cd334edf87a7a42b121248ccdc85bfe5
+**Reviewed main commit:** d7af238e07e3ab686a86f7e39b1aa030b66c98c6
 
 ## Live platform state
 
@@ -11,7 +11,7 @@
 | Main website | Render service `snoozer-uk-production`; ID `srv-dbts6jon74is73en2rjg`; Frankfurt; Node; Free plan; follows `main`; commit auto-deploy enabled |
 | Primary website URL | https://snoozer.uk |
 | Render-generated URL | https://snoozer-uk-staging.onrender.com (the generated slug remains `snoozer-uk-staging`; it was not renamed) |
-| Latest main deployment | Render deploy `dep-dc9a3crrjlhs73fpa5hg`; status `live`; merge commit `63f70429cd334edf87a7a42b121248ccdc85bfe5`; completed 4 December 2026 at 11:21:46 UTC |
+| Latest main deployment | Render deploy `dep-dc9b71e0tbcc73de1q80`; status `live`; merge commit `d7af238e07e3ab686a86f7e39b1aa030b66c98c6`; completed 4 December 2026 at 12:37:40 UTC |
 | Status page | Separate Render service `snoozer-status`; ID `srv-dc4o01ajnfac73aclejg`; Frankfurt; Free plan; repository `Truwty/snoozer-status`; https://snoozer-status.onrender.com |
 | Supabase | Production project ref `edgptbiwswcdmmxzwhxv`; region eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
 | Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering`; `20261204094458_profile_media_moderation_discord_rate_limits`; `20261204094542_achievement_progress_primary_key_and_fk_indexes`; `20261204111441_expanded_profile_design_library` |
@@ -205,3 +205,24 @@ See `docs/security-audit.md` for the evidence, counts and review limitations, an
 - Render's build compiled successfully, TypeScript passed, all 74 static pages were generated, and the new application instance logged Next.js 16.4.6 `Ready in 1510ms`. Render recorded the deploy as `live` and emitted a successful `deploy_ended` event.
 - The external canonical-domain browser probe could not be completed from this execution environment; do not describe that separate external smoke test as completed. Production release evidence is the successful Render build/deploy/readiness, exact deployed commit, full PR CI and production Supabase verification.
 
+
+
+## Main baseline reconciliation — 4 December 2026
+
+The previous top-level release pointer was still pinned to the Expanded Profile Design Library commit. The live main branch and Render service have since advanced:
+
+- PR #219 — seasonal switching and daily reward date validation — merged as `0565162a2b6ca92759893438147d953b7e06499e`.
+- PR #220 — Seasonal Worlds photo-led visual refresh and pinned announcements — merged as `d7af238e07e3ab686a86f7e39b1aa030b66c98c6`.
+- Render production deploy `dep-dc9b71e0tbcc73de1q80` is live on the exact PR #220 merge commit. The successful `deploy_ended` event was recorded at 12:37:40 UTC on 4 December 2026.
+- Production Supabase is `ACTIVE_HEALTHY` on PostgreSQL 17.12.0.000 with 242 recorded migrations; the latest at this baseline is `20261204111441_expanded_profile_design_library`.
+- Render's provider metadata still reports an empty `healthCheckPath`; the application route and startup self-check remain separate evidence and must not be conflated with provider configuration.
+
+## Deeper Creator Analytics 2.0 — implementation in progress
+
+**Feature branch:** `feature/deeper-creator-analytics-2-0`  
+**Baseline main commit:** `d7af238e07e3ab686a86f7e39b1aa030b66c98c6`  
+**Production migration baseline:** 242 versions, latest `20261204111441`.
+
+The current branch adds the bounded, owner-verified Analytics 2.0 snapshot reader and Studio reporting interface. The implementation is designed to reuse the existing daily view, link, traffic, country and campaign aggregates. It does not add new visitor tracking or modify Stripe configuration.
+
+The new migration `20261204143000_analytics_v2_period_snapshot.sql` is in the feature branch only at this stage. It has **not** been applied to production. CI, migration validation, production read-back, merge and Render deployment are still pending and must be recorded with their exact evidence before this programme is marked complete.
