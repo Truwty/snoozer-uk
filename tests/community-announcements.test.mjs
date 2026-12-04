@@ -217,7 +217,7 @@ test("Discord sends an explicit owner @everyone ping and pins an important annou
     store: {
       async claimCommunityAnnouncementDeliveries() {
         return [{
-          id: uuid(35), announcement_id: announcementId, category: "events",
+          id: uuid(35), announcement_id: announcementId, category: "updates",
           title: "Christmas is coming to Snoozer",
           body: "Christmas arrives tomorrow. @everyone please take a look.",
           priority: "important", source: "owner",
