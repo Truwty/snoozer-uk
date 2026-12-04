@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import type { ProfileWidgets } from "@/lib/profile-widgets";
+import { useCurrentTimestamp } from "@/lib/current-time-store";
 type EventItem = ProfileWidgets["events"]["items"][number];
 type ProgressItem = ProfileWidgets["progress"]["items"][number];
 type MilestoneItem = ProfileWidgets["timeline"]["items"][number];
@@ -12,8 +12,7 @@ function SafeLink({ href, label }: { href?: string; label: string }) {
   return href ? <a className="profile-widget-action" href={href} target="_blank" rel="ugc nofollow noreferrer">{label}</a> : null;
 }
 export function EventsScheduleWidget({ heading, items, presentation }: { heading: string; items: EventItem[]; presentation: ProfileWidgets["events"]["presentation"] }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => { setNow(Date.now()); }, []);
+  const now = useCurrentTimestamp();
   if (!items.length) return null;
   return <section className="profile-widget profile-events-widget" data-presentation={presentation}><h2>{heading}</h2><div className="profile-events-list">{items.map((item) => {
     const past = now !== null && new Date(item.startsAt).getTime() < now;
