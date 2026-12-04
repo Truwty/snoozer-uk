@@ -31,18 +31,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   if (!supabaseUrl || !supabaseKey) notFound();
   const name = (await params).username;
-  const profile = await readPublished(name);
+  // These public projections are independent. Start them together so a slow
+  // cosmetics/achievement/presence request cannot sit behind the profile read.
+  const [profile, achievements, cosmetics, presenceResult] = await Promise.all([
+    readPublished(name),
+    readPublicAchievements(name),
+    readPublicProfileCosmetics(name),
+    process.env.DISCORD_PRESENCE_ENABLED === "true"
+      ? storageAdmin().rpc("discord_presence_public", { p_username: name })
+      : Promise.resolve({ data: null, error: null }),
+  ]);
   if (!profile) notFound();
   if (name !== profile.username) permanentRedirect(`/${profile.username}`);
   // A selected gallery photo backgrounds the whole published page, not only the card.
   const background = profileBackgroundImage(profile);
-  const [presenceResult, achievements, cosmetics] = await Promise.all([
-    process.env.DISCORD_PRESENCE_ENABLED === "true"
-      ? storageAdmin().rpc("discord_presence_public", { p_username: profile.username })
-      : Promise.resolve({ data: null, error: null }),
-    readPublicAchievements(profile.username),
-    readPublicProfileCosmetics(profile.username),
-  ]);
   const presence = !presenceResult.error ? discordPresencePublic.safeParse(presenceResult.data) : null;
   const presenceNeedsRefresh = process.env.DISCORD_PRESENCE_ENABLED === "true"
     && (Boolean(presenceResult.error) || (presenceResult.data !== null && !presence?.success));
