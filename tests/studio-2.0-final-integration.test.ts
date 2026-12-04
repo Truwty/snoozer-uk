@@ -125,6 +125,9 @@ describe("Studio 2.0 final cross-phase integration", () => {
     expect(publicDesktop).toContain("grid-template-columns: repeat(12, minmax(0, 1fr))");
     expect(publicDesktop).toContain('data-widget-width="half"');
     expect(studioDesktop).toContain("grid-template-columns: minmax(14rem, 17rem) minmax(21rem, 25rem) minmax(0, 1fr)");
+    expect(studioDesktop).toContain("> .editor-sidebar {\n    grid-column: 1;\n    grid-row: 1;");
+    expect(studioDesktop).toContain("> .editor-column {\n    grid-column: 2;\n    grid-row: 1;");
+    expect(studioDesktop).toContain("> .preview {\n    grid-column: 3;\n    grid-row: 1;");
   });
 
   it("includes end-to-end coverage for link filters, widget keyboard tabs and moderation search", () => {
