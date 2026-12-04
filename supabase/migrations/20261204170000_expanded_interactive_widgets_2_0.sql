@@ -5,7 +5,7 @@ begin;
 alter function snoozer.valid_profile_widgets(jsonb) rename to valid_profile_widgets_v2;
 
 create function snoozer.valid_profile_widgets(p_value jsonb) returns boolean
-language plpgsql immutable set search_path = '' as $$
+language plpgsql immutable security definer set search_path = '' as $
 declare item jsonb;
 declare entry record;
 declare base_value jsonb;
