@@ -3453,6 +3453,21 @@ body:has(> .public-page[data-background-image="true"]) {
     0 0 0 8px color-mix(in srgb,var(--avatar-frame-color,#b69cff) 15%,transparent),
     0 0 26px color-mix(in srgb,var(--avatar-frame-color,#b69cff) 30%,transparent);
 }
+.profile-avatar-frame[data-frame="laurel"]::after,
+.profile-avatar-frame[data-frame="prism-ring"]::after,
+.profile-avatar-frame[data-frame="signal"]::after,
+.profile-avatar-frame[data-frame="starlight"]::after,
+.profile-avatar-frame[data-frame="shard"]::after,
+.profile-avatar-frame[data-frame="halo"]::after {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-3px;
+  border-radius:inherit;
+  box-shadow:0 0 22px color-mix(in srgb,var(--avatar-frame-color,#9b8cff) 62%,transparent);
+  opacity:var(--avatar-frame-glow,.35);
+  pointer-events:none;
+}
 .profile-avatar-frame[data-frame-motion]::before {
   content:"";
   position:absolute;
