@@ -41,6 +41,17 @@ describe("Seasonal Owner controls", () => {
     expect(migration).toContain("from public,anon,authenticated,service_role");
   });
 
+  it("accepts ISO calendar dates for daily rewards and refreshes active visitor tabs after Owner edits", async () => {
+    const [actions, heartbeat] = await Promise.all([
+      read("src/app/owner/seasonal-worlds/actions.ts"),
+      read("src/components/seasonal-theme-heartbeat.tsx"),
+    ]);
+    expect(actions.split("\\n").find((line) => line.includes("const claimDate ="))).toBe(String.raw`  const claimDate = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).safeParse(form.get("claim_date"));`);
+    expect(heartbeat).toContain("Date.now() - lastRefreshAt.current >= 60_000");
+    expect(heartbeat).toContain('document.visibilityState !== "visible"');
+    expect(heartbeat).toContain("router.refresh()");
+  });
+
   it("keeps season dates in Europe/London and bounds the override duration", async () => {
     const calendar = await read("src/lib/seasonal-calendar.ts");
     const migration = await read("supabase/migrations/20261203203635_seasonal_control_plane.sql");
