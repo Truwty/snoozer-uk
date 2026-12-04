@@ -166,10 +166,10 @@ begin
     or p_value->'layout'->>'spacing' not in ('compact','balanced','spacious')
     or jsonb_typeof(p_value->'layout'->'widths') is distinct from 'object'
     or (select count(*) from jsonb_object_keys(p_value->'layout'->'widths')) <> 12
-    or p_value->'layout'->'widths' - array['guestbook','testimonials','poll','faq','tabs','updates','availability','reactions','events','progress','timeline','team'] <> '{}'::jsonb
+    or (p_value->'layout'->'widths') - array['guestbook','testimonials','poll','faq','tabs','updates','availability','reactions','events','progress','timeline','team'] <> '{}'::jsonb
     or jsonb_typeof(p_value->'layout'->'alignments') is distinct from 'object'
     or (select count(*) from jsonb_object_keys(p_value->'layout'->'alignments')) <> 12
-    or p_value->'layout'->'alignments' - array['guestbook','testimonials','poll','faq','tabs','updates','availability','reactions','events','progress','timeline','team'] <> '{}'::jsonb then
+    or (p_value->'layout'->'alignments') - array['guestbook','testimonials','poll','faq','tabs','updates','availability','reactions','events','progress','timeline','team'] <> '{}'::jsonb then
     raise exception 'V3 validator diagnostic branch 19'; return false;
   end if;
   for entry in select key, value from jsonb_each(p_value->'layout'->'widths') loop
