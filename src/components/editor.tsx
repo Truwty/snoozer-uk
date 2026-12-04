@@ -554,7 +554,6 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
               : layerItems.map((item) => {
                 const key = layoutItemKey(item);
                 const label = getLayerLabel(item);
-                const position = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === key);
                 const visiblePosition = layerItems.findIndex((entry) => layoutItemKey(entry) === key);
                 const visiblePageCount = pageLayout.items.filter((entry) => entry.type !== "widgets").length;
                 const hidden = item.type === "section" ? content.sections[item.index]?.hidden === true
