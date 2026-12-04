@@ -147,6 +147,8 @@ export function AnalyticsDashboardV2({
     .sort((a, b) => b.clicks - a.clicks || a.label.localeCompare(b.label));
   const linkTotal = snapshot.links.reduce((sum, row) => sum + row.clicks, 0);
   const rangeLabel = analyticsV2RangeLabel(range);
+  const requestedDays = range === "all" ? null : Number(range.slice(0, -1));
+  const retentionLimited = requestedDays !== null && totals.period_days < requestedDays;
 
   return <div className="analytics-v2">
     <section className="analytics-v2-toolbar" aria-label="Analytics filters">
@@ -154,6 +156,7 @@ export function AnalyticsDashboardV2({
         <span className="analytics-v2-eyebrow">REPORTING PERIOD</span>
         <strong>{rangeLabel}</strong>
         <small>{meta.range_start} to {meta.range_end} · UTC</small>
+        {retentionLimited && <small role="status">Your plan retains {number(meta.retention_days)} days, so this report shows {number(totals.period_days)} available days.</small>}
       </div>
       <form action="/studio/analytics" method="get" className="analytics-v2-range-form">
         <input type="hidden" name="profile" value={profile} />
@@ -181,6 +184,19 @@ export function AnalyticsDashboardV2({
         aria-controls="analytics-v2-panel"
         tabIndex={activeTab === tab.id ? 0 : -1}
         onClick={() => setActiveTab(tab.id)}
+        onKeyDown={(event) => {
+          const current = tabs.findIndex((item) => item.id === activeTab);
+          const next = event.key === "ArrowRight" ? (current + 1) % tabs.length
+            : event.key === "ArrowLeft" ? (current - 1 + tabs.length) % tabs.length
+            : event.key === "Home" ? 0
+            : event.key === "End" ? tabs.length - 1 : null;
+          if (next !== null) {
+            event.preventDefault();
+            setActiveTab(tabs[next].id);
+            const tab = event.currentTarget.parentElement?.children[next] as HTMLButtonElement | undefined;
+            tab?.focus();
+          }
+        }}
       >{tab.label}</button>)}
     </nav>
 
