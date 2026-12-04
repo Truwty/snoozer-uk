@@ -82,7 +82,7 @@ describe("Owned profile cosmetics", () => {
       read("src/lib/profile-cosmetics.ts"),
       read("src/app/styles.css"),
     ]);
-    expect(page).toContain("readPublicProfileCosmetics(profile.username)");
+    expect(page).toContain("readPublicProfileCosmetics(canonicalName)");
     expect(page).toContain("cosmetics={cosmetics}");
     expect(reader).toContain('rpc("get_published_profile_cosmetics"');
     expect(reader).toContain("publicProfileCosmeticsSchema.safeParse(data)");
