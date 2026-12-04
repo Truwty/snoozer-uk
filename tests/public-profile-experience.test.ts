@@ -172,12 +172,13 @@ describe("Snoozer V2 published profile experience", () => {
   });
 
 
-  it("avoids serial duplicate Supabase lookups in the public navigation proxy", async () => {
+  it("caches repeated profile-address checks while preserving real 404 responses", async () => {
     const proxy = await read("src/proxy.ts");
     expect(proxy).toContain("async function maintenanceEnabled()");
     expect(proxy).toContain("Date.now() + (error ? 1_000 : 5_000)");
-    expect(proxy).not.toContain('rpc("resolve_public_address"');
-    expect(proxy).not.toContain("let missing = false");
+    expect(proxy).toContain("publicAddressCache");
+    expect(proxy).toContain("resolvePublicAddress(slug)");
+    expect(proxy).toContain("status: 404");
   });
 
 });
