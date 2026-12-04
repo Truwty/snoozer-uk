@@ -445,6 +445,11 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const cosmeticSlugs = [...new Set(cosmetics.map((cosmetic) => cosmetic.slug))];
   const effects = profile.appearance.effects ?? defaultEffects;
   const layout = normalizeProfilePageLayout(profile.pageLayout, profile);
+  // The legacy group marker is persisted for old save clients but is not a
+  // visible canvas item and must never consume a drag/drop position.
+  const visibleLayoutIndices = layout.items
+    .map((item, index) => item.type === "widgets" ? -1 : index)
+    .filter((index) => index >= 0);
   const frame: NonNullable<PublishedProfile["appearance"]["avatarFrame"]> = profile.appearance.avatarFrame ?? { style: "none" };
   const backgroundAdjustments: NonNullable<PublishedProfile["appearance"]["backgroundAdjustments"]> = profile.appearance.backgroundAdjustments ?? {};
   const entranceAnimations = profile.appearance.entranceAnimations;
@@ -706,7 +711,13 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   }
 
 
-  function renderItem(item: ProfilePageLayoutItem, position: number) {
+  function moveVisibleLayoutItem(from: number, to: number) {
+    if (!onMoveLayoutItem || from < 0 || to < 0
+      || from >= visibleLayoutIndices.length || to >= visibleLayoutIndices.length || from === to) return;
+    onMoveLayoutItem(visibleLayoutIndices[from], visibleLayoutIndices[to]);
+  }
+
+  function renderItem(item: ProfilePageLayoutItem, position: number, total: number) {
     let child: ReactNode;
     if (item.type === "section") child = renderSection(item.index);
     else if (item.type === "block") child = renderBlock(item.id);
@@ -722,8 +733,9 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
       : item.type === "block" ? "block:" + item.id
       : item.type === "widget" ? "widget:" + item.kind : item.type;
     return <LayoutBlock key={itemKey}
-      item={item} position={position} total={layout.items.length} preview={preview}
-      selected={preview && selectedLayoutKey === itemKey} onMove={onMoveLayoutItem}
+      item={item} position={position} total={total} preview={preview}
+      selected={preview && selectedLayoutKey === itemKey}
+      onMove={preview && onMoveLayoutItem ? moveVisibleLayoutItem : undefined}
       onSelect={onSelectLayoutItem} entrance={arrival(target)} entranceStyle={arrivalStyle(position + 4)}
       widgetWidth={item.type === "widget" ? profile.widgets.layout.widths[item.kind] : undefined}
       widgetAlign={item.type === "widget" ? profile.widgets.layout.alignments[item.kind] : undefined}>{child}</LayoutBlock>;
@@ -774,7 +786,8 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     <div className="profile-inner">
       <header className="profile-identity">{identity}</header>
       <div className="profile-layout profile-sections" role="group" aria-label="Profile content">
-        {entryExperience && !entered ? renderLinks() : layout.items.map((item, index) => renderItem(item, index))}
+        {entryExperience && !entered ? renderLinks() : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>
+          renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length))}
       </div>
     </div>
     </section>;
