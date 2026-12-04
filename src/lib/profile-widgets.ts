@@ -156,12 +156,20 @@ const profileWidgetsV2 = z.strictObject({
 
 
 const dateTime = z.iso.datetime({ offset: true });
+const timeZone = z.string().trim().min(1).max(80).refine((value) => {
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}, "Use a valid IANA timezone.");
 const eventItem = z.strictObject({
   id: uuid,
   title: z.string().trim().min(1).max(80),
   description: z.string().trim().max(240),
   startsAt: dateTime,
-  timezone: z.string().trim().min(1).max(80),
+  timezone: timeZone,
   location: z.string().trim().max(120),
   url: httpUrl.optional(),
 });
