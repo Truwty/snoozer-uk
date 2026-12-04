@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261204170000_expanded_interactive_widgets_2_0.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261204174413_expanded_interactive_widgets_2_0.sql", import.meta.url), "utf8");
 
 describe("expanded widget database migration", () => {
   it("preserves the existing v2 validator and supports v1/v2 payloads", () => {
