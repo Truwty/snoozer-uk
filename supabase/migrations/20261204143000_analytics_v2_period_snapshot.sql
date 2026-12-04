@@ -55,7 +55,14 @@ begin
 
   minimum_day := today_utc - retention_days + 1;
   current_end := least(coalesce(p_end, today_utc), today_utc);
-  current_start := greatest(coalesce(p_start, minimum_day), minimum_day);
+  if p_start is null then
+    select coalesce(min(d.day), today_utc) into current_start
+    from snoozer.profile_view_days d
+    where d.profile_id = p_profile and d.day between minimum_day and current_end;
+    current_start := greatest(current_start, minimum_day);
+  else
+    current_start := greatest(p_start, minimum_day);
+  end if;
 
   if current_start > current_end then
     raise exception 'Invalid analytics date range' using errcode = '22023';
