@@ -84,6 +84,9 @@ export function normalizeProfilePageLayout(
 ): ProfilePageLayout {
   const parsed = profilePageLayout.safeParse(value);
   const candidates = parsed.success && parsed.data.items.length > 0 ? parsed.data.items : defaultItems(content);
+  // New canvas layouts persist explicit widget placements. Only expand the
+  // legacy grouped marker when the stored layout has no individual widget items.
+  const hasExplicitWidgetItems = candidates.some((item) => item.type === "widget");
   const allowed = new Set(defaultItems(content).map(keyOf));
   const items: ProfilePageLayoutItem[] = [];
   const seen = new Set<string>();
@@ -97,7 +100,7 @@ export function normalizeProfilePageLayout(
     seen.add(key);
     // Expand an old grouped widget entry at its original position. New layouts
     // keep this invisible compatibility marker and persist each widget after it.
-    if (item.type === "widgets") {
+    if (item.type === "widgets" && !hasExplicitWidgetItems) {
       const order = content.widgets.order ?? profileWidgetKinds;
       for (const kind of order) {
         const widget = { type: "widget" as const, kind };
