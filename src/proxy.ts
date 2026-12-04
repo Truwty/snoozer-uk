@@ -35,6 +35,24 @@ async function maintenanceEnabled() {
   maintenanceLookup = lookup;
   return lookup;
 }
+let publicAddressCache = new Map<string, { data: unknown; expiresAt: number }>();
+
+async function resolvePublicAddress(name: string) {
+  const cached = publicAddressCache.get(name);
+  if (cached && Date.now() < cached.expiresAt) return { data: cached.data, error: null };
+  if (cached) publicAddressCache.delete(name);
+
+  const result = await Promise.resolve(anonymousClient().rpc("resolve_public_address", { p_name: name }));
+  if (!result.error) {
+    if (publicAddressCache.size >= 500) {
+      const oldest = publicAddressCache.keys().next().value;
+      if (oldest) publicAddressCache.delete(oldest);
+    }
+    publicAddressCache.set(name, { data: result.data, expiresAt: Date.now() + 30_000 });
+  }
+  return result;
+}
+
 
 // Creator marketplace removed. Keep Snoozer-owned Premium subscriptions under /studio/plan
 // and /api/v1/billing intact. Historical test-purchase records are retained, but provider-side recovery
@@ -156,9 +174,29 @@ export async function proxy(request: NextRequest) {
     response.headers.set("X-Content-Type-Options", "nosniff");
     return response;
   }
+  const slug = request.nextUrl.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)?.[1];
+  let missing = false;
+  let destination: URL | undefined;
+  let redirectStatus: 307 | 308 = 307;
+  if (!custom && !canonicalTarget && slug && !isTopLevelPage(slug) && username.safeParse(slug).success
+    && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method)) {
+    // Cache the alias/existence projection briefly. The profile RPC remains
+    // authoritative for publication data, but this preserves an immediate 404
+    // response for missing or unpublished usernames.
+    const { data, error } = await resolvePublicAddress(slug);
+    missing = !error && data === null;
+    const target = username.safeParse(data);
+    if (!error && target.success && target.data !== slug) {
+      destination = new URL(`/${target.data}`, siteUrl());
+      destination.search = request.nextUrl.search;
+      redirectStatus = target.data === slug ? 308 : 307;
+    }
+  }
   const response = canonicalTarget ? NextResponse.redirect(canonicalTarget, { status: 308 })
     : domainFailure ? new NextResponse(domainFailure === 503 ? "This profile domain is temporarily unavailable." : "Page not found.", { status: domainFailure })
     : domainTarget ? NextResponse.rewrite(new URL(`/${domainTarget}${request.nextUrl.search}`, request.url), { request: { headers } })
+    : destination ? NextResponse.redirect(destination, { status: redirectStatus }) : missing
+    ? NextResponse.rewrite(new URL("/profile-not-found", request.url), { status: 404, request: { headers } })
     : NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("X-Content-Type-Options", "nosniff");
