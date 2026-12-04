@@ -13,6 +13,7 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const presenceFlow = url.searchParams.get("flow") === "discord-presence";
   const googleLinkFlow = url.searchParams.get("flow") === "google-link";
+  const discordLinkFlow = url.searchParams.get("flow") === "discord-link";
   const googleLoginFlow = url.searchParams.get("flow") === "google-login";
   const next = safeNextPath(url.searchParams.get("next"));
   const profile = z.uuid().safeParse(url.searchParams.get("profile"));
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
   const failed = async () => {
     try { clearPending(await cookies()); } catch { /* No pending session to clear. */ }
     if (googleLinkFlow) return NextResponse.redirect(new URL("/studio/account?google=failed", siteUrl()), 303);
+    if (discordLinkFlow) return NextResponse.redirect(new URL("/studio/account?discord=failed", siteUrl()), 303);
     if (googleLoginFlow) return NextResponse.redirect(new URL("/sign-in?google=failed", siteUrl()), 303);
     if (presenceFlow) {
       const target = new URL(presenceTarget);
@@ -38,7 +40,7 @@ export async function GET(request: Request) {
     if (!slot) return failed();
     const client = await sessionClientForSlot(slot);
     let activeClient = client;
-    const linkingFlow = googleLinkFlow || presenceFlow;
+    const linkingFlow = googleLinkFlow || discordLinkFlow || presenceFlow;
     const expectedUserId = linkingFlow ? pendingUserId(jar) : null;
     const before = linkingFlow ? await client.auth.getUser() : null;
     if (linkingFlow && (!expectedUserId || before?.data.user?.id !== expectedUserId)) return failed();
@@ -68,6 +70,9 @@ export async function GET(request: Request) {
     }
     if (googleLinkFlow) {
       return NextResponse.redirect(new URL("/studio/account?google=linked", siteUrl()), 303);
+    }
+    if (discordLinkFlow) {
+      return NextResponse.redirect(new URL("/studio/account?discord=linked", siteUrl()), 303);
     }
     const destination = needsMfa ? "/auth/mfa?next=" + encodeURIComponent(next) : next;
     return NextResponse.redirect(new URL(destination, siteUrl()), 303);
