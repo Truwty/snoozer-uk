@@ -8,6 +8,7 @@ import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
 import { anonymousClient } from "@/lib/supabase";
 import { activeAccountCookie, accountListCookie, readSavedAccounts, selectedAccountSlot, sessionStorageName, sessionMaxAge, isSessionCookieName } from "@/lib/account-sessions";
 import { canonicalUsername, username } from "@/lib/profile";
+import { withAbortTimeout } from "@/lib/fetch-signal";
 
 const topLevelPages = new Set(["sign-in", "sign-up", "help", "forgot-password", "reset-password", "studio", "templates", "store", "profile-not-found", "privacy", "terms", "leaderboard", "discover", "pricing", "legal", "owner", "appeal", "report", "gift", "account-restricted", "maintenance", "events", "collections"]);
 // Creator marketplace removed. Keep Snoozer-owned Premium subscriptions under /studio/plan
@@ -175,7 +176,7 @@ export async function proxy(request: NextRequest) {
       isSessionCookieName(cookie, name));
     if (hasSession) {
     const client = createServerClient(supabaseUrl, supabaseKey, {
-      global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8000) }) },
+      global: { fetch: (input, init) => fetch(input, { ...init, signal: withAbortTimeout(init?.signal, 8000) }) },
       cookieOptions: { httpOnly: true, sameSite: "lax", secure: siteUrl().protocol === "https:", path: "/", maxAge: sessionMaxAge, ...(name ? { name } : {}) },
       cookies: {
         getAll: () => request.cookies.getAll(),
