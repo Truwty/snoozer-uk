@@ -3,11 +3,11 @@ import { profileTemplateStyles } from "../src/lib/profile";
 import { findTemplates, getTemplatePage, studioTemplates, templateCategories, templateFilters, templatePalettes, templatePaletteIdForAppearance } from "../src/lib/studio-templates";
 
 describe("first-party template discovery", () => {
-  it("ships 120 designs across ten categories and thirty visual styles", () => {
-    expect(studioTemplates).toHaveLength(120);
-    expect(new Set(studioTemplates.map((item) => item.style)).size).toBe(30);
+  it("ships 144 designs across ten categories and thirty-six visual styles", () => {
+    expect(studioTemplates).toHaveLength(144);
+    expect(new Set(studioTemplates.map((item) => item.style)).size).toBe(36);
     expect(new Set(studioTemplates.map((item) => item.category)).size).toBe(10);
-    expect(new Set(studioTemplates.map((item) => item.id)).size).toBe(120);
+    expect(new Set(studioTemplates.map((item) => item.id)).size).toBe(144);
     expect(profileTemplateStyles).toHaveLength(30);
     expect(templateCategories).toHaveLength(10);
     expect(templatePalettes.map((palette) => palette.id)).toEqual(["nocturne", "glacier", "parchment", "afterglow"]);
