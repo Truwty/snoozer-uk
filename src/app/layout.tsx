@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ViewTransition, type ReactNode } from "react";
+import { unstable_cache } from "next/cache";
 import { siteUrl } from "@/lib/env";
 import { browserThemeColour } from "@/lib/tokens";
 import { accountLocale } from "@/lib/account-locale";
@@ -23,6 +24,13 @@ import "./google-tag-manager.css";
 import "./seasonal-theme.css";
 import "./seasonal-cosmetics.css";
 import { GoogleTagManagerConsent } from "@/components/google-tag-manager-consent";
+
+// Seasonal overrides are public configuration shared by every visitor. Cache
+// the database projection briefly so each route does not block on a fresh RPC.
+const readSeasonalThemeConfig = unstable_cache(async () => {
+  const { data, error } = await readSeasonalThemeConfig();
+  return { data: error ? null : data, error: error ? error.message : null };
+}, ["snoozer-active-seasonal-theme-v1"], { revalidate: 30 });
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
