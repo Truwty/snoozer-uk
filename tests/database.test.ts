@@ -101,10 +101,6 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     `);
     const migrations = await readdir(new URL("../supabase/migrations/", import.meta.url));
     for (const filename of migrations.filter((entry) => entry.endsWith(".sql")).sort()) {
-      // PGlite has no native pg_cron extension. Its schema/functions are
-      // stubbed above, while the Supabase CLI integration test applies the
-      // real extension migration against its disposable PostgreSQL stack.
-      if (filename.startsWith("20261109000000_pg_cron_extension.sql")) continue;
       if (filename.startsWith("20261201091315")) {
         const profile = await result<string>(
           "select id::text as value from snoozer.profiles where username='legacy'",
