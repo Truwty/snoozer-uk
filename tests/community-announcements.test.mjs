@@ -50,6 +50,7 @@ test("Discord shared delivery uses stable markers and restricts role pings to me
   const pinned = [];
   const permissionPatches = [];
   const finished = [];
+  const errors = [];
   const announcementId = uuid(1);
   const roleId = snowflake(1);
   const channelId = snowflake(2);
@@ -78,11 +79,12 @@ test("Discord shared delivery uses stable markers and restricts role pings to me
       },
       async finishCommunityAnnouncementDelivery(...args) { finished.push(args); return true; },
     },
-    logger: { info() {}, warn() {}, error() {} },
+    logger: { info() {}, warn() {}, error(...args) { errors.push(args); } },
   });
   panels.resources = { announcements: channelId };
   panels.roleIds = { notify_updates: roleId };
-  assert.equal(await panels.flushCommunityAnnouncements(), 1);
+  const delivered = await panels.flushCommunityAnnouncements();
+  assert.equal(delivered, 1, JSON.stringify(errors));
   assert.equal(posted.length, 1);
   assert.equal(posted[0].path, "/channels/" + channelId + "/messages");
   assert.deepEqual(posted[0].body.allowed_mentions, { parse: [], roles: [roleId] });
@@ -194,6 +196,7 @@ test("Discord sends an explicit owner @everyone ping and pins an important annou
   const pinned = [];
   const permissionPatches = [];
   const finished = [];
+  const errors = [];
   const channelId = snowflake(30);
   const messageId = snowflake(31);
   const announcementId = uuid(30);
@@ -222,10 +225,11 @@ test("Discord sends an explicit owner @everyone ping and pins an important annou
       },
       async finishCommunityAnnouncementDelivery(...args) { finished.push(args); return true; },
     },
-    logger: { info() {}, warn() {}, error() {} },
+    logger: { info() {}, warn() {}, error(...args) { errors.push(args); } },
   });
   panels.resources = { announcements: channelId };
-  assert.equal(await panels.flushCommunityAnnouncements(), 1);
+  const delivered = await panels.flushCommunityAnnouncements();
+  assert.equal(delivered, 1, JSON.stringify(errors));
   assert.equal(posted.length, 1);
   assert.equal(posted[0].content, "@everyone");
   assert.deepEqual(posted[0].allowed_mentions, { parse: ["everyone"], roles: [] });
