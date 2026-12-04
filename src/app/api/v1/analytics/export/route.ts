@@ -6,6 +6,7 @@ import {
 import {
   analyticsV2Csv,
   analyticsV2DateWindow,
+  fillAnalyticsV2Days,
   analyticsV2Ranges,
   analyticsV2SnapshotSchema,
   type AnalyticsV2Range,
@@ -93,7 +94,7 @@ export async function GET(request: Request) {
         ]],
       );
     } else if (breakdown === "days") {
-      const rows = [...snapshot.daily].sort((a, b) => a.day.localeCompare(b.day))
+      const rows = [...fillAnalyticsV2Days(snapshot)].reverse()
         .map((row) => [row.day, row.views, row.clicks]);
       csv = analyticsV2Csv(["date_utc", "views", "clicks"], rows);
     } else if (breakdown === "links") {
