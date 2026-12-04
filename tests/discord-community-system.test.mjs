@@ -140,7 +140,7 @@ test("ticket reliability controls match the production migration sequence", asyn
   ]);
 
   const actionStart = eventTypes.indexOf("create or replace function public.discord_bot_ticket_action");
-  const actionEnd = eventTypes.indexOf("$function$;", actionStart);
+  const actionEnd = eventTypes.indexOf("end $;", actionStart);
   assert.ok(actionStart >= 0 && actionEnd > actionStart);
   const actionSql = eventTypes.slice(actionStart, actionEnd);
   assert.match(actionSql, /when 'claim' then 'claimed'/);
