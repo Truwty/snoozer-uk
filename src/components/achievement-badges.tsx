@@ -79,8 +79,12 @@ function AchievementItem({ achievement }: { achievement: PublicAchievement }) {
   const label = achievement.name + ". " + achievement.description;
   return <li className="profile-achievement-item" data-category={achievement.category}
     data-rarity={achievement.rarity}>
-    <span className="profile-achievement-icon" title={label}>
+    <span className="profile-achievement-icon" title={label} tabIndex={0} aria-label={label}>
       <AchievementBadgeGlyph iconKey={achievement.iconKey} label={label} />
+      <span className="profile-achievement-tooltip" role="tooltip">
+        <strong>{achievement.name}</strong>
+        <span>{achievement.description}</span>
+      </span>
     </span>
   </li>;
 }
