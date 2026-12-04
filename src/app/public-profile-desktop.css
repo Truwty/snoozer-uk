@@ -212,9 +212,12 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
-  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="third"],
   .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="half"] {
     grid-column: span 3;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="third"] {
+    grid-column: span 2;
   }
 }
 
