@@ -10,7 +10,7 @@ const legacy = {
 };
 
 describe("interactive profile widgets v3", () => {
-  it("accepts the default disabled v2 configuration", () => {
+  it("accepts the default disabled v3 configuration", () => {
     expect(defaultProfileWidgets.version).toBe(3);
     expect(defaultProfileWidgets.order).toHaveLength(12);
     expect(new Set(defaultProfileWidgets.order).size).toBe(12);
