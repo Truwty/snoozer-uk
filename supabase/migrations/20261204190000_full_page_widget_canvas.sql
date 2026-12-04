@@ -38,7 +38,7 @@ begin
           'guestbook','testimonials','poll','faq','tabs','updates',
           'availability','reactions','events','progress','timeline','team'
         ) then return false; end if;
-      item_key := 'widget:' || item->>'kind';
+      item_key := 'widget:' || (item->>'kind');
     elsif item_type in ('links','widgets','gallery') then
       if item <> jsonb_build_object('type',item_type) then return false; end if;
       item_key := item_type;
@@ -124,8 +124,8 @@ begin
   from unnest(array[
     'guestbook','testimonials','poll','faq','tabs','updates',
     'availability','reactions','events','progress','timeline','team'
-  ]::text[]) as widget_kind
-  where coalesce(p_widgets->widget_kind->>'enabled','false')='true';
+  ]::text[]) as kinds(kind)
+  where coalesce(p_widgets->kind->>'enabled','false')='true';
 
   if exists (
       select 1 from jsonb_array_elements(p_page_layout->'items') item
