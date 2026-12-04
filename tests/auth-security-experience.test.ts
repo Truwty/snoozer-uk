@@ -110,7 +110,7 @@ describe("Snoozer Phase 5 authentication and account security experience", () =>
     expect(discord).toContain("markPending(jar, slot, user.id)");
     expect(google).toContain("markPending(jar, slot, current.user.id)");
     expect(sessionServer).toContain("pendingUserCookie");
-    expect(sessionServer).toContain("pendingUserId(jar)");
+    expect(sessionServer).toContain("export function pendingUserId(jar: Jar)");
     expect(callback).toContain("const linkingFlow = googleLinkFlow || presenceFlow");
     expect(callback).toContain("before?.data.user?.id !== expectedUserId");
     expect(callback).toContain("data.user.id !== expectedUserId");
