@@ -17,7 +17,7 @@ The production project was ACTIVE_HEALTHY in eu-west-1 on PostgreSQL 17.12. The 
 - 647 SECURITY DEFINER functions across `public` and `snoozer`; all 647 have an explicitly configured fixed `search_path`.
 - 24 public-schema SECURITY DEFINER functions callable by `anon` and 255 callable by `authenticated`. These advisor counts are not 279 confirmed vulnerabilities: they include deliberately public catalogue/profile reads and signed-in RPCs that enforce identity, ownership, service-role or AAL2 checks. The exposed anonymous RPCs were reviewed individually; required public features were not bulk-revoked.
 - Zero critical Supabase security findings.
-- Performance notices: 51 foreign keys without a suitable leading-column index, 129 indexes reported unused, and one table without a primary key. `snoozer.achievement_progress` has 333 rows, no duplicate logical account/profile achievement keys and no primary key in the snapshot.
+- Performance notices before remediation: 51 foreign keys without a suitable leading-column index, 129 indexes reported unused, and one table without a primary key. After remediation: zero unindexed foreign keys and the missing primary key is present. The unused-index advisor now reports 195; this rose after the new FK indexes and primary key were created and have not yet accrued workload usage. Do not drop them based on an immediate post-migration snapshot. `snoozer.achievement_progress` has 333 rows, no duplicate logical account/profile achievement keys and no primary key in the snapshot.
 - No active profile blocks or account restrictions at the query time; six published profiles were active.
 
 This is a substantial code and configuration review, not an independent penetration-test certification. It does not prove Snoozer is free of vulnerabilities.
@@ -30,7 +30,7 @@ The main published-profile RPC already checks `snoozer.public_profile_blocked(pr
 
 The remediation adds the central predicate to public audio and background-video object lookups, Discord Presence, avatar scope, public gallery object resolution, custom-domain resolution, profile aliases, plan/effect tier lookup and public Owner-marker lookup. The private owner gallery preview path remains available to its owner. Public achievement holder statistics now count only awards marked public.
 
-**Status:** implemented in the remediation branch; migration `20261204094458_profile_media_moderation_discord_rate_limits` is pending production application and final verification.
+**Status:** applied to production as Supabase version `20261204094458` and verified. Audio, video, presence, avatar, gallery, domain, alias and public achievement predicates were checked against the live function definitions.
 
 ### 2. Discord worker called a missing Creator verification RPC
 
@@ -38,7 +38,7 @@ The connected Discord worker calls `discord_bot_creator_request_limited`, but th
 
 Ticket preflight alone was not a sufficient abuse boundary. The replacement ticket-open operation enforces the 60-second cooldown inside the same transaction, under the existing advisory lock.
 
-**Status:** implemented with regression coverage in the remediation branch; migration is pending production application.
+**Status:** applied with regression coverage as Supabase version `20261204094458`; the live Creator RPC is service-role-only and the ticket cooldown is present in the production function.
 
 ### 3. OAuth identity-link callback binding
 
@@ -52,7 +52,7 @@ The application flow is also being hardened: the pending OAuth flow now stores t
 
 The remediation adds a UUID primary key to `snoozer.achievement_progress` while retaining its existing account/profile natural and partial-unique indexes. It also adds missing foreign-key indexes only when no valid, ready, non-partial, non-expression index covers the complete leading FK column set. It does not drop the 129 indexes reported unused.
 
-**Status:** migration `20261204094542_achievement_progress_primary_key_and_fk_indexes` is pending production application. The PGlite suite tests the migration sequence and resulting key/index contracts.
+**Status:** applied as Supabase version `20261204094542`. All 333 existing rows were retained; all 333 IDs are non-null and unique; the primary key and both existing logical uniqueness indexes are present. The post-migration catalog check reports zero unindexed foreign keys in `public` and `snoozer`.
 
 ### 5. Function permissions
 
@@ -60,7 +60,7 @@ The private `snoozer.retire_profile()` trigger function had a `PUBLIC EXECUTE` A
 
 Other anonymous and authenticated SECURITY DEFINER grants were reviewed in context. No broad revoke was made because it would break intended published-profile, campaign, seasonal, leaderboard, account and Owner RPCs.
 
-**Status:** the ACL change is in the pending security migration; verify it after production application.
+**Status:** applied and verified in production: `PUBLIC` execute is false and the retirement trigger remains present.
 
 ### 6. Request cancellation and aborted streams
 
@@ -68,7 +68,7 @@ The shared Supabase fetch wrapper previously replaced the caller's AbortSignal w
 
 Render logged Node `Error: aborted` / `ECONNRESET` exceptions, but there were no matching 5xx request records in the reviewed request-log window. Several Supabase statement timeout events were also present. The source changes improve cancellation handling, but the exact peer that closed the web requests has not been proven; errors have not been suppressed.
 
-**Status:** code and regression tests are in the remediation branch; verify against post-deploy logs.
+**Status:** code and regression tests are in the remediation branch; verify against post-deploy logs after the Render release.
 
 ### 7. CI validation bypass
 
@@ -76,20 +76,20 @@ The previous post-merge CI fast path trusted any successful check named `validat
 
 The disposable CI database also gets a temporary pg_cron catalogue fixture with the existing production job IDs; the fixture is created only inside the runner and does not change repository migrations or production cron jobs.
 
-**Status:** implemented in the remediation branch. The current branch's final full CI run is the release gate; do not merge until the security/quality job, all five Playwright shards and aggregate `validate` succeed on the exact PR head.
+**Status:** the full security/quality job and all five Playwright shards passed on PR head `e2c0703519591e365086d1a5ce781f66bc72051e`. Migration filenames and two test references were then aligned to the Supabase-assigned production timestamps; a fresh exact-head run is required before merge.
 
 ## Migration history reconciliation
 
-The production migration registry contained 239 versions. The remediation branch now contains 241 migration files:
+The production migration registry now contains 241 versions. The remediation branch now contains 241 migration files, all aligned to the live version timestamps:
 
 - All 239 production versions are represented in the repository.
 - The three applied production migrations previously absent from Git were restored using the SQL stored in the production migration registry.
 - Timestamp mismatches were corrected using the exact applied SQL statements.
 - Duplicate applied historical archive versions are both retained because production records both timestamps.
 - Three repository-only migrations that would reintroduce superseded/retired behaviour were removed.
-- Exactly two new forward migrations remain pending: profile moderation/Discord abuse controls, and achievement progress primary-key/FK indexes.
+- The two new migrations have been applied and recorded as `20261204094458_profile_media_moderation_discord_rate_limits` and `20261204094542_achievement_progress_primary_key_and_fk_indexes`.
 
-No production migration has been applied as part of this review yet. The two pending migrations must pass the final disposable PostgreSQL migration suite, then be applied in order and verified against the production catalogue before merging and deployment. Do not use an unreviewed bulk `db push` to reconcile migration history.
+Both approved forward-only migrations have been applied and verified. The local repository filenames have been renamed to the exact production-assigned versions. No other pending application migrations remain. Do not use an unreviewed bulk `db push` to reconcile migration history.
 
 ## Controls confirmed during application review
 
