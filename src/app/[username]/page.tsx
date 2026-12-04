@@ -8,7 +8,7 @@ import { ProfileAnalyticsConsent } from "@/components/profile-analytics-consent"
 import { ProfileCard } from "@/components/profile-card";
 import { RelatedCreators } from "@/components/related-creators";
 import { discordPresencePublic } from "@/lib/discord-presence";
-import { profileBackgroundImage } from "@/lib/profile";
+import { canonicalUsername, profileBackgroundImage } from "@/lib/profile";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
 import { readPublished, readPublicAchievements } from "@/lib/profiles-server";
 import { readPublicProfileCosmetics } from "@/lib/profile-cosmetics";
@@ -31,14 +31,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   if (!supabaseUrl || !supabaseKey) notFound();
   const name = (await params).username;
+  const canonicalName = canonicalUsername(name);
   // These public projections are independent. Start them together so a slow
   // cosmetics/achievement/presence request cannot sit behind the profile read.
   const [profile, achievements, cosmetics, presenceResult] = await Promise.all([
     readPublished(name),
-    readPublicAchievements(name),
-    readPublicProfileCosmetics(name),
+    readPublicAchievements(canonicalName),
+    readPublicProfileCosmetics(canonicalName),
     process.env.DISCORD_PRESENCE_ENABLED === "true"
-      ? storageAdmin().rpc("discord_presence_public", { p_username: name })
+      ? storageAdmin().rpc("discord_presence_public", { p_username: canonicalName })
       : Promise.resolve({ data: null, error: null }),
   ]);
   if (!profile) notFound();
