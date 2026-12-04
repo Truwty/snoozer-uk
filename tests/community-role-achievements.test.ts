@@ -12,7 +12,7 @@ describe("Snoozer staff and plan profile recognition", () => {
       "support_team", "ticket_support", "developer", "event_host", "community_helper",
     ];
     for (const key of roleKeys) {
-      expect(migration).toContain("'community_role_key':'" + key + "'");
+      expect(migration).toContain('"community_role_key":"' + key + '"');
     }
     expect(migration).toContain("is_shop_item=false");
     expect(migration).toContain("award_mode");
