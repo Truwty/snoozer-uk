@@ -14,9 +14,9 @@ describe("expanded widget database migration", () => {
     expect(migration).toContain("jsonb_object_keys(p_value->'layout'->'widths')");
     expect(migration).toContain("jsonb_object_keys(p_value->'layout'->'alignments')");
   });
-  it("drops constraints before migrating snapshots, then validates the replacement checks", () => {
-    expect(migration.indexOf("drop constraint if exists profiles_widgets_check")).toBeLessThan(migration.indexOf("update snoozer.profiles"));
-    expect(migration.indexOf("drop constraint if exists published_profiles_widgets_check")).toBeLessThan(migration.indexOf("update snoozer.published_profiles"));
+  it("rebinds widget checks without rewriting historical snapshots", () => {
+    expect(migration).not.toMatch(/update\\s+snoozer\\.(profiles|published_profiles)/i);
+    expect(migration).toContain("Historical V1/V2 drafts and publications are intentionally not rewritten.");
     expect(migration).toContain("validate constraint profiles_widgets_check");
     expect(migration).toContain("validate constraint published_profiles_widgets_check");
   });
