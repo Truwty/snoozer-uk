@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261204082000_profile_media_moderation_discord_rate_limits.sql", import.meta.url),
+  new URL("../supabase/migrations/20261204094458_profile_media_moderation_discord_rate_limits.sql", import.meta.url),
   "utf8",
 );
 
