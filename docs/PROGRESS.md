@@ -139,7 +139,7 @@ A clean CI run or source review is not a penetration test and does not guarantee
 
 ### Verified work in the branch
 
-- Reconciled all 239 production migration registry versions with repository filenames and restored the three applied production migrations absent from Git. Two new forward-only migrations remain pending.
+- Reconciled the production migration registry and repository: all 241 applied migration versions have matching files; restored the three applied production migrations absent from Git and removed three obsolete repository-only migrations.
 - Added central moderation checks to public media, Discord Presence, avatar/gallery, alias, domain and public metadata lookups.
 - Restored the service-only Discord Creator verification RPC and moved ticket cooldown enforcement into the ticket-creation transaction.
 - Removed an unnecessary PUBLIC execute ACL from the private profile-retirement trigger function.
