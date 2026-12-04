@@ -3,7 +3,7 @@ import { canonicalUsername, defaultAppearance, link, profileAppearance, profileA
 
 describe("profile validation", () => {
   it("accepts only registered first-party template style tokens and leaves older profiles valid", () => {
-    expect(profileTemplateStyles).toHaveLength(30);
+    expect(profileTemplateStyles).toHaveLength(36);
     for (const templateStyle of profileTemplateStyles) {
       expect(profileAppearance.safeParse({ ...defaultAppearance, templateStyle }).success).toBe(true);
     }
