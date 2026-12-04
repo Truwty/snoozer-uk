@@ -140,7 +140,7 @@ test("ticket reliability controls match the production migration sequence", asyn
   ]);
 
   const actionStart = eventTypes.indexOf("create or replace function public.discord_bot_ticket_action");
-  const actionEnd = eventTypes.indexOf("end $;", actionStart);
+  const actionEnd = eventTypes.indexOf("end $$;", actionStart);
   assert.ok(actionStart >= 0 && actionEnd > actionStart);
   const actionSql = eventTypes.slice(actionStart, actionEnd);
   assert.match(actionSql, /when 'claim' then 'claimed'/);
@@ -154,10 +154,10 @@ test("ticket reliability controls match the production migration sequence", asyn
   const enqueueEnd = jobBase.indexOf("create or replace function public.discord_bot_config_get", enqueueStart);
   assert.ok(enqueueStart >= 0 && enqueueEnd > enqueueStart);
   assert.match(jobAllowlist, /'tempban_unban',[\s\S]*'ticket_delete'/);
-  assert.match(jobAllowlist, /revoke all on function public\\.discord_bot_enqueue_job/);
-  assert.match(jobAllowlist, /grant execute on function public\\.discord_bot_enqueue_job/);
-  assert.match(nextDue, /revoke all on function public\\.discord_bot_next_job_due/);
-  assert.match(nextDue, /grant execute on function public\\.discord_bot_next_job_due/);
+  assert.ok(jobAllowlist.includes("revoke all on function public.discord_bot_enqueue_job"));
+  assert.ok(jobAllowlist.includes("grant execute on function public.discord_bot_enqueue_job"));
+  assert.ok(nextDue.includes("revoke all on function public.discord_bot_next_job_due"));
+  assert.ok(nextDue.includes("grant execute on function public.discord_bot_next_job_due"));
 
   const cooldownStart = securityFix.indexOf("create or replace function public.discord_bot_open_ticket");
   const cooldownEnd = securityFix.indexOf("$$;", cooldownStart);
