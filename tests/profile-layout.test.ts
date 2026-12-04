@@ -97,7 +97,44 @@ describe("profile page layout", () => {
       { type: "links" },
       { type: "section", index: 1 },
       { type: "widgets" },
+      { type: "widget", kind: "poll" },
+      { type: "widget", kind: "faq" },
     ]);
+  });
+
+  it("expands a legacy widget group into individually movable widgets at the same page position", () => {
+    const migrated = normalizeProfilePageLayout({
+      version: 1,
+      items: [
+        { type: "section", index: 0 },
+        { type: "widgets" },
+        { type: "links" },
+      ],
+    }, content());
+    expect(migrated.items).toEqual([
+      { type: "section", index: 0 },
+      { type: "widgets" },
+      { type: "widget", kind: "poll" },
+      { type: "widget", kind: "faq" },
+      { type: "links" },
+      { type: "section", index: 1 },
+    ]);
+    expect(profilePageLayout.safeParse(migrated).success).toBe(true);
+  });
+
+  it("validates independent widget identifiers and rejects duplicate widget placements", () => {
+    expect(profilePageLayout.safeParse({
+      version: 1,
+      items: [{ type: "widget", kind: "poll" }, { type: "widget", kind: "faq" }],
+    }).success).toBe(true);
+    expect(profilePageLayout.safeParse({
+      version: 1,
+      items: [{ type: "widget", kind: "poll" }, { type: "widget", kind: "poll" }],
+    }).success).toBe(false);
+    expect(profilePageLayout.safeParse({
+      version: 1,
+      items: [{ type: "widget", kind: "custom-html" }],
+    }).success).toBe(false);
   });
 
   it("keeps new hidden example blocks out of the live layout until made visible", () => {
