@@ -3650,3 +3650,10 @@ body:has(> .public-page[data-background-image="true"]) {
   .expanded-widget-order-list > li { grid-template-columns:minmax(0,1fr); } .expanded-widget-order-controls { justify-content:start; }
 }
 @media (prefers-reduced-motion: reduce) { .profile-progress-track > span { transition:none; } }
+.profile-progress-ring { position:relative; display:grid; width:76px; height:76px; place-items:center; margin:10px auto; }
+.profile-progress-ring > svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
+.profile-progress-ring-track, .profile-progress-ring-value { fill:none; stroke-width:3.5; }
+.profile-progress-ring-track { stroke:color-mix(in srgb,var(--text,#fff) 14%,transparent); }
+.profile-progress-ring-value { stroke:var(--detail,#d8fb86); stroke-linecap:round; }
+.profile-progress-ring > span { position:relative; font-size:.82rem; font-weight:750; font-variant-numeric:tabular-nums; }
+.profile-events-widget[data-presentation="list"] .profile-event-item { padding:9px 0; border-inline:0; border-top:0; background:transparent; }
