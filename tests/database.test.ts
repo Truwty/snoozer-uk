@@ -4030,4 +4030,124 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
   });
 
 
+  it("returns a retention-bounded Analytics 2.0 snapshot only to the verified profile owner", async () => {
+    await act("authenticated", bob);
+    await claim("analytics-v2-snapshot");
+    const profileId = (await draft() as { profile_id: string }).profile_id;
+    expect(await save(0, "Analytics snapshot profile", [], true)).toBe(1);
+
+    await db.exec("reset role");
+    await db.query(
+      "update snoozer.published_profiles set activated_at=now()-interval '40 days' where profile_id=$1",
+      [profileId],
+    );
+    await db.query(
+      `insert into snoozer.profile_view_days(profile_id,day,views,clicks)
+       values ($1,current_date-1,5,2),($1,current_date-8,4,1),($1,current_date-31,99,99)`,
+      [profileId],
+    );
+    await db.query(
+      `insert into snoozer.profile_link_days(profile_id,day,revision,position,label,url,clicks)
+       values
+         ($1,current_date-1,1,1,'Work','https://example.com/work',2),
+         ($1,current_date-8,1,2,'Archive','https://example.com/archive',1)`,
+      [profileId],
+    );
+    await db.query(
+      `insert into snoozer.profile_traffic_days(profile_id,day,campaign_id,source,device,views,clicks)
+       values
+         ($1,current_date-1,'00000000-0000-0000-0000-000000000000','direct','desktop',5,2),
+         ($1,current_date-8,'00000000-0000-0000-0000-000000000000','direct','desktop',4,1)`,
+      [profileId],
+    );
+    await db.query(
+      "insert into snoozer.profile_country_days(profile_id,day,country_code,views,clicks) values($1,current_date-1,'GB',3,1)",
+      [profileId],
+    );
+
+    type Snapshot = {
+      meta: {
+        range_start: string;
+        range_end: string;
+        retention_days: number;
+        comparison_available: boolean;
+      };
+      totals: {
+        current_views: number;
+        current_clicks: number;
+        previous_views: number | null;
+        previous_clicks: number | null;
+        period_days: number;
+      };
+      daily: Array<{ day: string; views: number; clicks: number }>;
+      links: Array<{ label: string; url: string; clicks: number; previous_clicks: number }>;
+      traffic: Array<{
+        source: string; device: string; views: number; clicks: number;
+        previous_views: number; previous_clicks: number;
+      }>;
+      campaigns: Array<{ id: string; label: string; views: number; clicks: number }>;
+      countries: Array<{ country_code: string; views: number; clicks: number }>;
+    };
+
+    await act("authenticated", bob);
+    const recent = await result<Snapshot>(
+      `select public.get_my_profile_analytics_snapshot(
+        $1,current_date-6,current_date,current_date-13,current_date-7
+      ) as value`,
+      [profileId],
+    );
+    expect(recent.meta).toMatchObject({ retention_days: 30, comparison_available: true });
+    expect(recent.totals).toMatchObject({
+      current_views: 5, current_clicks: 2,
+      previous_views: 4, previous_clicks: 1, period_days: 7,
+    });
+    expect(recent.daily).toHaveLength(1);
+    expect(recent.links).toEqual(expect.arrayContaining([
+      expect.objectContaining({ label: "Work", clicks: 2, previous_clicks: 0 }),
+      expect.objectContaining({ label: "Archive", clicks: 0, previous_clicks: 1 }),
+    ]));
+    expect(recent.traffic).toEqual([
+      expect.objectContaining({ source: "direct", device: "desktop", views: 5, clicks: 2, previous_views: 4, previous_clicks: 1 }),
+    ]);
+    expect(recent.campaigns).toEqual([
+      expect.objectContaining({ label: "No campaign", views: 5, clicks: 2 }),
+    ]);
+    expect(recent.countries).toEqual([{ country_code: "GB", views: 3, clicks: 1 }]);
+
+    const limited = await result<Snapshot>(
+      `select public.get_my_profile_analytics_snapshot(
+        $1,current_date-60,current_date,current_date-90,current_date-61
+      ) as value`,
+      [profileId],
+    );
+    expect(limited.meta).toMatchObject({ retention_days: 30, comparison_available: false });
+    expect(limited.totals).toMatchObject({
+      current_views: 9, current_clicks: 3,
+      previous_views: null, previous_clicks: null, period_days: 30,
+    });
+
+    await db.exec("reset role");
+    const grants = await db.query<{ anon: boolean; authenticated: boolean; service: boolean }>(`
+      select
+        has_function_privilege('anon','public.get_my_profile_analytics_snapshot(uuid,date,date,date,date)','EXECUTE') as anon,
+        has_function_privilege('authenticated','public.get_my_profile_analytics_snapshot(uuid,date,date,date,date)','EXECUTE') as authenticated,
+        has_function_privilege('service_role','public.get_my_profile_analytics_snapshot(uuid,date,date,date,date)','EXECUTE') as service
+    `);
+    expect(grants.rows[0]).toEqual({ anon: false, authenticated: true, service: false });
+
+    await act("authenticated", alice);
+    await expect(db.query(
+      "select public.get_my_profile_analytics_snapshot($1,null,null,null,null)",
+      [profileId],
+    )).rejects.toMatchObject({ code: "42501" });
+
+    await act("anon");
+    await expect(db.query(
+      "select public.get_my_profile_analytics_snapshot($1,null,null,null,null)",
+      [profileId],
+    )).rejects.toMatchObject({ code: "42501" });
+  });
+
+
+
 });

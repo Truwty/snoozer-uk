@@ -152,8 +152,9 @@ describe("Snoozer Studio 2.0 shell", () => {
     expect(plan).toContain("startPremiumLiveCheckout");
     expect(plan).toContain("openPremiumLiveBillingPortal");
     expect(builder).toContain('mode="builder"');
-    expect(analytics).toContain('get_my_profile_view_days');
-    expect(analytics).toContain('get_my_profile_link_totals');
+    expect(analytics).toContain('get_my_profile_analytics_snapshot');
+    expect(analytics).toContain('get_my_analytics_campaigns');
+    expect(analytics).toContain('AnalyticsDashboardV2');
     expect(imageHost).toContain("GalleryEditor");
     expect(imageHost).toContain("MediaFolderEditor");
     expect(account).toContain("AccountSecurityMfa");

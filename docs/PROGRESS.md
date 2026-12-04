@@ -2,7 +2,7 @@
 
 **Last reviewed:** 4 December 2026  
 **Default branch:** main  
-**Reviewed main commit:** 63f70429cd334edf87a7a42b121248ccdc85bfe5
+**Reviewed main commit:** d7af238e07e3ab686a86f7e39b1aa030b66c98c6
 
 ## Live platform state
 
@@ -11,7 +11,7 @@
 | Main website | Render service `snoozer-uk-production`; ID `srv-dbts6jon74is73en2rjg`; Frankfurt; Node; Free plan; follows `main`; commit auto-deploy enabled |
 | Primary website URL | https://snoozer.uk |
 | Render-generated URL | https://snoozer-uk-staging.onrender.com (the generated slug remains `snoozer-uk-staging`; it was not renamed) |
-| Latest main deployment | Render deploy `dep-dc9a3crrjlhs73fpa5hg`; status `live`; merge commit `63f70429cd334edf87a7a42b121248ccdc85bfe5`; completed 4 December 2026 at 11:21:46 UTC |
+| Latest main deployment | Render deploy `dep-dc9b71e0tbcc73de1q80`; status `live`; merge commit `d7af238e07e3ab686a86f7e39b1aa030b66c98c6`; completed 4 December 2026 at 12:37:40 UTC |
 | Status page | Separate Render service `snoozer-status`; ID `srv-dc4o01ajnfac73aclejg`; Frankfurt; Free plan; repository `Truwty/snoozer-status`; https://snoozer-status.onrender.com |
 | Supabase | Production project ref `edgptbiwswcdmmxzwhxv`; region eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
 | Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering`; `20261204094458_profile_media_moderation_discord_rate_limits`; `20261204094542_achievement_progress_primary_key_and_fk_indexes`; `20261204111441_expanded_profile_design_library` |
@@ -205,3 +205,42 @@ See `docs/security-audit.md` for the evidence, counts and review limitations, an
 - Render's build compiled successfully, TypeScript passed, all 74 static pages were generated, and the new application instance logged Next.js 16.4.6 `Ready in 1510ms`. Render recorded the deploy as `live` and emitted a successful `deploy_ended` event.
 - The external canonical-domain browser probe could not be completed from this execution environment; do not describe that separate external smoke test as completed. Production release evidence is the successful Render build/deploy/readiness, exact deployed commit, full PR CI and production Supabase verification.
 
+
+
+## Main baseline reconciliation — 4 December 2026
+
+The previous top-level release pointer was still pinned to the Expanded Profile Design Library commit. The live main branch and Render service have since advanced:
+
+- PR #219 — seasonal switching and daily reward date validation — merged as `0565162a2b6ca92759893438147d953b7e06499e`.
+- PR #220 — Seasonal Worlds photo-led visual refresh and pinned announcements — merged as `d7af238e07e3ab686a86f7e39b1aa030b66c98c6`.
+- Render production deploy `dep-dc9b71e0tbcc73de1q80` is live on the exact PR #220 merge commit. The successful `deploy_ended` event was recorded at 12:37:40 UTC on 4 December 2026.
+- Production Supabase is `ACTIVE_HEALTHY` on PostgreSQL 17.12.0.000 with 242 recorded migrations; the latest at this baseline is `20261204111441_expanded_profile_design_library`.
+- Render's provider metadata still reports an empty `healthCheckPath`; the application route and startup self-check remain separate evidence and must not be conflated with provider configuration.
+
+## Deeper Creator Analytics 2.0 — production database applied; deployment pending
+
+**Feature branch:** `feature/deeper-creator-analytics-2-0`  
+**Baseline main commit:** `d7af238e07e3ab686a86f7e39b1aa030b66c98c6`  
+**Production migration baseline:** 242 versions, latest `20261204111441`.
+
+The current branch adds the bounded, owner-verified Analytics 2.0 snapshot reader and Studio reporting interface. The implementation is designed to reuse the existing daily view, link, traffic, country and campaign aggregates. It does not add new visitor tracking or modify Stripe configuration.
+
+Production migration `20261204150726_analytics_v2_period_snapshot` has been applied successfully. Supabase now records 243 migrations, with this version at the end of the migration history.
+
+### Production database verification
+
+- The function `public.get_my_profile_analytics_snapshot(uuid,date,date,date,date)` exists, is owned by `postgres`, is `SECURITY DEFINER`, and has the fixed empty `search_path` setting.
+- Execute permission is granted to `authenticated` only. Production read-back confirms `anon`, `service_role` and PUBLIC have no execute permission.
+- The five private aggregate/campaign tables (`profile_view_days`, `profile_link_days`, `profile_traffic_days`, `profile_country_days` and `analytics_campaigns`) do not grant direct SELECT to `anon`, `authenticated` or `service_role`. Existing RLS controls remain enabled.
+- The Supabase database advisor returned no finding for the new snapshot function. Existing unrelated advisor warnings were not altered as part of this feature.
+- Project status remained `ACTIVE_HEALTHY` on PostgreSQL 17.12.0.000.
+- The applied SQL reads existing aggregates only. It does not add an event intake path or change retention, collection, billing or customer data.
+
+### CI and outstanding release steps
+
+- Full PR CI run [#47360563430](https://github.com/Truwty/snoozer-uk/actions/runs/47360563430) passed on the pre-reconciliation branch head `ba1dee798c9f4b1153125472f9e45da544c36b61`: full-history secret scan, dependency/policy audit, ESLint, TypeScript, unit/database tests and all five Playwright shards.
+- The database migration registry assigned version `20261204150726`; the repository migration file has been renamed to `20261204150726_analytics_v2_period_snapshot.sql` so the filename matches the applied production version.
+- The release record is being aligned with the verified production migration and final feature-branch head. A new CI run is required for the migration filename and documentation reconciliation before merge.
+- PR #221 remains open. Merge into `main`, exact-commit Render production deployment and post-deploy verification are still outstanding; do not mark the programme complete until those steps are evidenced.
+
+No Stripe Products, Prices, Checkout configuration, webhooks, subscriptions, customer records or Snoozer plan entitlements were changed.
