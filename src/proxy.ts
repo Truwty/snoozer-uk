@@ -130,7 +130,7 @@ export async function proxy(request: NextRequest) {
   const [maintenanceActive, addressResult] = await Promise.all([
     !isMaintenanceExempt(request.nextUrl.pathname, request.method) && supabaseUrl && supabaseKey
       ? maintenanceEnabled() : Promise.resolve(false),
-    checkPublicAddress ? resolvePublicAddress(slug) : Promise.resolve(null),
+    checkPublicAddress ? resolvePublicAddress(slug!) : Promise.resolve(null),
   ]);
   if (maintenanceActive) {
     const unavailable = NextResponse.rewrite(new URL("/maintenance", request.url), {
@@ -188,7 +188,7 @@ export async function proxy(request: NextRequest) {
     missing = !error && data === null;
     const target = username.safeParse(data);
     if (!error && target.success && target.data !== slug) {
-      destination = new URL(\`/\${target.data}\`, siteUrl());
+      destination = new URL(`/\${target.data}`, siteUrl());
       destination.search = request.nextUrl.search;
       redirectStatus = target.data === canonicalUsername(slug!) ? 308 : 307;
     }
