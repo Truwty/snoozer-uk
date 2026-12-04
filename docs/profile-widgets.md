@@ -1,12 +1,12 @@
 # Interactive profile widgets
 
-**Reviewed:** 2 December 2026
+**Reviewed:** 4 December 2026
 
-Studio supports eight creator-managed profile widgets. Their settings are part of the revisioned profile draft and become public only when the matching revision is published. All eight widgets remain available on Free, Plus, Pro and Studio; this feature does not change subscription entitlements or Checkout.
+Studio supports twelve creator-managed profile widgets. Their settings are part of the revisioned profile draft and become public only when the matching revision is published. All twelve widgets remain available on Free, Plus, Pro and Studio; this feature does not change subscription entitlements or Checkout.
 
 ## Configure widgets
 
-Open Studio → Widgets. Enable the widgets you want, add content and adjust the widget-specific presentation settings. Use the widget tabs to edit each type and the display-order controls to arrange their public order. The Page Builder still treats all widgets as one movable Widgets section; individual widget order is controlled inside this section.
+Open Studio → Widgets. Enable the widgets you want, add content and adjust the widget-specific presentation settings. Use the existing widget tabs for the original eight modules and the Widget Library for the four expanded modules. The Widget Canvas controls internal order, five layout presets, spacing, width and alignment. The Page Builder still treats all widgets as one movable Widgets section.
 
 - **FAQ:** up to ten question-and-answer pairs. Visitors can expand questions using native disclosure controls; compact and accordion presentations are available.
 - **Testimonials:** up to six creator-curated quotes, author names and optional roles. Stacked and horizontal carousel presentations are available. Only publish feedback you have permission to use.
@@ -17,11 +17,20 @@ Open Studio → Widgets. Enable the widgets you want, add content and adjust the
 - **Availability:** a self-reported Available, Limited availability or Unavailable state, a short message, optional next-availability date and compact or detailed presentation. It is not calendar sync, booking confirmation or a verified service guarantee.
 - **Profile Reactions:** five fixed reactions (❤️ 🔥 👏 ✨ 👀). A visitor can choose one, change it or remove it. Counts are aggregate; Snoozer does not publish a list of reacting visitors.
 
+- **Events & Schedule:** up to eight creator-managed events with dates, display timezone, optional location and HTTP/HTTPS event link. It is not ticketing, booking or calendar sync.
+- **Project Progress:** up to four creator-managed progress indicators with current and target values, optional unit and bar, ring-style or numeric presentation. Values are not independently audited.
+- **Milestone Timeline:** up to twelve milestones with dates, descriptions and completed, in-progress or upcoming states. Vertical and horizontal layouts are available.
+- **Team & Credits:** up to six collaborators with names, roles and optional HTTP/HTTPS profile links. Grid, list and compact layouts are available.
+
 All content is plain text. External destinations must use HTTP or HTTPS. Profile owners cannot insert HTML, scripts or CSS through widgets.
+
+## Widget Canvas
+
+The Canvas provides five presets: Stacked, Split, Grid, Editorial and Compact. All twelve widgets can be reordered by drag-and-drop or accessible Up/Down controls. Each widget has Full, Half or Third width and Left, Centre or Right alignment. Spacing is Compact, Balanced or Spacious. Multi-column layouts collapse on narrow screens.
 
 ## Saving and publishing
 
-Widget edits use the normal Studio draft save path, revision checking, autosave, undo/redo and publication snapshots. Editing a draft does not change the public page until it is published. Existing v1 configurations are normalised to v2 without changing FAQ entries, testimonial content, Guestbook settings, poll identifiers, poll options or historical votes. Existing publications are also normalised with the four new widgets disabled by default.
+Widget edits use the normal Studio draft save path, revision checking, autosave, undo/redo and publication snapshots. Editing a draft does not change the public page until it is published. When an existing v1 or v2 configuration is read, the shared schema presents it as v3 with the four new widgets disabled by default, without changing FAQ entries, testimonial content, Guestbook settings, poll identifiers, poll options or historical votes. The database migration does not rewrite historical draft or publication JSON; stored revisions remain unchanged until their owner next saves and publishes an update.
 
 The widgets section remains one movable item in Page Builder. Its internal ordering is saved in the widget configuration, so old page layouts remain valid.
 

@@ -9,26 +9,26 @@ const legacy = {
   faq: { enabled: true, heading: "Questions", items: [{ id: "00000000-0000-4000-8000-000000000012", question: "How?", answer: "Like this." }] },
 };
 
-describe("interactive profile widgets v2", () => {
-  it("accepts the default disabled v2 configuration", () => {
-    expect(defaultProfileWidgets.version).toBe(2);
-    expect(defaultProfileWidgets.order).toHaveLength(8);
-    expect(new Set(defaultProfileWidgets.order).size).toBe(8);
+describe("interactive profile widgets v3", () => {
+  it("accepts the default disabled v3 configuration", () => {
+    expect(defaultProfileWidgets.version).toBe(3);
+    expect(defaultProfileWidgets.order).toHaveLength(12);
+    expect(new Set(defaultProfileWidgets.order).size).toBe(12);
     expect(profileWidgets.parse(defaultProfileWidgets)).toEqual(defaultProfileWidgets);
   });
   it("normalises v1 data without losing old order or content", () => {
     const parsed = profileWidgets.parse(legacy);
-    expect(parsed.version).toBe(2);
+    expect(parsed.version).toBe(3);
     expect(parsed.order.slice(0, 4)).toEqual(legacy.order);
-    expect(parsed.order.slice(4)).toEqual(["tabs", "updates", "availability", "reactions"]);
+    expect(parsed.order.slice(4)).toEqual(["tabs", "updates", "availability", "reactions", "events", "progress", "timeline", "team"]);
     expect(parsed.guestbook).toEqual(legacy.guestbook);
     expect(parsed.faq.items).toEqual(legacy.faq.items);
     expect(parsed.poll.id).toBe(legacy.poll.id);
     expect(parsed.tabs.enabled).toBe(false);
     expect(parsed.reactions.enabled).toBe(false);
   });
-  it("requires eight unique ordering positions", () => {
-    expect(profileWidgets.safeParse({ ...defaultProfileWidgets, order: ["faq", "faq", "poll", "guestbook"] }).success).toBe(false);
+  it("requires twelve unique ordering positions", () => {
+    expect(profileWidgets.safeParse({ ...defaultProfileWidgets, order: ["faq", "faq", ...defaultProfileWidgets.order.slice(2)] }).success).toBe(false);
     expect(profileWidgets.safeParse({ ...defaultProfileWidgets, order: defaultProfileWidgets.order.slice(1) }).success).toBe(false);
   });
   it("requires populated testimonials and FAQs before enabling them", () => {
@@ -84,5 +84,40 @@ describe("interactive profile widgets v2", () => {
     }] } };
     expect(profileWidgets.safeParse(invalid).success).toBe(false);
     expect(profileWidgets.safeParse({ ...defaultProfileWidgets, executable: "javascript:alert(1)" }).success).toBe(false);
+  });
+});
+describe("expanded profile widget configuration", () => {
+  it("provides twelve widget kinds and five canvas presets", () => {
+    expect(defaultProfileWidgets.order).toHaveLength(12);
+    expect(Object.keys(defaultProfileWidgets.layout.widths)).toHaveLength(12);
+    expect(defaultProfileWidgets.layout.preset).toBe("stacked");
+  });
+  it("validates all four new widget payloads and rejects unknown or invalid fields", () => {
+    const valid = {
+      ...defaultProfileWidgets,
+      events: { enabled: true, heading: "Events", presentation: "cards", items: [{ id: "00000000-0000-4000-8000-000000000041", title: "Launch", description: "Public event", startsAt: "2027-01-01T18:00:00Z", timezone: "Europe/London", location: "Online", url: "https://example.com/event" }] },
+      progress: { enabled: true, heading: "Progress", presentation: "bar", items: [{ id: "00000000-0000-4000-8000-000000000042", title: "Website", description: "Build progress", current: 40, target: 100, unit: "%" }] },
+      timeline: { enabled: true, heading: "Milestones", presentation: "vertical", items: [{ id: "00000000-0000-4000-8000-000000000043", title: "Beta", description: "Test release", at: "2027-02-01T12:00:00Z", status: "upcoming" }] },
+      team: { enabled: true, heading: "Credits", presentation: "grid", items: [{ id: "00000000-0000-4000-8000-000000000044", name: "Alex", role: "Design", url: "https://example.com/alex" }] },
+      layout: { ...defaultProfileWidgets.layout, preset: "grid", widths: { ...defaultProfileWidgets.layout.widths, team: "half" } },
+    };
+    expect(profileWidgets.safeParse(valid).success).toBe(true);
+    expect(profileWidgets.safeParse({ ...valid, team: { ...valid.team, extra: true } }).success).toBe(false);
+    expect(profileWidgets.safeParse({ ...valid, events: { ...valid.events, items: [{ ...valid.events.items[0], timezone: "Not/A-Timezone" }] } }).success).toBe(false);
+    expect(profileWidgets.safeParse({ ...valid, layout: { ...valid.layout, preset: "custom" } }).success).toBe(false);
+    expect(profileWidgets.safeParse({ ...valid, progress: { ...valid.progress, items: [{ ...valid.progress.items[0], target: 0 }] } }).success).toBe(false);
+  });
+  it("upgrades V2 data without altering the original eight widgets or order", () => {
+    const v2 = {
+      version: 2 as const, order: ["guestbook", "testimonials", "poll", "faq", "tabs", "updates", "availability", "reactions"] as const,
+      guestbook: defaultProfileWidgets.guestbook, testimonials: defaultProfileWidgets.testimonials, poll: defaultProfileWidgets.poll, faq: defaultProfileWidgets.faq,
+      tabs: defaultProfileWidgets.tabs, updates: defaultProfileWidgets.updates, availability: defaultProfileWidgets.availability, reactions: defaultProfileWidgets.reactions,
+      presentation: defaultProfileWidgets.presentation,
+    };
+    const parsed = profileWidgets.parse(v2);
+    expect(parsed.version).toBe(3);
+    expect(parsed.order.slice(0, 8)).toEqual(v2.order);
+    expect(parsed.events.enabled).toBe(false); expect(parsed.progress.enabled).toBe(false);
+    expect(parsed.timeline.enabled).toBe(false); expect(parsed.team.enabled).toBe(false);
   });
 });

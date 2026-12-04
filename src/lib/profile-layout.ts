@@ -39,6 +39,10 @@ export type ProfileLayoutContent = {
     updates: { enabled: boolean };
     availability: { enabled: boolean };
     reactions: { enabled: boolean };
+    events: { enabled: boolean };
+    progress: { enabled: boolean };
+    timeline: { enabled: boolean };
+    team: { enabled: boolean };
   };
   gallery?: readonly unknown[];
   blocks?: readonly { id: string; hidden?: boolean }[];
@@ -52,7 +56,7 @@ function defaultItems(content: ProfileLayoutContent): ProfilePageLayoutItem[] {
   const items: ProfilePageLayoutItem[] = content.sections.map((_, index) => ({ type: "section", index }));
   for (const block of content.blocks ?? []) if (!block.hidden) items.push({ type: "block", id: block.id });
   if ((content.links as readonly { hidden?: boolean }[]).some((link) => link.hidden !== true)) items.push({ type: "links" });
-  const hasWidgets = (["guestbook", "testimonials", "poll", "faq", "tabs", "updates", "availability", "reactions"] as const)
+  const hasWidgets = (["guestbook", "testimonials", "poll", "faq", "tabs", "updates", "availability", "reactions", "events", "progress", "timeline", "team"] as const)
     .some((kind) => content.widgets[kind].enabled);
   if (hasWidgets) items.push({ type: "widgets" });
   return items;

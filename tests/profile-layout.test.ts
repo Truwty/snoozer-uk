@@ -20,6 +20,10 @@ function content(overrides: Partial<ProfileLayoutContent> = {}): ProfileLayoutCo
       updates: { enabled: false },
       availability: { enabled: false },
       reactions: { enabled: false },
+      events: { enabled: false },
+      progress: { enabled: false },
+      timeline: { enabled: false },
+      team: { enabled: false },
     },
     gallery: [{ id: "image-one" }],
     ...overrides,
@@ -97,7 +101,7 @@ describe("profile page layout", () => {
         guestbook: { enabled: false }, testimonials: { enabled: false },
         poll: { enabled: false }, faq: { enabled: false },
         tabs: { enabled: false }, updates: { enabled: false },
-        availability: { enabled: false }, reactions: { enabled: false },
+        availability: { enabled: false }, reactions: { enabled: false }, events: { enabled: false }, progress: { enabled: false }, timeline: { enabled: false }, team: { enabled: false },
       },
     }));
     expect(hidden.items).toEqual([]);
@@ -108,7 +112,7 @@ describe("profile page layout", () => {
         guestbook: { enabled: false }, testimonials: { enabled: false },
         poll: { enabled: false }, faq: { enabled: false },
         tabs: { enabled: false }, updates: { enabled: false },
-        availability: { enabled: false }, reactions: { enabled: false },
+        availability: { enabled: false }, reactions: { enabled: false }, events: { enabled: false }, progress: { enabled: false }, timeline: { enabled: false }, team: { enabled: false },
       },
     }));
     expect(visible.items).toEqual([{ type: "block", id }]);

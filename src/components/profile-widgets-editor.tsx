@@ -19,6 +19,10 @@ const widgetLabels: Record<ProfileWidgetKind, string> = {
   updates: "Creator Updates",
   availability: "Availability",
   reactions: "Profile Reactions",
+  events: "Events & Schedule",
+  progress: "Project Progress",
+  timeline: "Milestone Timeline",
+  team: "Team & Credits",
 };
 
 export function ProfileWidgetsEditor({ value, onChange }: {
@@ -125,23 +129,26 @@ export function ProfileWidgetsEditor({ value, onChange }: {
       detail: value.availability.status === "available" ? "Available" : value.availability.status === "limited" ? "Limited availability" : "Unavailable",
       count: value.availability.layout + " layout",
     };
-    return {
-      state: value.reactions.enabled ? "ready" : "off",
-      label: value.reactions.enabled ? "Ready" : "Off",
-      detail: "Five preset reactions",
-      count: value.reactions.style + " presentation",
+    if (kind === "reactions") return {
+      state: value.reactions.enabled ? "ready" : "off", label: value.reactions.enabled ? "Ready" : "Off",
+      detail: "Five preset reactions", count: value.reactions.style + " presentation",
     };
+    if (kind === "events") return { state: !value.events.enabled ? "off" : value.events.items.length ? "ready" : "incomplete", label: !value.events.enabled ? "Off" : value.events.items.length ? "Ready" : "Needs content", detail: value.events.items.length + " of 8 events", count: value.events.items.length + "/8 events" };
+    if (kind === "progress") return { state: !value.progress.enabled ? "off" : value.progress.items.length ? "ready" : "incomplete", label: !value.progress.enabled ? "Off" : value.progress.items.length ? "Ready" : "Needs content", detail: value.progress.items.length + " of 4 projects", count: value.progress.items.length + "/4 projects" };
+    if (kind === "timeline") return { state: !value.timeline.enabled ? "off" : value.timeline.items.length ? "ready" : "incomplete", label: !value.timeline.enabled ? "Off" : value.timeline.items.length ? "Ready" : "Needs content", detail: value.timeline.items.length + " of 12 milestones", count: value.timeline.items.length + "/12 milestones" };
+    return { state: !value.team.enabled ? "off" : value.team.items.length ? "ready" : "incomplete", label: !value.team.enabled ? "Off" : value.team.items.length ? "Ready" : "Needs content", detail: value.team.items.length + " of 6 collaborators", count: value.team.items.length + "/6 collaborators" };
   }
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, kind: ProfileWidgetKind) {
-    const current = value.order.indexOf(kind);
-    const next = event.key === "ArrowRight" ? (current + 1) % value.order.length
-      : event.key === "ArrowLeft" ? (current - 1 + value.order.length) % value.order.length
+    const legacyOrder = value.order.filter((item) => ["guestbook", "testimonials", "poll", "faq", "tabs", "updates", "availability", "reactions"].includes(item));
+    const current = legacyOrder.indexOf(kind);
+    const next = event.key === "ArrowRight" ? (current + 1) % legacyOrder.length
+      : event.key === "ArrowLeft" ? (current - 1 + legacyOrder.length) % legacyOrder.length
       : event.key === "Home" ? 0
-      : event.key === "End" ? value.order.length - 1 : -1;
+      : event.key === "End" ? legacyOrder.length - 1 : -1;
     if (next < 0) return;
     event.preventDefault();
-    const target = value.order[next];
+    const target = value.order.filter((item) => ["guestbook", "testimonials", "poll", "faq", "tabs", "updates", "availability", "reactions"].includes(item))[next];
     setActiveWidget(target);
     tabRefs.current[target]?.focus();
   }
@@ -157,7 +164,7 @@ export function ProfileWidgetsEditor({ value, onChange }: {
     </header>
 
     <div className="studio-widget-manager-tabs" role="tablist" aria-label="Widget configuration">
-      {value.order.map((kind) => {
+      {value.order.filter((kind) => ["guestbook", "testimonials", "poll", "faq", "tabs", "updates", "availability", "reactions"].includes(kind)).map((kind) => {
         const summary = readiness(kind);
         return <button key={kind} ref={(node) => { tabRefs.current[kind] = node; }}
           id={`studio-widget-tab-${kind}`} type="button" role="tab"

@@ -137,6 +137,17 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         expect(await published("legacy")).toMatchObject({ display_name: "Legacy profile", links: [{ label: "Work" }] });
       }
     }
+    const historicalWidgetVersions = await result<{ draft: string; published: string }>(
+      `select jsonb_build_object(
+        'draft', p.widgets->>'version',
+        'published', v.widgets->>'version'
+      ) as value
+      from snoozer.profiles p
+      join snoozer.published_profiles v
+        on v.profile_id=p.id and v.revision=p.published_revision
+      where p.username='legacy'`,
+    );
+    expect(historicalWidgetVersions).toEqual({ draft: "2", published: "2" });
     expect(await result<boolean>(
       `select exists (
         select 1
@@ -3140,6 +3151,25 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       faq: { ...defaultProfileWidgets.faq, enabled: true, items: [
         { id: faqId, question: "How do I get in touch?", answer: "Use the contact link." },
       ] },
+      events: { enabled: true, heading: "Upcoming events", presentation: "cards", items: [
+        { id: "00000000-0000-4000-8000-000000000308", title: "Community launch", description: "Join the launch event.", startsAt: "2027-01-01T18:00:00Z", timezone: "Europe/London", location: "Online", url: "https://example.com/event" },
+      ] },
+      progress: { enabled: true, heading: "Project progress", presentation: "ring", items: [
+        { id: "00000000-0000-4000-8000-000000000309", title: "Website", description: "Release readiness.", current: 35, target: 100, unit: "%" },
+      ] },
+      timeline: { enabled: true, heading: "Milestones", presentation: "horizontal", items: [
+        { id: "00000000-0000-4000-8000-000000000310", title: "Beta launch", description: "Public beta released.", at: "2027-02-01T12:00:00Z", status: "completed" },
+      ] },
+      team: { enabled: true, heading: "Team & credits", presentation: "grid", items: [
+        { id: "00000000-0000-4000-8000-000000000311", name: "Alex", role: "Design", url: "https://example.com/alex" },
+      ] },
+      layout: {
+        ...defaultProfileWidgets.layout,
+        preset: "grid",
+        spacing: "compact",
+        widths: { ...defaultProfileWidgets.layout.widths, events: "third", team: "half" },
+        alignments: { ...defaultProfileWidgets.layout.alignments, team: "center" },
+      },
     };
     const saveWidgets = (revision: number, value: unknown, publish: boolean) => result<number>(
       "select public.save_profile($1::uuid,$2::integer,'Widget profile','Bio','lagoon',false,'[]'::jsonb,$4::boolean,false,'[]'::jsonb,'{\"density\":\"balanced\",\"corners\":\"soft\"}'::jsonb,'{\"title\":\"\",\"description\":\"\"}'::jsonb,$3::jsonb) as value",
