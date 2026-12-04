@@ -179,6 +179,25 @@ jobs:
           else:
               raise SystemExit("Could not set the isolated Supabase project ID.")
           config.write_text("\n".join(lines) + "\n")
+
+          # Production already has cron jobs 1, 2 and 4 when the database
+          # performance migration is applied. A brand-new local Supabase stack
+          # does not. Seed equivalent harmless job slots only in this runner
+          # so the exact production migration can be exercised unchanged.
+          cron_fixture = Path("supabase/migrations/20261109500000_ci_seed_existing_cron_jobs.sql")
+          cron_fixture.write_text("""-- CI-only fixture: mirror provider-managed pg_cron job IDs 1, 2 and 4.
+          DO $ci_cron$
+          BEGIN
+            PERFORM cron.schedule('snoozer-ci-job-1', '0 0 1 1 *', 'SELECT 1');
+            PERFORM cron.schedule('snoozer-ci-job-2', '0 0 1 1 *', 'SELECT 1');
+            PERFORM cron.schedule('snoozer-ci-placeholder-3', '0 0 1 1 *', 'SELECT 1');
+            PERFORM cron.unschedule(3);
+            PERFORM cron.schedule('snoozer-ci-job-4', '0 0 1 1 *', 'SELECT 1');
+          END
+          $ci_cron$;
+          """)
+          print(f"Created temporary CI-only pg_cron fixture: {cron_fixture}")
+
           mail_origin = f"http://127.0.0.1:{ports['local_smtp']}"
           with Path(os.environ["GITHUB_ENV"]).open("a") as env:
               env.write(f"SNOOZER_TEST_MAIL_ORIGIN={mail_origin}\n")
