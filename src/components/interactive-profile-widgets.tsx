@@ -4,8 +4,8 @@ import { PollWidget } from "./poll-widget";
 import { AvailabilityStatusWidget, CreatorUpdatesWidget, ProfileReactionsWidget, ProfileTabsWidget } from "./profile-widget-extras";
 import { EventsScheduleWidget, MilestoneTimelineWidget, ProjectProgressWidget, TeamCreditsWidget } from "./expanded-profile-widgets";
 
-export function InteractiveProfileWidgets({ widgets, username, preview = false, reportBaseUrl, hideGuestbook = false }: { widgets: ProfileWidgets; username: string; preview?: boolean; reportBaseUrl?: string; hideGuestbook?: boolean }) {
-  const active = widgets.order.filter((kind) => widgets[kind].enabled && !(hideGuestbook && kind === "guestbook"));
+export function InteractiveProfileWidgets({ widgets, username, preview = false, reportBaseUrl, hideGuestbook = false, onlyKind }: { widgets: ProfileWidgets; username: string; preview?: boolean; reportBaseUrl?: string; hideGuestbook?: boolean; onlyKind?: ProfileWidgetKind }) {
+  const active = widgets.order.filter((kind) => widgets[kind].enabled && (!onlyKind || kind === onlyKind) && !(hideGuestbook && kind === "guestbook"));
   if (!active.length) return null;
   function renderWidget(kind: ProfileWidgetKind) {
     if (kind === "guestbook") return preview ? <section className="profile-widget" key={kind}><h2>{widgets.guestbook.heading}</h2><p className="widget-preview-note">Visitor messages and moderation are available after publishing.</p></section> : <GuestbookWidget key={kind} username={username} heading={widgets.guestbook.heading} description={widgets.guestbook.description} maxEntries={widgets.guestbook.maxEntries} submissionsOpen={widgets.guestbook.submissionsOpen} reportBaseUrl={reportBaseUrl} presentation={widgets.presentation.guestbook}/>;
