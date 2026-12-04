@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
 import { anonymousClient } from "@/lib/supabase";
 import { activeAccountCookie, accountListCookie, readSavedAccounts, selectedAccountSlot, sessionStorageName, sessionMaxAge, isSessionCookieName } from "@/lib/account-sessions";
-import { username } from "@/lib/profile";
+import { canonicalUsername, username } from "@/lib/profile";
 import { withAbortTimeout } from "@/lib/fetch-signal";
 
 const topLevelPages = new Set(["sign-in", "sign-up", "help", "forgot-password", "reset-password", "studio", "templates", "store", "profile-not-found", "privacy", "terms", "leaderboard", "discover", "pricing", "legal", "owner", "appeal", "report", "gift", "account-restricted", "maintenance", "events", "collections"]);
@@ -179,6 +179,7 @@ export async function proxy(request: NextRequest) {
   let destination: URL | undefined;
   let redirectStatus: 307 | 308 = 307;
   if (!custom && !canonicalTarget && slug && !isTopLevelPage(slug) && username.safeParse(slug).success
+    && username.safeParse(canonicalUsername(slug)).success
     && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method)) {
     // Cache the alias/existence projection briefly. The profile RPC remains
     // authoritative for publication data, but this preserves an immediate 404
@@ -189,7 +190,7 @@ export async function proxy(request: NextRequest) {
     if (!error && target.success && target.data !== slug) {
       destination = new URL(`/${target.data}`, siteUrl());
       destination.search = request.nextUrl.search;
-      redirectStatus = target.data === slug ? 308 : 307;
+      redirectStatus = target.data === canonicalUsername(slug) ? 308 : 307;
     }
   }
   const response = canonicalTarget ? NextResponse.redirect(canonicalTarget, { status: 308 })
