@@ -63,7 +63,8 @@ describe("Studio 2.0 final cross-phase integration", () => {
     expect(editor).toContain("<AdvancedProfileDesigner");
     expect(editor).toContain("<ProfileWidgetsEditor");
     expect(editor).toContain("<ProfileCard preview");
-    expect(profileCard).toContain("function renderWidgets()");
+    expect(profileCard).toContain("function renderWidgets(onlyKind?: ProfileWidgetKind)");
+    expect(profileCard).toContain("else if (item.type === \"widget\") child = renderWidgets(item.kind)");
     expect(profileCard).toContain("function renderLinks()");
   });
 
@@ -109,6 +110,36 @@ describe("Studio 2.0 final cross-phase integration", () => {
     expect(phone).toContain("> .editor-sidebar {\n    position: static;\n    top: auto;\n    grid-column: 1;\n    grid-row: 1;");
     expect(phone).toContain("> .editor-column {\n    grid-column: 1;\n    grid-row: 2;");
     expect(phone).toContain("> .preview {\n    grid-column: 1;\n    grid-row: 3;");
+  });
+
+  it("loads the desktop full-page canvas and individual widget layout model", async () => {
+    const rootLayout = await read("../src/app/layout.tsx");
+    const studioLayout = await read("../src/app/studio/layout.tsx");
+    const profileLayout = await read("../src/lib/profile-layout.ts");
+    const publicDesktop = await read("../src/app/public-profile-desktop.css");
+    const studioDesktop = await read("../src/app/studio/studio-desktop-canvas.css");
+    const globalStyles = await read("../src/app/styles.css");
+    expect(rootLayout).toContain('import "./public-profile-desktop.css"');
+    expect(studioLayout).toContain('import "./studio-desktop-canvas.css"');
+    expect(profileLayout).toContain('type: z.literal("widget")');
+    expect(profileCard).toContain('renderWidgets(item.kind)');
+    expect(profileCard).toContain('data-widget-width={widgetWidth}');
+    expect(profileCard).toContain("const visibleLayoutIndices = layout.items");
+    expect(profileCard).toContain("onMoveLayoutItem(visibleLayoutIndices[from], visibleLayoutIndices[to])");
+    expect(editor).toContain('pageLayout.items.filter((entry) => entry.type !== "widgets")');
+    expect(globalStyles).toContain('.profile-layout-block[data-layout-type="widget"] .profile-widgets-v3 {');
+    expect(globalStyles).toContain("grid-template-columns:minmax(0,1fr);");
+
+    expect(publicDesktop).toContain("grid-template-columns: repeat(12, minmax(0, 1fr))");
+    expect(publicDesktop).toContain('data-widget-width="half"');
+    expect(publicDesktop).toContain('grid-column: span 6;');
+    expect(publicDesktop).toContain('grid-column: span 4;');
+    expect(studioDesktop).toContain('.profile-content-block[data-width="half"]');
+    expect(studioDesktop).toContain('.profile-content-block[data-width="third"]');
+    expect(studioDesktop).toContain("grid-template-columns: minmax(14rem, 17rem) minmax(21rem, 25rem) minmax(0, 1fr)");
+    expect(studioDesktop).toContain("> .editor-sidebar {\n    grid-column: 1;\n    grid-row: 1;");
+    expect(studioDesktop).toContain("> .editor-column {\n    grid-column: 2;\n    grid-row: 1;");
+    expect(studioDesktop).toContain("> .preview {\n    grid-column: 3;\n    grid-row: 1;");
   });
 
   it("includes end-to-end coverage for link filters, widget keyboard tabs and moderation search", () => {

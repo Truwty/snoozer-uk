@@ -29,6 +29,7 @@ import { TextSectionsEditor } from "./text-sections-editor";
 import { ProfileBlocksEditor } from "./profile-blocks-editor";
 import { ProfileWidgetsEditor } from "./profile-widgets-editor";
 import { ExpandedProfileWidgetsEditor } from "./expanded-profile-widgets-editor";
+import type { ProfileWidgetKind } from "@/lib/profile-widgets";
 import { useDraftEditor } from "./use-draft-editor";
 import { usePointerReorder } from "./use-pointer-reorder";
 import { moveProfilePageElement, normalizeProfilePageLayout, remapProfileSectionPositions, type ProfilePageLayoutItem } from "@/lib/profile-layout";
@@ -106,7 +107,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   const pageLayout = normalizeProfilePageLayout(content.pageLayout, { ...content, gallery: saved.gallery });
   const hiddenBlockItems: ProfilePageLayoutItem[] = content.blocks.filter((block) => block.hidden)
     .map((block) => ({ type: "block", id: block.id }));
-  const layerItems: ProfilePageLayoutItem[] = [...pageLayout.items, ...hiddenBlockItems];
+  const layerItems: ProfilePageLayoutItem[] = [...pageLayout.items.filter((item) => item.type !== "widgets"), ...hiddenBlockItems];
   const selectedLayerItem = layerItems.find((item) => layoutItemKey(item) === selectedLayerKey);
   const selectedLayerLabel = selectedLayerItem ? getLayerLabel(selectedLayerItem) : null;
   const { list: linkList, dropIndex: linkDropIndex, handle: linkHandle } = usePointerReorder(content.links, move);
@@ -133,7 +134,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
 
   function layoutItemKey(item: ProfilePageLayoutItem): string {
     return item.type === "section" ? `section:${item.index}`
-      : item.type === "block" ? `block:${item.id}` : item.type;
+      : item.type === "block" ? `block:${item.id}`
+      : item.type === "widget" ? `widget:${item.kind}` : item.type;
   }
 
   function getLayerLabel(item: ProfilePageLayoutItem): string {
@@ -149,15 +151,28 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       const count = content.links.filter((link) => link.hidden !== true).length;
       return `Social links · ${count}`;
     }
-    if (item.type === "widgets") return "Interactive widgets";
+    if (item.type === "widget") {
+      const labels: Record<ProfileWidgetKind, string> = {
+        guestbook: "Guestbook", testimonials: "Testimonials", poll: "Poll", faq: "FAQ",
+        tabs: "Tabbed content", updates: "Creator updates", availability: "Availability",
+        reactions: "Profile reactions", events: "Events & schedule", progress: "Project progress",
+        timeline: "Milestone timeline", team: "Team and credits",
+      };
+      return labels[item.kind];
+    }
+    if (item.type === "widgets") return "Widget layout marker";
     return "Gallery";
   }
 
   function moveLayer(item: ProfilePageLayoutItem, direction: -1 | 1) {
-    const position = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(item));
+    const visibleItems = pageLayout.items.filter((entry) => entry.type !== "widgets");
+    const position = visibleItems.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(item));
     const destination = position + direction;
-    if (position < 0 || destination < 0 || destination >= pageLayout.items.length) return;
-    set("pageLayout", moveProfilePageElement(pageLayout, position, destination, { ...content, gallery: saved.gallery }));
+    if (position < 0 || destination < 0 || destination >= visibleItems.length) return;
+    const from = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(item));
+    const to = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(visibleItems[destination]));
+    if (from < 0 || to < 0) return;
+    set("pageLayout", moveProfilePageElement(pageLayout, from, to, { ...content, gallery: saved.gallery }));
     setAnnouncement(`${getLayerLabel(item)} moved to position ${destination + 1}.`);
   }
 
@@ -539,7 +554,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
               : layerItems.map((item) => {
                 const key = layoutItemKey(item);
                 const label = getLayerLabel(item);
-                const position = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === key);
+                const visiblePosition = layerItems.findIndex((entry) => layoutItemKey(entry) === key);
+                const visiblePageCount = pageLayout.items.filter((entry) => entry.type !== "widgets").length;
                 const hidden = item.type === "section" ? content.sections[item.index]?.hidden === true
                   : item.type === "block" ? content.blocks.find((block) => block.id === item.id)?.hidden === true
                   : false;
@@ -553,17 +569,17 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
                       if (item.type === "section") setTab("Sections");
                       else if (item.type === "block") setTab("Blocks");
                       else if (item.type === "links") setTab("Links");
-                      else if (item.type === "widgets") setTab("Widgets");
+                      else if (item.type === "widgets" || item.type === "widget") setTab("Widgets");
                       else setTab("Design");
                     }}>
-                    <span className="studio-builder-layer-grip" aria-hidden="true">{item.type === "section" ? "▤" : item.type === "block" ? "▦" : item.type === "links" ? "↗" : item.type === "widgets" ? "◉" : "▧"}</span>
+                    <span className="studio-builder-layer-grip" aria-hidden="true">{item.type === "section" ? "▤" : item.type === "block" ? "▦" : item.type === "links" ? "↗" : item.type === "widgets" || item.type === "widget" ? "◉" : "▧"}</span>
                     <span className="studio-builder-layer-copy"><strong>{label}</strong><small>{hidden ? "Hidden" : "On page"}</small></span>
                   </button>
                   <div className="studio-builder-layer-actions" role="group" aria-label={`Actions for ${label}`}>
                     <button type="button" aria-label={`Move ${label} up`} title="Move up"
-                      disabled={hidden || position <= 0} onClick={() => moveLayer(item, -1)}>↑</button>
+                      disabled={hidden || visiblePosition <= 0} onClick={() => moveLayer(item, -1)}>↑</button>
                     <button type="button" aria-label={`Move ${label} down`} title="Move down"
-                      disabled={hidden || position < 0 || position >= pageLayout.items.length - 1}
+                      disabled={hidden || visiblePosition < 0 || visiblePosition >= visiblePageCount - 1}
                       onClick={() => moveLayer(item, 1)}>↓</button>
                     {canToggle && <button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${label}`}
                       title={hidden ? "Show layer" : "Hide layer"} onClick={() => toggleLayerVisibility(item)}>
@@ -1098,12 +1114,12 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
             if (item.type === "section") setTab("Sections");
             else if (item.type === "block") setTab("Blocks");
             else if (item.type === "links") setTab("Links");
-            else if (item.type === "widgets") setTab("Widgets");
+            else if (item.type === "widgets" || item.type === "widget") setTab("Widgets");
             else setTab("Design");
           }} />
         {dropActive && <div className="preview-drop-overlay" aria-hidden="true"><span>Drop to add to your page</span></div>}
       </div>
-      <p className="preview-drop-help">Tip: drag any block from <strong>Add to page</strong> and drop it onto this preview. You can also use the <strong>+</strong> buttons.</p>
+      <p className="preview-drop-help">Drag sections, content blocks and individual widgets anywhere in this full-page canvas. Drop them between other elements, then save or publish to apply the new order.</p>
     </aside>
   </div></div>;
 }

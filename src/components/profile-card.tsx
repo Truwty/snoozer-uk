@@ -22,6 +22,7 @@ import { InteractiveProfileWidgets } from "./interactive-profile-widgets";
 import { AchievementBadgeList } from "./achievement-badges";
 import type { PublicAchievement } from "@/lib/achievement-badges";
 import type { PublicProfileCosmetic } from "@/lib/profile-cosmetics";
+import type { ProfileWidgetKind } from "@/lib/profile-widgets";
 
 
 
@@ -286,6 +287,7 @@ function ProfileAudioPlayer({ tracks, cover, volume, audioRef }: {
 
 function LayoutBlock({
   item, position, total, preview, onMove, onSelect, selected = false, children, entrance, entranceStyle,
+  widgetWidth, widgetAlign,
 }: {
   item: ProfilePageLayoutItem;
   position: number;
@@ -297,10 +299,19 @@ function LayoutBlock({
   children: ReactNode;
   entrance?: string;
   entranceStyle?: CSSProperties;
+  widgetWidth?: "full" | "half" | "third";
+  widgetAlign?: "left" | "center" | "right";
 }) {
+  const widgetLabels: Record<ProfileWidgetKind, string> = {
+    guestbook: "Guestbook", testimonials: "Testimonials", poll: "Poll", faq: "FAQ",
+    tabs: "Tabbed content", updates: "Creator updates", availability: "Availability",
+    reactions: "Profile reactions", events: "Events & schedule", progress: "Project progress",
+    timeline: "Milestone timeline", team: "Team and credits",
+  };
   const label = item.type === "section" ? `Section ${item.index + 1}`
     : item.type === "block" ? "Content block"
-    : item.type === "links" ? "Social links" : item.type === "widgets" ? "Interactive widgets" : "Gallery";
+    : item.type === "widget" ? widgetLabels[item.kind] + " widget"
+    : item.type === "links" ? "Social links" : item.type === "widgets" ? "Widget layout marker" : "Gallery";
   const touchDrag = useRef<{ pointerId: number; from: number; x: number; y: number; active: boolean } | null>(null);
 
   function pointerDown(event: PointerEvent<HTMLButtonElement>) {
@@ -364,6 +375,8 @@ function LayoutBlock({
   return <div className={"profile-layout-block" + (selected ? " is-editor-selected" : "")}
     data-editor-selected={preview && selected ? "true" : undefined}
     data-layout-type={item.type} data-layout-position={position}
+    data-layout-widget-kind={item.type === "widget" ? item.kind : undefined}
+    data-widget-width={widgetWidth} data-widget-align={widgetAlign}
     data-arrive={entrance} style={entranceStyle}
     data-section-index={item.type === "section" ? item.index : undefined}
     data-block-id={item.type === "block" ? item.id : undefined}
@@ -432,6 +445,11 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const cosmeticSlugs = [...new Set(cosmetics.map((cosmetic) => cosmetic.slug))];
   const effects = profile.appearance.effects ?? defaultEffects;
   const layout = normalizeProfilePageLayout(profile.pageLayout, profile);
+  // The legacy group marker is persisted for old save clients but is not a
+  // visible canvas item and must never consume a drag/drop position.
+  const visibleLayoutIndices = layout.items
+    .map((item, index) => item.type === "widgets" ? -1 : index)
+    .filter((index) => index >= 0);
   const frame: NonNullable<PublishedProfile["appearance"]["avatarFrame"]> = profile.appearance.avatarFrame ?? { style: "none" };
   const backgroundAdjustments: NonNullable<PublishedProfile["appearance"]["backgroundAdjustments"]> = profile.appearance.backgroundAdjustments ?? {};
   const entranceAnimations = profile.appearance.entranceAnimations;
@@ -687,26 +705,40 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     </section>;
   }
 
-  function renderWidgets() {
-    return <InteractiveProfileWidgets widgets={profile.widgets} username={profile.username} preview={preview} reportBaseUrl={reportBaseUrl} hideGuestbook={entryExperience && !entered} />;
+  function renderWidgets(onlyKind?: ProfileWidgetKind) {
+    return <InteractiveProfileWidgets widgets={profile.widgets} username={profile.username} preview={preview}
+      reportBaseUrl={reportBaseUrl} hideGuestbook={entryExperience && !entered} onlyKind={onlyKind} />;
   }
 
 
-  function renderItem(item: ProfilePageLayoutItem, position: number) {
+  function moveVisibleLayoutItem(from: number, to: number) {
+    if (!onMoveLayoutItem || from < 0 || to < 0
+      || from >= visibleLayoutIndices.length || to >= visibleLayoutIndices.length || from === to) return;
+    onMoveLayoutItem(visibleLayoutIndices[from], visibleLayoutIndices[to]);
+  }
+
+  function renderItem(item: ProfilePageLayoutItem, position: number, total: number) {
     let child: ReactNode;
     if (item.type === "section") child = renderSection(item.index);
     else if (item.type === "block") child = renderBlock(item.id);
     else if (item.type === "links") child = renderLinks();
-    else if (item.type === "widgets") child = renderWidgets();
+    else if (item.type === "widget") child = renderWidgets(item.kind);
+    // "widgets" is a non-visual compatibility marker retained for older
+    // database validators. Every real widget now has its own layout item.
     else child = null;
     if (!child) return null;
     const target = item.type === "section" ? "sections" : item.type === "block" ? "blocks"
-      : item.type === "widgets" ? "widgets" : "links";
-    const itemKey = item.type === "section" ? "section:" + item.index : item.type === "block" ? "block:" + item.id : item.type;
+      : item.type === "widgets" || item.type === "widget" ? "widgets" : "links";
+    const itemKey = item.type === "section" ? "section:" + item.index
+      : item.type === "block" ? "block:" + item.id
+      : item.type === "widget" ? "widget:" + item.kind : item.type;
     return <LayoutBlock key={itemKey}
-      item={item} position={position} total={layout.items.length} preview={preview}
-      selected={preview && selectedLayoutKey === itemKey} onMove={onMoveLayoutItem}
-      onSelect={onSelectLayoutItem} entrance={arrival(target)} entranceStyle={arrivalStyle(position + 4)}>{child}</LayoutBlock>;
+      item={item} position={position} total={total} preview={preview}
+      selected={preview && selectedLayoutKey === itemKey}
+      onMove={preview && onMoveLayoutItem ? moveVisibleLayoutItem : undefined}
+      onSelect={onSelectLayoutItem} entrance={arrival(target)} entranceStyle={arrivalStyle(position + 4)}
+      widgetWidth={item.type === "widget" ? profile.widgets.layout.widths[item.kind] : undefined}
+      widgetAlign={item.type === "widget" ? profile.widgets.layout.alignments[item.kind] : undefined}>{child}</LayoutBlock>;
   }
 
   const hasNativeAudio = entryExperience && profile.links.some((item) => !item.hidden && safeProfileLink(item.url) && Boolean(directAudioSource(item.url)));
@@ -721,6 +753,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   }
 
   const profileCard = <section className={`profile-card theme-${profile.theme}${entryExperience ? " profile-card--bio-experience" : ""}`} aria-label={preview ? previewLabel : undefined}
+    data-profile-username={profile.username}
     data-entrance={profile.appearance.entrance} data-layout={profile.appearance.layout} data-density={profile.appearance.density} data-corners={profile.appearance.corners}
     data-template-style={profile.appearance.templateStyle ?? "classic"}
     data-profile-cosmetics={cosmeticSlugs.length ? cosmeticSlugs.join(" ") : undefined}
@@ -753,7 +786,8 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     <div className="profile-inner">
       <header className="profile-identity">{identity}</header>
       <div className="profile-layout profile-sections" role="group" aria-label="Profile content">
-        {entryExperience && !entered ? renderLinks() : layout.items.map((item, index) => renderItem(item, index))}
+        {entryExperience && !entered ? renderLinks() : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>
+          renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length))}
       </div>
     </div>
     </section>;

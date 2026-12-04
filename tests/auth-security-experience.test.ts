@@ -111,10 +111,25 @@ describe("Snoozer Phase 5 authentication and account security experience", () =>
     expect(google).toContain("markPending(jar, slot, current.user.id)");
     expect(sessionServer).toContain("pendingUserCookie");
     expect(sessionServer).toContain("export function pendingUserId(jar: Jar)");
-    expect(callback).toContain("const linkingFlow = googleLinkFlow || presenceFlow");
+    expect(callback).toContain("const linkingFlow = googleLinkFlow || discordLinkFlow || presenceFlow");
     expect(callback).toContain("before?.data.user?.id !== expectedUserId");
     expect(callback).toContain("data.user.id !== expectedUserId");
     expect(callback).toContain("const existing = linkingFlow ? null");
+  });
+
+  it("lets email-first accounts link Discord from Account Settings without enabling public Presence", async () => {
+    const actions = await read("src/app/auth/actions.ts");
+    const callback = await read("src/app/auth/callback/route.ts");
+    const account = await read("src/app/studio/account/page.tsx");
+    expect(actions).toContain("export async function linkDiscordIdentity()");
+    expect(actions).toContain('provider: "discord"');
+    expect(actions).toContain('flow=discord-link');
+    expect(actions).toContain("markPending(jar, slot, current.user.id)");
+    expect(callback).toContain('url.searchParams.get("flow") === "discord-link"');
+    expect(callback).toContain('"/studio/account?discord=linked"');
+    expect(account).toContain("linkDiscordIdentity");
+    expect(account).toContain('action={linkDiscordIdentity}');
+    expect(account).toContain("Allow manual linking");
   });
 
   it("keeps Google, Discord, Yapper and email sign-in entry points wired", async () => {

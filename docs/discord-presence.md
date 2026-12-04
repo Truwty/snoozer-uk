@@ -20,7 +20,11 @@ The existing Terms and Privacy documentation discloses Discord API data use. Any
 
 ## Behaviour
 
-Creators can link a Discord identity to their existing Snoozer account and enable presence separately on each published profile. The Studio page controls exactly which fields are public:
+Creators connect Discord under **Studio → Account Settings → Connections**. This attaches Discord as a sign-in identity to the currently authenticated Snoozer account; it does not switch accounts or create a second profile. This account connection is independent of public Presence and remains available while `DISCORD_PRESENCE_ENABLED=false`.
+
+For a user who already signed in using email/password, Supabase Auth **Allow manual linking** must be enabled in the production project's Authentication settings before `auth.linkIdentity({ provider: "discord" })` can attach Discord. The Discord provider must also be enabled and its OAuth redirect URI must point to the Supabase Auth callback. This setting is project-level Auth configuration, not a Postgres migration; never simulate a successful link by inserting directly into `auth.identities`.
+
+After the identity is connected, the creator can open **Studio → Integrations → Discord Presence** and enable presence separately on each published profile. The Studio page controls exactly which fields are public:
 
 - Online status (online, idle, Do Not Disturb or offline)
 - Current activity (playing, streaming, listening, watching or competing)
@@ -52,7 +56,7 @@ The feature is free for all account tiers. Presence data is not a Premium entitl
 
 ## Supabase Auth identity linking
 
-Existing Discord sign-in identities are reused. For creators who signed up with email and need to attach Discord to that same Snoozer account, the Studio action uses Supabase Auth `linkIdentity`. Supabase's Manual Identity Linking feature must be enabled in Auth settings for that flow. Do not merge accounts by matching an unverified email or by accepting a Discord ID from the browser.
+Existing Discord sign-in identities are reused. Email-first accounts use the dedicated Account Settings action and the same-user PKCE callback guard. Do not merge accounts by matching an unverified email or by accepting a Discord ID from the browser.
 
 Disconnecting Discord Presence deliberately does not unlink Discord as a Snoozer sign-in method; it only removes the presence mapping and cached data.
 

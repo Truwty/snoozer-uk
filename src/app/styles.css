@@ -3602,6 +3602,15 @@ body:has(> .public-page[data-background-image="true"]) {
 .profile-widgets-v3[data-layout-preset="grid"] > .profile-widget-slot[data-widget-width="half"] { grid-column:span 2; }
 .profile-widgets-editor .studio-widget-order-card { display:none; }
 .profile-widgets-v3 > .profile-widget-slot[data-widget-align="center"] { text-align:center; } .profile-widgets-v3 > .profile-widget-slot[data-widget-align="right"] { text-align:right; }
+/* A widget rendered as its own page-canvas item must fill its allocated
+   outer grid column; the legacy preset grid would otherwise split it again. */
+.profile-layout-block[data-layout-type="widget"] .profile-widgets-v3 {
+  grid-template-columns:minmax(0,1fr);
+  margin-top:0;
+}
+.profile-layout-block[data-layout-type="widget"] .profile-widgets-v3 > .profile-widget-slot {
+  grid-column:1 / -1;
+}
 .profile-widgets-v3 .profile-widget { min-width:0; height:100%; }
 .profile-events-list, .profile-progress-list, .profile-team-list { display:grid; gap:10px; min-width:0; }
 .profile-event-item, .profile-progress-item, .profile-team-item { min-width:0; padding:12px; border:1px solid var(--detail,#ffffff22); border-radius:var(--profile-card-radius,8px); background:color-mix(in srgb,var(--wash,#ffffff) 5%,transparent); }

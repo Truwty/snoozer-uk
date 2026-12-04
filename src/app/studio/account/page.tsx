@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signOut, linkGoogleIdentity, linkYapperIdentity } from "@/app/auth/actions";
+import { signOut, linkGoogleIdentity, linkDiscordIdentity, linkYapperIdentity } from "@/app/auth/actions";
 import { readStudioDraft, requireAccount } from "@/lib/profiles-server";
 import { aliasInventory } from "@/lib/aliases";
 import { ProfileAliases } from "@/components/profile-aliases";
@@ -43,7 +43,7 @@ function maskEmail(value: string) {
   return visible + "•".repeat(Math.max(5, Math.min(12, local.length + 2))) + "@" + domain;
 }
 
-export default async function AccountSettings({ searchParams }: { searchParams: Promise<{ email?: string; google?: string; session?: string; mfa?: string; identity?: string; marketing?: string; language?: string; yapper?: string }> }) {
+export default async function AccountSettings({ searchParams }: { searchParams: Promise<{ email?: string; google?: string; discord?: string; session?: string; mfa?: string; identity?: string; marketing?: string; language?: string; yapper?: string }> }) {
   const status = await searchParams;
   const { client, user } = await requireAccount();
   const yapperIdentityResponse = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -86,6 +86,9 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
     {status.email==="changed"&&<p role="status">Your email address has been updated.</p>}
     {status.google==="linked"&&<p role="status">Google is now linked to this Snoozer account.</p>}
     {status.google==="failed"&&<p role="alert">Google linking could not be completed. The existing account was not changed.</p>}
+    {status.discord==="linked"&&<p role="status">Discord is now linked to this Snoozer account. You can use it to sign in, and enable Discord Presence separately in Studio.</p>}
+    {status.discord==="failed"&&<p role="alert">Discord could not be linked. The existing Snoozer account was not changed. Check that Discord is enabled under Supabase Auth providers and that Allow manual linking is enabled for accounts that already use email sign-in.</p>}
+    {status.discord==="unavailable"&&<p role="alert">Discord linking is temporarily unavailable. Your existing sign-in methods are unchanged.</p>}
     {status.google==="unavailable"&&<p role="alert">Google linking is temporarily unavailable.</p>}
     {status.yapper==="linked"&&<p role="status">Your Yapper account is now linked to this Snoozer account.</p>}
     {status.yapper==="cancelled"&&<p role="status">Yapper account linking was cancelled.</p>}
@@ -178,7 +181,7 @@ export default async function AccountSettings({ searchParams }: { searchParams: 
                   </form>
                 : <span className="studio-setting-caption">Keep another sign-in method connected before unlinking Discord.</span>}
             </div>
-          : <span className="studio-setting-status">Not connected</span>}
+          : <form action={linkDiscordIdentity}><button className="button small" type="submit">Connect Discord</button></form>}
       </div>
       <div id="account-yapper" className="studio-setting-row">
         <div><strong>Login with Yapper</strong><p>Use your Yapper account to sign in to Snoozer.</p></div>
