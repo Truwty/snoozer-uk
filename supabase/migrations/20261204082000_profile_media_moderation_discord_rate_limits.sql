@@ -357,6 +357,106 @@ begin
 end
 $$;
 
+
+-- The same profile-level visibility rule also governs derived public metadata.
+-- These functions are used outside the canonical profile JSON route, so they
+-- must not keep revealing plan tier, domain routing or media IDs after a block.
+create or replace function public.published_effect_tier(p_name text)
+returns text
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select case when coalesce((e.plan).advanced_effects,false)
+    then coalesce((e.plan).plan,'free') else 'free' end
+  from snoozer.profiles p
+  cross join lateral snoozer.effective_plan(p.owner_id) e
+  where p.username=p_name
+    and p.published_revision is not null
+    and not snoozer.public_profile_blocked(p.id,p.owner_id)
+$function$;
+
+create or replace function public.resolve_profile_domain(p_host text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select case
+    when snoozer.ready_profile_domain(p.id)=b.hostname
+      then jsonb_build_object('state','ready','username',p.username)
+    when snoozer.profile_domain_candidate(p.id)=b.hostname
+      and coalesce(b.verified_until,'-infinity')<=now()
+      then jsonb_build_object('state','expired')
+    else jsonb_build_object('state','unavailable')
+  end
+  from snoozer.profile_domains b
+  join snoozer.profiles p on p.id=b.profile_id and p.owner_id=b.owner_id
+  where b.hostname=p_host
+    and b.state<>'removed'
+    and not snoozer.public_profile_blocked(p.id,p.owner_id)
+$function$;
+
+create or replace function public.published_avatar_scope(p_name text,p_avatar uuid)
+returns uuid
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select p.media_scope
+  from snoozer.profiles p
+  join snoozer.published_profiles v
+    on (p.id,p.published_revision)=(v.profile_id,v.revision)
+  where p.username=p_name
+    and v.avatar=p_avatar
+    and not snoozer.public_profile_blocked(p.id,p.owner_id)
+$function$;
+
+create or replace function public.gallery_object(
+  p_id uuid,
+  p_name text default null,
+  p_owner uuid default null
+) returns jsonb
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select jsonb_build_object('scope',p.media_scope,'variant',g.variant)
+  from snoozer.profiles p
+  join snoozer.gallery_items g on g.profile_id=p.id and g.id=p_id
+  where g.variant is not null
+    and g.blocked_at is null
+    and (
+      (
+        p_owner is null
+        and p.username=p_name
+        and not snoozer.public_profile_blocked(p.id,p.owner_id)
+        and exists(
+          select 1 from snoozer.published_gallery s
+          where s.profile_id=p.id
+            and s.revision=p.published_revision
+            and s.item=p_id
+        )
+      )
+      or
+      (
+        p_name is null
+        and p.owner_id=p_owner
+        and (
+          g.position is not null
+          or exists(
+            select 1 from snoozer.published_gallery s
+            where s.profile_id=p.id and s.item=p_id
+          )
+        )
+      )
+    )
+$function$;
+
 revoke all on function public.discord_bot_creator_request_limited(text,text,text)
   from public,anon,authenticated,service_role;
 grant execute on function public.discord_bot_creator_request_limited(text,text,text)
