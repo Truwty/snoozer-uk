@@ -10,7 +10,7 @@ describe("Seasonal Worlds event artwork", () => {
     for (const id of ids) {
       expect(banner).toMatch(new RegExp('["]?' + id + '["]?\\s*:\\s*\\{'));
     }
-    expect((banner.match(/imageAlt:/g) ?? []).length).toBe(6);
+    expect((banner.match(/\n    imageAlt:/g) ?? []).length).toBe(6);
     expect(banner.split('image: "https://').length - 1).toBe(6);
   });
 
