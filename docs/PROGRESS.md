@@ -217,7 +217,7 @@ The previous top-level release pointer was still pinned to the Expanded Profile 
 - Production Supabase is `ACTIVE_HEALTHY` on PostgreSQL 17.12.0.000 with 242 recorded migrations; the latest at this baseline is `20261204111441_expanded_profile_design_library`.
 - Render's provider metadata still reports an empty `healthCheckPath`; the application route and startup self-check remain separate evidence and must not be conflated with provider configuration.
 
-## Deeper Creator Analytics 2.0 — implementation in progress
+## Deeper Creator Analytics 2.0 — production database applied; deployment pending
 
 **Feature branch:** `feature/deeper-creator-analytics-2-0`  
 **Baseline main commit:** `d7af238e07e3ab686a86f7e39b1aa030b66c98c6`  
@@ -225,4 +225,22 @@ The previous top-level release pointer was still pinned to the Expanded Profile 
 
 The current branch adds the bounded, owner-verified Analytics 2.0 snapshot reader and Studio reporting interface. The implementation is designed to reuse the existing daily view, link, traffic, country and campaign aggregates. It does not add new visitor tracking or modify Stripe configuration.
 
-The new migration `20261204143000_analytics_v2_period_snapshot.sql` is in the feature branch only at this stage. It has **not** been applied to production. CI, migration validation, production read-back, merge and Render deployment are still pending and must be recorded with their exact evidence before this programme is marked complete.
+Production migration `20261204150726_analytics_v2_period_snapshot` has been applied successfully. Supabase now records 243 migrations, with this version at the end of the migration history.
+
+### Production database verification
+
+- The function `public.get_my_profile_analytics_snapshot(uuid,date,date,date,date)` exists, is owned by `postgres`, is `SECURITY DEFINER`, and has the fixed empty `search_path` setting.
+- Execute permission is granted to `authenticated` only. Production read-back confirms `anon`, `service_role` and PUBLIC have no execute permission.
+- The five private aggregate/campaign tables (`profile_view_days`, `profile_link_days`, `profile_traffic_days`, `profile_country_days` and `analytics_campaigns`) do not grant direct SELECT to `anon`, `authenticated` or `service_role`. Existing RLS controls remain enabled.
+- The Supabase database advisor returned no finding for the new snapshot function. Existing unrelated advisor warnings were not altered as part of this feature.
+- Project status remained `ACTIVE_HEALTHY` on PostgreSQL 17.12.0.000.
+- The applied SQL reads existing aggregates only. It does not add an event intake path or change retention, collection, billing or customer data.
+
+### CI and outstanding release steps
+
+- Full PR CI run [#47360563430](https://github.com/Truwty/snoozer-uk/actions/runs/47360563430) passed on the pre-reconciliation branch head `ba1dee798c9f4b1153125472f9e45da544c36b61`: full-history secret scan, dependency/policy audit, ESLint, TypeScript, unit/database tests and all five Playwright shards.
+- The database migration registry assigned version `20261204150726`; the repository migration file has been renamed to `20261204150726_analytics_v2_period_snapshot.sql` so the filename matches the applied production version.
+- The release record is being aligned with the verified production migration and final feature-branch head. A new CI run is required for the migration filename and documentation reconciliation before merge.
+- PR #221 remains open. Merge into `main`, exact-commit Render production deployment and post-deploy verification are still outstanding; do not mark the programme complete until those steps are evidenced.
+
+No Stripe Products, Prices, Checkout configuration, webhooks, subscriptions, customer records or Snoozer plan entitlements were changed.
