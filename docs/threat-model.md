@@ -1,32 +1,32 @@
 # Snoozer security threat model
 
-**Reviewed:** 2 December 2026  
-**Scope:** main web application, production Supabase project, private media, billing, public provider integrations, Discord/Yapper workers, Status 2.0 integration and GitHub Actions.
+**Reviewed:** 4 December 2026  
+**Scope:** main web application, production Supabase project, private media, billing, public profile side channels, Owner controls, Discord/Yapper workers, custom domains, Render deployment and GitHub Actions.
 
 ## Security objectives
 
-1. A user can read or change only their own private data, except for intentionally public published profile content.
-2. Drafts, private media, account records, notifications and Owner operations remain protected.
-3. Subscription access changes only after provider-verified billing and database reconciliation.
-4. User-controlled profile content cannot become executable code or an arbitrary server-side network request.
-5. A public request or optional worker cannot disclose credentials or bypass database ownership and authorization checks.
-6. Analytics and optional presence features disclose only the documented, creator/visitor-approved data.
+1. A user can read or change only their own private data, except intentionally public published profile content.
+2. A blocked or restricted profile is not discoverable through a parallel media, domain, alias, presence, tier or metadata endpoint.
+3. Drafts, private media, account records, notifications and Owner operations remain protected.
+4. Subscription access changes only after provider-verified billing and database reconciliation.
+5. User-controlled profile content cannot become executable code or an arbitrary server-side network request.
+6. OAuth identity linking cannot switch the authenticated Snoozer user during a callback.
+7. Optional presence and analytics disclose only documented, creator/visitor-approved data.
 
 ## Assets and trust boundaries
 
 | Asset | Boundary |
 | --- | --- |
-| Supabase Auth identity, refresh tokens and MFA | Browser/Auth to server; validate active identity and AAL |
+| Supabase Auth identity, refresh tokens and MFA | Browser/Auth to server; validate current identity and AAL |
 | Drafts and account records | Authenticated server to private Supabase schema/RPC |
 | Published profiles | Immutable publication snapshot and bounded public projection |
-| Media | Signed upload to private Storage; server validates, commits and serves published references |
+| Profile media and metadata | Private Storage; service-side object lookup with publication and moderation checks |
 | Billing | Stripe signed webhook, provider read-back and server-side reconciliation |
 | Owner controls | Verified Owner identity and active AAL2 session |
-| Discord Presence | Verified linked identity, explicit profile consent and HMAC-signed worker ingest |
+| Discord Presence | Verified linked identity, same-user OAuth callback, explicit profile consent and HMAC-signed worker ingest |
 | Yapper bot | Server-only bot token, event polling and service-role-scoped persistence |
 | Custom domains | Owner DNS challenge, provider association, public DNS and pinned HTTPS marker |
-| Status page | Separate Render frontend and narrowly scoped status/readiness/database probes |
-| CI and release | Pull-request checks, reviewed main merge and main-only Render deploy |
+| CI and release | Pull-request checks, exact-SHA validation and main-only Render deploy |
 
 ## Main threats and controls
 
@@ -34,23 +34,31 @@
 
 Threats include credential stuffing, phishing, stolen refresh tokens, malicious callbacks and accidental identity switching.
 
-Controls in source include server-side Supabase Auth validation, PKCE callbacks, same-initiating-account checks for linking, optional TOTP MFA, one-time recovery codes and session management. Privileged Owner actions require an active AAL2 session.
+Controls include server-side Supabase Auth validation, PKCE, separate HttpOnly account-session slots, a short-lived pending-user binding for identity-link flows, verification of the initiating and returned user IDs, verified email and optional TOTP MFA. Sensitive Owner actions require an active AAL2 session.
 
-Residual dependency: Supabase Auth provider settings, leaked-password protection, email delivery and rate limits are not fully controlled by application code. The current production advisor reports leaked-password protection disabled.
+Residual dependency: Supabase Auth provider settings, leaked-password protection, email delivery and provider rate limits are not fully controlled by application code. Production currently reports manual identity linking disabled; the Discord link flow will fail until the Supabase Auth Manual Linking option is enabled. Leaked-password protection is also reported disabled by the advisor.
 
-### Broken access control and database exposure
+### Broken access control and public profile side channels
 
-Threats include IDOR, forged account IDs, unsafe RPC grants, missing RLS and privilege escalation.
+Threats include IDOR, forged account IDs, unsafe RPC grants, missing RLS and data disclosure after a moderation block.
 
-Controls include private application schema boundaries, verified-owner RPCs, server-side identity derivation and AAL2 for sensitive Owner writes. The 2 December production SQL query found no direct anon/authenticated table grants in public or snoozer. It found 554 SECURITY DEFINER functions with configured search_path, including functions deliberately callable by API roles. Their grants and bodies require ongoing review; the security advisor reports 19 anon-executable and 196 authenticated-executable SECURITY DEFINER functions.
+Controls include private application schema boundaries, verified-owner RPCs, server-side identity derivation and AAL2 for sensitive Owner writes. The 4 December production catalog query found 213 RLS-enabled application tables and no direct API-role table grants in `public` or `snoozer`. This is why the RLS/no-policy advisor notices must not be “fixed” with broad policies.
 
-RLS-enabled tables without policies are not automatically exposed when API roles have no direct table grants, but schema/table grants must be rechecked after migrations.
+A gap was identified in media/metadata side channels that used publication references without consistently applying the central profile block predicate. The pending remediation migration extends the same moderation predicate to public audio/video, Discord presence, avatar/gallery, custom-domain, alias, plan-tier and Owner-marker lookups. It also excludes individually hidden achievements from public aggregate holder counts.
+
+### Database privileges and SECURITY DEFINER functions
+
+Threats include unintended EXECUTE grants, search-path substitution and privilege escalation.
+
+The production snapshot contains 647 SECURITY DEFINER functions in the application schemas; all have a fixed `search_path`. Supabase warns on 24 anonymous and 255 authenticated callable public RPCs. These are not automatically vulnerabilities: exposed functions include public catalogue/profile readers and signed-in functions with explicit identity, ownership, service-role or AAL2 checks. The grants were reviewed in context, and the remediation avoids revoking intentional public site functionality in bulk.
+
+One private trigger function, `snoozer.retire_profile()`, has an unnecessary PUBLIC EXECUTE ACL. The pending migration revokes it from PUBLIC/anon/authenticated; the trigger remains intact.
 
 ### Media and file handling
 
 Threats include malformed files, overwrite attacks, path traversal, abandoned uploads and private-media disclosure.
 
-Controls include private Storage buckets, server-generated paths, non-overwriting upload flows, content/size checks, image processing, owner-scoped references and authenticated exports. All 10 buckets in the connected production project reported private on 2 December.
+Controls include private Storage buckets, server-generated paths, non-overwriting upload flows, content/size checks, image processing, owner-scoped references and authenticated exports. All 10 production Storage buckets report private. Public media is served through narrow server-controlled routes instead of making buckets public.
 
 Residual risk: file signature and image decoding are not a full malware scanning service. Provider quota and cleanup backlogs still need monitoring.
 
@@ -58,7 +66,7 @@ Residual risk: file signature and image decoding are not a full malware scanning
 
 Threats include forged or replayed events, out-of-order provider messages, cross-account binding, test/live confusion and browser-based entitlement manipulation.
 
-Controls include raw-body signature verification, event receipts, provider read-back, account/customer/session binding and reconciliation. LIVE payments are Snoozer-owned subscriptions only. Sandbox and donation receipts are separate. Do not change live prices, payment gates or customer entitlements during unrelated work.
+Controls include raw-body signature verification, event receipts, provider read-back, account/customer/session binding and reconciliation. LIVE payments are Snoozer-owned subscriptions. Do not change live prices, payment gates or customer entitlements during unrelated remediation. No billing data or live payment settings have been modified by this programme.
 
 ### Public content, embeds and external requests
 
@@ -72,26 +80,32 @@ Visitors can still choose to navigate to creator-supplied external sites. Third-
 
 Threats include visitor re-identification, cross-profile tracking, misleading unique-visitor claims and retention mistakes.
 
-Core reporting stores aggregate profile/day events, fixed traffic categories and broad device groups. It does not create persistent visitor IDs or fingerprint browsers. Do Not Track and Global Privacy Control are honoured by the event intake described in analytics.md. Counts remain approximate event totals, not unique people. Country reporting is separate and opt-in.
+Core reporting stores aggregate profile/day events, fixed traffic categories and broad device groups. It does not create persistent visitor IDs or fingerprint browsers. Counts remain approximate event totals, not unique people. Country reporting is separate and opt-in.
 
 ### Community workers and automation
 
 Threats include leaked bot tokens, duplicated Gateway workers, unbounded event retries, unsafe moderator actions and accidental server structure deletion.
 
-Discord and Yapper workers use separate server credentials and flags. They can run as child processes of the main web service and may sleep/restart with the Free web service. The optional standalone Discord worker blueprint must not be used at the same time as the embedded worker with the same bot credentials. Yapper /snoozer-setup is destructive and must not be used as a routine repair command; use its non-destructive rebuild command where appropriate.
+Discord and Yapper workers use separate server credentials and flags. A verified database RPC now enforces a Creator request cooldown by Snoozer account; ticket creation checks its cooldown inside the create transaction. A localStorage visitor UUID is not identity proof and must not be treated as a durable anti-abuse boundary.
+
+Render logs showed intermittent Supabase statement timeouts and aborted requests. The shared fetch helper now preserves caller AbortSignals while retaining a bounded timeout; the Discord Presence ingest route catches aborted request bodies and returns 408. Render `ECONNRESET` entries did not correlate with 5xx request records in the checked window, so the source of those peer resets remains unproven. Do not suppress abort errors globally.
 
 ### Supply chain and deployment
 
 Threats include dependency compromise, secret leakage, excessive CI token permissions and accidental production deployment from an unreviewed branch.
 
-Controls include npm audit policy, full-history Gitleaks in CI, pinned GitHub Actions, minimum workflow permissions, pull-request validation and main-branch deployments. A merged-main CI fast path can skip redundant tests after a successful PR validate job; inspect job-level results rather than relying only on the aggregate status.
+Controls include full-history Gitleaks, dependency and policy audit, ESLint, TypeScript, unit/database tests and five Playwright shards. The post-merge fast path now requires a successful run of the exact CI workflow for the exact PR head SHA and checks its aggregate `validate` job. All tests must complete successfully on the final PR head before merge.
 
-## High-priority residual actions
+## Data integrity and performance
 
-- Enable Supabase leaked-password protection where plan support allows.
-- Review all SECURITY DEFINER EXECUTE grants, especially the API-role warnings and the PUBLIC ACL on snoozer.retire_profile().
-- Reconcile the Render health-check setting with render.yaml.
+The current production performance advisor reports 51 foreign keys without covering indexes, 129 unused indexes and one table without a primary key. The pending migration adds a UUID primary key to `snoozer.achievement_progress` while retaining the existing logical uniqueness rules, and creates FK indexes only when no valid, ready, non-partial, non-expression index covers the full leading key columns. It does not drop “unused” indexes.
+
+## High-priority operator actions
+
+- Enable Supabase Auth Manual Linking to restore Discord/Google identity-link functionality.
+- Enable leaked-password protection if available on the current Supabase plan.
+- Reconcile the Render service health-check metadata with `/health/live`.
 - Complete a production backup/restore rehearsal.
 - Arrange an independent security assessment if the platform's risk and scale justify it.
 
-See [security audit](security-audit.md) for the current production snapshot and limitations.
+See [security audit](security-audit.md) for the production snapshot, remediation status and limitations.
