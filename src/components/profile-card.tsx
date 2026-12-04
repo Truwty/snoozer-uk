@@ -218,7 +218,7 @@ function ProfileAudioPlayer({ tracks, cover, volume, audioRef }: {
 
   return <section className="profile-audio-player" aria-label="Profile music player" data-playing={playing ? "true" : "false"}>
     {shuffleMessage && <p className="profile-audio-shuffle-alert" role="alert">{shuffleMessage}</p>}
-    <audio ref={audioRef} src={track.src} preload="auto" autoPlay
+    <audio ref={audioRef} src={track.src} preload="metadata" autoPlay
       onPlay={() => { setPlaying(true); setAutoplayBlocked(false); }}
       onPause={() => setPlaying(false)}
       onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
@@ -795,7 +795,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   return <>
     {!preview && backgroundVideoSrc && <div className="profile-page-background" aria-hidden="true" style={appearanceStyle}>
       <video className="profile-background-video profile-background-video--viewport" src={backgroundVideoSrc}
-        muted autoPlay loop playsInline preload="auto" tabIndex={-1} />
+        muted autoPlay loop playsInline preload="metadata" tabIndex={-1} />
     </div>}
     {entryExperience ? <details ref={entryDetailsRef} className="profile-entry-shell" open={entered ? true : undefined}>
       <summary className="profile-entry-overlay" role="button"

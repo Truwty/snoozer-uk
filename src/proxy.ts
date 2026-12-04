@@ -11,6 +11,49 @@ import { canonicalUsername, username } from "@/lib/profile";
 import { withAbortTimeout } from "@/lib/fetch-signal";
 
 const topLevelPages = new Set(["sign-in", "sign-up", "help", "forgot-password", "reset-password", "studio", "templates", "store", "profile-not-found", "privacy", "terms", "leaderboard", "discover", "pricing", "legal", "owner", "appeal", "report", "gift", "account-restricted", "maintenance", "events", "collections"]);
+
+let maintenanceSnapshot: { enabled: boolean; expiresAt: number } | null = null;
+let maintenanceLookup: Promise<boolean> | null = null;
+
+async function maintenanceEnabled() {
+  if (maintenanceSnapshot && Date.now() < maintenanceSnapshot.expiresAt) {
+    return maintenanceSnapshot.enabled;
+  }
+  if (maintenanceLookup) return maintenanceLookup;
+
+  const lookup = Promise.resolve(anonymousClient().rpc("platform_maintenance_enabled"))
+    .then(({ data, error }) => {
+      const enabled = !error && data === true;
+      maintenanceSnapshot = { enabled, expiresAt: Date.now() + (error ? 1_000 : 5_000) };
+      return enabled;
+    })
+    .catch(() => {
+      maintenanceSnapshot = { enabled: false, expiresAt: Date.now() + 1_000 };
+      return false;
+    })
+    .finally(() => { maintenanceLookup = null; });
+  maintenanceLookup = lookup;
+  return lookup;
+}
+const publicAddressCache = new Map<string, { data: unknown; expiresAt: number }>();
+
+async function resolvePublicAddress(name: string) {
+  const cached = publicAddressCache.get(name);
+  if (cached && Date.now() < cached.expiresAt) return { data: cached.data, error: null };
+  if (cached) publicAddressCache.delete(name);
+
+  const result = await Promise.resolve(anonymousClient().rpc("resolve_public_address", { p_name: name }));
+  if (!result.error && result.data !== null) {
+    if (publicAddressCache.size >= 500) {
+      const oldest = publicAddressCache.keys().next().value;
+      if (oldest) publicAddressCache.delete(oldest);
+    }
+    publicAddressCache.set(name, { data: result.data, expiresAt: Date.now() + 5_000 });
+  }
+  return result;
+}
+
+
 // Creator marketplace removed. Keep Snoozer-owned Premium subscriptions under /studio/plan
 // and /api/v1/billing intact. Historical test-purchase records are retained, but provider-side recovery
 // is intentionally disabled. Never reopen seller onboarding.
@@ -67,23 +110,6 @@ export async function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", csp);
   headers.delete(domainHostHeader); headers.delete(domainUserHeader);
   const host = (request.headers.get("host") ?? request.nextUrl.host).toLowerCase();
-  if (!isMaintenanceExempt(request.nextUrl.pathname, request.method) && supabaseUrl && supabaseKey) {
-    // A provider outage must never make the Owner recovery route inaccessible.
-    // A transient RPC failure fails open, while a confirmed maintenance flag
-    // rewrites public pages to a real 503 (never caches successful content).
-    const status = await anonymousClient().rpc("platform_maintenance_enabled");
-    if (!status.error && status.data === true) {
-      const unavailable = NextResponse.rewrite(new URL("/maintenance", request.url), {
-        status: 503, request: { headers },
-      });
-      unavailable.headers.set("Content-Security-Policy", csp);
-      unavailable.headers.set("X-Content-Type-Options", "nosniff");
-      unavailable.headers.set("Referrer-Policy", "no-referrer");
-      unavailable.headers.set("Cache-Control", "private, no-store");
-      unavailable.headers.set("Retry-After", "300");
-      return unavailable;
-    }
-  }
   const deploymentAlias = host !== siteUrl().host.toLowerCase() && host === process.env.RENDER_EXTERNAL_HOSTNAME?.toLowerCase();
   const custom = host !== siteUrl().host.toLowerCase() && !deploymentAlias;
   let domainTarget: string | undefined;
@@ -94,6 +120,28 @@ export async function proxy(request: NextRequest) {
     canonicalTarget = siteUrl();
     canonicalTarget.pathname = request.nextUrl.pathname;
     canonicalTarget.search = request.nextUrl.search;
+  }
+  const slug = request.nextUrl.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)?.[1];
+  const checkPublicAddress = !custom && !canonicalTarget && slug && !isTopLevelPage(slug)
+    && username.safeParse(canonicalUsername(slug)).success
+    && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method);
+  // The maintenance flag and public-address check are independent. Resolve
+  // them concurrently so neither network round-trip sits in front of the other.
+  const [maintenanceActive, addressResult] = await Promise.all([
+    !isMaintenanceExempt(request.nextUrl.pathname, request.method) && supabaseUrl && supabaseKey
+      ? maintenanceEnabled() : Promise.resolve(false),
+    checkPublicAddress ? resolvePublicAddress(slug!) : Promise.resolve(null),
+  ]);
+  if (maintenanceActive) {
+    const unavailable = NextResponse.rewrite(new URL("/maintenance", request.url), {
+      status: 503, request: { headers },
+    });
+    unavailable.headers.set("Content-Security-Policy", csp);
+    unavailable.headers.set("X-Content-Type-Options", "nosniff");
+    unavailable.headers.set("Referrer-Policy", "no-referrer");
+    unavailable.headers.set("Cache-Control", "private, no-store");
+    unavailable.headers.set("Retry-After", "300");
+    return unavailable;
   }
   if (custom && !marker) {
     if (!domainName.safeParse(host).success || !supabaseUrl || !supabaseKey) domainFailure = 404;
@@ -132,20 +180,17 @@ export async function proxy(request: NextRequest) {
     response.headers.set("X-Content-Type-Options", "nosniff");
     return response;
   }
-  const slug = request.nextUrl.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)?.[1];
   let missing = false;
   let destination: URL | undefined;
   let redirectStatus: 307 | 308 = 307;
-  if (!custom && !canonicalTarget && slug && !isTopLevelPage(slug) && username.safeParse(canonicalUsername(slug)).success
-    && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method)) {
-    // Next's async dynamic notFound fallback can be blank without JavaScript.
-    const { data, error } = await anonymousClient().rpc("resolve_public_address", { p_name: canonicalUsername(slug) });
+  if (addressResult) {
+    const { data, error } = addressResult;
     missing = !error && data === null;
     const target = username.safeParse(data);
     if (!error && target.success && target.data !== slug) {
-      destination = new URL(`/${target.data}`, siteUrl());
+      destination = new URL(`/\${target.data}`, siteUrl());
       destination.search = request.nextUrl.search;
-      redirectStatus = target.data === canonicalUsername(slug) ? 308 : 307;
+      redirectStatus = target.data === canonicalUsername(slug!) ? 308 : 307;
     }
   }
   const response = canonicalTarget ? NextResponse.redirect(canonicalTarget, { status: 308 })

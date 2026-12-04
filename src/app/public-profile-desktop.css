@@ -226,3 +226,46 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Keep the desktop identity rail readable: its children must stack, not
+   compete for one flex row (which squeezed names and bios into single letters). */
+@media (min-width: 960px) {
+  .public-page-refresh .profile-card--bio-experience .profile-identity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    justify-items: start;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity > * {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity .profile-avatar-frame {
+    width: fit-content;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-name-heading {
+    margin: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-wrap: pretty;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-bio {
+    max-width: 42ch;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-badge-group,
+  .public-page-refresh .profile-card--bio-experience .profile-achievement-strip {
+    justify-content: flex-start;
+  }
+}

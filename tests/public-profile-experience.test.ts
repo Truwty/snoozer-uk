@@ -128,4 +128,60 @@ describe("Snoozer V2 published profile experience", () => {
     expect(consent).toContain("saveCountryAnalyticsConsent");
     expect(consent).toContain("hasPrivacySignal");
   });
+
+  it("keeps the desktop identity rail readable and prevents decorative tilt from skewing the page", async () => {
+    const [desktop, refresh] = await Promise.all([
+      read("src/app/public-profile-desktop.css"),
+      read("src/app/public-profile-refresh.css"),
+    ]);
+    expect(desktop).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(desktop).toContain(".profile-identity > *");
+    expect(desktop).toContain(".profile-name-heading");
+    expect(refresh).toContain('.profile-card[data-effect-interaction="tilt"]:hover');
+    expect(refresh).toContain("transform: none;");
+  });
+
+  it("starts public profile projections together and avoids eager full-media downloads", async () => {
+    const [page, renderer, layout] = await Promise.all([
+      read("src/app/[username]/page.tsx"),
+      read("src/components/profile-card.tsx"),
+      read("src/app/layout.tsx"),
+    ]);
+    expect(page).toContain("const [profile, achievements, cosmetics, presenceResult] = await Promise.all([");
+    expect(page).toContain("readPublicAchievements(canonicalName)");
+    expect(page).toContain("readPublicProfileCosmetics(canonicalName)");
+    expect(page).toContain("resolveOptionalWithin(readPublicAchievements(canonicalName), [])");
+    expect(page).toContain("timeoutMs = 1_500");
+    expect(renderer).toContain('preload="metadata"');
+    expect(layout).toContain("unstable_cache");
+    expect(layout).toContain('["snoozer-active-seasonal-theme-v1"], { revalidate: 30 }');
+  });
+
+
+  it("streams a useful profile loading state and bounds the shared seasonal lookup", async () => {
+    const [loading, layout, css] = await Promise.all([
+      read("src/app/[username]/loading.tsx"),
+      read("src/app/layout.tsx"),
+      read("src/app/public-profile-refresh.css"),
+    ]);
+    expect(loading).toContain('aria-busy="true"');
+    expect(loading).toContain("Loading profile…");
+    expect(loading).toContain("profile-loading-card");
+    expect(layout).toContain("Promise.race([");
+    expect(layout).toContain('error: "Seasonal theme lookup timed out."');
+    expect(css).toContain(".profile-loading-card");
+    expect(css).toContain("@keyframes profile-loading-shimmer");
+  });
+
+
+  it("caches repeated profile-address checks while preserving real 404 responses", async () => {
+    const proxy = await read("src/proxy.ts");
+    expect(proxy).toContain("async function maintenanceEnabled()");
+    expect(proxy).toContain("Date.now() + (error ? 1_000 : 5_000)");
+    expect(proxy).toContain("publicAddressCache");
+    expect(proxy).toContain("result.data !== null");
+    expect(proxy).toContain("resolvePublicAddress(slug!)");
+    expect(proxy).toContain("status: 404");
+  });
+
 });

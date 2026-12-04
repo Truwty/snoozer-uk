@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ViewTransition, type ReactNode } from "react";
+import { unstable_cache } from "next/cache";
 import { siteUrl } from "@/lib/env";
 import { browserThemeColour } from "@/lib/tokens";
 import { accountLocale } from "@/lib/account-locale";
@@ -23,6 +24,13 @@ import "./google-tag-manager.css";
 import "./seasonal-theme.css";
 import "./seasonal-cosmetics.css";
 import { GoogleTagManagerConsent } from "@/components/google-tag-manager-consent";
+
+// Seasonal overrides are public configuration shared by every visitor. Cache
+// the database projection briefly so each route does not block on a fresh RPC.
+const readSeasonalThemeConfig = unstable_cache(async () => {
+  const { data, error } = await anonymousClient().rpc("get_active_seasonal_theme");
+  return { data: error ? null : data, error: error ? error.message : null };
+}, ["snoozer-active-seasonal-theme-v1"], { revalidate: 30 });
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
@@ -59,7 +67,12 @@ export default async function Layout({ children }: { children: ReactNode }) {
   let seasonalEvent = seasonalHost ? getActiveSeasonalEvent(now) : null;
   if (seasonalHost) {
     try {
-      const { data, error } = await anonymousClient().rpc("get_active_seasonal_theme");
+      const { data, error } = await Promise.race([
+        readSeasonalThemeConfig(),
+        new Promise<{ data: null; error: string }>((resolve) => {
+          setTimeout(() => resolve({ data: null, error: "Seasonal theme lookup timed out." }), 500);
+        }),
+      ]);
       if (!error && data === null) {
         seasonalEvent = null;
       } else if (!error && data && typeof data === "object" && !Array.isArray(data)) {

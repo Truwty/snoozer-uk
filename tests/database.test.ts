@@ -2916,6 +2916,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await expect(saveEffects(0, effect)).rejects.toMatchObject({ code: "P1010" });
     await saveEffects(0, { ...effect, background: "gradient", border: "none" });
     expect(await result("select public.published_effect_tier($1) as value", ["effect-sql-check"])).toBe("free");
+    expect(await result<{ effectsAllowed: boolean; tier: string }>(
+      "select public.public_profile_effect_status($1) as value", ["effect-sql-check"],
+    )).toEqual({ effectsAllowed: true, tier: "free" });
 
     await db.exec("reset role");
     await db.query("insert into snoozer.entitlement_grants(owner_id,plan,plan_version,source,source_ref,starts_at,expires_at) values ($1,'plus',1,'staff','effects-plus',now()-interval '1 minute',now()+interval '1 day')", [alice]);
@@ -2923,11 +2926,17 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     await saveEffects(1, effect);
     await saveEffects(2, { ...effect, background: "none", border: "none", text: "rainbow" });
     expect(await result("select public.published_effect_tier($1) as value", ["effect-sql-check"])).toBe("plus");
+    expect(await result<{ effectsAllowed: boolean; tier: string }>(
+      "select public.public_profile_effect_status($1) as value", ["effect-sql-check"],
+    )).toEqual({ effectsAllowed: true, tier: "plus" });
 
     await db.exec("reset role");
     await db.exec("update snoozer.entitlement_grants set expires_at=now()-interval '1 second' where source_ref='effects-plus'");
     await act("anon");
     expect(await result("select public.published_effect_tier($1) as value", ["effect-sql-check"])).toBe("free");
+    expect(await result<{ effectsAllowed: boolean; tier: string }>(
+      "select public.public_profile_effect_status($1) as value", ["effect-sql-check"],
+    )).toEqual({ effectsAllowed: true, tier: "free" });
   });
 
   it("saves v2 profile designer appearance, enforces plan limits and isolates saved themes", async () => {
