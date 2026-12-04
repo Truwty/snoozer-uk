@@ -29,6 +29,7 @@ import { TextSectionsEditor } from "./text-sections-editor";
 import { ProfileBlocksEditor } from "./profile-blocks-editor";
 import { ProfileWidgetsEditor } from "./profile-widgets-editor";
 import { ExpandedProfileWidgetsEditor } from "./expanded-profile-widgets-editor";
+import type { ProfileWidgetKind } from "@/lib/profile-widgets";
 import { useDraftEditor } from "./use-draft-editor";
 import { usePointerReorder } from "./use-pointer-reorder";
 import { moveProfilePageElement, normalizeProfilePageLayout, remapProfileSectionPositions, type ProfilePageLayoutItem } from "@/lib/profile-layout";
