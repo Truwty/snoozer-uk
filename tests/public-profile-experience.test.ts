@@ -128,4 +128,31 @@ describe("Snoozer V2 published profile experience", () => {
     expect(consent).toContain("saveCountryAnalyticsConsent");
     expect(consent).toContain("hasPrivacySignal");
   });
+
+  it("keeps the desktop identity rail readable and prevents decorative tilt from skewing the page", async () => {
+    const [desktop, refresh] = await Promise.all([
+      read("src/app/public-profile-desktop.css"),
+      read("src/app/public-profile-refresh.css"),
+    ]);
+    expect(desktop).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(desktop).toContain(".profile-identity > *");
+    expect(desktop).toContain(".profile-name-heading");
+    expect(refresh).toContain('.profile-card[data-effect-interaction="tilt"]:hover');
+    expect(refresh).toContain("transform: none;");
+  });
+
+  it("starts public profile projections together and avoids eager full-media downloads", async () => {
+    const [page, renderer, layout] = await Promise.all([
+      read("src/app/[username]/page.tsx"),
+      read("src/components/profile-card.tsx"),
+      read("src/app/layout.tsx"),
+    ]);
+    expect(page).toContain("const [profile, achievements, cosmetics, presenceResult] = await Promise.all([");
+    expect(page).toContain("readPublicAchievements(canonicalName)");
+    expect(page).toContain("readPublicProfileCosmetics(canonicalName)");
+    expect(renderer).toContain('preload="metadata"');
+    expect(layout).toContain("unstable_cache");
+    expect(layout).toContain('["snoozer-active-seasonal-theme-v1"], { revalidate: 30 }');
+  });
+
 });
