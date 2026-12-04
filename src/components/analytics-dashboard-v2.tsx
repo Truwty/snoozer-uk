@@ -289,7 +289,7 @@ export function AnalyticsDashboardV2({
           <div><span className="analytics-v2-eyebrow">DESTINATION PERFORMANCE</span><h2>Link intelligence</h2></div>
           <div className="analytics-v2-table-actions">
             <label>Search links<input type="search" value={linkSearch} onChange={(event) => setLinkSearch(event.target.value)} placeholder="Find a destination" /></label>
-            <label>Sort by<select value={linkSort} onChange={(event) => setLinkSort(event.target.value as "clicks" | "label")}><option value="clicks">Most clicks</option><option value="label">Name</option></select></label>
+            <label htmlFor="analytics-v2-link-sort">Sort by</label><select id="analytics-v2-link-sort" value={linkSort} onChange={(event) => setLinkSort(event.target.value as "clicks" | "label")}><option value="clicks">Most clicks</option><option value="label">Name</option></select>
             <ExportLink profile={profile} range={range} breakdown="links" label="Export links" />
           </div>
         </div>
@@ -316,7 +316,7 @@ export function AnalyticsDashboardV2({
           <div><span className="analytics-v2-eyebrow">CAMPAIGN ATTRIBUTION</span><h2>Campaign intelligence</h2></div>
           <div className="analytics-v2-table-actions">
             <label>Search campaigns<input type="search" value={campaignSearch} onChange={(event) => setCampaignSearch(event.target.value)} placeholder="Find a campaign" /></label>
-            <label>Sort by<select value={campaignSort} onChange={(event) => setCampaignSort(event.target.value as "views" | "clicks" | "label")}><option value="views">Most views</option><option value="clicks">Most clicks</option><option value="label">Name</option></select></label>
+            <label htmlFor="analytics-v2-campaign-sort">Sort by</label><select id="analytics-v2-campaign-sort" value={campaignSort} onChange={(event) => setCampaignSort(event.target.value as "views" | "clicks" | "label")}><option value="views">Most views</option><option value="clicks">Most clicks</option><option value="label">Name</option></select>
             <ExportLink profile={profile} range={range} breakdown="campaigns" label="Export campaigns" />
           </div>
         </div>
