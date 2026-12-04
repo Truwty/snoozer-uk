@@ -42,9 +42,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         database text default null,
         username text default null,
         active boolean default null
-      ) returns boolean language sql as $ select true $;
+      ) returns boolean language sql as 'SELECT true';
       create function cron.schedule(job_name text, schedule text, command text)
-        returns bigint language sql as $ select 1::bigint $;
+        returns bigint language sql as 'SELECT 1::bigint';
       create schema storage;
       create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
       create table storage.objects(bucket_id text, name text, created_at timestamptz);
