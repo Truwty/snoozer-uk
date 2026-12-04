@@ -44,7 +44,7 @@ Threats include IDOR, forged account IDs, unsafe RPC grants, missing RLS and dat
 
 Controls include private application schema boundaries, verified-owner RPCs, server-side identity derivation and AAL2 for sensitive Owner writes. The 4 December production catalog query found 213 RLS-enabled application tables and no direct API-role table grants in `public` or `snoozer`. This is why the RLS/no-policy advisor notices must not be “fixed” with broad policies.
 
-A gap was identified in media/metadata side channels that used publication references without consistently applying the central profile block predicate. The pending remediation migration extends the same moderation predicate to public audio/video, Discord presence, avatar/gallery, custom-domain, alias, plan-tier and Owner-marker lookups. It also excludes individually hidden achievements from public aggregate holder counts.
+A gap was identified in media/metadata side channels that used publication references without consistently applying the central profile block predicate. The production migration `20261204094458` now extends the same moderation predicate to public audio/video, Discord presence, avatar/gallery, custom-domain, alias, plan-tier and Owner-marker lookups. It also excludes individually hidden achievements from public aggregate holder counts; live function definitions were verified after application.
 
 ### Database privileges and SECURITY DEFINER functions
 
@@ -52,7 +52,7 @@ Threats include unintended EXECUTE grants, search-path substitution and privileg
 
 The production snapshot contains 647 SECURITY DEFINER functions in the application schemas; all have a fixed `search_path`. Supabase warns on 24 anonymous and 255 authenticated callable public RPCs. These are not automatically vulnerabilities: exposed functions include public catalogue/profile readers and signed-in functions with explicit identity, ownership, service-role or AAL2 checks. The grants were reviewed in context, and the remediation avoids revoking intentional public site functionality in bulk.
 
-One private trigger function, `snoozer.retire_profile()`, has an unnecessary PUBLIC EXECUTE ACL. The pending migration revokes it from PUBLIC/anon/authenticated; the trigger remains intact.
+One private trigger function, `snoozer.retire_profile()`, has an unnecessary PUBLIC EXECUTE ACL. Migration `20261204094458` has revoked it from PUBLIC/anon/authenticated; the trigger remains intact in production.
 
 ### Media and file handling
 
@@ -98,7 +98,7 @@ Controls include full-history Gitleaks, dependency and policy audit, ESLint, Typ
 
 ## Data integrity and performance
 
-The current production performance advisor reports 51 foreign keys without covering indexes, 129 unused indexes and one table without a primary key. The pending migration adds a UUID primary key to `snoozer.achievement_progress` while retaining the existing logical uniqueness rules, and creates FK indexes only when no valid, ready, non-partial, non-expression index covers the full leading key columns. It does not drop “unused” indexes.
+The current production performance advisor reports 51 foreign keys without covering indexes, 129 unused indexes and one table without a primary key. Migration `20261204094542` added a UUID primary key to `snoozer.achievement_progress` while retaining the existing logical uniqueness rules, and created FK indexes only where no valid, ready, non-partial, non-expression index covered the full leading key columns. It did not drop “unused” indexes. Production verification confirms 333 rows retained, 333 unique IDs, both original logical indexes present, and zero remaining unindexed application foreign keys.
 
 ## High-priority operator actions
 
