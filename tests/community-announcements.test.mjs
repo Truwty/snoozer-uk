@@ -62,9 +62,9 @@ test("Discord shared delivery uses stable markers and restricts role pings to me
     api: {
       async request(path, options = {}) {
         if (path.endsWith("/messages?limit=100")) return [];
+        if (options.method === "PATCH") { permissionPatches.push({ path, body: options.body }); return {}; }
         if (path === "/channels/" + channelId) return { permission_overwrites: [] };
         if (path.includes("/roles")) return [{ id: roleId, mentionable: true }];
-        if (options.method === "PATCH") { permissionPatches.push({ path, body: options.body }); return {}; }
         if (options.method === "POST") {
           posted.push({ path, body: options.body });
           return { id: messageId };
@@ -207,8 +207,8 @@ test("Discord sends an explicit owner @everyone ping and pins an important annou
     api: {
       async request(path, options = {}) {
         if (path.endsWith("/messages?limit=100")) return [];
-        if (path === "/channels/" + channelId) return { permission_overwrites: [] };
         if (options.method === "PATCH") { permissionPatches.push({ path, body: options.body }); return {}; }
+        if (path === "/channels/" + channelId) return { permission_overwrites: [] };
         if (options.method === "POST") { posted.push(options.body); return { id: messageId }; }
         if (options.method === "PUT") { pinned.push(path); return null; }
         throw new Error("Unexpected Discord request " + path);
