@@ -190,6 +190,28 @@ revoke execute on function snoozer.valid_profile_widgets(jsonb) from public,anon
 alter table snoozer.profiles alter column widgets set default '{"version":3,"order":["guestbook","testimonials","poll","faq","tabs","updates","availability","reactions","events","progress","timeline","team"],"guestbook":{"enabled":false,"heading":"Guestbook","description":"Leave a message.","maxEntries":10,"submissionsOpen":true},"testimonials":{"enabled":false,"heading":"Testimonials","items":[]},"poll":{"enabled":false,"id":"00000000-0000-4000-8000-000000000001","question":"","options":[],"open":true,"closesAt":null,"showResultsBeforeVote":false},"faq":{"enabled":false,"heading":"Frequently asked questions","items":[]},"tabs":{"enabled":false,"heading":"More about me","items":[]},"updates":{"enabled":false,"heading":"Latest updates","items":[]},"availability":{"enabled":false,"heading":"Availability","status":"available","message":"","nextAvailableAt":null,"layout":"compact"},"reactions":{"enabled":false,"heading":"Leave a reaction","style":"pills"},"events":{"enabled":false,"heading":"Upcoming events","items":[],"presentation":"cards"},"progress":{"enabled":false,"heading":"Projects in progress","items":[],"presentation":"bar"},"timeline":{"enabled":false,"heading":"Milestones","items":[],"presentation":"vertical"},"team":{"enabled":false,"heading":"Team & credits","items":[],"presentation":"grid"},"presentation":{"guestbook":"list","testimonials":"stacked","poll":"list","faq":"accordion"},"layout":{"preset":"stacked","spacing":"balanced","widths":{"guestbook":"third","testimonials":"third","poll":"third","faq":"third","tabs":"third","updates":"third","availability":"third","reactions":"third","events":"third","progress":"third","timeline":"third","team":"third"},"alignments":{"guestbook":"left","testimonials":"left","poll":"left","faq":"left","tabs":"left","updates":"left","availability":"left","reactions":"left","events":"left","progress":"left","timeline":"left","team":"left"}}}'::jsonb;
 alter table snoozer.published_profiles alter column widgets set default '{"version":3,"order":["guestbook","testimonials","poll","faq","tabs","updates","availability","reactions","events","progress","timeline","team"],"guestbook":{"enabled":false,"heading":"Guestbook","description":"Leave a message.","maxEntries":10,"submissionsOpen":true},"testimonials":{"enabled":false,"heading":"Testimonials","items":[]},"poll":{"enabled":false,"id":"00000000-0000-4000-8000-000000000001","question":"","options":[],"open":true,"closesAt":null,"showResultsBeforeVote":false},"faq":{"enabled":false,"heading":"Frequently asked questions","items":[]},"tabs":{"enabled":false,"heading":"More about me","items":[]},"updates":{"enabled":false,"heading":"Latest updates","items":[]},"availability":{"enabled":false,"heading":"Availability","status":"available","message":"","nextAvailableAt":null,"layout":"compact"},"reactions":{"enabled":false,"heading":"Leave a reaction","style":"pills"},"events":{"enabled":false,"heading":"Upcoming events","items":[],"presentation":"cards"},"progress":{"enabled":false,"heading":"Projects in progress","items":[],"presentation":"bar"},"timeline":{"enabled":false,"heading":"Milestones","items":[],"presentation":"vertical"},"team":{"enabled":false,"heading":"Team & credits","items":[],"presentation":"grid"},"presentation":{"guestbook":"list","testimonials":"stacked","poll":"list","faq":"accordion"},"layout":{"preset":"stacked","spacing":"balanced","widths":{"guestbook":"third","testimonials":"third","poll":"third","faq":"third","tabs":"third","updates":"third","availability":"third","reactions":"third","events":"third","progress":"third","timeline":"third","team":"third"},"alignments":{"guestbook":"left","testimonials":"left","poll":"left","faq":"left","tabs":"left","updates":"left","availability":"left","reactions":"left","events":"left","progress":"left","timeline":"left","team":"left"}}}'::jsonb;
 
+-- Validate the converted snapshots explicitly so a migration failure identifies the exact row.
+do $
+declare bad record;
+begin
+  select id, username, widgets into bad
+  from snoozer.profiles
+  where not snoozer.valid_profile_widgets(widgets)
+  limit 1;
+  if found then
+    raise exception 'Widget V3 validator rejected draft profile %, username %, version %, size %',
+      bad.id, bad.username, bad.widgets->>'version', pg_column_size(bad.widgets);
+  end if;
+  select profile_id, revision, widgets into bad
+  from snoozer.published_profiles
+  where not snoozer.valid_profile_widgets(widgets)
+  limit 1;
+  if found then
+    raise exception 'Widget V3 validator rejected published profile %, revision %, version %, size %',
+      bad.profile_id, bad.revision, bad.widgets->>'version', pg_column_size(bad.widgets);
+  end if;
+end $;
+
 -- Rebind the existing CHECK constraints to the V1/V2/V3-aware validator.
 alter table snoozer.profiles drop constraint if exists profiles_widgets_check;
 alter table snoozer.published_profiles drop constraint if exists published_profiles_widgets_check;
