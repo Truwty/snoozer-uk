@@ -216,17 +216,46 @@ test("profile analytics records automatically, counts link clicks and exports on
     await page.getByRole("button", { name: "Log in", exact: true }).click();
     await expect(page).toHaveURL(/\/studio$/);
     await page.goto("/studio/analytics");
-    for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Visitor Devices","Most Clicked Socials","Most Clicked Buttons","Top Referrers","Top Countries by Views"]) {
-      await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Creator Analytics", exact: true })).toBeVisible();
+    for (const tab of ["Overview","Performance","Links","Campaigns","Traffic","Reports"]) {
+      await expect(page.getByRole("tab", { name: tab, exact: true })).toBeVisible();
     }
-    await expect(page.locator(".analytics-metric")).toHaveCount(4);
+    await expect(page.locator(".analytics-v2-metric")).toHaveCount(4);
+    await expect(page.getByText("2", { exact: true }).first()).toBeVisible();
+
+    await page.getByRole("tab", { name: "Links", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Link intelligence", exact: true })).toBeVisible();
+    const linkSearch = page.getByRole("searchbox", { name: "Search links" });
+    await linkSearch.fill("Work");
+    await expect(page.locator(".analytics-v2-table tbody tr")).toHaveCount(1);
+    await expect(page.locator(".analytics-v2-table tbody")).toContainText("Work");
+    await page.getByLabel("Sort by", { exact: true }).first().selectOption("label");
+
+    await page.getByRole("tab", { name: "Campaigns", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Campaign intelligence", exact: true })).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search campaigns" })).toBeVisible();
+    await expect(page.locator(".analytics-v2-table tbody")).toContainText("No campaign");
+
+    await page.getByRole("tab", { name: "Traffic", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Traffic intelligence", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Traffic sources", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Device categories", exact: true })).toBeVisible();
+
+    await page.getByRole("tab", { name: "Reports", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Download reports", exact: true })).toBeVisible();
     const linksCsv = await page.request.get("/api/v1/analytics/export?breakdown=links&profile=" + id);
     expect(linksCsv.status()).toBe(200);
-    expect(await linksCsv.text()).toBe('label,url,clicks\r\n"Work","https://example.com/",1\r\n');
+    expect(await linksCsv.text()).toBe('"label","url","clicks","previous_period_clicks"\r\n"Work","https://example.com/","1",""\r\n');
     const csv = await page.request.get("/api/v1/analytics/export?profile=" + id);
     expect(csv.status()).toBe(200);
     expect(csv.headers()["cache-control"]).toBe("private, no-store");
-    expect(await csv.text()).toMatch(/^date_utc,views,clicks\r\n\d{4}-\d{2}-\d{2},2,1\r\n$/);
+    expect(await csv.text()).toMatch(/^"date_utc","views","clicks"\r\n"\d{4}-\d{2}-\d{2}","2","1"\r\n$/);
+    const campaignCsv = await page.request.get("/api/v1/analytics/export?breakdown=campaigns&profile=" + id);
+    expect(campaignCsv.status()).toBe(200);
+    expect(await campaignCsv.text()).toContain('"No campaign","2","1"');
+    const trafficCsv = await page.request.get("/api/v1/analytics/export?breakdown=traffic&profile=" + id);
+    expect(trafficCsv.status()).toBe(200);
+    expect(await trafficCsv.text()).toContain('"direct","desktop","2","1"');
     expect((await visitor.request.get("/api/v1/analytics/export?profile=" + id)).status()).toBe(401);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -609,10 +638,12 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.locator(".studio-shop-filters button[aria-pressed='true']")).toContainText("Owned");
 
     await page.locator(".studio-sidebar-nav").getByRole("link", { name: "Analytics", exact: true }).click();
-    for (const heading of ["Account Analytics","Total Link Clicks","Click Rate","Profile Views","Average Daily Views","Visitor Devices","Most Clicked Socials","Most Clicked Buttons","Top Referrers","Top Countries by Views"]) {
-      await expect(page.getByText(heading, { exact: true }).first()).toBeVisible();
-    }
-    await expect(page.locator(".analytics-metric")).toHaveCount(4);
+    await expect(page.getByRole("heading", { name: "Creator Analytics", exact: true })).toBeVisible();
+    await expect(page.locator(".analytics-v2-tabs")).toBeVisible();
+    await expect(page.locator(".analytics-v2-metric")).toHaveCount(4);
+    await page.getByRole("tab", { name: "Performance", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Performance over time", exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Overview", exact: true }).click();
 
     await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: "Badges", exact: true })).toHaveCount(0);
     await page.goto("/studio/badges");
