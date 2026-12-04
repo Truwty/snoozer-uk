@@ -137,6 +137,13 @@ describe("Deeper Creator Analytics 2.0 calculations", () => {
 
   it("does not misidentify untagged traffic as a named campaign insight", () => {
     const withCampaigns = snapshot({
+      totals: {
+        current_views: 25, current_clicks: 0,
+        previous_views: 25, previous_clicks: 0,
+        period_days: 7,
+      },
+      traffic: [],
+      links: [],
       campaigns: [
         { id: nilUuid, label: "No campaign", views: 500, clicks: 200, previous_views: 0, previous_clicks: 0 },
         { id: "00000000-0000-4000-8000-000000000012", label: "Launch", views: 30, clicks: 10, previous_views: 20, previous_clicks: 5 },
