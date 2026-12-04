@@ -48,7 +48,7 @@ async function resolvePublicAddress(name: string) {
       const oldest = publicAddressCache.keys().next().value;
       if (oldest) publicAddressCache.delete(oldest);
     }
-    publicAddressCache.set(name, { data: result.data, expiresAt: Date.now() + 30_000 });
+    publicAddressCache.set(name, { data: result.data, expiresAt: Date.now() + 5_000 });
   }
   return result;
 }
