@@ -30,7 +30,7 @@ The Canvas provides five presets: Stacked, Split, Grid, Editorial and Compact. A
 
 ## Saving and publishing
 
-Widget edits use the normal Studio draft save path, revision checking, autosave, undo/redo and publication snapshots. Editing a draft does not change the public page until it is published. Existing v1 and v2 configurations are normalised to v3 without changing FAQ entries, testimonial content, Guestbook settings, poll identifiers, poll options or historical votes. Existing publications are also normalised with the four new widgets disabled by default.
+Widget edits use the normal Studio draft save path, revision checking, autosave, undo/redo and publication snapshots. Editing a draft does not change the public page until it is published. When an existing v1 or v2 configuration is read, the shared schema presents it as v3 with the four new widgets disabled by default, without changing FAQ entries, testimonial content, Guestbook settings, poll identifiers, poll options or historical votes. The database migration does not rewrite historical draft or publication JSON; stored revisions remain unchanged until their owner next saves and publishes an update.
 
 The widgets section remains one movable item in Page Builder. Its internal ordering is saved in the widget configuration, so old page layouts remain valid.
 
