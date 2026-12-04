@@ -50,9 +50,9 @@ export default async function Page({ params }: Props) {
     process.env.DISCORD_PRESENCE_ENABLED === "true"
       ? resolveOptionalWithin(
           storageAdmin().rpc("discord_presence_public", { p_username: canonicalName }),
-          { data: null, error: null },
+          { success: true, data: null, error: null, count: null, status: 200, statusText: "OK" },
         )
-      : Promise.resolve({ data: null, error: null }),
+      : Promise.resolve({ success: true, data: null, error: null, count: null, status: 200, statusText: "OK" }),
   ]);
   if (!profile) notFound();
   if (name !== profile.username) permanentRedirect(`/${profile.username}`);
