@@ -2,7 +2,7 @@
 
 **Last reviewed:** 4 December 2026  
 **Default branch:** main  
-**Reviewed main commit:** d7af238e07e3ab686a86f7e39b1aa030b66c98c6
+**Reviewed main commit:** 37d3fbb24859408282985621194dae817463be13
 
 ## Live platform state
 
@@ -11,10 +11,10 @@
 | Main website | Render service `snoozer-uk-production`; ID `srv-dbts6jon74is73en2rjg`; Frankfurt; Node; Free plan; follows `main`; commit auto-deploy enabled |
 | Primary website URL | https://snoozer.uk |
 | Render-generated URL | https://snoozer-uk-staging.onrender.com (the generated slug remains `snoozer-uk-staging`; it was not renamed) |
-| Latest main deployment | Render deploy `dep-dc9b71e0tbcc73de1q80`; status `live`; merge commit `d7af238e07e3ab686a86f7e39b1aa030b66c98c6`; completed 4 December 2026 at 12:37:40 UTC |
+| Latest main deployment | Render deploy `dep-dc9dh1ivcj2c73d2cang`; status `live`; merge commit `37d3fbb24859408282985621194dae817463be13`; completed 4 December 2026 at 15:15:50 UTC |
 | Status page | Separate Render service `snoozer-status`; ID `srv-dc4o01ajnfac73aclejg`; Frankfurt; Free plan; repository `Truwty/snoozer-status`; https://snoozer-status.onrender.com |
 | Supabase | Production project ref `edgptbiwswcdmmxzwhxv`; region eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
-| Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering`; `20261204094458_profile_media_moderation_discord_rate_limits`; `20261204094542_achievement_progress_primary_key_and_fk_indexes`; `20261204111441_expanded_profile_design_library` |
+| Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering`; `20261204094458_profile_media_moderation_discord_rate_limits`; `20261204094542_achievement_progress_primary_key_and_fk_indexes`; `20261204111441_expanded_profile_design_library`; `20261204150726_analytics_v2_period_snapshot` |
 | Publications scheduler | `snoozer-publications-v1`; every minute |
 | Analytics cleanup | `snoozer-analytics-cleanup-v1`; every five minutes |
 | Owner automation scheduler | `snoozer-owner-automation-tick`; active every minute; no rules configured at release |
@@ -23,11 +23,21 @@ Render's service API still reports an empty `healthCheckPath`, while the reposit
 
 The Status page has its own code repository and Render service. The Snoozer application repository contains the Supabase status-page schema and Owner-facing controls. Do not confuse the separate frontend service with the main profile application.
 
-## Latest main release — Owner Control Centre 4.0
+## Latest main release — Deeper Creator Analytics 2.0 (4 December 2026)
+
+- PR [#221 — Deeper Creator Analytics 2.0](https://github.com/Truwty/snoozer-uk/pull/221) is merged into `main`.
+- Merge commit: `37d3fbb24859408282985621194dae817463be13`.
+- Production Supabase migration `20261204150726_analytics_v2_period_snapshot` is recorded as migration 243. The snapshot function is owner-verified, SECURITY DEFINER with an empty search path, executable by `authenticated` only, and reads existing aggregate tables with RLS and direct SELECT denied to client/service roles.
+- Final PR CI run [#47361586403](https://github.com/Truwty/snoozer-uk/actions/runs/47361586403) passed on head `d00bfe044f2e966c9e997083f9ddf5bb80bc4d4f`: complete-history secret scan, dependency/policy audit, ESLint, TypeScript, unit/database tests, all five Playwright shards and aggregate `validate`.
+- Render production deploy `dep-dc9dh1ivcj2c73d2cang` is `live` on the exact merge commit. The successful deploy event completed at 15:15:50 UTC on 4 December 2026.
+- Production build compiled successfully, TypeScript passed, and the build dependency audit reported zero vulnerabilities. The runtime started Next.js and logged `Ready`; Render confirmed the primary URL `https://snoozer.uk`.
+- The premium-live startup check verified checkout remained enabled, the six configured prices, billing account and billing portal. No Stripe products, prices, checkout configuration, webhooks, subscriptions, customer records or Snoozer plan entitlements were changed.
+
+## Previous main release — Owner Control Centre 4.0
 
 - PR [#202 — Owner Control Centre 4.0](https://github.com/Truwty/snoozer-uk/pull/202) is merged.
-- Main is at `a8bd94e4dacc30091f4076419d0128af2c287d9b`.
-- The production Render deployment above is live on that exact commit.
+- At that release, main was at `a8bd94e4dacc30091f4076419d0128af2c287d9b`.
+- The production Render deployment for that release was live on its exact commit; the service has since advanced.
 - The connected production Supabase project accepted migration `20261203073050_owner_control_centre_4_foundations`. The repository migration filename was aligned to this recorded version before merge.
 - CI run [#47058653365](https://github.com/Truwty/snoozer-uk/actions/runs/47058653365) completed successfully on the final PR source head. The aggregate `validate` check passed with security/quality and all five browser shards.
 - Render's production build completed successfully, TypeScript passed, all 74 static pages generated, and the startup script reported its health check passed.
