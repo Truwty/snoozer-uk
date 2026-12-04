@@ -1,13 +1,16 @@
 import { z } from "zod";
+import { profileWidgetKinds, type ProfileWidgetKind } from "@/lib/profile-widgets";
 
 const sectionItem = z.strictObject({
   type: z.literal("section"),
   index: z.number().int().min(0).max(5),
 });
 const blockItem = z.strictObject({ type: z.literal("block"), id: z.uuid() });
+const widgetItem = z.strictObject({ type: z.literal("widget"), kind: z.enum(profileWidgetKinds) });
 const layoutItem = z.discriminatedUnion("type", [
   sectionItem,
   blockItem,
+  widgetItem,
   z.strictObject({ type: z.literal("links") }),
   z.strictObject({ type: z.literal("widgets") }),
   z.strictObject({ type: z.literal("gallery") }),
@@ -15,7 +18,7 @@ const layoutItem = z.discriminatedUnion("type", [
 
 export const profilePageLayout = z.strictObject({
   version: z.literal(1),
-  items: z.array(layoutItem).max(41),
+  items: z.array(layoutItem).max(53),
 }).superRefine((value, context) => {
   const keys = value.items.map((item) => item.type === "section" ? `section:${item.index}`
     : item.type === "block" ? `block:${item.id}` : item.type);
@@ -43,22 +46,33 @@ export type ProfileLayoutContent = {
     progress: { enabled: boolean };
     timeline: { enabled: boolean };
     team: { enabled: boolean };
+    order?: readonly ProfileWidgetKind[];
   };
   gallery?: readonly unknown[];
   blocks?: readonly { id: string; hidden?: boolean }[];
 };
 
 function keyOf(item: ProfilePageLayoutItem): string {
-  return item.type === "section" ? `section:${item.index}` : item.type === "block" ? `block:${item.id}` : item.type;
+  if (item.type === "section") return `section:${item.index}`;
+  if (item.type === "block") return `block:${item.id}`;
+  if (item.type === "widget") return `widget:${item.kind}`;
+  return item.type;
 }
 
 function defaultItems(content: ProfileLayoutContent): ProfilePageLayoutItem[] {
   const items: ProfilePageLayoutItem[] = content.sections.map((_, index) => ({ type: "section", index }));
   for (const block of content.blocks ?? []) if (!block.hidden) items.push({ type: "block", id: block.id });
   if ((content.links as readonly { hidden?: boolean }[]).some((link) => link.hidden !== true)) items.push({ type: "links" });
-  const hasWidgets = (["guestbook", "testimonials", "poll", "faq", "tabs", "updates", "availability", "reactions", "events", "progress", "timeline", "team"] as const)
-    .some((kind) => content.widgets[kind].enabled);
-  if (hasWidgets) items.push({ type: "widgets" });
+  const hasWidgets = profileWidgetKinds.some((kind) => content.widgets[kind].enabled);
+  if (hasWidgets) {
+    // Keep the legacy marker required by the database save contract; each
+    // enabled widget is now also a separately draggable canvas item.
+    items.push({ type: "widgets" });
+    const order = content.widgets.order ?? profileWidgetKinds;
+    for (const kind of order) {
+      if (content.widgets[kind].enabled) items.push({ type: "widget", kind });
+    }
+  }
   return items;
 }
 
@@ -80,6 +94,18 @@ export function normalizeProfilePageLayout(
     if (item.type === "block" && !(content.blocks ?? []).some((block) => block.id === item.id && !block.hidden)) continue;
     items.push(item);
     seen.add(key);
+    // Expand an old grouped widget entry at its original position. New layouts
+    // keep this invisible compatibility marker and persist each widget after it.
+    if (item.type === "widgets") {
+      const order = content.widgets.order ?? profileWidgetKinds;
+      for (const kind of order) {
+        const widget = { type: "widget" as const, kind };
+        const widgetKey = keyOf(widget);
+        if (!content.widgets[kind].enabled || !allowed.has(widgetKey) || seen.has(widgetKey)) continue;
+        items.push(widget);
+        seen.add(widgetKey);
+      }
+    }
   }
 
   for (const item of defaultItems(content)) {
