@@ -71,7 +71,6 @@ export function AdvancedProfileDesigner({
   const [appearanceCode, setAppearanceCode] = useState("");
   const [editingThemeId, setEditingThemeId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [libraryFrame, setLibraryFrame] = useState<NonNullable<Appearance["avatarFrame"]>["style"]>("laurel");
   const [libraryAnimation, setLibraryAnimation] = useState<(typeof animationNames)[number]>("float");
   const [libraryPreset, setLibraryPreset] = useState<LibraryPreset>("field-notes");
 
@@ -447,7 +446,7 @@ export function AdvancedProfileDesigner({
           {(["laurel","prism-ring","signal","starlight","shard","halo"] as const).map((value) => (
             <button key={value} type="button" className="profile-designer-library-frame"
               aria-pressed={frame.style === value} disabled={!allows(frameTier[value], tier)}
-              onClick={() => { setLibraryFrame(value); setFrame({ style: value }); }}>
+              onClick={() => setFrame({ style: value })}>
               <span className="profile-designer-library-frame-preview" data-frame={value} aria-hidden="true"><span/></span>
               <strong>{value.replaceAll("-"," ").replace(/^./,(letter)=>letter.toUpperCase())}</strong>
               <small>{frameTier[value].toUpperCase()}</small>
