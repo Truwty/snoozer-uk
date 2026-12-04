@@ -103,6 +103,7 @@ describe("expanded profile widget configuration", () => {
     };
     expect(profileWidgets.safeParse(valid).success).toBe(true);
     expect(profileWidgets.safeParse({ ...valid, team: { ...valid.team, extra: true } }).success).toBe(false);
+    expect(profileWidgets.safeParse({ ...valid, events: { ...valid.events, items: [{ ...valid.events.items[0], timezone: "Not/A-Timezone" }] } }).success).toBe(false);
     expect(profileWidgets.safeParse({ ...valid, layout: { ...valid.layout, preset: "custom" } }).success).toBe(false);
     expect(profileWidgets.safeParse({ ...valid, progress: { ...valid.progress, items: [{ ...valid.progress.items[0], target: 0 }] } }).success).toBe(false);
   });
