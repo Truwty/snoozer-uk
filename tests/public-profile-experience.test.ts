@@ -177,6 +177,7 @@ describe("Snoozer V2 published profile experience", () => {
     expect(proxy).toContain("async function maintenanceEnabled()");
     expect(proxy).toContain("Date.now() + (error ? 1_000 : 5_000)");
     expect(proxy).toContain("publicAddressCache");
+    expect(proxy).toContain("result.data !== null");
     expect(proxy).toContain("resolvePublicAddress(slug)");
     expect(proxy).toContain("status: 404");
   });
