@@ -67,7 +67,12 @@ export default async function Layout({ children }: { children: ReactNode }) {
   let seasonalEvent = seasonalHost ? getActiveSeasonalEvent(now) : null;
   if (seasonalHost) {
     try {
-      const { data, error } = await readSeasonalThemeConfig();
+      const { data, error } = await Promise.race([
+        readSeasonalThemeConfig(),
+        new Promise<{ data: null; error: string }>((resolve) => {
+          setTimeout(() => resolve({ data: null, error: "Seasonal theme lookup timed out." }), 500);
+        }),
+      ]);
       if (!error && data === null) {
         seasonalEvent = null;
       } else if (!error && data && typeof data === "object" && !Array.isArray(data)) {
