@@ -832,3 +832,11 @@
     max-height:min(280px,45svh);
   }
 }
+
+
+/* Profile effects are decorative; a hover tilt must never rotate the whole
+   published canvas or push content outside the viewport. */
+.public-page-refresh .profile-card[data-effect-interaction="tilt"],
+.public-page-refresh .profile-card[data-effect-interaction="tilt"]:hover {
+  transform: none;
+}
