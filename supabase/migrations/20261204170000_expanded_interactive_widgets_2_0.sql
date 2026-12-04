@@ -199,7 +199,7 @@ set widgets = widgets || jsonb_build_object(
   'progress', '{"enabled":false,"heading":"Projects in progress","items":[],"presentation":"bar"}'::jsonb,
   'timeline', '{"enabled":false,"heading":"Milestones","items":[],"presentation":"vertical"}'::jsonb,
   'team', '{"enabled":false,"heading":"Team & credits","items":[],"presentation":"grid"}'::jsonb,
-  'layout', '{"preset":"stacked","spacing":"balanced","widths":{"guestbook":"full","testimonials":"full","poll":"full","faq":"full","tabs":"full","updates":"full","availability":"full","reactions":"full","events":"full","progress":"full","timeline":"full","team":"full"},"alignments":{"guestbook":"left","testimonials":"left","poll":"left","faq":"left","tabs":"left","updates":"left","availability":"left","reactions":"left","events":"left","progress":"left","timeline":"left","team":"left"}}'::jsonb
+  'layout', '{"preset":"stacked","spacing":"balanced","widths":{"guestbook":"half","testimonials":"half","poll":"half","faq":"half","tabs":"half","updates":"half","availability":"half","reactions":"half","events":"half","progress":"half","timeline":"half","team":"half"},"alignments":{"guestbook":"left","testimonials":"left","poll":"left","faq":"left","tabs":"left","updates":"left","availability":"left","reactions":"left","events":"left","progress":"left","timeline":"left","team":"left"}}'::jsonb
 ) where widgets->>'version' = '2';
 
 update snoozer.published_profiles
@@ -210,7 +210,7 @@ set widgets = widgets || jsonb_build_object(
   'progress', '{"enabled":false,"heading":"Projects in progress","items":[],"presentation":"bar"}'::jsonb,
   'timeline', '{"enabled":false,"heading":"Milestones","items":[],"presentation":"vertical"}'::jsonb,
   'team', '{"enabled":false,"heading":"Team & credits","items":[],"presentation":"grid"}'::jsonb,
-  'layout', '{"preset":"stacked","spacing":"balanced","widths":{"guestbook":"full","testimonials":"full","poll":"full","faq":"full","tabs":"full","updates":"full","availability":"full","reactions":"full","events":"full","progress":"full","timeline":"full","team":"full"},"alignments":{"guestbook":"left","testimonials":"left","poll":"left","faq":"left","tabs":"left","updates":"left","availability":"left","reactions":"left","events":"left","progress":"left","timeline":"left","team":"left"}}'::jsonb
+  'layout', '{"preset":"stacked","spacing":"balanced","widths":{"guestbook":"half","testimonials":"half","poll":"half","faq":"half","tabs":"half","updates":"half","availability":"half","reactions":"half","events":"half","progress":"half","timeline":"half","team":"half"},"alignments":{"guestbook":"left","testimonials":"left","poll":"left","faq":"left","tabs":"left","updates":"left","availability":"left","reactions":"left","events":"left","progress":"left","timeline":"left","team":"left"}}'::jsonb
 ) where widgets->>'version' = '2';
 
 -- Rebind the existing CHECK constraints to the V1/V2/V3-aware validator.
