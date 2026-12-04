@@ -716,9 +716,55 @@
 }
 .public-page-refresh .profile-achievement-icon {
   display:grid; place-items:center; width:34px; height:34px;
+  position:relative;
   border:1px solid var(--achievement-edge); border-radius:9px;
   background:var(--achievement-tile); color:var(--achievement-ink);
   box-shadow:inset 0 1px rgba(255,255,255,.055); cursor:help;
+}
+.public-page-refresh .profile-achievement-icon:focus-visible {
+  outline:2px solid rgba(216,227,222,.82);
+  outline-offset:3px;
+}
+.public-page-refresh .profile-achievement-tooltip {
+  position:absolute;
+  inset-block-start:calc(100% + 8px);
+  inset-inline-start:50%;
+  z-index:90;
+  display:grid;
+  gap:4px;
+  width:max-content;
+  min-width:160px;
+  max-width:min(260px,calc(100vw - 32px));
+  padding:9px 11px;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:9px;
+  background:rgba(9,13,19,.98);
+  box-shadow:0 12px 30px rgba(0,0,0,.42);
+  color:rgba(255,255,255,.9);
+  text-align:left;
+  white-space:normal;
+  font-size:11px;
+  font-weight:450;
+  line-height:1.4;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:translate(-50%,4px);
+  transition:opacity .14s ease,transform .14s ease,visibility .14s ease;
+}
+.public-page-refresh .profile-achievement-tooltip strong {
+  color:#fff;
+  font-size:11px;
+  font-weight:750;
+}
+.public-page-refresh .profile-achievement-icon:hover > .profile-achievement-tooltip,
+.public-page-refresh .profile-achievement-icon:focus-visible > .profile-achievement-tooltip {
+  opacity:1;
+  visibility:visible;
+  transform:translate(-50%,0);
+}
+@media (prefers-reduced-motion:reduce) {
+  .public-page-refresh .profile-achievement-tooltip { transition:none; }
 }
 .public-page-refresh .profile-achievement-icon svg { display:block; overflow:visible; }
 .public-page-refresh .profile-achievement-item[data-rarity="epic"] .profile-achievement-icon,
