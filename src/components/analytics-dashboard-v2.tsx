@@ -84,13 +84,18 @@ function Comparison({ current, previous }: { current: number; previous: number |
   </span>;
 }
 
-function RankingRows({ rows, total }: { rows: Array<{ label: string; views: number; clicks: number }>; total: number }) {
+function RankingRows({ rows, total, hasComparison }: {
+  rows: Array<{ label: string; views: number; clicks: number; previousViews: number; previousClicks: number }>;
+  total: number;
+  hasComparison: boolean;
+}) {
   if (!rows.length) return <p className="analytics-v2-empty">No recorded activity in this period yet.</p>;
   return <ol className="analytics-v2-ranking">
     {rows.map((row) => <li key={row.label}>
       <div className="analytics-v2-ranking-copy">
         <strong>{row.label}</strong>
         <span>{number(row.views)} views · {number(row.clicks)} clicks</span>
+        {hasComparison && <small>Previous: {number(row.previousViews)} views · {number(row.previousClicks)} clicks</small>}
       </div>
       <div className="analytics-v2-bar" aria-label={percentage(total > 0 ? row.views / total * 100 : 0)}>
         <span style={{ width: Math.max(0, Math.min(100, total > 0 ? row.views / total * 100 : 0)) + "%" }} />
@@ -117,22 +122,30 @@ export function AnalyticsDashboardV2({
   countryMap?: ReactNode;
 }) {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [linkSearch, setLinkSearch] = useState("");
+  const [linkSort, setLinkSort] = useState<"clicks" | "label">("clicks");
+  const [campaignSearch, setCampaignSearch] = useState("");
+  const [campaignSort, setCampaignSort] = useState<"views" | "clicks" | "label">("views");
   const { totals, meta } = snapshot;
   const daily = fillAnalyticsV2Days(snapshot);
   const insights = generateAnalyticsV2Insights(snapshot);
   const averageViews = totals.period_days > 0 ? totals.current_views / totals.period_days : 0;
   const interactionRate = clicksPer100Views(totals.current_clicks, totals.current_views);
 
-  const sourceTotals = new Map<string, { views: number; clicks: number }>();
-  const deviceTotals = new Map<string, { views: number; clicks: number }>();
+  const sourceTotals = new Map<string, { views: number; clicks: number; previousViews: number; previousClicks: number }>();
+  const deviceTotals = new Map<string, { views: number; clicks: number; previousViews: number; previousClicks: number }>();
   for (const row of snapshot.traffic) {
-    const source = sourceTotals.get(row.source) ?? { views: 0, clicks: 0 };
+    const source = sourceTotals.get(row.source) ?? { views: 0, clicks: 0, previousViews: 0, previousClicks: 0 };
     source.views += row.views;
     source.clicks += row.clicks;
+    source.previousViews += row.previous_views;
+    source.previousClicks += row.previous_clicks;
     sourceTotals.set(row.source, source);
-    const device = deviceTotals.get(row.device) ?? { views: 0, clicks: 0 };
+    const device = deviceTotals.get(row.device) ?? { views: 0, clicks: 0, previousViews: 0, previousClicks: 0 };
     device.views += row.views;
     device.clicks += row.clicks;
+    device.previousViews += row.previous_views;
+    device.previousClicks += row.previous_clicks;
     deviceTotals.set(row.device, device);
   }
   const sources = [...sourceTotals.entries()]
@@ -142,9 +155,17 @@ export function AnalyticsDashboardV2({
     .map(([key, value]) => ({ label: deviceLabels[key] ?? key, ...value }))
     .sort((a, b) => b.views - a.views || b.clicks - a.clicks);
   const topCampaigns = [...snapshot.campaigns]
-    .sort((a, b) => b.views - a.views || b.clicks - a.clicks);
+    .filter((row) => row.label.toLowerCase().includes(campaignSearch.trim().toLowerCase()))
+    .sort((a, b) => campaignSort === "label"
+      ? a.label.localeCompare(b.label)
+      : campaignSort === "clicks"
+        ? b.clicks - a.clicks || b.views - a.views
+        : b.views - a.views || b.clicks - a.clicks);
   const topLinks = [...snapshot.links]
-    .sort((a, b) => b.clicks - a.clicks || a.label.localeCompare(b.label));
+    .filter((row) => (row.label + " " + row.url).toLowerCase().includes(linkSearch.trim().toLowerCase()))
+    .sort((a, b) => linkSort === "label"
+      ? a.label.localeCompare(b.label) || a.url.localeCompare(b.url)
+      : b.clicks - a.clicks || a.label.localeCompare(b.label));
   const linkTotal = snapshot.links.reduce((sum, row) => sum + row.clicks, 0);
   const rangeLabel = analyticsV2RangeLabel(range);
   const requestedDays = range === "all" ? null : Number(range.slice(0, -1));
@@ -266,7 +287,11 @@ export function AnalyticsDashboardV2({
       {activeTab === "links" && <>
         <div className="analytics-v2-section-heading">
           <div><span className="analytics-v2-eyebrow">DESTINATION PERFORMANCE</span><h2>Link intelligence</h2></div>
-          <ExportLink profile={profile} range={range} breakdown="links" label="Export links" />
+          <div className="analytics-v2-table-actions">
+            <label>Search links<input type="search" value={linkSearch} onChange={(event) => setLinkSearch(event.target.value)} placeholder="Find a destination" /></label>
+            <label>Sort by<select value={linkSort} onChange={(event) => setLinkSort(event.target.value as "clicks" | "label")}><option value="clicks">Most clicks</option><option value="label">Name</option></select></label>
+            <ExportLink profile={profile} range={range} breakdown="links" label="Export links" />
+          </div>
         </div>
         <p className="analytics-v2-explainer">Ranked by recorded clicks on published destinations. Snoozer does not record individual link impressions, so these totals are not per-link conversion rates.</p>
         {topLinks.length ? <div className="analytics-v2-table-wrap">
@@ -289,7 +314,11 @@ export function AnalyticsDashboardV2({
       {activeTab === "campaigns" && <>
         <div className="analytics-v2-section-heading">
           <div><span className="analytics-v2-eyebrow">CAMPAIGN ATTRIBUTION</span><h2>Campaign intelligence</h2></div>
-          <ExportLink profile={profile} range={range} breakdown="campaigns" label="Export campaigns" />
+          <div className="analytics-v2-table-actions">
+            <label>Search campaigns<input type="search" value={campaignSearch} onChange={(event) => setCampaignSearch(event.target.value)} placeholder="Find a campaign" /></label>
+            <label>Sort by<select value={campaignSort} onChange={(event) => setCampaignSort(event.target.value as "views" | "clicks" | "label")}><option value="views">Most views</option><option value="clicks">Most clicks</option><option value="label">Name</option></select></label>
+            <ExportLink profile={profile} range={range} breakdown="campaigns" label="Export campaigns" />
+          </div>
         </div>
         <p className="analytics-v2-explainer">Campaigns group eligible profile events using Snoozer-generated campaign links. Unmatched activity appears as No campaign.</p>
         {topCampaigns.length ? <div className="analytics-v2-table-wrap">
@@ -318,11 +347,11 @@ export function AnalyticsDashboardV2({
         <div className="analytics-v2-grid">
           <article className="analytics-v2-card">
             <h2>Traffic sources</h2>
-            <RankingRows rows={sources} total={totals.current_views} />
+            <RankingRows rows={sources} total={totals.current_views} hasComparison={meta.comparison_available} />
           </article>
           <article className="analytics-v2-card">
             <h2>Device categories</h2>
-            <RankingRows rows={devices} total={totals.current_views} />
+            <RankingRows rows={devices} total={totals.current_views} hasComparison={meta.comparison_available} />
           </article>
         </div>
         <article className="analytics-v2-card">
