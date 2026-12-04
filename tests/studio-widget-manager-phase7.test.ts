@@ -58,7 +58,8 @@ describe("Studio 2.0 Phase 7 Widget Manager", () => {
     expect(profileCard).toContain("hideGuestbook={entryExperience && !entered}");
     expect(publicWidgets).toContain("<GuestbookWidget");
     expect(profileCard).toContain("else if (item.type === \"widget\") child = renderWidgets(item.kind)");
-    expect(profileCard).toContain("entryExperience && !entered ? renderLinks() : visibleLayoutIndices.map((layoutIndex, visibleIndex) => renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length))");
+    expect(profileCard).toContain("entryExperience && !entered ? renderLinks() : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>");
+    expect(profileCard).toContain("renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length)");
   });
 
   it("preserves the existing widget content, poll identity and display ordering contracts", () => {
