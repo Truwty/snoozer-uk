@@ -3,12 +3,17 @@
 export const accountListCookie = "snoozer_saved_accounts_v1";
 export const activeAccountCookie = "snoozer_active_account_v1";
 export const pendingAccountCookie = "snoozer_pending_account_v1";
+export const pendingUserCookie = "snoozer_pending_user_v1";
 export const primarySlot = "primary";
 export const maxSavedAccounts = 4;
 export const sessionMaxAge = 60 * 60 * 24 * 365;
 
 export type SavedAccount = { slot: string; userId?: string; email?: string; label: string };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function validAuthUserId(value: unknown): value is string {
+  return typeof value === "string" && uuid.test(value);
+}
 
 export function validAccountSlot(value: unknown): value is string {
   return value === primarySlot || (typeof value === "string" && uuid.test(value));
