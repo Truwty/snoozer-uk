@@ -50,7 +50,7 @@ describe("public profile moderation and Discord abuse controls", () => {
     const galleryBody = migration.slice(galleryStart, galleryEnd);
     expect(galleryBody).toContain("not snoozer.public_profile_blocked(p.id,p.owner_id)");
     expect(galleryBody).toContain("p_name is null");
-    expect(galleryBody).toContain("p_owner=p_owner");
+    expect(galleryBody).toContain("p.owner_id=p_owner");
   });
 
   it("does not expose Discord presence for blocked or restricted profiles", () => {
