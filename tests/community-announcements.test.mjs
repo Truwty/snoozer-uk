@@ -48,6 +48,7 @@ test("incident status updates publish from the public update record, avoiding a 
 test("Discord shared delivery uses stable markers and restricts role pings to mentionable roles", async () => {
   const posted = [];
   const pinned = [];
+  const permissionPatches = [];
   const finished = [];
   const announcementId = uuid(1);
   const roleId = snowflake(1);
@@ -60,7 +61,9 @@ test("Discord shared delivery uses stable markers and restricts role pings to me
     api: {
       async request(path, options = {}) {
         if (path.endsWith("/messages?limit=100")) return [];
+        if (path === "/channels/" + channelId) return { permission_overwrites: [] };
         if (path.includes("/roles")) return [{ id: roleId, mentionable: true }];
+        if (options.method === "PATCH") { permissionPatches.push({ path, body: options.body }); return {}; }
         if (options.method === "POST") {
           posted.push({ path, body: options.body });
           return { id: messageId };
@@ -85,6 +88,10 @@ test("Discord shared delivery uses stable markers and restricts role pings to me
   assert.deepEqual(posted[0].body.allowed_mentions, { parse: [], roles: [roleId] });
   assert.match(posted[0].body.embeds[0].footer.text, new RegExp(announcementId));
   assert.deepEqual(pinned, ["/channels/" + channelId + "/pins/" + messageId]);
+  assert.equal(permissionPatches.length, 1);
+  assert.equal(permissionPatches[0].path, "/channels/" + channelId);
+  assert.equal(permissionPatches[0].body.permission_overwrites[0].id, snowflake(5));
+  assert.equal(permissionPatches[0].body.permission_overwrites[0].allow, String(1 << 13));
   assert.equal(finished[0][1], true);
   assert.equal(finished[0][2], messageId);
 });
@@ -185,6 +192,7 @@ test("Yapper uses the shared delivery record and a stable message marker", async
 test("Discord sends an explicit owner @everyone ping and pins an important announcement", async () => {
   const posted = [];
   const pinned = [];
+  const permissionPatches = [];
   const finished = [];
   const channelId = snowflake(30);
   const messageId = snowflake(31);
@@ -196,6 +204,8 @@ test("Discord sends an explicit owner @everyone ping and pins an important annou
     api: {
       async request(path, options = {}) {
         if (path.endsWith("/messages?limit=100")) return [];
+        if (path === "/channels/" + channelId) return { permission_overwrites: [] };
+        if (options.method === "PATCH") { permissionPatches.push({ path, body: options.body }); return {}; }
         if (options.method === "POST") { posted.push(options.body); return { id: messageId }; }
         if (options.method === "PUT") { pinned.push(path); return null; }
         throw new Error("Unexpected Discord request " + path);
@@ -221,5 +231,9 @@ test("Discord sends an explicit owner @everyone ping and pins an important annou
   assert.deepEqual(posted[0].allowed_mentions, { parse: ["everyone"], roles: [] });
   assert.doesNotMatch(posted[0].embeds[0].description, /@everyone/i);
   assert.deepEqual(pinned, ["/channels/" + channelId + "/pins/" + messageId]);
+  assert.equal(permissionPatches.length, 1);
+  assert.equal(permissionPatches[0].path, "/channels/" + channelId);
+  assert.equal(permissionPatches[0].body.permission_overwrites[0].id, snowflake(33));
+  assert.equal(permissionPatches[0].body.permission_overwrites[0].allow, String((1 << 13) + (1 << 17)));
   assert.equal(finished[0][1], true);
 });
