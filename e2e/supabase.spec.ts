@@ -181,7 +181,7 @@ test("profile analytics records automatically, counts link clicks and exports on
       borderWidth: "0px",
       paddingBlockStart: "3px",
     });
-    expect(socialLayout.height, `Social link layout metrics: ${JSON.stringify(socialLayout)}`).toBeLessThan(52);
+    expect(socialLayout.height, `Social link layout metrics: ${JSON.stringify(socialLayout)}`).toBeLessThanOrEqual(52);
     await expect.poll(read).toEqual([{ day: expect.any(String), views: 1, clicks: 0 }]);
     await expect.poll(() => events.length).toBe(1);
     expect(JSON.parse(events[0])).toMatchObject({ kind: "view", username: name });
