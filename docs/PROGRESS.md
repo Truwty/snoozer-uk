@@ -266,3 +266,47 @@ Production migration `20261204150726_analytics_v2_period_snapshot` has been appl
 - Existing analytics collection, privacy signals, country opt-in/minimum threshold and per-plan retention remain intact. No persistent visitor IDs, fingerprints, new tracking cookies, raw IP storage or new analytics event intake was introduced.
 - No Stripe Products, Prices, Checkout configuration, webhooks, subscriptions, customer records or Snoozer plan entitlements were changed.
 - PR merge, production migration, full CI, Render deployment and runtime startup verification are complete.
+
+
+## Expanded Interactive Widgets 2.0 — complete and live (4 December 2026)
+
+**Feature branch:** `feature/expanded-interactive-widgets-2-0`  
+**Tested feature head:** `4ba12fb5a458eebbf3c9568e21b90a32dce7b5c2`  
+**Merged application commit:** `bbb5845f5403b5fc4b8f1161dfb143a37182ba54`  
+**Pull request:** [#222 — Expanded Interactive Widgets 2.0](https://github.com/Truwty/snoozer-uk/pull/222)  
+**Production migration:** `20261204174413_expanded_interactive_widgets_2_0` (244 recorded migrations).  
+**Render deploy:** `dep-dc9fqc1srm7s73b66o8g` on the exact merge commit.
+
+### Shipped functionality
+
+- Expanded the creator widget schema to V3 and retained the V1/V2 validators for existing drafts and publications.
+- Added Events & Schedule (up to eight entries), Project Progress (up to four), Milestone Timeline (up to twelve) and Team & Credits (up to six).
+- Added the searchable Widget Library and Widget Canvas with Stacked, Split, Grid, Editorial and Compact presets; Compact, Balanced and Spacious gaps; per-widget Full/Half/Third widths; Left/Centre/Right alignment; drag ordering and accessible Up/Down alternatives.
+- Extended the shared Studio/public profile renderer with responsive layouts and reduced-motion handling. The Page Builder still treats Widgets as one movable section and the original eight widgets' API/interactions remain intact.
+- All twelve widgets remain available on Free, Plus, Pro and Studio. New widget links are restricted to HTTP/HTTPS; content is plain text. No arbitrary HTML/CSS/JS, provider scraping, external fetching, new visitor tracking or interaction tables were introduced.
+- Guestbook, Poll and Reactions token handling, identity limitations, moderation and historical identifiers remain on their existing paths.
+
+### Production database verification
+
+- Supabase project `edgptbiwswcdmmxzwhxv` remained `ACTIVE_HEALTHY` on PostgreSQL 17.12.0.000.
+- Migration `20261204174413_expanded_interactive_widgets_2_0` is recorded as the latest production migration (244 total).
+- Both `snoozer.profiles.widgets` and `snoozer.published_profiles.widgets` now default new records to version 3.
+- The ten existing drafts and 44 existing publications remain stored as version 2. All 54 existing payloads pass the current validator; zero invalid records were found. The migration did not backfill or rewrite historical JSON.
+- A live production SQL probe accepted the default V3 payload and a valid event, and rejected a `javascript:` event URL and duplicate event IDs.
+- Production schema constraints on drafts and publications continue to invoke `snoozer.valid_profile_widgets(jsonb)`.
+
+### CI and release evidence
+
+- Full PR CI [run #47390461749](https://github.com/Truwty/snoozer-uk/actions/runs/47390461749) passed on the exact tested feature head. Gitleaks secret scanning, dependency/policy audit (zero vulnerabilities), ESLint (zero errors; 15 warnings), TypeScript, unit/database tests and all five Playwright shards succeeded.
+- Unit/database suite: 103 test files and 723 tests passed. Playwright shards passed 23, 22, 22, 22 and 23 tests respectively (112 browser tests total). Each browser shard completed a production build successfully.
+- Post-merge CI [run #47391156887](https://github.com/Truwty/snoozer-uk/actions/runs/47391156887) completed its validation job successfully. The workflow intentionally skipped a duplicate full run because the exact PR head had already passed the full required CI suite.
+- PR #222 was merged into `main` as `bbb5845f5403b5fc4b8f1161dfb143a37182ba54`.
+- Render deploy `dep-dc9fqc1srm7s73b66o8g` is `live` on that exact SHA. The build emitted the `/studio/widgets` route; Next.js 16.4.6 reported ready in 1.624 seconds, the application's startup health check passed, and Render reported the service live with `https://snoozer.uk` as its primary URL.
+- The Render provider metadata still has an empty `healthCheckPath`; this is distinct from the application's successful startup health check.
+- An independent external browser smoke test against the canonical public profile route was not completed from this execution environment. The evidence above covers exact CI, production database read-back, Render deployment state and application startup/runtime logs.
+
+### Billing and data boundaries
+
+- No Stripe Products, Prices, Checkout settings, webhooks, subscriptions, customers, payment records or plan entitlements were changed.
+- Existing profile drafts, publications and history were preserved. The migration is additive and validates V3 for new writes while keeping stored V1/V2 data readable.
+- PR merge, production migration, full PR CI, Render deployment and startup health verification are complete.

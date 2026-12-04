@@ -28,8 +28,8 @@
       "id": "interactive-widgets",
       "category": "website",
       "title": "More interactive profile widgets",
-      "status": "in_progress",
-      "summary": "Implementation in progress: twelve creator-managed widgets, four new modules, five responsive layout presets and the Studio Widget Canvas. The production rollout remains pending full CI, database verification and Render release."
+      "status": "complete",
+      "summary": "Shipped 4 December 2026 in Expanded Interactive Widgets 2.0: twelve creator-managed widgets, four new modules, a searchable Widget Library, and a Widget Canvas with five responsive presets and per-widget layout controls. V3 preserves V1/V2 data; production migration, full CI and Render release verified on main commit bbb5845f5403b5fc4b8f1161dfb143a37182ba54."
     },
     {
       "id": "live-listening-status",
