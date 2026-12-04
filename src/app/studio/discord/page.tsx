@@ -18,7 +18,7 @@ const errors: Record<string, string> = {
   profile: "Choose a valid profile before changing Discord Presence.",
   disabled: "Discord Presence has not been activated yet. It will be enabled after the Discord bot, worker and policy review are complete.",
   age: "Confirm that you meet Discord’s minimum age requirement for your country before connecting.",
-  link: "Discord could not be linked. If you already use email sign-in, manual identity linking may need to be enabled in Supabase Auth settings.",
+  link: "Discord could not be linked to this Snoozer account. Try connecting it from Account Settings; existing email-first accounts also need Supabase Auth manual identity linking enabled.",
   connect: "Connect a Discord account to this Snoozer account before enabling presence.",
   fields: "Select at least one field to share, or turn public presence off.",
   save: "Your Discord Presence settings could not be saved. Please try again.",
@@ -48,7 +48,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       {query.saved === "1" && <p className="message success" role="status">Discord Presence settings saved.</p>}
       {query.linked === "1" && <p className="message success" role="status">Discord identity linked to your current Snoozer account.</p>}
       {query.disconnected === "1" && <p className="message success" role="status">Discord Presence disconnected. Your saved profile choices remain off.</p>}
-      {query.error && <p className="message error" role="alert">{errors[query.error] ?? "Something went wrong. Please try again."}</p>}
+      {query.error && <div className="message error discord-link-error" role="alert">
+        <p>{errors[query.error] ?? "Something went wrong. Please try again."}</p>
+        {query.error === "link" && <Link href="/studio/account">Open Account Settings to connect Discord ↗</Link>}
+      </div>}
 
       {!draft ? <div className="stack">
         <p>You need to claim a Snoozer profile before configuring public presence.</p>
