@@ -17,7 +17,7 @@ export const profileDensities = ["compact", "balanced", "airy"] as const;
 export const profileCorners = ["square", "soft", "round"] as const;
 export const profileEntrances = ["none", "fade", "rise"] as const;
 export const profileLayouts = ["centred", "editorial", "portfolio"] as const;
-export const profileTemplateStyles = ["slate","mono","paper","sakura","oni","cel","noir","dusk","grain","terminal","matrix","synthwave","forest","ocean","desert","arcade","esports","pixel","studio","brutalist","gallery","vinyl","waveform","backstage","cloud","bloom","lilac","obsidian","goldline","velvet"] as const;
+export const profileTemplateStyles = ["slate","mono","paper","sakura","oni","cel","noir","dusk","grain","terminal","matrix","synthwave","forest","ocean","desert","arcade","esports","pixel","studio","brutalist","gallery","vinyl","waveform","backstage","cloud","bloom","lilac","obsidian","goldline","velvet","monolith","signal-path","contour","prism-cut","solstice","atelier-grid"] as const;
 export type ProfileTemplateStyle = typeof profileTemplateStyles[number];
 const profileHexColour = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a six-digit hexadecimal colour.");
 const profileCustomColours = z.strictObject({
@@ -30,7 +30,7 @@ const profileCustomColours = z.strictObject({
   gradientEnd: profileHexColour.optional(),
 });
 export const avatarFrameSettings = z.strictObject({
-  style: z.enum(["none","minimal","double","neon","gradient","orbit","chrome","glass","pulse","holographic","royal","cyber","eclipse"]),
+  style: z.enum(["none","minimal","double","neon","gradient","orbit","chrome","glass","pulse","holographic","royal","cyber","eclipse","laurel","prism-ring","signal","starlight","shard","halo"]),
   color: profileHexColour.optional(),
   secondaryColor: profileHexColour.optional(),
   width: z.number().int().min(1).max(16).optional(),
@@ -67,7 +67,7 @@ export const entranceAnimationSettings = z.strictObject({
   stagger: z.number().int().min(0).max(1000).optional(),
   easing: z.enum(["ease","ease-in","ease-out","ease-in-out","spring"]).optional(),
   elements: z.strictObject({
-    avatar: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
+    avatar: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"]).optional(),
     username: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
     bio: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
     socials: z.enum(["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"]).optional(),
