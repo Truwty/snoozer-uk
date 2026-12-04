@@ -23,6 +23,36 @@ describe("public profile moderation and Discord abuse controls", () => {
     expect(migration.slice(start, end)).toContain("not snoozer.public_profile_blocked(p.id,p.owner_id)");
   });
 
+  it("gates public plan-tier lookups on the central profile block predicate", () => {
+    const start = migration.indexOf("create or replace function public.published_effect_tier");
+    const end = migration.indexOf("$function$;", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(migration.slice(start, end)).toContain("not snoozer.public_profile_blocked(p.id,p.owner_id)");
+  });
+
+  it("does not resolve custom domains for blocked or restricted profiles", () => {
+    const start = migration.indexOf("create or replace function public.resolve_profile_domain");
+    const end = migration.indexOf("$function$;", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(migration.slice(start, end)).toContain("not snoozer.public_profile_blocked(p.id,p.owner_id)");
+  });
+
+  it("gates public avatar and gallery object resolution without blocking owner previews", () => {
+    const avatarStart = migration.indexOf("create or replace function public.published_avatar_scope");
+    const avatarEnd = migration.indexOf("$function$;", avatarStart);
+    const avatarBody = migration.slice(avatarStart, avatarEnd);
+    expect(avatarBody).toContain("not snoozer.public_profile_blocked(p.id,p.owner_id)");
+
+    const galleryStart = migration.indexOf("create or replace function public.gallery_object");
+    const galleryEnd = migration.indexOf("$function$;", galleryStart);
+    const galleryBody = migration.slice(galleryStart, galleryEnd);
+    expect(galleryBody).toContain("not snoozer.public_profile_blocked(p.id,p.owner_id)");
+    expect(galleryBody).toContain("p_name is null");
+    expect(galleryBody).toContain("p_owner=p_owner");
+  });
+
   it("does not expose Discord presence for blocked or restricted profiles", () => {
     const start = migration.indexOf("create or replace function public.discord_presence_public");
     const end = migration.indexOf("$function$;", start);
