@@ -22,7 +22,7 @@
       "category": "website",
       "title": "Deeper Creator Analytics 2.0",
       "status": "complete",
-      "summary": "Shipped 4 December 2026: UTC reporting periods and retained-history comparisons, Studio Overview/Performance/Links/Campaigns/Traffic/Reports, bounded owner-verified snapshot SQL, deterministic evidence-gated insights and private formula-safe CSV exports. Reuses existing aggregate data and leaves Stripe billing unchanged."
+      "summary": "Shipped 4 December 2026 in Deeper Creator Analytics 2.0: UTC period comparisons, link and campaign intelligence, traffic/device reporting, deterministic sample-gated insights and private CSV exports."
     },
     {
       "id": "interactive-widgets",
