@@ -1114,7 +1114,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
           }} />
         {dropActive && <div className="preview-drop-overlay" aria-hidden="true"><span>Drop to add to your page</span></div>}
       </div>
-      <p className="preview-drop-help">Tip: drag any block from <strong>Add to page</strong> and drop it onto this preview. You can also use the <strong>+</strong> buttons.</p>
+      <p className="preview-drop-help">Drag sections, content blocks and individual widgets anywhere in this full-page canvas. Drop them between other elements, then save or publish to apply the new order.</p>
     </aside>
   </div></div>;
 }
