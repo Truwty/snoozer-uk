@@ -1,20 +1,20 @@
 # Snoozer.uk — release and engineering status
 
-**Last reviewed:** 3 December 2026  
+**Last reviewed:** 4 December 2026  
 **Default branch:** main  
-**Reviewed main commit:** 450f85a7f85021765c7db6acd27261311eae5264
+**Reviewed main commit:** a9c1da634f472c5f96b962763f9c010835686ea2
 
 ## Live platform state
 
-| System | Verified state on 3 December 2026 |
+| System | Verified state on 4 December 2026 |
 | --- | --- |
 | Main website | Render service `snoozer-uk-production`; ID `srv-dbts6jon74is73en2rjg`; Frankfurt; Node; Free plan; follows `main`; commit auto-deploy enabled |
 | Primary website URL | https://snoozer.uk |
 | Render-generated URL | https://snoozer-uk-staging.onrender.com (the generated slug remains `snoozer-uk-staging`; it was not renamed) |
-| Latest main deployment | Render deploy `dep-dc8ku5dg1s2s73aab18g`; status `live`; merge commit `450f85a7f85021765c7db6acd27261311eae5264`; completed 3 December 2026 at 11:16:44 UTC |
+| Latest main deployment | Render deploy `dep-dc965sgm7kps73ficrvg`; status `live`; merge commit `a9c1da634f472c5f96b962763f9c010835686ea2`; completed 4 December 2026 at 06:53:44 UTC |
 | Status page | Separate Render service `snoozer-status`; ID `srv-dc4o01ajnfac73aclejg`; Frankfurt; Free plan; repository `Truwty/snoozer-status`; https://snoozer-status.onrender.com |
 | Supabase | Production project ref `edgptbiwswcdmmxzwhxv`; region eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
-| Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering` |
+| Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering`; `20261204094458_profile_media_moderation_discord_rate_limits`; `20261204094542_achievement_progress_primary_key_and_fk_indexes` |
 | Publications scheduler | `snoozer-publications-v1`; every minute |
 | Analytics cleanup | `snoozer-analytics-cleanup-v1`; every five minutes |
 | Owner automation scheduler | `snoozer-owner-automation-tick`; active every minute; no rules configured at release |
@@ -129,3 +129,41 @@ A clean CI run or source review is not a penetration test and does not guarantee
 - No seasonal LIVE Stripe Coupon, Price, Product or promotion was created or activated. No giveaway prize or live giveaway was configured. Existing Plus/Pro/Studio prices, active subscriptions and entitlements were not changed.
 - A separate interactive browser session against the external canonical domain was unavailable in this run. The Render internal health endpoint passed and the new scheduled workflow will provide continuous external route probes.
 
+
+
+## Security & Codebase Remediation — 4 December 2026
+
+**Remediation branch:** `security/full-codebase-remediation-2026-12-04`  
+**Pull request:** [#217 — Security & Codebase Remediation](https://github.com/Truwty/snoozer-uk/pull/217)  
+**Baseline commit:** `a9c1da634f472c5f96b962763f9c010835686ea2`  
+**Validated PR head:** `eff49a83ca4cdadcc8af6b80bc6f1fe6c925d600`  
+**Full CI:** [run #47309932549](https://github.com/Truwty/snoozer-uk/actions/runs/47309932549) — all jobs successful.
+
+### Verified work in the branch
+
+- Reconciled the production migration registry and repository: all 241 applied migration versions have matching files; restored the three applied production migrations absent from Git and removed three obsolete repository-only migrations.
+- Added central moderation checks to public media, Discord Presence, avatar/gallery, alias, domain and public metadata lookups.
+- Restored the service-only Discord Creator verification RPC and moved ticket cooldown enforcement into the ticket-creation transaction.
+- Removed an unnecessary PUBLIC execute ACL from the private profile-retirement trigger function.
+- Added a primary key to the achievement progress ledger and safe FK-index creation.
+- Hardened OAuth identity linking with a short-lived pending-user binding and same-user callback checks.
+- Preserved caller abort signals across shared Supabase fetch timeouts and handled aborted Discord Presence request streams.
+- Tightened the post-merge CI fast path to verify the exact workflow, event, commit and successful aggregate job.
+- Refreshed this progress record's companion documents: `docs/security-audit.md` and `docs/threat-model.md`.
+
+### Production database changes complete; code release pending
+
+Both production migrations below were applied and verified in the connected production project before the code release. PR #217 remains the release gate; no merge or Render deploy of the remediation branch has occurred as of this record. The applied migrations are:
+
+1. `20261204094458_profile_media_moderation_discord_rate_limits`
+2. `20261204094542_achievement_progress_primary_key_and_fk_indexes`
+
+Do not mark this programme released until PR #217 is merged, Render reports the exact main merge commit live, and post-deploy smoke checks are complete.
+
+### Operator configuration still required
+
+- Supabase Auth Manual Linking is disabled in production, as shown by Auth `404: Manual linking is disabled` logs. Enable it in Authentication settings to restore Discord identity linking.
+- Supabase leaked-password protection is disabled according to the Security Advisor. Enable it if the current plan supports it.
+- Render's service metadata still reports a blank health-check path even though `render.yaml` specifies `/health/live`. The route exists; the provider setting remains discrepant.
+
+See `docs/security-audit.md` for the full evidence, counts and review limitations, and `docs/threat-model.md` for the updated threat boundaries.

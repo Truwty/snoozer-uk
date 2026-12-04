@@ -5,12 +5,13 @@ import { cookies } from "next/headers";
 import { siteUrl, supabaseConfig } from "./env";
 import { sessionMaxAge, sessionStorageName } from "./account-sessions";
 import { currentSlot } from "./account-session-server";
+import { withAbortTimeout } from "./fetch-signal";
 
 const options = {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   global: {
     fetch: (input: RequestInfo | URL, init?: RequestInit) =>
-      fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(8000) }),
+      fetch(input, { ...init, cache: "no-store", signal: withAbortTimeout(init?.signal, 8000) }),
   },
 };
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   accountCookieOptions, isSessionCookieName, maxSavedAccounts, primarySlot,
   readSavedAccounts, remainingAccounts, selectedAccountSlot, sessionStorageName,
-  validAccountSlot,
+  validAccountSlot, validAuthUserId,
 } from "@/lib/account-sessions";
 
 const a = "3fa85f76-6ab3-42c0-a749-31e5d908fbbe";
@@ -13,6 +13,12 @@ describe("browser-local account slots", () => {
     expect(sessionStorageName(primarySlot)).toBeUndefined();
     expect(readSavedAccounts(undefined)).toEqual([{ slot: primarySlot, label: "My account" }]);
     expect(selectedAccountSlot(undefined, readSavedAccounts(undefined))).toBe(primarySlot);
+  });
+  it("accepts only UUIDs as pending OAuth identity bindings", () => {
+    expect(validAuthUserId(a)).toBe(true);
+    expect(validAuthUserId("not-a-user")).toBe(false);
+    expect(validAuthUserId("primary")).toBe(false);
+    expect(validAuthUserId(undefined)).toBe(false);
   });
   it("recognises default and numbered Supabase session cookie chunks", () => {
     expect(isSessionCookieName("sb-project-auth-token")).toBe(true);

@@ -9,7 +9,7 @@ describe("Owner community support dispatch", () => {
     expect(action).toContain("await requireOwner()");
     expect(action).toContain('client.rpc("owner_community_dispatch_create"');
     expect(action).toContain('p_action: "reply"');
-    const sql = await read("supabase/migrations/20261202173000_owner_community_dispatch.sql");
+    const sql = await read("supabase/migrations/20261202174104_owner_community_dispatch.sql");
     expect(sql).toContain("snoozer.admin_actor(true)");
     expect(sql).toContain("community.ticket.reply.queued");
     expect(sql).toContain("unique (actor_id, request_token)");
@@ -18,7 +18,7 @@ describe("Owner community support dispatch", () => {
   });
 
   it("restricts queue claims and delivery acknowledgements to the service role", async () => {
-    const sql = await read("supabase/migrations/20261202173000_owner_community_dispatch.sql");
+    const sql = await read("supabase/migrations/20261202174104_owner_community_dispatch.sql");
     expect(sql).toContain("Worker service role required");
     expect(sql).toContain("grant execute on function public.owner_community_dispatch_claim(text,text,integer) to service_role");
     expect(sql).toContain("grant execute on function public.owner_community_dispatch_finish(uuid,boolean,text,text) to service_role");
@@ -30,7 +30,7 @@ describe("Owner community support dispatch", () => {
   });
 
   it("keeps the worker claim's data-modifying CTE at statement top level", async () => {
-    const sql = await read("supabase/migrations/20261202174600_fix_owner_dispatch_claim_cte.sql");
+    const sql = await read("supabase/migrations/20261202174757_fix_owner_dispatch_claim_cte.sql");
     const start = sql.indexOf("create or replace function public.owner_community_dispatch_claim");
     const section = sql.slice(start, sql.indexOf("$function$;", start + 30) + 11);
     expect(section).toContain("with exhausted as");
@@ -68,7 +68,7 @@ describe("Owner community support dispatch", () => {
   });
 
   it("restricts dispatch history to the authenticated Owner registry", async () => {
-    const sql = await read("supabase/migrations/20261202173000_owner_community_dispatch.sql");
+    const sql = await read("supabase/migrations/20261202174104_owner_community_dispatch.sql");
     expect(sql).toContain("function public.owner_community_dispatch_recent");
     expect(sql).toContain("snoozer.admin_actor(false)");
     expect(sql).toContain("grant execute on function public.owner_community_dispatch_recent(integer) to authenticated");

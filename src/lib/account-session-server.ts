@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { siteUrl } from "@/lib/env";
 import {
-  accountCookieOptions, accountListCookie, activeAccountCookie, pendingAccountCookie,
+  accountCookieOptions, accountListCookie, activeAccountCookie, pendingAccountCookie, pendingUserCookie, validAuthUserId,
   readSavedAccounts, selectedAccountSlot, validAccountSlot,
   type SavedAccount, primarySlot, maxSavedAccounts,
 } from "@/lib/account-sessions";
@@ -19,12 +19,20 @@ export function pendingSlot(jar: Jar) {
   const slot = jar.get(pendingAccountCookie)?.value;
   return validAccountSlot(slot) ? slot : null;
 }
-export function markPending(jar: Jar, slot: string) {
+export function markPending(jar: Jar, slot: string, userId?: string) {
   if (!validAccountSlot(slot)) throw new Error("Invalid pending slot");
+  if (userId !== undefined && !validAuthUserId(userId)) throw new Error("Invalid pending user");
   jar.set(pendingAccountCookie, slot, accountCookieOptions(secure(), 600));
+  if (userId) jar.set(pendingUserCookie, userId, accountCookieOptions(secure(), 600));
+  else jar.delete(pendingUserCookie);
+}
+export function pendingUserId(jar: Jar) {
+  const userId = jar.get(pendingUserCookie)?.value;
+  return validAuthUserId(userId) ? userId : null;
 }
 export function clearPending(jar: Jar) {
   jar.delete(pendingAccountCookie);
+  jar.delete(pendingUserCookie);
 }
 export function chooseAccount(jar: Jar, slot: string) {
   if (!storedAccounts(jar).some((entry) => entry.slot === slot)) throw new Error("Unknown account slot");

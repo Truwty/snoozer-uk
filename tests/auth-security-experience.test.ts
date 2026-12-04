@@ -101,6 +101,22 @@ describe("Snoozer Phase 5 authentication and account security experience", () =>
     expect(studio).not.toContain(".studio-main-content { overflow: hidden");
   });
 
+  it("binds Discord and Google identity linking callbacks to the initiating user", async () => {
+    const discord = await read("src/app/studio/discord/actions.ts");
+    const google = await read("src/app/auth/actions.ts");
+    const callback = await read("src/app/auth/callback/route.ts");
+    const sessionServer = await read("src/lib/account-session-server.ts");
+    expect(discord).toContain('client.rpc("get_draft", { p_profile: profileId.data })');
+    expect(discord).toContain("markPending(jar, slot, user.id)");
+    expect(google).toContain("markPending(jar, slot, current.user.id)");
+    expect(sessionServer).toContain("pendingUserCookie");
+    expect(sessionServer).toContain("export function pendingUserId(jar: Jar)");
+    expect(callback).toContain("const linkingFlow = googleLinkFlow || presenceFlow");
+    expect(callback).toContain("before?.data.user?.id !== expectedUserId");
+    expect(callback).toContain("data.user.id !== expectedUserId");
+    expect(callback).toContain("const existing = linkingFlow ? null");
+  });
+
   it("keeps Google, Discord, Yapper and email sign-in entry points wired", async () => {
     const signIn = await read("src/app/sign-in/page.tsx");
     const signUp = await read("src/app/sign-up/page.tsx");

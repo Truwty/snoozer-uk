@@ -271,6 +271,26 @@ describe("signed worker ingestion boundary", () => {
     expect(deps.ingest).not.toHaveBeenCalled();
   });
 
+  it("handles a request body stream aborted by the peer without throwing", async () => {
+    const deps = dependencies();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(new Error("aborted"));
+      },
+    });
+    const request = new Request("https://snoozer.uk/api/v1/internal/discord/presence", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+      // @ts-expect-error Node's streaming Request requires duplex for a body.
+      duplex: "half",
+    });
+    const result = await receiveDiscordPresenceInternal(request, secret, deps, now);
+    expect(result.status).toBe(408);
+    expect(deps.subscriptions).not.toHaveBeenCalled();
+    expect(deps.ingest).not.toHaveBeenCalled();
+  });
+
   it("fails closed when the database or subscription projection is unavailable", async () => {
     const deps = dependencies();
     deps.subscriptions.mockRejectedValueOnce(new Error("database unavailable"));

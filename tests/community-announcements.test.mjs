@@ -9,7 +9,7 @@ const uuid = n => "30000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const snowflake = n => "123456789012345" + String(n).padStart(2, "0");
 
 test("central notification migration isolates tables and requires Owner AAL2", async () => {
-  const sql = await read("supabase/migrations/20261202110000_cross_platform_community_notifications.sql");
+  const sql = await read("supabase/migrations/20261202135726_cross_platform_community_notifications.sql");
   for (const table of [
     "community_announcements",
     "community_announcement_deliveries",
@@ -28,7 +28,7 @@ test("central notification migration isolates tables and requires Owner AAL2", a
 });
 
 test("maintenance setting is treated as boolean and old independent triggers are replaced", async () => {
-  const sql = await read("supabase/migrations/20261202110000_cross_platform_community_notifications.sql");
+  const sql = await read("supabase/migrations/20261202135726_cross_platform_community_notifications.sql");
   assert.match(sql, /v_enabled := new\.value;/);
   assert.doesNotMatch(sql, /new\.value\s*=\s*'true'::jsonb/);
   assert.match(sql, /drop trigger if exists discord_maintenance_announcement/);
@@ -37,7 +37,7 @@ test("maintenance setting is treated as boolean and old independent triggers are
 });
 
 test("incident status updates publish from the public update record, avoiding a duplicate incident edit notice", async () => {
-  const sql = await read("supabase/migrations/20261202110000_cross_platform_community_notifications.sql");
+  const sql = await read("supabase/migrations/20261202135726_cross_platform_community_notifications.sql");
   assert.match(sql, /create trigger community_status_incident_announcement\s+after insert or update on public\.status_incidents/s);
   assert.match(sql, /create trigger community_status_update_announcement\s+after insert on public\.status_incident_updates/s);
   assert.match(sql, /new\.visibility<>'public'/);

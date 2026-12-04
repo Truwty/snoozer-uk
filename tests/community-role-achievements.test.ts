@@ -6,7 +6,7 @@ const read = (path: string) => readFile(new URL("../" + path, import.meta.url), 
 
 describe("Snoozer staff and plan profile recognition", () => {
   it("defines all ten configured Snoozer staff roles as non-purchasable identity markers", async () => {
-    const migration = await read("supabase/migrations/20261204130000_community_staff_and_plan_profile_markers.sql");
+    const migration = await read("supabase/migrations/20261204063403_community_staff_and_plan_profile_markers.sql");
     const roleKeys = [
       "admin", "senior_moderator", "moderator", "community_manager", "support_manager",
       "support_team", "ticket_support", "developer", "event_host", "community_helper",
@@ -18,16 +18,19 @@ describe("Snoozer staff and plan profile recognition", () => {
     expect(migration).toContain("award_mode");
   });
 
-  it("uses icon glyphs that the public profile renderer actually supports", async () => {
-    const migration = await read("supabase/migrations/20261204130000_community_staff_and_plan_profile_markers.sql");
+  it("uses icon glyphs that the final applied migration state supports", async () => {
+    const migration = await read("supabase/migrations/20261204063403_community_staff_and_plan_profile_markers.sql");
+    const iconFix = await read("supabase/migrations/20261204063531_fix_staff_ticket_support_icon.sql");
     const icons = [...migration.matchAll(/\('staff-[^']+','[^']+','[^']+','([a-z][a-z0-9-]+)','identity'/g)]
       .map((match) => match[1]);
     expect(icons).toHaveLength(10);
-    for (const icon of icons) expect(ACHIEVEMENT_ICON_KEYS).toContain(icon);
+    expect(iconFix).toContain("icon_key='list-checks'");
+    const finalIcons = icons.map(icon => icon === "message-square" ? "list-checks" : icon);
+    for (const icon of finalIcons) expect(ACHIEVEMENT_ICON_KEYS).toContain(icon);
   });
 
   it("sorts owner and staff markers before Plus, Pro, Studio and cosmetic achievements", async () => {
-    const migration = await read("supabase/migrations/20261204130000_community_staff_and_plan_profile_markers.sql");
+    const migration = await read("supabase/migrations/20261204063403_community_staff_and_plan_profile_markers.sql");
     expect(migration).toContain("sort_order=1");
     expect(migration).toContain("sort_order=2");
     expect(migration).toContain("'plan-plus'");

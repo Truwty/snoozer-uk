@@ -138,7 +138,7 @@ export async function linkGoogleIdentity() {
   if (assurance.data?.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2") {
     redirect("/auth/mfa?next=" + encodeURIComponent("/studio/account"));
   }
-  markPending(jar, slot);
+  markPending(jar, slot, current.user.id);
   const { data, error: authError } = await client.auth.linkIdentity({
     provider: "google",
     options: { redirectTo: new URL("/auth/callback?flow=google-link", siteUrl()).href },

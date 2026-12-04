@@ -84,5 +84,5 @@ Do not use liveness as a substitute for readiness. Do not expose internal bearer
 - Liveness/readiness: src/app/health/live/route.ts and src/app/health/ready/route.ts.
 - Readiness contract: src/lib/health/readiness.ts.
 - Provider status summary: src/lib/owner/provider-status.ts.
-- Migrations: supabase/migrations/20261202065000_status_page_v2_core.sql through supabase/migrations/20261202065600_status_page_v2_component_registry.sql.
+- Migrations: supabase/migrations/20261202063229_status_page_v2_core.sql through supabase/migrations/20261202065726_status_page_v2_component_registry.sql.
 - Frontend: [Truwty/snoozer-status](https://github.com/Truwty/snoozer-status).

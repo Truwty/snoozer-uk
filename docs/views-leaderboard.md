@@ -26,7 +26,7 @@ The leaderboard is built from automatic first-party `profile_view_days` updates.
 
 ## Deployment order
 
-1. Apply `supabase/migrations/20261130081900_profile_leaderboard_exclusions_and_zero_view_rows.sql` to the intended hosted Supabase project using the normal backed-up migration process; never reset the hosted database.
+1. Apply `supabase/migrations/20261130083206_profile_leaderboard_exclusions_and_zero_view_rows.sql` to the intended hosted Supabase project using the normal backed-up migration process; never reset the hosted database.
 2. Deploy the matching web commit.
 3. Open `/leaderboard` and switch between All Time Views and Monthly Top Views.
 4. Confirm every published, activated and unrestricted profile appears with its current count (including zero), regardless of Discover or SEO settings. Confirm excluded QA owners are absent from both periods, and unpublished or restricted profiles stay hidden.
