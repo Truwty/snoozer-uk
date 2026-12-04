@@ -199,7 +199,7 @@ export function generateAnalyticsV2Insights(snapshot: AnalyticsV2Snapshot): Anal
   }
 
   const topLink = [...snapshot.links].sort((a, b) => b.clicks - a.clicks)[0];
-  if (topLink && topLink.clicks > 0) {
+  if (topLink && topLink.clicks >= 5) {
     insights.push({
       id: "top-link",
       title: "Your most-clicked destination",
@@ -211,6 +211,7 @@ export function generateAnalyticsV2Insights(snapshot: AnalyticsV2Snapshot): Anal
   const activeCampaigns = snapshot.campaigns.filter((campaign) => campaign.clicks > 0 || campaign.views > 0);
   if (activeCampaigns.length >= 2) {
     const leading = [...activeCampaigns].sort((a, b) => b.views - a.views || b.clicks - a.clicks)[0];
+    if (leading.views < 20) return insights.slice(0, 3);
     insights.push({
       id: "top-campaign",
       title: "Your leading campaign",
