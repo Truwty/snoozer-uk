@@ -95,7 +95,9 @@ export function ProfileEffectsLayer({ effects }: { effects: ProfileEffects }) {
   }, [effects.enabled, effects.interaction, effects.intensity]);
 
   if (!effects.enabled) return null;
-  const animatedBackgrounds = effects.background !== "none" && effects.background !== "gradient";
+  const animatedBackgrounds = effects.background !== "none" && effects.background !== "gradient"
+    && effects.background !== "topographic" && effects.background !== "film-grain"
+    && effects.background !== "silk-flow" && effects.background !== "light-leak";
   return <div ref={ref} aria-hidden="true" className="profile-effects-layer"
     data-background={effects.background} data-particles={effects.particles} data-interaction={effects.interaction}
     data-paused={paused ? "true" : undefined} data-speed={effects.speed}

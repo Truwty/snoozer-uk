@@ -34,6 +34,43 @@ describe("profile effects", () => {
     expect(effectTierForOption("interaction", "parallax")).toBe("studio");
   });
 
+  it("exposes the expanded visual treatment catalogues and tier assignments", () => {
+    expect(effectBackgrounds).toContain("topographic");
+    expect(effectBackgrounds).toContain("film-grain");
+    expect(effectBackgrounds).toContain("silk-flow");
+    expect(effectBackgrounds).toContain("light-leak");
+    expect(effectParticles).toContain("falling-leaves");
+    expect(effectParticles).toContain("ribbons");
+    expect(effectParticles).toContain("glow-motes");
+    expect(effectBorders).toContain("etched");
+    expect(effectBorders).toContain("beacon");
+    expect(effectTierForOption("background", "topographic")).toBe("plus");
+    expect(effectTierForOption("background", "silk-flow")).toBe("pro");
+    expect(effectTierForOption("background", "light-leak")).toBe("studio");
+    expect(effectTierForOption("particles", "falling-leaves")).toBe("plus");
+    expect(effectTierForOption("border", "etched")).toBe("pro");
+    expect(effectTierForOption("border", "beacon")).toBe("studio");
+    expect(effectTierForOption("preset", "field-notes")).toBe("plus");
+    expect(effectTierForOption("preset", "wildflower")).toBe("pro");
+    expect(effectTierForOption("preset", "night-orbit")).toBe("studio");
+  });
+
+  it("keeps each new preset within its tier's effect-layer limit", () => {
+    for (const preset of ["field-notes","soft-focus"] as const) {
+      const value = { ...defaultEffects, enabled: true, ...effectPresetsMap[preset], preset };
+      expect(effectsAllowed(value, "plus")).toBe(true);
+      expect(effectsAllowed(value, "free")).toBe(false);
+    }
+    for (const preset of ["wildflower","tidal-glass","silver-screen"] as const) {
+      const value = { ...defaultEffects, enabled: true, ...effectPresetsMap[preset], preset };
+      expect(effectsAllowed(value, "pro")).toBe(true);
+      expect(effectsAllowed(value, "plus")).toBe(false);
+    }
+    const nightOrbit = { ...defaultEffects, enabled: true, ...effectPresetsMap["night-orbit"], preset: "night-orbit" } as const;
+    expect(effectsAllowed(nightOrbit, "studio")).toBe(true);
+    expect(effectsAllowed(nightOrbit, "pro")).toBe(false);
+  });
+
   it("allows a Free gradient while locking paid effects at their required tier", () => {
     const gradient = { ...defaultEffects, enabled: true, background: "gradient" } as const;
     expect(effectsAllowed(gradient, "free")).toBe(true);

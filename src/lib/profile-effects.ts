@@ -3,13 +3,13 @@ import { z } from "zod";
 /** Allowlisted, bounded visual effects; no user-provided CSS or executable code. */
 export const effectBackgrounds = [
   "none", "gradient", "aurora", "stars", "snow", "rain", "mesh", "nebula", "galaxy", "sunset",
-  "ocean", "vaporwave", "liquid-metal", "circuit", "matrix", "hologram", "prism", "aurora-borealis",
+  "ocean", "topographic", "film-grain", "silk-flow", "light-leak", "vaporwave", "liquid-metal", "circuit", "matrix", "hologram", "prism", "aurora-borealis",
   "eclipse", "retro-grid", "supernova", "singularity", "quantum", "sakura-night",
 ] as const;
 export const effectParticles = [
   "none", "dust", "fireflies", "sparkles", "embers", "bubbles", "petals", "snowflakes", "meteors",
   "confetti", "stars", "hearts", "electric", "shards", "data-stream", "sakura", "plasma", "smoke",
-  "orbs", "butterflies", "comets", "matrix-rain",
+  "orbs", "butterflies", "comets", "matrix-rain", "falling-leaves", "ribbons", "glow-motes",
 ] as const;
 export const effectLinks = [
   "none", "lift", "shine", "glow", "magnetic", "bounce", "underline", "sweep", "pulse", "border-glow",
@@ -17,7 +17,7 @@ export const effectLinks = [
 ] as const;
 export const effectBorders = [
   "none", "glow", "neon", "gradient", "pulse", "iridescent", "chrome", "glass", "aura", "scanline",
-  "dashed", "corner-lights", "double", "plasma", "pixel", "hologram", "orbit", "prism",
+  "dashed", "corner-lights", "double", "plasma", "pixel", "hologram", "orbit", "prism", "etched", "beacon",
 ] as const;
 export const effectTexts = [
   "none", "typewriter", "shimmer", "glitch", "rainbow", "fuzzy", "shuffle", "neon", "chromatic",
@@ -30,6 +30,7 @@ export const effectInteractions = [
 export const effectPresets = [
   "none", "lagoon-dream", "night-sky", "frost", "cyber", "studio-nebula", "sunset-drive", "ocean-depths",
   "crystal-glass", "neon-overdrive", "sakura-bloom", "deep-space", "terminal-core", "solar-flare",
+  "field-notes", "soft-focus", "wildflower", "tidal-glass", "silver-screen", "night-orbit",
 ] as const;
 
 export const profileEffects = z.strictObject({
@@ -55,6 +56,7 @@ const optionTiers: Record<EffectGroup, Record<string, EffectTier>> = {
   background: {
     none: "free", gradient: "free",
     aurora: "plus", stars: "plus", snow: "plus", rain: "plus", mesh: "plus", sunset: "plus", ocean: "plus",
+    topographic: "plus", "film-grain": "plus", "silk-flow": "pro", "light-leak": "studio",
     nebula: "pro", galaxy: "pro", vaporwave: "pro", "liquid-metal": "pro", circuit: "pro", matrix: "pro",
     hologram: "pro", prism: "pro", "aurora-borealis": "pro", eclipse: "pro", "retro-grid": "pro", "sakura-night": "pro",
     supernova: "studio", singularity: "studio", quantum: "studio",
@@ -63,14 +65,14 @@ const optionTiers: Record<EffectGroup, Record<string, EffectTier>> = {
     none: "free",
     glow: "plus", neon: "plus", gradient: "plus", pulse: "plus", iridescent: "plus", glass: "plus", aura: "plus",
     chrome: "pro", scanline: "pro", dashed: "pro", "corner-lights": "pro", double: "pro", pixel: "pro", prism: "pro",
-    plasma: "studio", hologram: "studio", orbit: "studio",
+    plasma: "studio", hologram: "studio", orbit: "studio", etched: "pro", beacon: "studio",
   },
   particles: {
     none: "free",
     dust: "plus", fireflies: "plus", sparkles: "plus", embers: "plus", bubbles: "plus", petals: "plus",
     snowflakes: "plus", stars: "plus",
     meteors: "pro", confetti: "pro", hearts: "pro", electric: "pro", shards: "pro", sakura: "pro",
-    smoke: "pro", orbs: "pro", butterflies: "pro", comets: "pro",
+    smoke: "pro", orbs: "pro", butterflies: "pro", comets: "pro", "falling-leaves": "plus", ribbons: "pro", "glow-motes": "pro",
     "data-stream": "studio", plasma: "studio", "matrix-rain": "studio",
   },
   links: {
@@ -96,6 +98,7 @@ const optionTiers: Record<EffectGroup, Record<string, EffectTier>> = {
     "lagoon-dream": "plus", "night-sky": "plus", frost: "plus", "sunset-drive": "plus", "ocean-depths": "plus",
     cyber: "pro", "crystal-glass": "pro", "neon-overdrive": "pro", "sakura-bloom": "pro",
     "studio-nebula": "studio", "deep-space": "studio", "terminal-core": "studio", "solar-flare": "studio",
+    "field-notes": "plus", "soft-focus": "plus", wildflower: "pro", "tidal-glass": "pro", "silver-screen": "pro", "night-orbit": "studio",
   },
 };
 
@@ -123,6 +126,12 @@ export const effectPresetsMap: Record<Exclude<ProfileEffects["preset"], "none">,
   "deep-space": { background: "supernova", border: "plasma", particles: "data-stream", links: "3d-tilt", text: "scramble", interaction: "orbit" },
   "terminal-core": { background: "matrix", border: "scanline", particles: "matrix-rain", links: "glitch", text: "terminal", interaction: "magnetic" },
   "solar-flare": { background: "supernova", border: "orbit", particles: "plasma", links: "magnetic", text: "flicker", interaction: "parallax" },
+  "field-notes": { background: "topographic", border: "none", particles: "falling-leaves", links: "none", text: "none", interaction: "none" },
+  "soft-focus": { background: "film-grain", border: "none", particles: "none", links: "none", text: "shimmer", interaction: "none" },
+  wildflower: { background: "silk-flow", border: "etched", particles: "falling-leaves", links: "none", text: "none", interaction: "none" },
+  "tidal-glass": { background: "silk-flow", border: "none", particles: "glow-motes", links: "glass", text: "none", interaction: "tilt" },
+  "silver-screen": { background: "film-grain", border: "etched", particles: "ribbons", links: "none", text: "shimmer", interaction: "none" },
+  "night-orbit": { background: "light-leak", border: "beacon", particles: "ribbons", links: "magnetic", text: "shimmer", interaction: "orbit" },
 };
 
 const effectGroups: Array<[EffectGroup, string]> = [

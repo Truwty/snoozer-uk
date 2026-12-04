@@ -8,10 +8,12 @@ const frameTiers: Record<string, EffectTier> = {
   none: "free", minimal: "free", double: "plus", glass: "plus",
   neon: "pro", gradient: "pro", pulse: "pro",
   orbit: "studio", chrome: "studio", holographic: "studio", royal: "studio", cyber: "studio", eclipse: "studio",
+  laurel: "plus", "prism-ring": "plus", signal: "pro", starlight: "pro", shard: "studio", halo: "studio",
 };
 const animationTiers: Record<string, EffectTier> = {
   none: "free", fade: "free", rise: "plus", "slide-left": "plus", "slide-right": "plus", zoom: "plus",
   blur: "pro", flip: "pro", bounce: "pro", glitch: "studio",
+  float: "plus", wipe: "plus", pop: "pro", unfold: "pro", snap: "studio",
 };
 const linkStyleTiers: Record<string, EffectTier> = {
   solid: "free", outline: "plus", minimal: "plus", glass: "pro", gradient: "pro", neon: "studio",
