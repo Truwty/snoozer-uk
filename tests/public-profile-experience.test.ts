@@ -155,4 +155,20 @@ describe("Snoozer V2 published profile experience", () => {
     expect(layout).toContain('["snoozer-active-seasonal-theme-v1"], { revalidate: 30 }');
   });
 
+
+  it("streams a useful profile loading state and bounds the shared seasonal lookup", async () => {
+    const [loading, layout, css] = await Promise.all([
+      read("src/app/[username]/loading.tsx"),
+      read("src/app/layout.tsx"),
+      read("src/app/public-profile-refresh.css"),
+    ]);
+    expect(loading).toContain('aria-busy="true"');
+    expect(loading).toContain("Loading profile…");
+    expect(loading).toContain("profile-loading-card");
+    expect(layout).toContain("Promise.race([");
+    expect(layout).toContain('error: "Seasonal theme lookup timed out."');
+    expect(css).toContain(".profile-loading-card");
+    expect(css).toContain("@keyframes profile-loading-shimmer");
+  });
+
 });
