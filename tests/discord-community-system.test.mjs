@@ -136,7 +136,7 @@ test("ticket reliability controls match the production migration sequence", asyn
     readFile(new URL("../supabase/migrations/20261128064051_discord_community_system.sql", import.meta.url), "utf8"),
     readFile(new URL("../supabase/migrations/20261128122128_discord_ticket_delete_job_allowlist.sql", import.meta.url), "utf8"),
     readFile(new URL("../supabase/migrations/20261128122657_discord_bot_next_job_due.sql", import.meta.url), "utf8"),
-    readFile(new URL("../supabase/migrations/20261204082000_profile_media_moderation_discord_rate_limits.sql", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/20261204094458_profile_media_moderation_discord_rate_limits.sql", import.meta.url), "utf8"),
   ]);
 
   const actionStart = eventTypes.indexOf("create or replace function public.discord_bot_ticket_action");
