@@ -269,9 +269,9 @@ const defaultWidgetLayoutV3: z.infer<typeof widgetLayoutV3> = {
   preset: "stacked",
   spacing: "balanced",
   widths: {
-    guestbook: "half", testimonials: "half", poll: "half", faq: "half",
-    tabs: "half", updates: "half", availability: "half", reactions: "half",
-    events: "half", progress: "half", timeline: "half", team: "half",
+    guestbook: "third", testimonials: "third", poll: "third", faq: "third",
+    tabs: "third", updates: "third", availability: "third", reactions: "third",
+    events: "third", progress: "third", timeline: "third", team: "third",
   },
   alignments: {
     guestbook: "left", testimonials: "left", poll: "left", faq: "left",
