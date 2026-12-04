@@ -164,6 +164,20 @@ test("Yapper DELETE treats a 404 after a transient gateway failure as already de
   assert.deepEqual(waits, [1_000]);
 });
 
+test("Yapper message pinning uses the documented pin endpoint", async () => {
+  let request;
+  const api = new YapperApiClient("token", {
+    fetcher: async (url, options) => {
+      request = { url: String(url), options };
+      return new Response(null, { status: 204 });
+    },
+  });
+  await api.pinMessage(UUID, UUID);
+  assert.equal(request.url, "https://www.yapper.website/api/bot/v1/channels/" + UUID + "/messages/" + UUID + "/pin");
+  assert.equal(request.options.method, "PUT");
+  assert.deepEqual(JSON.parse(request.options.body), {});
+});
+
 test("Yapper API rejects invalid paths, IDs and oversized messages", async () => {
   const api = new YapperApiClient("token", { fetcher: async () => new Response("{}", { status: 200 }) });
   await assert.rejects(api.request("/../../me"), /Invalid Yapper API path/);
