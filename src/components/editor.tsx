@@ -165,10 +165,14 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   }
 
   function moveLayer(item: ProfilePageLayoutItem, direction: -1 | 1) {
-    const position = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(item));
+    const visibleItems = pageLayout.items.filter((entry) => entry.type !== "widgets");
+    const position = visibleItems.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(item));
     const destination = position + direction;
-    if (position < 0 || destination < 0 || destination >= pageLayout.items.length) return;
-    set("pageLayout", moveProfilePageElement(pageLayout, position, destination, { ...content, gallery: saved.gallery }));
+    if (position < 0 || destination < 0 || destination >= visibleItems.length) return;
+    const from = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(item));
+    const to = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === layoutItemKey(visibleItems[destination]));
+    if (from < 0 || to < 0) return;
+    set("pageLayout", moveProfilePageElement(pageLayout, from, to, { ...content, gallery: saved.gallery }));
     setAnnouncement(`${getLayerLabel(item)} moved to position ${destination + 1}.`);
   }
 
@@ -551,6 +555,8 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
                 const key = layoutItemKey(item);
                 const label = getLayerLabel(item);
                 const position = pageLayout.items.findIndex((entry) => layoutItemKey(entry) === key);
+                const visiblePosition = layerItems.findIndex((entry) => layoutItemKey(entry) === key);
+                const visiblePageCount = pageLayout.items.filter((entry) => entry.type !== "widgets").length;
                 const hidden = item.type === "section" ? content.sections[item.index]?.hidden === true
                   : item.type === "block" ? content.blocks.find((block) => block.id === item.id)?.hidden === true
                   : false;
@@ -572,9 +578,9 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
                   </button>
                   <div className="studio-builder-layer-actions" role="group" aria-label={`Actions for ${label}`}>
                     <button type="button" aria-label={`Move ${label} up`} title="Move up"
-                      disabled={hidden || position <= 0} onClick={() => moveLayer(item, -1)}>↑</button>
+                      disabled={hidden || visiblePosition <= 0} onClick={() => moveLayer(item, -1)}>↑</button>
                     <button type="button" aria-label={`Move ${label} down`} title="Move down"
-                      disabled={hidden || position < 0 || position >= pageLayout.items.length - 1}
+                      disabled={hidden || visiblePosition < 0 || visiblePosition >= visiblePageCount - 1}
                       onClick={() => moveLayer(item, 1)}>↓</button>
                     {canToggle && <button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${label}`}
                       title={hidden ? "Show layer" : "Hide layer"} onClick={() => toggleLayerVisibility(item)}>
