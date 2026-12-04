@@ -148,6 +148,17 @@ export class DiscordStore {
   roleSyncTargets(guildId) {
     return this.rpc("discord_bot_role_sync_targets", { p_guild_id:guildId });
   }
+  communityRoleAchievementTargets() {
+    return this.rpc("community_role_achievement_targets", { p_provider:"discord" });
+  }
+  communityRoleAchievementSync(discordUserId,roleIds=[]) {
+    if (!SNOWFLAKE.test(discordUserId) || !Array.isArray(roleIds) || roleIds.length>100) {
+      throw new Error("Invalid Discord role achievement synchronisation input.");
+    }
+    return this.rpc("community_role_achievement_sync", {
+      p_provider:"discord",p_external_user_id:discordUserId,p_role_ids:roleIds,
+    });
+  }
 
   claimJobs(guildId,limit=20) {
     return this.rpc("discord_bot_claim_jobs", { p_guild_id:guildId,p_limit:limit });
