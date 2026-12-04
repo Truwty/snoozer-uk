@@ -28,7 +28,7 @@ import { GoogleTagManagerConsent } from "@/components/google-tag-manager-consent
 // Seasonal overrides are public configuration shared by every visitor. Cache
 // the database projection briefly so each route does not block on a fresh RPC.
 const readSeasonalThemeConfig = unstable_cache(async () => {
-  const { data, error } = await readSeasonalThemeConfig();
+  const { data, error } = await anonymousClient().rpc("get_active_seasonal_theme");
   return { data: error ? null : data, error: error ? error.message : null };
 }, ["snoozer-active-seasonal-theme-v1"], { revalidate: 30 });
 
@@ -67,7 +67,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   let seasonalEvent = seasonalHost ? getActiveSeasonalEvent(now) : null;
   if (seasonalHost) {
     try {
-      const { data, error } = await anonymousClient().rpc("get_active_seasonal_theme");
+      const { data, error } = await readSeasonalThemeConfig();
       if (!error && data === null) {
         seasonalEvent = null;
       } else if (!error && data && typeof data === "object" && !Array.isArray(data)) {
