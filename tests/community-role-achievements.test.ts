@@ -62,6 +62,8 @@ describe("Snoozer staff and plan profile recognition", () => {
     const css = await read("src/app/public-profile-refresh.css");
     expect(component).toContain('className="profile-achievement-tooltip" role="tooltip"');
     expect(component).toContain("tabIndex={0} aria-label={label}");
+    expect(component).toContain("achievements.slice(0, 12)");
+    expect(component).toContain("achievements.slice(12)");
     expect(css).toContain(".profile-achievement-icon:hover > .profile-achievement-tooltip");
     expect(css).toContain(".profile-achievement-icon:focus-visible > .profile-achievement-tooltip");
   });
