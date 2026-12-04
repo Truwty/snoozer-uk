@@ -118,11 +118,18 @@ describe("Studio 2.0 final cross-phase integration", () => {
     const profileLayout = await read("../src/lib/profile-layout.ts");
     const publicDesktop = await read("../src/app/public-profile-desktop.css");
     const studioDesktop = await read("../src/app/studio/studio-desktop-canvas.css");
+    const globalStyles = await read("../src/app/styles.css");
     expect(rootLayout).toContain('import "./public-profile-desktop.css"');
     expect(studioLayout).toContain('import "./studio-desktop-canvas.css"');
     expect(profileLayout).toContain('type: z.literal("widget")');
     expect(profileCard).toContain('renderWidgets(item.kind)');
     expect(profileCard).toContain('data-widget-width={widgetWidth}');
+    expect(profileCard).toContain("const visibleLayoutIndices = layout.items");
+    expect(profileCard).toContain("onMoveLayoutItem(visibleLayoutIndices[from], visibleLayoutIndices[to])");
+    expect(editor).toContain('pageLayout.items.filter((entry) => entry.type !== "widgets")');
+    expect(globalStyles).toContain('.profile-layout-block[data-layout-type="widget"] .profile-widgets-v3 {');
+    expect(globalStyles).toContain("grid-template-columns:minmax(0,1fr);");
+
     expect(publicDesktop).toContain("grid-template-columns: repeat(12, minmax(0, 1fr))");
     expect(publicDesktop).toContain('data-widget-width="half"');
     expect(publicDesktop).toContain('grid-column: span 6;');
