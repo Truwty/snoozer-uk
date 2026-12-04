@@ -1130,10 +1130,19 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await expect(bioCard).toHaveAttribute("data-layout", "centred");
     await expect(bioCard).toHaveAttribute("data-density", "airy");
     await expect(bioCard).toHaveCSS("text-align", "center");
-    expect(await bioCard.evaluate((element) => element.getBoundingClientRect().width)).toBeLessThanOrEqual(576);
+    const pageViewportWidth = await publicPage.evaluate(() => window.innerWidth);
+    const profileCardWidth = await bioCard.evaluate((element) => element.getBoundingClientRect().width);
+    if (pageViewportWidth >= 960) {
+      expect(profileCardWidth).toBeGreaterThan(576);
+      expect(await publicPage.locator(".profile-inner").evaluate((element) => getComputedStyle(element).display)).toBe("grid");
+      expect(await publicPage.locator(".profile-inner").evaluate((element) =>
+        getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBeGreaterThanOrEqual(2);
+    } else {
+      expect(profileCardWidth).toBeLessThanOrEqual(576);
+      expect(await publicPage.locator(".profile-inner").evaluate((element) =>
+        getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(1);
+    }
     expect(await bioCard.evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius))).toBeGreaterThan(16);
-    expect(await publicPage.locator(".profile-identity").evaluate((element) =>
-      getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(1);
     expect(await publicPage.locator(".profile-links a").first()
       .evaluate((element) => parseFloat(getComputedStyle(element).borderRadius))).toBeGreaterThan(0);
     // Custom sections and blocks remain editable in Studio, but are deliberately
