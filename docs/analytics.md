@@ -92,7 +92,7 @@ Do not add persistent visitor IDs, browser fingerprinting, arbitrary tracking qu
 
 ## Deeper Creator Analytics 2.0
 
-The Studio Analytics dashboard uses the bounded snapshot reader `public.get_my_profile_analytics_snapshot(uuid,date,date,date,date)`. It returns the selected reporting window, period totals, daily activity, historical link destinations, coarse source/device groups, campaign buckets and eligible country totals in one response. The function is executable by authenticated users only and calls `snoozer.verified_user()` before checking that the selected profile belongs to that account. Its `SECURITY DEFINER` body uses an empty search path and fully qualified table/function names.
+The Studio Analytics dashboard uses the bounded snapshot reader `public.get_my_profile_analytics_snapshot(uuid,date,date,date,date)`, added by production migration `20261204150726_analytics_v2_period_snapshot`. It returns the selected reporting window, period totals, daily activity, historical link destinations, coarse source/device groups, campaign buckets and eligible country totals in one response. The function is executable by authenticated users only and calls `snoozer.verified_user()` before checking that the selected profile belongs to that account. Its `SECURITY DEFINER` body uses an empty search path and fully qualified table/function names.
 
 ### Reporting periods and comparisons
 
