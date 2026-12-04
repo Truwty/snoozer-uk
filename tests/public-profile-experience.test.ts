@@ -150,6 +150,8 @@ describe("Snoozer V2 published profile experience", () => {
     expect(page).toContain("const [profile, achievements, cosmetics, presenceResult] = await Promise.all([");
     expect(page).toContain("readPublicAchievements(canonicalName)");
     expect(page).toContain("readPublicProfileCosmetics(canonicalName)");
+    expect(page).toContain("resolveOptionalWithin(readPublicAchievements(canonicalName), [])");
+    expect(page).toContain("timeoutMs = 1_500");
     expect(renderer).toContain('preload="metadata"');
     expect(layout).toContain("unstable_cache");
     expect(layout).toContain('["snoozer-active-seasonal-theme-v1"], { revalidate: 30 }');
