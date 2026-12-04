@@ -208,16 +208,18 @@ export function generateAnalyticsV2Insights(snapshot: AnalyticsV2Snapshot): Anal
     });
   }
 
-  const activeCampaigns = snapshot.campaigns.filter((campaign) => campaign.clicks > 0 || campaign.views > 0);
+  const activeCampaigns = snapshot.campaigns.filter((campaign) =>
+    campaign.id !== "00000000-0000-0000-0000-000000000000" && (campaign.clicks > 0 || campaign.views > 0));
   if (activeCampaigns.length >= 2) {
     const leading = [...activeCampaigns].sort((a, b) => b.views - a.views || b.clicks - a.clicks)[0];
-    if (leading.views < 20) return insights.slice(0, 3);
-    insights.push({
-      id: "top-campaign",
-      title: "Your leading campaign",
-      detail: "“" + leading.label + "” recorded " + leading.views.toLocaleString("en-GB") + " views and " + leading.clicks.toLocaleString("en-GB") + " clicks.",
-      tone: "neutral",
-    });
+    if (leading.views >= 20) {
+      insights.push({
+        id: "top-campaign",
+        title: "Your leading campaign",
+        detail: "“" + leading.label + "” recorded " + leading.views.toLocaleString("en-GB") + " views and " + leading.clicks.toLocaleString("en-GB") + " clicks.",
+        tone: "neutral",
+      });
+    }
   }
 
   return insights.slice(0, 3);
