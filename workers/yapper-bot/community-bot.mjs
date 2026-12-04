@@ -438,13 +438,28 @@ export class YapperCommunityBot {
         const marker = "SNOOZER_ANNOUNCEMENT:" + item.announcement_id;
         const recent = await this.api.request("/channels/" + channelId + "/messages?limit=100");
         const existing = extractYapperMessages(recent).find(message => String(message?.content ?? "").includes(marker));
+        const pinImportant = async message => {
+          if (!["important", "critical"].includes(item.priority)) return;
+          const messageId = extractYapperMessageId(message);
+          if (!UUID.test(messageId ?? "")) {
+            this.logger.warn("[yapper-bot] announcement delivered but Yapper returned no message ID to pin.", item.id);
+            return;
+          }
+          try {
+            await this.api.pinMessage(channelId, messageId);
+          } catch (pinError) {
+            this.logger.warn("[yapper-bot] announcement delivered but Yapper could not pin it (check Manage messages permission).", item.id, pinError?.message ?? pinError);
+          }
+        };
         if (existing) {
+          await pinImportant(existing);
           await this.store.finishCommunityAnnouncementDelivery(item.id, true, extractYapperMessageId(existing));
           delivered += 1;
           continue;
         }
         const sent = await this.api.send(channelId,
           "🔔 **" + cleanCommunityText(item.title, 150) + "**\n" + cleanCommunityText(item.body, 1_750) + "\n\n||" + marker + "||");
+        await pinImportant(sent);
         await this.store.finishCommunityAnnouncementDelivery(item.id, true, extractYapperMessageId(sent));
         delivered += 1;
       } catch (error) {
@@ -456,7 +471,6 @@ export class YapperCommunityBot {
     }
     return delivered;
   }
-
   async flushCommunityPreferenceSync() {
     if (!this.communityAnnouncementsEnabled) return 0;
     let completed = 0;

@@ -5,10 +5,10 @@ import { browserThemeColour } from "@/lib/tokens";
 import { accountLocale } from "@/lib/account-locale";
 import { cookies, headers } from "next/headers";
 import { isSeasonalSiteHost } from "@/lib/seasonal/host";
-import Link from "next/link";
 import { getActiveSeasonalEvent, getLondonDateKey, getSeasonalEventsForYear, SEASONAL_EVENT_IDS } from "@/lib/seasonal-calendar";
 import { anonymousClient } from "@/lib/supabase";
 import { SeasonalThemeHeartbeat } from "@/components/seasonal-theme-heartbeat";
+import { SeasonalWorldBanner } from "@/components/seasonal-world-banner";
 import "./styles.css";
 import "./design-system.css";
 import "./launch-offer.css";
@@ -83,10 +83,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   return <html lang={locale} data-season={seasonalEvent?.id} data-season-year={seasonalEvent?.year}>
     <body>
     {seasonalHost && <SeasonalThemeHeartbeat currentLondonDateKey={londonDateKey}/>}
-    {seasonalHost && seasonalEvent && <aside className="seasonal-site-announcement">
-      <span>{seasonalEvent.name} is live on Snoozer</span>
-      <Link href="/events">Explore the seasonal world <span aria-hidden="true">↗</span></Link>
-    </aside>}
+    {seasonalHost && seasonalEvent && <SeasonalWorldBanner event={seasonalEvent} />}
     <GoogleTagManagerConsent />
     <ViewTransition default="none" enter="snoozer-page-enter" exit="snoozer-page-exit">
       {children}

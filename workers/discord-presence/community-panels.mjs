@@ -10,7 +10,7 @@ import {
   resolveRoadmapItems,
 } from "./community-announcements.mjs";
 
-const P={administrator:1n<<3n,manageChannels:1n<<4n,manageMessages:1n<<13n,embedLinks:1n<<14n,readMessageHistory:1n<<16n,viewChannel:1n<<10n,sendMessages:1n<<11n,manageGuild:1n<<5n,manageEvents:1n<<33n,kickMembers:1n<<1n,banMembers:1n<<2n,moderateMembers:1n<<40n};
+const P={administrator:1n<<3n,manageChannels:1n<<4n,manageMessages:1n<<13n,mentionEveryone:1n<<17n,embedLinks:1n<<14n,readMessageHistory:1n<<16n,viewChannel:1n<<10n,sendMessages:1n<<11n,manageGuild:1n<<5n,manageEvents:1n<<33n,kickMembers:1n<<1n,banMembers:1n<<2n,moderateMembers:1n<<40n};
 const SF=/^[1-9][0-9]{16,19}$/;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // Discord permission overwrites are decimal strings. Avoid BigInt operations in the ticket creation path.
@@ -1413,9 +1413,22 @@ export class DiscordCommunityPanels{
         const marker="SNOOZER_ANNOUNCEMENT:"+item.announcement_id;
         const recent=await this.api.request("/channels/"+channelId+"/messages?limit=100");
         const existing=Array.isArray(recent)?recent.find(message=>(message.embeds??[]).some(embed=>embed.footer?.text===marker)):null;
+        const pinImportant=async messageId=>{
+          if(!["important","critical"].includes(item.priority))return;
+          if(!SF.test(messageId??"")){
+            this.logger.warn("[discord-panels] announcement delivered but no message ID was returned for pinning.",item.id);
+            return;
+          }
+          try{
+            await this.api.request("/channels/"+channelId+"/pins/"+messageId,{method:"PUT"});
+          }catch(pinError){
+            this.logger.warn("[discord-panels] announcement delivered but Discord could not pin it (check Manage Messages permission).",item.id,pinError?.message??pinError);
+          }
+        };
         if(existing?.id){
+          await pinImportant(existing.id);
           await this.store.finishCommunityAnnouncementDelivery(item.id,true,existing.id);
-          delivered+=1;
+          delivered++;
           continue;
         }
         const roleId=this.roleIds["notify_"+item.category];
@@ -1425,15 +1438,56 @@ export class DiscordCommunityPanels{
           const configuredRole=Array.isArray(roles)?roles.find(role=>role.id===roleId):null;
           if(configuredRole?.mentionable===true)mention="<@&"+roleId+">";
         }
-        const message=await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:{
-          content:mention,
-          embeds:[{title:clean(item.title,180),description:clean(item.body,3500),color:item.priority==="critical"?0xd65a68:item.priority==="important"?0xd5a33c:0x35a79b,
+        const wantsEveryonePing=item.source==="owner"&&/(^|\s)@everyone(?=\s|$)/i.test(String(item.body??""));
+        const bodyDescription=clean(item.body,3500).replace(/(^|\s)@everyone(?=\s|$)/gi," ").trim();
+        const ensureAnnouncementPermissions=async()=>{
+          if(!["important","critical"].includes(item.priority))return;
+          if(!SF.test(this.botUserId??""))throw new Error("Discord bot user ID is unavailable for a channel permission check.");
+          const currentChannel=await this.api.request("/channels/"+channelId);
+          if(!Array.isArray(currentChannel?.permission_overwrites))throw new Error("Discord did not return the channel permission overwrites; no permissions were changed.");
+          const overwrites=[...currentChannel.permission_overwrites];
+          const existingIndex=overwrites.findIndex(overwrite=>overwrite?.id===this.botUserId&&Number(overwrite?.type)===1);
+          const existing=existingIndex>=0?overwrites[existingIndex]:{id:this.botUserId,type:1,allow:"0",deny:"0"};
+          const required=P.manageMessages|(wantsEveryonePing?P.mentionEveryone:0n);
+          const allow=BigInt(String(existing.allow??"0"));
+          const deny=BigInt(String(existing.deny??"0"));
+          if((allow&required)===required&&(deny&required)===0n)return;
+          const updated={
+            ...existing,
+            id:this.botUserId,
+            type:1,
+            allow:(allow|required).toString(),
+            deny:(deny&~required).toString(),
+          };
+          if(existingIndex>=0)overwrites[existingIndex]=updated;
+          else overwrites.push(updated);
+          await this.api.request("/channels/"+channelId,{method:"PATCH",body:{permission_overwrites:overwrites}});
+        };
+        if(["important","critical"].includes(item.priority)){
+          try{
+            await ensureAnnouncementPermissions();
+          }catch(permissionError){
+            this.logger.warn("[discord-panels] could not prepare channel-scoped permissions for pin/mention; the post will still be attempted.",item.id,permissionError?.message??permissionError);
+          }
+        }
+        const buildPost=includeEveryone=>({
+          content:[includeEveryone?"@everyone":"",mention].filter(Boolean).join(" "),
+          embeds:[{title:clean(item.title,180),description:bodyDescription,color:item.priority==="critical"?0xd65a68:item.priority==="important"?0xd5a33c:0x35a79b,
             footer:{text:marker},timestamp:new Date().toISOString()}],
-          allowed_mentions:{parse:[],roles:mention?[roleId]:[]},
-        }});
+          allowed_mentions:{parse:includeEveryone?["everyone"]:[],roles:mention?[roleId]:[]},
+        });
+        let message;
+        try{
+          message=await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:buildPost(wantsEveryonePing)});
+        }catch(postError){
+          if(!wantsEveryonePing||!/50013|Missing Permissions/i.test(String(postError?.message??postError)))throw postError;
+          this.logger.warn("[discord-panels] @everyone ping unavailable: the bot lacks Discord's Mention @everyone permission. Sending the announcement without the mass ping.",item.id);
+          message=await this.api.request("/channels/"+channelId+"/messages",{method:"POST",body:buildPost(false)});
+        }
         if(!SF.test(message?.id??""))throw new Error("Discord did not confirm the announcement message.");
+        await pinImportant(message.id);
         await this.store.finishCommunityAnnouncementDelivery(item.id,true,message.id);
-        delivered+=1;
+        delivered++;
       }catch(error){
         const detail=clean(error?.message??"Discord delivery failed",900);
         await this.store.finishCommunityAnnouncementDelivery(item.id,false,null,detail).catch(()=>{});
@@ -1442,7 +1496,6 @@ export class DiscordCommunityPanels{
     }
     return delivered;
   }
-
   async flushCommunityPreferenceSync(){
     if(!this.communityAnnouncementsEnabled)return 0;
     let completed=0;

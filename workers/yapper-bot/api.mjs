@@ -174,6 +174,13 @@ export class YapperApiClient {
       method: "PATCH", body, retries: 4, retryServerErrors: true,
     });
   }
+  async pinMessage(channelId, messageId) {
+    assertUuid(channelId, "Yapper channel ID");
+    assertUuid(messageId, "Yapper message ID");
+    return this.request("/channels/" + channelId + "/messages/" + messageId + "/pin", {
+      method: "PUT", body: {}, retries: 2, retryServerErrors: true,
+    });
+  }
   async openDm(userId) {
     assertUuid(userId);
     return this.request("/users/" + userId + "/dm", { method: "POST", body: {}, retries: 1 });

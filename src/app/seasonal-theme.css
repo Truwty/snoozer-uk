@@ -309,3 +309,219 @@ html[data-season="christmas"] body {
 .seasonal-site-announcement a:hover{text-decoration:underline;text-underline-offset:3px}
 .seasonal-events-section-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .seasonal-events-section-actions a{color:var(--accent);font-size:11px;font-weight:700}
+
+
+/* Seasonal Worlds visual identity: full-bleed event photography behind the
+   whole site, plus a branded hero so the active holiday is unmistakable. */
+:root[data-season="new-year"] {
+  --season-art: url("https://images.unsplash.com/photo-1752586907567-2bc9c71cb3aa?auto=format&fit=crop&w=2400&q=82");
+  --season-banner-wash: rgba(11, 9, 18, .84);
+}
+:root[data-season="valentines"] {
+  --season-art: url("https://images.unsplash.com/photo-1766393030924-ac10a03d8853?auto=format&fit=crop&w=2400&q=82");
+  --season-banner-wash: rgba(24, 7, 16, .84);
+}
+:root[data-season="halloween"] {
+  --season-art: url("https://images.unsplash.com/photo-1761940654784-39278a10d6fb?auto=format&fit=crop&w=2400&q=82");
+  --season-banner-wash: rgba(10, 8, 17, .82);
+}
+:root[data-season="thanksgiving"] {
+  --season-art: url("https://images.pexels.com/photos/6554674/pexels-photo-6554674.jpeg?auto=compress&cs=tinysrgb&w=2400");
+  --season-banner-wash: rgba(25, 13, 7, .82);
+}
+:root[data-season="anniversary"] {
+  --season-art: url("https://images.unsplash.com/photo-1734014938182-f76684b62fac?auto=format&fit=crop&w=2400&q=82");
+  --season-banner-wash: rgba(13, 10, 20, .84);
+}
+:root[data-season="christmas"] {
+  --season-art: url("https://images.unsplash.com/photo-1764902727630-414e8d4156b2?auto=format&fit=crop&w=2400&q=82");
+  --season-banner-wash: rgba(5, 20, 14, .82);
+  --accent: #e5c878;
+  --accent-hover: #f6e4a7;
+  --surface: #12251b;
+  --surface-2: #1d3427;
+  --edge: rgba(225, 197, 126, .30);
+  --border: rgba(225, 197, 126, .30);
+  --public-wash: rgba(26, 112, 68, .28);
+}
+
+html[data-season] body {
+  background-image:
+    linear-gradient(180deg, rgba(5, 8, 10, .10) 0%, rgba(5, 8, 10, .24) 34%, var(--ground) 88%),
+    var(--season-art);
+  background-size: 100% 100%, cover;
+  background-position: center, center 0;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: none;
+}
+.seasonal-world-banner {
+  --banner-edge: color-mix(in srgb, var(--accent) 48%, transparent);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  width: min(1240px, calc(100% - 32px));
+  min-height: clamp(210px, 25vw, 290px);
+  margin: 16px auto 22px;
+  padding: clamp(24px, 4vw, 44px);
+  border: 1px solid var(--banner-edge);
+  border-radius: 20px;
+  background: var(--hero-surface, var(--surface));
+  box-shadow: 0 18px 58px rgba(0,0,0,.30);
+}
+.seasonal-world-banner__image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+  opacity: .94;
+}
+.seasonal-world-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--season-banner-wash, rgba(8,10,13,.87)) 0%, color-mix(in srgb, var(--season-banner-wash, rgba(8,10,13,.87)) 82%, transparent) 46%, rgba(5,7,10,.10) 100%),
+    linear-gradient(0deg, rgba(5,7,10,.38), transparent 66%);
+}
+.seasonal-world-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: .92;
+}
+.seasonal-world-banner__content {
+  position: relative;
+  z-index: 3;
+  max-width: 690px;
+}
+.seasonal-world-banner__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+.seasonal-world-banner__motif {
+  display: inline-grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.seasonal-world-banner__title {
+  max-width: 16ch;
+  margin: 0;
+  color: #fffaf1;
+  font-size: clamp(2rem, 5vw, 3.65rem);
+  font-weight: 820;
+  line-height: .98;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.seasonal-world-banner__description {
+  max-width: 52ch;
+  margin: 13px 0 0;
+  color: rgba(255,250,241,.86);
+  font-size: clamp(12px, 1.2vw, 14px);
+  line-height: 1.65;
+}
+.seasonal-world-banner__footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-top: 18px;
+}
+.seasonal-world-banner__dates {
+  color: rgba(255,250,241,.72);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.seasonal-world-banner__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.seasonal-world-banner__link:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.seasonal-world-banner[data-event="christmas"]::after {
+  height: 5px;
+  background:
+    radial-gradient(circle at 12% 50%, #ffe9a5 0 2px, transparent 3px),
+    radial-gradient(circle at 28% 50%, #ef6d69 0 2px, transparent 3px),
+    radial-gradient(circle at 44% 50%, #ffe9a5 0 2px, transparent 3px),
+    radial-gradient(circle at 60% 50%, #6bc69a 0 2px, transparent 3px),
+    radial-gradient(circle at 76% 50%, #ffe9a5 0 2px, transparent 3px),
+    radial-gradient(circle at 92% 50%, #ef6d69 0 2px, transparent 3px),
+    linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent);
+  filter: drop-shadow(0 0 5px rgba(255,220,128,.55));
+}
+.seasonal-world-banner[data-event="christmas"] .seasonal-world-banner__motif {
+  color: #fff4c5;
+  border-color: rgba(255,230,164,.68);
+  box-shadow: 0 0 18px rgba(255,224,140,.24);
+}
+.seasonal-world-banner[data-event="halloween"] .seasonal-world-banner__motif {
+  color: #ffc27c;
+  box-shadow: 0 0 20px rgba(255,130,55,.23);
+}
+.seasonal-world-banner[data-event="valentines"] .seasonal-world-banner__motif {
+  color: #ffb4c9;
+  box-shadow: 0 0 20px rgba(237,100,150,.22);
+}
+.seasonal-world-banner[data-event="new-year"] .seasonal-world-banner__motif,
+.seasonal-world-banner[data-event="anniversary"] .seasonal-world-banner__motif {
+  color: #f5d98a;
+  box-shadow: 0 0 20px rgba(236,198,110,.22);
+}
+@media (max-width: 700px) {
+  .seasonal-world-banner {
+    width: calc(100% - 20px);
+    min-height: 215px;
+    margin: 10px auto 16px;
+    padding: 24px 20px;
+    border-radius: 15px;
+  }
+  .seasonal-world-banner__image { object-position: 58% center; }
+  .seasonal-world-banner::before {
+    background:
+      linear-gradient(90deg, rgba(5,8,11,.91), rgba(5,8,11,.68)),
+      linear-gradient(0deg, rgba(5,8,11,.44), transparent 70%);
+  }
+  .seasonal-world-banner__title { max-width: 13ch; font-size: clamp(2rem, 9vw, 2.7rem); }
+  .seasonal-world-banner__description { max-width: 43ch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-world-banner,
+  .seasonal-world-banner__link { transition: none !important; }
+}

@@ -47,7 +47,10 @@ test("incident status updates publish from the public update record, avoiding a 
 
 test("Discord shared delivery uses stable markers and restricts role pings to mentionable roles", async () => {
   const posted = [];
+  const pinned = [];
+  const permissionPatches = [];
   const finished = [];
+  const errors = [];
   const announcementId = uuid(1);
   const roleId = snowflake(1);
   const channelId = snowflake(2);
@@ -59,11 +62,14 @@ test("Discord shared delivery uses stable markers and restricts role pings to me
     api: {
       async request(path, options = {}) {
         if (path.endsWith("/messages?limit=100")) return [];
+        if (options.method === "PATCH") { permissionPatches.push({ path, body: options.body }); return {}; }
+        if (path === "/channels/" + channelId) return { permission_overwrites: [] };
         if (path.includes("/roles")) return [{ id: roleId, mentionable: true }];
         if (options.method === "POST") {
           posted.push({ path, body: options.body });
           return { id: messageId };
         }
+        if (options.method === "PUT") { pinned.push(path); return null; }
         throw new Error("Unexpected Discord request " + path);
       },
     },
@@ -73,15 +79,21 @@ test("Discord shared delivery uses stable markers and restricts role pings to me
       },
       async finishCommunityAnnouncementDelivery(...args) { finished.push(args); return true; },
     },
-    logger: { info() {}, warn() {}, error() {} },
+    logger: { info() {}, warn() {}, error(...args) { errors.push(args); } },
   });
   panels.resources = { announcements: channelId };
   panels.roleIds = { notify_updates: roleId };
-  assert.equal(await panels.flushCommunityAnnouncements(), 1);
+  const delivered = await panels.flushCommunityAnnouncements();
+  assert.equal(delivered, 1, JSON.stringify(errors));
   assert.equal(posted.length, 1);
   assert.equal(posted[0].path, "/channels/" + channelId + "/messages");
   assert.deepEqual(posted[0].body.allowed_mentions, { parse: [], roles: [roleId] });
   assert.match(posted[0].body.embeds[0].footer.text, new RegExp(announcementId));
+  assert.deepEqual(pinned, ["/channels/" + channelId + "/pins/" + messageId]);
+  assert.equal(permissionPatches.length, 1);
+  assert.equal(permissionPatches[0].path, "/channels/" + channelId);
+  assert.equal(permissionPatches[0].body.permission_overwrites[0].id, snowflake(5));
+  assert.equal(permissionPatches[0].body.permission_overwrites[0].allow, String(1 << 13));
   assert.equal(finished[0][1], true);
   assert.equal(finished[0][2], messageId);
 });
@@ -150,6 +162,7 @@ test("Yapper uses the shared delivery record and a stable message marker", async
   const announcementId = uuid(7);
   const messageId = uuid(8);
   const sent = [];
+  const pinned = [];
   const finished = [];
   const bot = new YapperCommunityBot({ serverId: uuid(9), communityAnnouncementsEnabled: true }, {
     api: {
@@ -158,10 +171,11 @@ test("Yapper uses the shared delivery record and a stable message marker", async
         throw new Error("Unexpected Yapper request " + path);
       },
       async send(channelId, content) { sent.push({ channelId, content }); return { id: messageId }; },
+      async pinMessage(channelId, id) { pinned.push({ channelId, messageId: id }); },
     },
     store: {
       async claimCommunityAnnouncementDeliveries() {
-        return [{ id: uuid(10), announcement_id: announcementId, category: "events", title: "Community event", body: "Details", priority: "normal" }];
+        return [{ id: uuid(10), announcement_id: announcementId, category: "events", title: "Community event", body: "Details", priority: "important" }];
       },
       async finishCommunityAnnouncementDelivery(...args) { finished.push(args); return true; },
     },
@@ -172,6 +186,58 @@ test("Yapper uses the shared delivery record and a stable message marker", async
   assert.equal(sent.length, 1);
   assert.equal(sent[0].channelId, uuid(11));
   assert.match(sent[0].content, new RegExp("SNOOZER_ANNOUNCEMENT:" + announcementId));
+  assert.deepEqual(pinned, [{ channelId: uuid(11), messageId }]);
   assert.equal(finished[0][1], true);
   assert.equal(finished[0][2], messageId);
+});
+
+test("Discord sends an explicit owner @everyone ping and pins an important announcement", async () => {
+  const posted = [];
+  const pinned = [];
+  const permissionPatches = [];
+  const finished = [];
+  const errors = [];
+  const channelId = snowflake(30);
+  const messageId = snowflake(31);
+  const announcementId = uuid(30);
+  const panels = new DiscordCommunityPanels({
+    guildId: snowflake(32), botUserId: snowflake(33), applicationId: snowflake(34),
+    communityAnnouncementsEnabled: true,
+  }, {
+    api: {
+      async request(path, options = {}) {
+        if (path.endsWith("/messages?limit=100")) return [];
+        if (options.method === "PATCH") { permissionPatches.push({ path, body: options.body }); return {}; }
+        if (path === "/channels/" + channelId) return { permission_overwrites: [] };
+        if (options.method === "POST") { posted.push(options.body); return { id: messageId }; }
+        if (options.method === "PUT") { pinned.push(path); return null; }
+        throw new Error("Unexpected Discord request " + path);
+      },
+    },
+    store: {
+      async claimCommunityAnnouncementDeliveries() {
+        return [{
+          id: uuid(35), announcement_id: announcementId, category: "updates",
+          title: "Christmas is coming to Snoozer",
+          body: "Christmas arrives tomorrow. @everyone please take a look.",
+          priority: "important", source: "owner",
+        }];
+      },
+      async finishCommunityAnnouncementDelivery(...args) { finished.push(args); return true; },
+    },
+    logger: { info() {}, warn() {}, error(...args) { errors.push(args); } },
+  });
+  panels.resources = { announcements: channelId };
+  const delivered = await panels.flushCommunityAnnouncements();
+  assert.equal(delivered, 1, JSON.stringify(errors));
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].content, "@everyone");
+  assert.deepEqual(posted[0].allowed_mentions, { parse: ["everyone"], roles: [] });
+  assert.doesNotMatch(posted[0].embeds[0].description, /@everyone/i);
+  assert.deepEqual(pinned, ["/channels/" + channelId + "/pins/" + messageId]);
+  assert.equal(permissionPatches.length, 1);
+  assert.equal(permissionPatches[0].path, "/channels/" + channelId);
+  assert.equal(permissionPatches[0].body.permission_overwrites[0].id, snowflake(33));
+  assert.equal(permissionPatches[0].body.permission_overwrites[0].allow, String((1 << 13) + (1 << 17)));
+  assert.equal(finished[0][1], true);
 });
