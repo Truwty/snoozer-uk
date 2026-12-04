@@ -21,7 +21,7 @@ describe("Snoozer staff and plan profile recognition", () => {
   it("uses icon glyphs that the final applied migration state supports", async () => {
     const migration = await read("supabase/migrations/20261204063403_community_staff_and_plan_profile_markers.sql");
     const iconFix = await read("supabase/migrations/20261204063531_fix_staff_ticket_support_icon.sql");
-    const icons = [...migration.matchAll(/\\('staff-[^']+','[^']+','[^']+','([a-z][a-z0-9-]+)','identity'/g)]
+    const icons = [...migration.matchAll(/\('staff-[^']+','[^']+','[^']+','([a-z][a-z0-9-]+)','identity'/g)]
       .map((match) => match[1]);
     expect(icons).toHaveLength(10);
     expect(iconFix).toContain("icon_key='list-checks'");
