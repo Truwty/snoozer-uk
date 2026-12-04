@@ -20,7 +20,11 @@ async function enterPublicBio(page: Page, openMore = true) {
   // its accessibility tree, so target the native summary element directly.
   const entrance = page.locator(".profile-entry-shell > summary.profile-entry-overlay");
   const disclosure = page.locator(".profile-entry-shell");
-  await expect(entrance).toBeVisible();
+  // The route now streams a skeleton immediately while the public profile
+  // projections resolve. Wait for that boundary to finish before asserting
+  // on the interactive profile controls.
+  await expect(page.getByRole("region", { name: "Loading profile" })).toBeHidden({ timeout: 20_000 });
+  await expect(entrance).toBeVisible({ timeout: 15_000 });
   await expect(entrance).toHaveAttribute("aria-label", /^click to enter/i);
   await entrance.click();
   await expect(disclosure).toHaveJSProperty("open", true);
