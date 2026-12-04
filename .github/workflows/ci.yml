@@ -43,16 +43,30 @@ jobs:
               pr_number="$(jq -r '.number' <<<"$merged_pr")"
               pr_head="$(gh api -H "Accept: application/vnd.github+json" \
                 "/repos/$REPOSITORY/pulls/$pr_number" --jq '.head.sha')"
-              checks="$(gh api -H "Accept: application/vnd.github+json" \
-                "/repos/$REPOSITORY/commits/$pr_head/check-runs")"
 
-              if jq -e 'any(.check_runs[]; .name == "validate" and .conclusion == "success")' \
-                <<<"$checks" >/dev/null; then
-                run_full=false
-                echo "PR #$pr_number already passed the aggregate validate check on $pr_head."
-                echo "Skipping only the redundant post-merge full test suite."
+              # Scope the fast path to this exact workflow, event and PR head.
+              # A successful check with the same display name from another app
+              # or workflow must never suppress the complete release validation.
+              workflow_runs="$(gh api -H "Accept: application/vnd.github+json" \
+                "/repos/$REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$pr_head&event=pull_request&status=success&per_page=20")"
+              passed_run="$(jq -c --arg sha "$pr_head" \
+                'first(.workflow_runs[] | select(.head_sha == $sha and .event == "pull_request" and .status == "completed" and .conclusion == "success")) // empty' \
+                <<<"$workflow_runs")"
+
+              if [[ -n "$passed_run" ]]; then
+                run_id="$(jq -r '.id' <<<"$passed_run")"
+                jobs="$(gh api -H "Accept: application/vnd.github+json" \
+                  "/repos/$REPOSITORY/actions/runs/$run_id/jobs?per_page=100")"
+                if jq -e 'any(.jobs[]; .name == "validate" and .conclusion == "success")' \
+                  <<<"$jobs" >/dev/null; then
+                  run_full=false
+                  echo "CI workflow run $run_id passed validate for PR #$pr_number on $pr_head."
+                  echo "Skipping only the redundant post-merge full test suite."
+                else
+                  echo "CI workflow run $run_id has no successful validate job; full CI will run."
+                fi
               else
-                echo "PR #$pr_number has no successful aggregate validate check; full CI will run."
+                echo "No successful .github/workflows/ci.yml PR run exists for $pr_head; full CI will run."
               fi
             fi
           fi
