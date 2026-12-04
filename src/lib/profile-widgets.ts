@@ -158,7 +158,7 @@ const profileWidgetsV2 = z.strictObject({
 const dateTime = z.iso.datetime({ offset: true });
 const timeZone = z.string().trim().min(1).max(80).refine((value) => {
   try {
-    new Intl.DateTimeFormat("en-GB", { timeZone: value });
+    Intl.DateTimeFormat("en-GB", { timeZone: value }).format(0);
     return true;
   } catch {
     return false;
