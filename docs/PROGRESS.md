@@ -227,11 +227,13 @@ The previous top-level release pointer was still pinned to the Expanded Profile 
 - Production Supabase is `ACTIVE_HEALTHY` on PostgreSQL 17.12.0.000 with 242 recorded migrations; the latest at this baseline is `20261204111441_expanded_profile_design_library`.
 - Render's provider metadata still reports an empty `healthCheckPath`; the application route and startup self-check remain separate evidence and must not be conflated with provider configuration.
 
-## Deeper Creator Analytics 2.0 — production database applied; deployment pending
+## Deeper Creator Analytics 2.0 — complete and live (4 December 2026)
 
 **Feature branch:** `feature/deeper-creator-analytics-2-0`  
 **Baseline main commit:** `d7af238e07e3ab686a86f7e39b1aa030b66c98c6`  
-**Production migration baseline:** 242 versions, latest `20261204111441`.
+**Merged application commit:** `37d3fbb24859408282985621194dae817463be13`  
+**Pull request:** [#221 — Deeper Creator Analytics 2.0](https://github.com/Truwty/snoozer-uk/pull/221)  
+**Production migration:** `20261204150726_analytics_v2_period_snapshot` (243 total migrations).
 
 The current branch adds the bounded, owner-verified Analytics 2.0 snapshot reader and Studio reporting interface. The implementation is designed to reuse the existing daily view, link, traffic, country and campaign aggregates. It does not add new visitor tracking or modify Stripe configuration.
 
@@ -246,11 +248,21 @@ Production migration `20261204150726_analytics_v2_period_snapshot` has been appl
 - Project status remained `ACTIVE_HEALTHY` on PostgreSQL 17.12.0.000.
 - The applied SQL reads existing aggregates only. It does not add an event intake path or change retention, collection, billing or customer data.
 
-### CI and outstanding release steps
+### CI and production release evidence
 
-- Full PR CI run [#47360563430](https://github.com/Truwty/snoozer-uk/actions/runs/47360563430) passed on the pre-reconciliation branch head `ba1dee798c9f4b1153125472f9e45da544c36b61`: full-history secret scan, dependency/policy audit, ESLint, TypeScript, unit/database tests and all five Playwright shards.
-- The database migration registry assigned version `20261204150726`; the repository migration file has been renamed to `20261204150726_analytics_v2_period_snapshot.sql` so the filename matches the applied production version.
-- The release record is being aligned with the verified production migration and final feature-branch head. A new CI run is required for the migration filename and documentation reconciliation before merge.
-- PR #221 remains open. Merge into `main`, exact-commit Render production deployment and post-deploy verification are still outstanding; do not mark the programme complete until those steps are evidenced.
+- Final full PR CI [run #47361586403](https://github.com/Truwty/snoozer-uk/actions/runs/47361586403) passed on the exact tested feature-branch head: full-history secret scan, dependency/policy audit, ESLint, TypeScript, unit/database tests and all five Playwright shards.
+- PR #221 was squash-merged to `main` as `37d3fbb24859408282985621194dae817463be13`.
+- Post-merge `main` CI [run #47362368913](https://github.com/Truwty/snoozer-uk/actions/runs/47362368913) passed.
+- Render production deploy `dep-dc9dh1ivcj2c73d2cang` is `live` on the exact merge commit. The successful `deploy_ended` event was recorded at 15:15:50 UTC on 4 December 2026.
+- Production build evidence: Next.js 16.4.6 compiled successfully; TypeScript passed; the route manifest included `/studio/analytics` and `/api/v1/analytics/export`; the app build generated the production route output; npm reported zero vulnerabilities.
+- Runtime evidence: Next.js reported `Ready in 1695ms`; application startup logged `Web service health check passed`; Render confirmed the service live at the primary URL. Discord and Yapper workers started after web readiness.
+- Premium startup audit on the new instance reported Checkout enabled, six live prices verified, Stripe account verified and billing portal verified.
+- The production migration registry assigned version `20261204150726`; the repository migration filename matches `20261204150726_analytics_v2_period_snapshot.sql`.
+- Direct external interactive browser probing of the canonical domain was unavailable from this execution context. The authenticated Studio journeys, exports, search/sort controls and mobile layout were exercised by the five-shard Playwright suite against disposable Supabase test environments; production runtime readiness was checked from Render logs and deploy events.
 
-No Stripe Products, Prices, Checkout configuration, webhooks, subscriptions, customer records or Snoozer plan entitlements were changed.
+### Final product and safety outcome
+
+- Studio now has Overview, Performance, Links, Campaigns, Traffic and Reports sections with UTC period comparisons, retention-limited reporting, link/campaign intelligence, coarse traffic/device reporting, deterministic minimum-sample insights and private CSV exports.
+- Existing analytics collection, privacy signals, country opt-in/minimum threshold and per-plan retention remain intact. No persistent visitor IDs, fingerprints, new tracking cookies, raw IP storage or new analytics event intake was introduced.
+- No Stripe Products, Prices, Checkout configuration, webhooks, subscriptions, customer records or Snoozer plan entitlements were changed.
+- PR merge, production migration, full CI, Render deployment and runtime startup verification are complete.
