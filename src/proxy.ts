@@ -9,7 +9,7 @@ import { anonymousClient } from "@/lib/supabase";
 import { activeAccountCookie, accountListCookie, readSavedAccounts, selectedAccountSlot, sessionStorageName, sessionMaxAge, isSessionCookieName } from "@/lib/account-sessions";
 import { canonicalUsername, username } from "@/lib/profile";
 
-const topLevelPages = new Set(["sign-in", "sign-up", "help", "forgot-password", "reset-password", "studio", "templates", "store", "profile-not-found", "privacy", "terms", "leaderboard", "discover", "pricing", "legal", "owner", "appeal", "report", "gift", "account-restricted", "maintenance"]);
+const topLevelPages = new Set(["sign-in", "sign-up", "help", "forgot-password", "reset-password", "studio", "templates", "store", "profile-not-found", "privacy", "terms", "leaderboard", "discover", "pricing", "legal", "owner", "appeal", "report", "gift", "account-restricted", "maintenance", "events", "collections"]);
 // Creator marketplace removed. Keep Snoozer-owned Premium subscriptions under /studio/plan
 // and /api/v1/billing intact. Historical test-purchase records are retained, but provider-side recovery
 // is intentionally disabled. Never reopen seller onboarding.
@@ -23,6 +23,10 @@ const retiredCreatorRoutePrefixes = [
   "/studio/support",
   "/api/v1/commerce",
 ] as const;
+
+export function isTopLevelPage(slug: string) {
+  return topLevelPages.has(slug);
+}
 
 export function isRetiredCreatorRoute(pathname: string) {
   return retiredCreatorRoutePrefixes.some(prefix => pathname === prefix || pathname.startsWith(prefix + "/"));
@@ -131,7 +135,7 @@ export async function proxy(request: NextRequest) {
   let missing = false;
   let destination: URL | undefined;
   let redirectStatus: 307 | 308 = 307;
-  if (!custom && !canonicalTarget && slug && !topLevelPages.has(slug) && username.safeParse(canonicalUsername(slug)).success
+  if (!custom && !canonicalTarget && slug && !isTopLevelPage(slug) && username.safeParse(canonicalUsername(slug)).success
     && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method)) {
     // Next's async dynamic notFound fallback can be blank without JavaScript.
     const { data, error } = await anonymousClient().rpc("resolve_public_address", { p_name: canonicalUsername(slug) });
