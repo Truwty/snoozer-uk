@@ -16,6 +16,7 @@ import "./profile-extras.css";
 import "./profile-designer.css";
 import "./public-refresh.css";
 import "./public-profile-refresh.css";
+import "./public-profile-desktop.css";
 import "./auth-experience.css";
 import "./utility-pages.css";
 import "./google-tag-manager.css";
