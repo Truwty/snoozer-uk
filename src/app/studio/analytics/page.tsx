@@ -29,13 +29,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const draft = await readStudioDraft(params.profile);
 
   const client = await sessionClient();
+  const window = analyticsV2DateWindow(range);
   const [snapshotResponse, campaignsResponse] = draft ? await Promise.all([
     client.rpc("get_my_profile_analytics_snapshot", {
       p_profile: draft.profile_id,
-      p_start: analyticsV2DateWindow(range).start,
-      p_end: analyticsV2DateWindow(range).end,
-      p_previous_start: analyticsV2DateWindow(range).previousStart,
-      p_previous_end: analyticsV2DateWindow(range).previousEnd,
+      p_start: window.start,
+      p_end: window.end,
+      p_previous_start: window.previousStart,
+      p_previous_end: window.previousEnd,
     }),
     client.rpc("get_my_analytics_campaigns", { p_profile: draft.profile_id }),
   ]) : [];
