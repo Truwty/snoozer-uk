@@ -28,6 +28,7 @@ import { SocialProviderIcon } from "./social-provider-icon";
 import { TextSectionsEditor } from "./text-sections-editor";
 import { ProfileBlocksEditor } from "./profile-blocks-editor";
 import { ProfileWidgetsEditor } from "./profile-widgets-editor";
+import { ExpandedProfileWidgetsEditor } from "./expanded-profile-widgets-editor";
 import { useDraftEditor } from "./use-draft-editor";
 import { usePointerReorder } from "./use-pointer-reorder";
 import { moveProfilePageElement, normalizeProfilePageLayout, remapProfileSectionPositions, type ProfilePageLayoutItem } from "@/lib/profile-layout";
@@ -865,6 +866,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       </section>
       <section role="tabpanel" aria-labelledby="editor-tab-Widgets" id="editor-panel-Widgets" data-editor-panel="Widgets" hidden={tab !== "Widgets"} className="editor-panel stack">
         <ProfileWidgetsEditor value={content.widgets} onChange={(widgets) => set("widgets", widgets)} />
+        <ExpandedProfileWidgetsEditor value={content.widgets} onChange={(widgets) => set("widgets", widgets)} />
         <Link className="button small" href={"/studio/widgets/guestbook?profile=" + encodeURIComponent(saved.profile_id)}>Moderate Guestbook messages</Link>
       </section>
       <section role="tabpanel" aria-labelledby="editor-tab-Links" id="editor-panel-Links" data-editor-panel="Links" hidden={tab !== "Links"} className="editor-panel stack">
