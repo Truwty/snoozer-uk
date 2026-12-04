@@ -11,7 +11,7 @@ describe("Seasonal Worlds event artwork", () => {
       expect(banner).toContain('"' + id + '": {');
     }
     expect((banner.match(/imageAlt:/g) ?? []).length).toBe(6);
-    expect((banner.match(/image: "https:\\/\\//g) ?? []).length).toBe(6);
+    expect(banner.split('image: "https://').length - 1).toBe(6);
   });
 
   it("renders the banner from the canonical active seasonal event and keeps Pexels in the image policy", async () => {
