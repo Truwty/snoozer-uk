@@ -7,6 +7,7 @@ describe("expanded widget database migration", () => {
   it("preserves the existing v2 validator and supports v1/v2 payloads", () => {
     expect(migration).toContain("rename to valid_profile_widgets_v2");
     expect(migration).toContain("snoozer.valid_profile_widgets_v2(p_value)");
+    expect(migration).toContain("security definer set search_path = ''");
     expect(migration).toContain("p_value->>'version' in ('1','2')");
   });
   it("validates all twelve widget kinds and exact layout allow-lists", () => {
