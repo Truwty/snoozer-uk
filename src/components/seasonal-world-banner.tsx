@@ -62,17 +62,9 @@ const scenes: Record<SeasonalEvent["id"], SeasonalScene> = {
   },
 };
 
-function formatSeasonDate(value: string): string {
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day, 12));
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-  }).format(date);
-}
 
 export function SeasonalWorldBanner({ event }: { event: SeasonalEvent }) {
   const scene = scenes[event.id];
-  const dateRange = formatSeasonDate(event.startDate) + " – " + formatSeasonDate(event.endDate);
 
   return (
     <section className="seasonal-world-banner" data-event={event.id} aria-labelledby="seasonal-world-heading">
@@ -93,7 +85,6 @@ export function SeasonalWorldBanner({ event }: { event: SeasonalEvent }) {
         <p className="seasonal-world-banner__title" id="seasonal-world-heading">{scene.title}</p>
         <p className="seasonal-world-banner__description">{scene.description}</p>
         <div className="seasonal-world-banner__footer">
-          <span className="seasonal-world-banner__dates">{dateRange} · London time</span>
           <Link className="seasonal-world-banner__link" href="/events">
             Explore seasonal events <span aria-hidden="true">↗</span>
           </Link>
