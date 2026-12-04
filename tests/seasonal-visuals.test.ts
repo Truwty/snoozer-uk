@@ -8,7 +8,7 @@ describe("Seasonal Worlds event artwork", () => {
     const banner = await read("src/components/seasonal-world-banner.tsx");
     const ids = ["new-year", "valentines", "halloween", "thanksgiving", "anniversary", "christmas"];
     for (const id of ids) {
-      expect(banner).toContain('"' + id + '": {');
+      expect(banner).toMatch(new RegExp('["]?' + id + '["]?\\s*:\\s*\\{'));
     }
     expect((banner.match(/imageAlt:/g) ?? []).length).toBe(6);
     expect(banner.split('image: "https://').length - 1).toBe(6);
