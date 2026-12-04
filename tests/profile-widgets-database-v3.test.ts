@@ -8,6 +8,8 @@ describe("expanded widget database migration", () => {
     expect(migration).toContain("rename to valid_profile_widgets_v2");
     expect(migration).toContain("snoozer.valid_profile_widgets_v2(p_value)");
     expect(migration).toContain("security definer set search_path = ''");
+    expect(migration).not.toContain("revoke execute on function snoozer.valid_profile_widgets(jsonb)");
+    expect(migration).toContain("revoke execute on function snoozer.valid_profile_widgets_v2(jsonb)");
     expect(migration).toContain("p_value->>'version' in ('1','2')");
   });
   it("validates all twelve widget kinds and exact layout allow-lists", () => {
