@@ -3440,7 +3440,7 @@ body:has(> .public-page[data-background-image="true"]) {
 }
 .profile-avatar-frame[data-frame="shard"],
 .profile-designer-library-frame-preview[data-frame="shard"] {
-  border:3px solid transparent;
+  border:var(--avatar-frame-width,3px) solid transparent;
   background:linear-gradient(var(--page,#101216),var(--page,#101216)) padding-box,
     conic-gradient(from 12deg,#eef5ff,#6575a8,#b7a4ff,#4a5978,#eef5ff) border-box;
   outline:1px solid rgba(190,202,255,.34);
@@ -3569,7 +3569,7 @@ body:has(> .public-page[data-background-image="true"]) {
 .profile-designer-library-action { display:flex;align-items:end; }
 @media (max-width:42rem) { .profile-designer-library-frame-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (prefers-reduced-motion:reduce), print {
-  .profile-avatar-frame[data-frame-motion],.profile-card [data-arrive],
+  .profile-avatar-frame[data-frame-motion],.profile-avatar-frame[data-frame-motion]::before,.profile-card [data-arrive],
   .profile-effects-layer[data-background="silk-flow"],.profile-effects-layer[data-background="light-leak"],
   .profile-effects-layer[data-particles="falling-leaves"] b,.profile-effects-layer[data-particles="ribbons"] b,
   .profile-effects-layer[data-particles="glow-motes"] b { animation:none!important;transition:none!important; }
