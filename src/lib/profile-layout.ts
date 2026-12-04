@@ -21,7 +21,8 @@ export const profilePageLayout = z.strictObject({
   items: z.array(layoutItem).max(53),
 }).superRefine((value, context) => {
   const keys = value.items.map((item) => item.type === "section" ? `section:${item.index}`
-    : item.type === "block" ? `block:${item.id}` : item.type);
+    : item.type === "block" ? `block:${item.id}`
+    : item.type === "widget" ? `widget:${item.kind}` : item.type);
   if (new Set(keys).size !== keys.length) {
     context.addIssue({ code: "custom", path: ["items"], message: "Page elements must have unique positions." });
   }
