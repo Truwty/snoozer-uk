@@ -1,6 +1,6 @@
 # Profile analytics and views leaderboard
 
-**Reviewed:** 2 December 2026  
+**Reviewed:** 4 December 2026  
 **Entry point:** Studio → Analytics for the selected profile.
 
 This guide combines the first-party event contract, public views leaderboard, traffic/campaign breakdowns, historical browser-data limits and export API. Counts are event totals, not unique people.
