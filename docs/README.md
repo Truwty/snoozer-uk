@@ -1,6 +1,6 @@
 # Snoozer documentation
 
-**Index reviewed:** 3 December 2026.
+**Index reviewed:** 4 December 2026.
 
 This index lists the maintained product, engineering, security and operating guides. Feature-phase plans, one-off hand-offs and superseded audits have been removed from the active documentation set. The current source, production migration registry and latest CI evidence take precedence where a document and implementation disagree.
 
