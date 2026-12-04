@@ -1,6 +1,6 @@
 # Interactive profile widgets
 
-**Reviewed:** 2 December 2026
+**Reviewed:** 4 December 2026
 
 Studio supports twelve creator-managed profile widgets. Their settings are part of the revisioned profile draft and become public only when the matching revision is published. All twelve widgets remain available on Free, Plus, Pro and Studio; this feature does not change subscription entitlements or Checkout.
 
