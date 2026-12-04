@@ -15,7 +15,7 @@ describe("expanded widget database migration", () => {
     expect(migration).toContain("jsonb_object_keys(p_value->'layout'->'alignments')");
   });
   it("rebinds widget checks without rewriting historical snapshots", () => {
-    expect(migration).not.toMatch(/update\\s+snoozer\\.(profiles|published_profiles)/i);
+    expect(migration).not.toMatch(/update\s+snoozer\.(profiles|published_profiles)/i);
     expect(migration).toContain("Historical V1/V2 drafts and publications are intentionally not rewritten.");
     expect(migration).toContain("validate constraint profiles_widgets_check");
     expect(migration).toContain("validate constraint published_profiles_widgets_check");
