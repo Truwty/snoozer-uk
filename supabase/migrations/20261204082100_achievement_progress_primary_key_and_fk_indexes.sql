@@ -59,6 +59,8 @@ begin
         where i.indrelid=c.conrelid
           and i.indisvalid
           and i.indisready
+          and i.indpred is null
+          and i.indexprs is null
           and i.indnkeyatts>=cardinality(c.conkey)
           and (
             select array_agg(k.attnum order by k.ord)
