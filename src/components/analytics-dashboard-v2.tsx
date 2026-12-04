@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AnalyticsCampaigns } from "@/components/analytics-campaigns";
 import { AnalyticsChart } from "@/components/analytics-chart";
@@ -106,6 +106,7 @@ export function AnalyticsDashboardV2({
   username,
   campaigns,
   pageUrl,
+  countryMap,
 }: {
   snapshot: AnalyticsV2Snapshot;
   range: AnalyticsV2Range;
@@ -113,6 +114,7 @@ export function AnalyticsDashboardV2({
   username: string;
   campaigns: Campaign[];
   pageUrl: string;
+  countryMap?: ReactNode;
 }) {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const { totals, meta } = snapshot;
@@ -317,6 +319,7 @@ export function AnalyticsDashboardV2({
               </tr>)}</tbody>
             </table>
           </div> : <p className="analytics-v2-empty">No country totals meet the existing opt-in and minimum-view threshold for this period.</p>}
+          {countryMap}
           <p className="analytics-v2-footnote">Country totals remain separately opt-in, approximate, and grouped. No IP address or precise location is stored in these reports.</p>
         </article>
       </>}
