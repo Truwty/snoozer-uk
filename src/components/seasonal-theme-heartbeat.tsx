@@ -5,29 +5,37 @@ import { useRouter } from "next/navigation";
 import { getLondonDateKey } from "@/lib/seasonal-calendar";
 
 /**
- * Root-level date watcher. A visitor who leaves Snoozer open across a London
- * midnight receives the newly resolved server theme without needing to
- * navigate or reload manually.
+ * Keeps the server-resolved seasonal theme current for visitors who leave
+ * Snoozer open. It refreshes at London midnight and periodically while visible
+ * so Owner campaign date edits and temporary overrides reach existing tabs.
  */
 export function SeasonalThemeHeartbeat({ currentLondonDateKey }: { currentLondonDateKey: string }) {
   const router = useRouter();
   const lastDate = useRef(currentLondonDateKey);
+  const lastRefreshAt = useRef(0);
 
   useEffect(() => {
     lastDate.current = currentLondonDateKey;
+    lastRefreshAt.current = Date.now();
 
-    const refreshIfDateChanged = () => {
-      const current = getLondonDateKey(new Date());
-      if (current === lastDate.current) return;
-      lastDate.current = current;
+    const refreshIfNeeded = () => {
+      if (document.visibilityState !== "visible") return;
+
+      const currentDate = getLondonDateKey(new Date());
+      const dateChanged = currentDate !== lastDate.current;
+      const refreshDue = Date.now() - lastRefreshAt.current >= 60_000;
+      if (!dateChanged && !refreshDue) return;
+
+      lastDate.current = currentDate;
+      lastRefreshAt.current = Date.now();
       router.refresh();
     };
 
-    const interval = window.setInterval(refreshIfDateChanged, 30_000);
-    document.addEventListener("visibilitychange", refreshIfDateChanged);
+    const interval = window.setInterval(refreshIfNeeded, 15_000);
+    document.addEventListener("visibilitychange", refreshIfNeeded);
     return () => {
       window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", refreshIfDateChanged);
+      document.removeEventListener("visibilitychange", refreshIfNeeded);
     };
   }, [currentLondonDateKey, router]);
 
