@@ -21,8 +21,8 @@
       "id": "analytics-insights",
       "category": "website",
       "title": "Deeper Creator Analytics 2.0",
-      "status": "planned",
-      "summary": "Approved 4 December 2026: expand Studio with period comparisons, link and campaign intelligence, traffic analysis, deterministic creator insights and private reporting exports."
+      "status": "complete",
+      "summary": "Shipped 4 December 2026: UTC reporting periods and retained-history comparisons, Studio Overview/Performance/Links/Campaigns/Traffic/Reports, bounded owner-verified snapshot SQL, deterministic evidence-gated insights and private formula-safe CSV exports. Reuses existing aggregate data and leaves Stripe billing unchanged."
     },
     {
       "id": "interactive-widgets",
