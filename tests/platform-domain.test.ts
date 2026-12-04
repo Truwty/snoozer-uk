@@ -16,7 +16,7 @@ it("reserves first-party seasonal routes instead of treating them as creator use
   }
   expect(isTopLevelPage("truwty")).toBe(false);
 });
-\nit("keeps the canonical domain and redirects Render browser visits with their path and query",async()=>{
+it("keeps the canonical domain and redirects Render browser visits with their path and query",async()=>{
   expect((await proxy(request("snoozer.uk"))).headers.get("x-middleware-next")).toBe("1");
   for(const method of ["GET","HEAD"]) {
     const response=await proxy(request("snoozer-uk-staging.onrender.com","/sign-in?from=domain",method));
