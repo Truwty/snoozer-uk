@@ -94,6 +94,18 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         expect(await published("legacy")).toMatchObject({ display_name: "Legacy profile", links: [{ label: "Work" }] });
       }
     }
+    expect(await result<boolean>(
+      `select exists (
+        select 1
+        from pg_constraint
+        where conrelid='snoozer.achievement_progress'::regclass
+          and contype='p'
+          and conname='achievement_progress_pkey'
+      ) as value`,
+    )).toBe(true);
+    expect(await result<number>(
+      "select count(*)::integer as value from pg_indexes where schemaname in ('public','snoozer') and indexname like 'fkidx_%'",
+    )).toBeGreaterThan(0);
     expect((await db.query<{count:number}>(
       "select count(*)::integer as count from snoozer.badge_catalog where enabled",
     )).rows[0]?.count).toBe(0);
