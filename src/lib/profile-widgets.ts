@@ -1,8 +1,11 @@
 import { z } from "zod";
 
 export const legacyProfileWidgetKinds = ["guestbook", "testimonials", "poll", "faq"] as const;
-export const profileWidgetKinds = [
+export const profileWidgetKindsV2 = [
   "guestbook", "testimonials", "poll", "faq", "tabs", "updates", "availability", "reactions",
+] as const;
+export const profileWidgetKinds = [
+  ...profileWidgetKindsV2, "events", "progress", "timeline", "team",
 ] as const;
 export type ProfileWidgetKind = typeof profileWidgetKinds[number];
 
@@ -90,8 +93,8 @@ const updateItem = z.strictObject({
 
 const profileWidgetsV2 = z.strictObject({
   version: z.literal(2),
-  order: z.array(z.enum(profileWidgetKinds)).length(8).refine(
-    (items) => new Set(items).size === profileWidgetKinds.length,
+  order: z.array(z.enum(profileWidgetKindsV2)).length(8).refine(
+    (items) => new Set(items).size === profileWidgetKindsV2.length,
     "Each widget must have one unique position.",
   ),
   guestbook: legacyProfileWidgets.shape.guestbook,
@@ -151,8 +154,134 @@ const profileWidgetsV2 = z.strictObject({
   }),
 });
 
-export const defaultProfileWidgets: z.infer<typeof profileWidgetsV2> = {
-  version: 2,
+
+const dateTime = z.iso.datetime({ offset: true });
+const eventItem = z.strictObject({
+  id: uuid,
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(240),
+  startsAt: dateTime,
+  timezone: z.string().trim().min(1).max(80),
+  location: z.string().trim().max(120),
+  url: httpUrl.optional(),
+});
+const progressItem = z.strictObject({
+  id: uuid,
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(160),
+  current: z.number().finite().min(0).max(1_000_000_000),
+  target: z.number().finite().gt(0).max(1_000_000_000),
+  unit: z.string().trim().max(20),
+});
+const milestoneItem = z.strictObject({
+  id: uuid,
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(240),
+  at: dateTime,
+  status: z.enum(["completed", "in_progress", "upcoming"]),
+});
+const teamItem = z.strictObject({
+  id: uuid,
+  name: z.string().trim().min(1).max(80),
+  role: z.string().trim().min(1).max(80),
+  url: httpUrl.optional(),
+});
+
+const layoutWidth = z.enum(["full", "half", "third"]);
+const layoutAlignment = z.enum(["left", "center", "right"]);
+const widgetLayoutV3 = z.strictObject({
+  preset: z.enum(["stacked", "split", "grid", "editorial", "compact"]),
+  spacing: z.enum(["compact", "balanced", "spacious"]),
+  widths: z.strictObject({
+    guestbook: layoutWidth, testimonials: layoutWidth, poll: layoutWidth, faq: layoutWidth,
+    tabs: layoutWidth, updates: layoutWidth, availability: layoutWidth, reactions: layoutWidth,
+    events: layoutWidth, progress: layoutWidth, timeline: layoutWidth, team: layoutWidth,
+  }),
+  alignments: z.strictObject({
+    guestbook: layoutAlignment, testimonials: layoutAlignment, poll: layoutAlignment, faq: layoutAlignment,
+    tabs: layoutAlignment, updates: layoutAlignment, availability: layoutAlignment, reactions: layoutAlignment,
+    events: layoutAlignment, progress: layoutAlignment, timeline: layoutAlignment, team: layoutAlignment,
+  }),
+});
+
+const profileWidgetsV3 = profileWidgetsV2.extend({
+  version: z.literal(3),
+  order: z.array(z.enum(profileWidgetKinds)).length(12).refine(
+    (items) => new Set(items).size === profileWidgetKinds.length,
+    "Each widget must have one unique position.",
+  ),
+  events: z.strictObject({
+    enabled: z.boolean(),
+    heading: z.string().trim().min(1).max(80),
+    items: z.array(eventItem).max(8),
+    presentation: z.enum(["list", "cards"]),
+  }).superRefine((value, context) => {
+    if (value.enabled && value.items.length === 0) context.addIssue({
+      code: "custom", path: ["items"], message: "Add at least one event before enabling this widget.",
+    });
+    if (new Set(value.items.map((item) => item.id)).size !== value.items.length) context.addIssue({
+      code: "custom", path: ["items"], message: "Event identifiers must be unique.",
+    });
+  }),
+  progress: z.strictObject({
+    enabled: z.boolean(),
+    heading: z.string().trim().min(1).max(80),
+    items: z.array(progressItem).max(4),
+    presentation: z.enum(["bar", "ring", "number"]),
+  }).superRefine((value, context) => {
+    if (value.enabled && value.items.length === 0) context.addIssue({
+      code: "custom", path: ["items"], message: "Add at least one project before enabling this widget.",
+    });
+    if (new Set(value.items.map((item) => item.id)).size !== value.items.length) context.addIssue({
+      code: "custom", path: ["items"], message: "Project identifiers must be unique.",
+    });
+  }),
+  timeline: z.strictObject({
+    enabled: z.boolean(),
+    heading: z.string().trim().min(1).max(80),
+    items: z.array(milestoneItem).max(12),
+    presentation: z.enum(["vertical", "horizontal"]),
+  }).superRefine((value, context) => {
+    if (value.enabled && value.items.length === 0) context.addIssue({
+      code: "custom", path: ["items"], message: "Add at least one milestone before enabling this widget.",
+    });
+    if (new Set(value.items.map((item) => item.id)).size !== value.items.length) context.addIssue({
+      code: "custom", path: ["items"], message: "Milestone identifiers must be unique.",
+    });
+  }),
+  team: z.strictObject({
+    enabled: z.boolean(),
+    heading: z.string().trim().min(1).max(80),
+    items: z.array(teamItem).max(6),
+    presentation: z.enum(["grid", "list", "compact"]),
+  }).superRefine((value, context) => {
+    if (value.enabled && value.items.length === 0) context.addIssue({
+      code: "custom", path: ["items"], message: "Add at least one collaborator before enabling this widget.",
+    });
+    if (new Set(value.items.map((item) => item.id)).size !== value.items.length) context.addIssue({
+      code: "custom", path: ["items"], message: "Team member identifiers must be unique.",
+    });
+  }),
+  layout: widgetLayoutV3,
+});
+
+const defaultWidgetLayoutV3: z.infer<typeof widgetLayoutV3> = {
+  preset: "stacked",
+  spacing: "balanced",
+  widths: {
+    guestbook: "full", testimonials: "full", poll: "full", faq: "full",
+    tabs: "full", updates: "full", availability: "full", reactions: "full",
+    events: "full", progress: "full", timeline: "full", team: "full",
+  },
+  alignments: {
+    guestbook: "left", testimonials: "left", poll: "left", faq: "left",
+    tabs: "left", updates: "left", availability: "left", reactions: "left",
+    events: "left", progress: "left", timeline: "left", team: "left",
+  },
+};
+
+export const defaultProfileWidgets: z.infer<typeof profileWidgetsV3> = {
+  version: 3,
   order: [...profileWidgetKinds],
   guestbook: { enabled: false, heading: "Guestbook", description: "Leave a message.", maxEntries: 10, submissionsOpen: true },
   testimonials: { enabled: false, heading: "Testimonials", items: [] },
@@ -162,16 +291,26 @@ export const defaultProfileWidgets: z.infer<typeof profileWidgetsV2> = {
   updates: { enabled: false, heading: "Latest updates", items: [] },
   availability: { enabled: false, heading: "Availability", status: "available", message: "", nextAvailableAt: null, layout: "compact" },
   reactions: { enabled: false, heading: "Leave a reaction", style: "pills" },
+  events: { enabled: false, heading: "Upcoming events", items: [], presentation: "cards" },
+  progress: { enabled: false, heading: "Projects in progress", items: [], presentation: "bar" },
+  timeline: { enabled: false, heading: "Milestones", items: [], presentation: "vertical" },
+  team: { enabled: false, heading: "Team & credits", items: [], presentation: "grid" },
   presentation: { guestbook: "list", testimonials: "stacked", poll: "list", faq: "accordion" },
+  layout: defaultWidgetLayoutV3,
 };
 
-export const profileWidgets = z.union([profileWidgetsV2, legacyProfileWidgets]).transform((value) => {
-  if (value.version === 2) return value;
+export const profileWidgets = z.union([profileWidgetsV3, profileWidgetsV2, legacyProfileWidgets]).transform((value) => {
+  if (value.version === 3) return value;
   return {
     ...defaultProfileWidgets,
     ...value,
-    version: 2 as const,
+    version: 3 as const,
     order: [...value.order, ...profileWidgetKinds.filter((kind) => !value.order.includes(kind as never))],
-  };
+    events: defaultProfileWidgets.events,
+    progress: defaultProfileWidgets.progress,
+    timeline: defaultProfileWidgets.timeline,
+    team: defaultProfileWidgets.team,
+    layout: defaultWidgetLayoutV3,
+  } as z.infer<typeof profileWidgetsV3>;
 });
 export type ProfileWidgets = z.output<typeof profileWidgets>;
