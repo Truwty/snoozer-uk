@@ -3708,6 +3708,12 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "insert into snoozer.achievement_awards(owner_id,profile_id,achievement_slug,award_source,is_public) values($1,$2,'first-impression','automatic',false)",
       [alice, profile],
     );
+    // A separate public holder contributes to the aggregate; the private
+    // award above must not leak through even as a count or percentage.
+    await db.query(
+      "insert into snoozer.achievement_awards(owner_id,profile_id,achievement_slug,award_source,is_public) values($1,null,'first-impression','automatic',true)",
+      [bob],
+    );
 
     await act("anon");
     const stats = await result<Array<{
