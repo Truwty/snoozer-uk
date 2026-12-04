@@ -32,7 +32,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const [snapshotResponse, campaignsResponse] = draft ? await Promise.all([
     client.rpc("get_my_profile_analytics_snapshot", {
       p_profile: draft.profile_id,
-      ...analyticsV2DateWindow(range),
+      p_start: analyticsV2DateWindow(range).start,
+      p_end: analyticsV2DateWindow(range).end,
+      p_previous_start: analyticsV2DateWindow(range).previousStart,
+      p_previous_end: analyticsV2DateWindow(range).previousEnd,
     }),
     client.rpc("get_my_analytics_campaigns", { p_profile: draft.profile_id }),
   ]) : [];
