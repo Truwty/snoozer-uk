@@ -110,22 +110,6 @@ export async function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", csp);
   headers.delete(domainHostHeader); headers.delete(domainUserHeader);
   const host = (request.headers.get("host") ?? request.nextUrl.host).toLowerCase();
-  if (!isMaintenanceExempt(request.nextUrl.pathname, request.method) && supabaseUrl && supabaseKey) {
-    // A provider outage must never make the Owner recovery route inaccessible.
-    // A transient RPC failure fails open, while a confirmed maintenance flag
-    // rewrites public pages to a real 503 (never caches successful content).
-    if (await maintenanceEnabled()) {
-      const unavailable = NextResponse.rewrite(new URL("/maintenance", request.url), {
-        status: 503, request: { headers },
-      });
-      unavailable.headers.set("Content-Security-Policy", csp);
-      unavailable.headers.set("X-Content-Type-Options", "nosniff");
-      unavailable.headers.set("Referrer-Policy", "no-referrer");
-      unavailable.headers.set("Cache-Control", "private, no-store");
-      unavailable.headers.set("Retry-After", "300");
-      return unavailable;
-    }
-  }
   const deploymentAlias = host !== siteUrl().host.toLowerCase() && host === process.env.RENDER_EXTERNAL_HOSTNAME?.toLowerCase();
   const custom = host !== siteUrl().host.toLowerCase() && !deploymentAlias;
   let domainTarget: string | undefined;
@@ -136,6 +120,28 @@ export async function proxy(request: NextRequest) {
     canonicalTarget = siteUrl();
     canonicalTarget.pathname = request.nextUrl.pathname;
     canonicalTarget.search = request.nextUrl.search;
+  }
+  const slug = request.nextUrl.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)?.[1];
+  const checkPublicAddress = !custom && !canonicalTarget && slug && !isTopLevelPage(slug)
+    && username.safeParse(canonicalUsername(slug)).success
+    && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method);
+  // The maintenance flag and public-address check are independent. Resolve
+  // them concurrently so neither network round-trip sits in front of the other.
+  const [maintenanceActive, addressResult] = await Promise.all([
+    !isMaintenanceExempt(request.nextUrl.pathname, request.method) && supabaseUrl && supabaseKey
+      ? maintenanceEnabled() : Promise.resolve(false),
+    checkPublicAddress ? resolvePublicAddress(slug) : Promise.resolve(null),
+  ]);
+  if (maintenanceActive) {
+    const unavailable = NextResponse.rewrite(new URL("/maintenance", request.url), {
+      status: 503, request: { headers },
+    });
+    unavailable.headers.set("Content-Security-Policy", csp);
+    unavailable.headers.set("X-Content-Type-Options", "nosniff");
+    unavailable.headers.set("Referrer-Policy", "no-referrer");
+    unavailable.headers.set("Cache-Control", "private, no-store");
+    unavailable.headers.set("Retry-After", "300");
+    return unavailable;
   }
   if (custom && !marker) {
     if (!domainName.safeParse(host).success || !supabaseUrl || !supabaseKey) domainFailure = 404;
@@ -174,23 +180,17 @@ export async function proxy(request: NextRequest) {
     response.headers.set("X-Content-Type-Options", "nosniff");
     return response;
   }
-  const slug = request.nextUrl.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)?.[1];
   let missing = false;
   let destination: URL | undefined;
   let redirectStatus: 307 | 308 = 307;
-  if (!custom && !canonicalTarget && slug && !isTopLevelPage(slug)
-    && username.safeParse(canonicalUsername(slug)).success
-    && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method)) {
-    // Cache the alias/existence projection briefly. The profile RPC remains
-    // authoritative for publication data, but this preserves an immediate 404
-    // response for missing or unpublished usernames.
-    const { data, error } = await resolvePublicAddress(slug);
+  if (addressResult) {
+    const { data, error } = addressResult;
     missing = !error && data === null;
     const target = username.safeParse(data);
     if (!error && target.success && target.data !== slug) {
-      destination = new URL(`/${target.data}`, siteUrl());
+      destination = new URL(\`/\${target.data}\`, siteUrl());
       destination.search = request.nextUrl.search;
-      redirectStatus = target.data === canonicalUsername(slug) ? 308 : 307;
+      redirectStatus = target.data === canonicalUsername(slug!) ? 308 : 307;
     }
   }
   const response = canonicalTarget ? NextResponse.redirect(canonicalTarget, { status: 308 })
