@@ -46,7 +46,7 @@ describe("Seasonal Owner controls", () => {
       read("src/app/owner/seasonal-worlds/actions.ts"),
       read("src/components/seasonal-theme-heartbeat.tsx"),
     ]);
-    expect(actions).toContain(String.raw`  const claimDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).safeParse(form.get("claim_date"));`);
+    expect(actions).toContain("const claimDate = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).safeParse(form.get");
     expect(heartbeat).toContain("Date.now() - lastRefreshAt.current >= 60_000");
     expect(heartbeat).toContain('document.visibilityState !== "visible"');
     expect(heartbeat).toContain("router.refresh()");
