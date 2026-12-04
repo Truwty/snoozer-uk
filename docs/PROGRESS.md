@@ -129,3 +129,39 @@ A clean CI run or source review is not a penetration test and does not guarantee
 - No seasonal LIVE Stripe Coupon, Price, Product or promotion was created or activated. No giveaway prize or live giveaway was configured. Existing Plus/Pro/Studio prices, active subscriptions and entitlements were not changed.
 - A separate interactive browser session against the external canonical domain was unavailable in this run. The Render internal health endpoint passed and the new scheduled workflow will provide continuous external route probes.
 
+
+
+## Security & Codebase Remediation — 4 December 2026
+
+**Remediation branch:** `security/full-codebase-remediation-2026-12-04`  
+**Pull request:** [#217 — Security & Codebase Remediation](https://github.com/Truwty/snoozer-uk/pull/217)  
+**Baseline commit:** `a9c1da634f472c5f96b962763f9c010835686ea2`
+
+### Verified work in the branch
+
+- Reconciled all 239 production migration registry versions with repository filenames and restored the three applied production migrations absent from Git. Two new forward-only migrations remain pending.
+- Added central moderation checks to public media, Discord Presence, avatar/gallery, alias, domain and public metadata lookups.
+- Restored the service-only Discord Creator verification RPC and moved ticket cooldown enforcement into the ticket-creation transaction.
+- Removed an unnecessary PUBLIC execute ACL from the private profile-retirement trigger function.
+- Added a primary key to the achievement progress ledger and safe FK-index creation.
+- Hardened OAuth identity linking with a short-lived pending-user binding and same-user callback checks.
+- Preserved caller abort signals across shared Supabase fetch timeouts and handled aborted Discord Presence request streams.
+- Tightened the post-merge CI fast path to verify the exact workflow, event, commit and successful aggregate job.
+- Refreshed this progress record's companion documents: `docs/security-audit.md` and `docs/threat-model.md`.
+
+### Production changes still pending
+
+No production SQL has been applied and no merge or Render deploy has occurred as of this record. The two pending migrations are:
+
+1. `20261204082000_profile_media_moderation_discord_rate_limits`
+2. `20261204082100_achievement_progress_primary_key_and_fk_indexes`
+
+Do not mark this programme released until both migrations are applied and verified, PR #217 is merged, and Render reports the exact main merge commit live with post-deploy smoke checks complete.
+
+### Operator configuration still required
+
+- Supabase Auth Manual Linking is disabled in production, as shown by Auth `404: Manual linking is disabled` logs. Enable it in Authentication settings to restore Discord identity linking.
+- Supabase leaked-password protection is disabled according to the Security Advisor. Enable it if the current plan supports it.
+- Render's service metadata still reports a blank health-check path even though `render.yaml` specifies `/health/live`. The route exists; the provider setting remains discrepant.
+
+See `docs/security-audit.md` for the full evidence, counts and review limitations, and `docs/threat-model.md` for the updated threat boundaries.
