@@ -1,8 +1,8 @@
 # Snoozer profile template library
 
-**Reviewed:** 2 December 2026
+**Reviewed:** 4 December 2026
 
-The first-party template library contains 120 free designs built from 30 distinct visual compositions and four colour treatments (Nocturne, Glacier, Parchment and Afterglow), each independently filterable in the gallery. The 120-entry catalogue is generated from source data; it is not a user-submitted template marketplace.
+The first-party template library contains 144 free designs built from 36 distinct visual compositions and four colour treatments (Nocturne, Glacier, Parchment and Afterglow), each independently filterable in the gallery. The 144-entry catalogue is generated from source data; it is not a user-submitted template marketplace.
 
 ## Categories
 
@@ -16,6 +16,7 @@ The first-party template library contains 120 free designs built from 30 distinc
 - Music: Vinyl Room, Waveform, Backstage Pass
 - Pastel: Cloud Nine, Soft Bloom, Lilac Haze
 - Luxury: Obsidian Club, Goldline, Velvet Room
+- New additions: Monolith (Minimal), Signal Path (Cyber), Contour (Nature), Prism Cut (Creative), Solstice (Cinematic) and Atelier Grid (Creative)
 
 Each composition has its own validated `templateStyle` token and responsive CSS treatment. Colour treatments set background, typography, accent, icon and decorative colours independently of profile content.
 
@@ -27,7 +28,7 @@ The public profile card, Studio preview and template gallery all use the same Pr
 
 ## Adding a composition
 
-Add a style identifier to `profileTemplateStyles` in `src/lib/profile.ts`, then add one composition record to `src/lib/studio-templates.ts`. Every composition is expanded into all four palettes automatically. The catalogue tests enforce 120 entries, 30 styles and ten categories.
+Add a style identifier to `profileTemplateStyles` in `src/lib/profile.ts`, then add one composition record to `src/lib/studio-templates.ts`. Every composition is expanded into all four palettes automatically. The catalogue tests enforce 144 entries, 36 styles and ten categories.
 
 Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` before release.
 
