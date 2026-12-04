@@ -55,6 +55,6 @@
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.10"
     },
-    "cross-spawn": "github:moxystudio/node-cross-spawn#515dc55a97592a3d96745b8ed47d084baff00f1f"
+    "cross-spawn": "github:moxystudio/node-cross-spawn#ab6113701fd0e4f91da1896c4d96b30f43ed9502"
   }
 }
