@@ -255,13 +255,13 @@ export function AnalyticsDashboardV2({
         <p className="analytics-v2-explainer">Ranked by recorded clicks on published destinations. Snoozer does not record individual link impressions, so these totals are not per-link conversion rates.</p>
         {topLinks.length ? <div className="analytics-v2-table-wrap">
           <table className="analytics-v2-table">
-            <thead><tr><th scope="col">Destination</th><th scope="col">Clicks</th><th scope="col">Previous</th><th scope="col">Share of clicks</th><th scope="col">Change</th></tr></thead>
+            <thead><tr><th scope="col">Destination</th><th scope="col">Clicks</th><th scope="col">Previous</th><th scope="col">Share of listed clicks</th><th scope="col">Change</th></tr></thead>
             <tbody>{topLinks.map((row) => {
               const change = analyticsMetricChange(row.clicks, meta.comparison_available ? row.previous_clicks : null);
               return <tr key={row.label + row.url}>
                 <th scope="row"><span>{row.label}</span><small>{row.url}</small></th>
                 <td>{number(row.clicks)}</td>
-                <td>{number(row.previous_clicks)}</td>
+                <td>{meta.comparison_available ? number(row.previous_clicks) : "—"}</td>
                 <td>{percentage(linkTotal > 0 ? row.clicks / linkTotal * 100 : 0)}</td>
                 <td><span className={"analytics-v2-change analytics-v2-change--" + change.direction}>{change.label}</span></td>
               </tr>;
@@ -283,8 +283,8 @@ export function AnalyticsDashboardV2({
               <th scope="row">{row.label}</th>
               <td>{number(row.views)}</td>
               <td>{number(row.clicks)}</td>
-              <td>{number(row.previous_views)}</td>
-              <td>{number(row.previous_clicks)}</td>
+              <td>{meta.comparison_available ? number(row.previous_views) : "—"}</td>
+              <td>{meta.comparison_available ? number(row.previous_clicks) : "—"}</td>
             </tr>)}</tbody>
           </table>
         </div> : <p className="analytics-v2-empty">No campaign-attributed events have been recorded in this period.</p>}
