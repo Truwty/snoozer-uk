@@ -88,8 +88,8 @@ export async function GET(request: Request) {
           snapshot.totals.current_clicks,
           clicksPer100.toFixed(2),
           average.toFixed(2),
-          snapshot.totals.previous_views ?? "",
-          snapshot.totals.previous_clicks ?? "",
+          snapshot.meta.comparison_available ? snapshot.totals.previous_views ?? 0 : "",
+          snapshot.meta.comparison_available ? snapshot.totals.previous_clicks ?? 0 : "",
         ]],
       );
     } else if (breakdown === "days") {
@@ -98,17 +98,21 @@ export async function GET(request: Request) {
       csv = analyticsV2Csv(["date_utc", "views", "clicks"], rows);
     } else if (breakdown === "links") {
       const rows = snapshot.links.map((row) => [
-        row.label, row.url, row.clicks, row.previous_clicks,
+        row.label, row.url, row.clicks, snapshot.meta.comparison_available ? row.previous_clicks : "",
       ]);
       csv = analyticsV2Csv(["label", "url", "clicks", "previous_period_clicks"], rows);
     } else if (breakdown === "campaigns") {
       const rows = snapshot.campaigns.map((row) => [
-        row.label, row.views, row.clicks, row.previous_views, row.previous_clicks,
+        row.label, row.views, row.clicks,
+        snapshot.meta.comparison_available ? row.previous_views : "",
+        snapshot.meta.comparison_available ? row.previous_clicks : "",
       ]);
       csv = analyticsV2Csv(["campaign", "views", "clicks", "previous_period_views", "previous_period_clicks"], rows);
     } else {
       const rows = snapshot.traffic.map((row) => [
-        row.source, row.device, row.views, row.clicks, row.previous_views, row.previous_clicks,
+        row.source, row.device, row.views, row.clicks,
+        snapshot.meta.comparison_available ? row.previous_views : "",
+        snapshot.meta.comparison_available ? row.previous_clicks : "",
       ]);
       csv = analyticsV2Csv(["source", "device", "views", "clicks", "previous_period_views", "previous_period_clicks"], rows);
     }
