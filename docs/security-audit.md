@@ -30,7 +30,7 @@ The main published-profile RPC already checks `snoozer.public_profile_blocked(pr
 
 The remediation adds the central predicate to public audio and background-video object lookups, Discord Presence, avatar scope, public gallery object resolution, custom-domain resolution, profile aliases, plan/effect tier lookup and public Owner-marker lookup. The private owner gallery preview path remains available to its owner. Public achievement holder statistics now count only awards marked public.
 
-**Status:** implemented in the remediation branch; migration `20261204082000_profile_media_moderation_discord_rate_limits` is pending production application and final verification.
+**Status:** implemented in the remediation branch; migration `20261204094458_profile_media_moderation_discord_rate_limits` is pending production application and final verification.
 
 ### 2. Discord worker called a missing Creator verification RPC
 
@@ -52,7 +52,7 @@ The application flow is also being hardened: the pending OAuth flow now stores t
 
 The remediation adds a UUID primary key to `snoozer.achievement_progress` while retaining its existing account/profile natural and partial-unique indexes. It also adds missing foreign-key indexes only when no valid, ready, non-partial, non-expression index covers the complete leading FK column set. It does not drop the 129 indexes reported unused.
 
-**Status:** migration `20261204082100_achievement_progress_primary_key_and_fk_indexes` is pending production application. The PGlite suite tests the migration sequence and resulting key/index contracts.
+**Status:** migration `20261204094542_achievement_progress_primary_key_and_fk_indexes` is pending production application. The PGlite suite tests the migration sequence and resulting key/index contracts.
 
 ### 5. Function permissions
 
