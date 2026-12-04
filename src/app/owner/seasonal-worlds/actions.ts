@@ -178,7 +178,7 @@ export async function setSeasonalDailyReward(form: FormData) {
   const eventId = z.enum(eventIds).safeParse(form.get("event_id"));
   const eventYear = z.coerce.number().int().min(2020).max(2200).safeParse(form.get("event_year"));
   const dayIndex = z.coerce.number().int().min(1).max(31).safeParse(form.get("day_index"));
-  const claimDate = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).safeParse(form.get("claim_date"));
+  const claimDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).safeParse(form.get("claim_date"));
   const title = z.string().trim().min(3).max(100).safeParse(form.get("title"));
   const description = z.string().max(240).safeParse(form.get("description"));
   const points = z.coerce.number().int().min(0).max(10000).safeParse(form.get("points_reward"));
