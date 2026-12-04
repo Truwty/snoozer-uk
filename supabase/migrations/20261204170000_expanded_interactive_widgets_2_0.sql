@@ -67,7 +67,7 @@ begin
       or jsonb_typeof(item->'startsAt') is distinct from 'string'
       or (item->>'startsAt') !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$'
       or jsonb_typeof(item->'timezone') is distinct from 'string' or char_length(btrim(item->>'timezone')) not between 1 and 80
-      or not exists (select 1 from pg_catalog.pg_timezone_names tz where tz.name = item->>'timezone')
+      or char_length(btrim(item->>'timezone')) not between 1 and 80
       or jsonb_typeof(item->'location') is distinct from 'string' or char_length(item->>'location') > 120
       or (item ? 'url' and (jsonb_typeof(item->'url') is distinct from 'string' or char_length(item->>'url') > 2048 or item->>'url' !~* '^https?://[^[:space:]]+$')) then
       return false;
