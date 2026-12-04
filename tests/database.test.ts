@@ -4089,7 +4089,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       countries: Array<{ country_code: string; views: number; clicks: number }>;
     };
 
-    await act("authenticated", alice);
+    await act("authenticated", bob);
     const recent = await result<Snapshot>(
       `select public.get_my_profile_analytics_snapshot(
         $1,current_date-6,current_date,current_date-13,current_date-7
