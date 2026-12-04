@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { ProfileContent } from "@/lib/profile";
 import { exportAppearance, importAppearance } from "@/lib/appearance-transfer";
-import { defaultEffects, effectPresets, effectPresetsMap, effectsAllowed, type EffectTier, type ProfileEffects } from "@/lib/profile-effects";
+import { defaultEffects, effectPresets, effectPresetsMap, effectTierForOption, effectsAllowed, type EffectTier, type ProfileEffects } from "@/lib/profile-effects";
 import { canonicalProfileLinkDesignKey, profileDesignerFeaturesAllowed, resetLockedProfileDesignerOptions } from "@/lib/profile-designer";
 import {
   deleteMyProfileTheme, getMyProfileThemeLimit, listMyProfileThemes, saveMyProfileTheme,
