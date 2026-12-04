@@ -53,7 +53,15 @@ export async function receiveDiscordPresenceInternal(
   now = Date.now(),
 ) {
   if (request.method !== "POST" || !request.headers.get("content-type")?.toLowerCase().includes("application/json")) return response(415);
-  const bytes = await boundedBody(request, 12_288);
+  let bytes: Buffer | null;
+  try {
+    bytes = await boundedBody(request, 12_288);
+  } catch {
+    // A peer that disconnects mid-upload can reject the stream reader.
+    // Treat it as an incomplete request; never let the rejection escape as
+    // an uncaught route exception or continue into the service-role RPCs.
+    return response(408);
+  }
   if (!bytes) return response(413);
   let body: string;
   let raw: unknown;
