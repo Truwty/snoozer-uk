@@ -63,7 +63,8 @@ describe("Studio 2.0 final cross-phase integration", () => {
     expect(editor).toContain("<AdvancedProfileDesigner");
     expect(editor).toContain("<ProfileWidgetsEditor");
     expect(editor).toContain("<ProfileCard preview");
-    expect(profileCard).toContain("function renderWidgets()");
+    expect(profileCard).toContain("function renderWidgets(onlyKind?: ProfileWidgetKind)");
+    expect(profileCard).toContain("else if (item.type === \"widget\") child = renderWidgets(item.kind)");
     expect(profileCard).toContain("function renderLinks()");
   });
 
