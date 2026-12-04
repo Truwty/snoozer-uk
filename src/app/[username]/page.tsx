@@ -17,6 +17,13 @@ import { notFound } from "next/navigation";
 
 type Props = { params: Promise<{ username: string }> };
 
+function resolveOptionalWithin<T>(request: PromiseLike<T>, fallback: T, timeoutMs = 1_500): Promise<T> {
+  return Promise.race([
+    Promise.resolve(request),
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), timeoutMs)),
+  ]);
+}
+
 function avatarPath(username: string, avatar: string | null) {
   return avatar ? `/media/avatar/${username}/${avatar}` : undefined;
 }
@@ -36,10 +43,15 @@ export default async function Page({ params }: Props) {
   // cosmetics/achievement/presence request cannot sit behind the profile read.
   const [profile, achievements, cosmetics, presenceResult] = await Promise.all([
     readPublished(name),
-    readPublicAchievements(canonicalName),
-    readPublicProfileCosmetics(canonicalName),
+    // These enrichments must never hold the core profile hostage. If an
+    // optional public projection is slow, render the profile without it.
+    resolveOptionalWithin(readPublicAchievements(canonicalName), []),
+    resolveOptionalWithin(readPublicProfileCosmetics(canonicalName), []),
     process.env.DISCORD_PRESENCE_ENABLED === "true"
-      ? storageAdmin().rpc("discord_presence_public", { p_username: canonicalName })
+      ? resolveOptionalWithin(
+          storageAdmin().rpc("discord_presence_public", { p_username: canonicalName }),
+          { data: null, error: null },
+        )
       : Promise.resolve({ data: null, error: null }),
   ]);
   if (!profile) notFound();
