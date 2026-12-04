@@ -451,8 +451,8 @@ as $function$
     )
 $function$;
 
-revoke all on function public.get_public_profile_achievements(text) from public,anon,authenticated,service_role;
-grant execute on function public.get_public_profile_achievements(text) to service_role;
+revoke all on function public.get_public_profile_achievements(text) from public;
+grant execute on function public.get_public_profile_achievements(text) to anon,authenticated,service_role;
 
 do $block$
 declare
