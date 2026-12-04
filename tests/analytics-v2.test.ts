@@ -106,8 +106,8 @@ describe("Deeper Creator Analytics 2.0 calculations", () => {
 
   it("validates the bounded snapshot shape, including the no-campaign nil UUID bucket", () => {
     expect(analyticsV2SnapshotSchema.safeParse(snapshot()).success).toBe(true);
-    const invalid = snapshot({ countries: [{ country_code: "GBR", views: 10, clicks: 1 }] });
-    expect(analyticsV2SnapshotSchema.safeParse(invalid).success).toBe(true);
+    const invalid = { ...snapshot(), countries: [{ country_code: "GBR", views: 10, clicks: 1 }] };
+    expect(analyticsV2SnapshotSchema.safeParse(invalid).success).toBe(false);
     expect(analyticsV2SnapshotSchema.safeParse({
       ...snapshot(),
       meta: { ...snapshot().meta, retention_days: 5000 },
