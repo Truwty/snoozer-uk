@@ -457,6 +457,103 @@ as $function$
     )
 $function$;
 
+
+-- Name/ownership and achievement aggregation RPCs are exposed to anonymous
+-- callers as public profile metadata. Respect profile blocking and individual
+-- award visibility rather than revealing aliases or counts for private awards.
+create or replace function public.resolve_profile_alias(p_name text)
+returns text
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select p.username
+  from snoozer.profile_aliases a
+  join snoozer.profiles p on p.id=a.profile_id and p.owner_id=a.owner_id
+  where a.name=p_name
+    and a.retired_at is null
+    and p.published_revision is not null
+    and not snoozer.public_profile_blocked(p.id,p.owner_id)
+    and (
+      a.is_username_redirect
+      or (
+        a.expires_at>now()
+        and (
+          select count(*)
+          from snoozer.profile_aliases earlier
+          where earlier.owner_id=a.owner_id
+            and not earlier.is_username_redirect
+            and earlier.retired_at is null
+            and earlier.expires_at>now()
+            and (earlier.created_at,earlier.name)<=(a.created_at,a.name)
+        ) <= coalesce(
+          (select (plan).aliases from snoozer.effective_plan(a.owner_id)),
+          0
+        )
+      )
+    )
+$function$;
+
+create or replace function public.is_owner_profile(p_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  select exists(
+    select 1
+    from snoozer.profiles p
+    join snoozer.platform_owners o on o.owner_id=p.owner_id
+    where p.username=p_name
+      and p.published_revision is not null
+      and not snoozer.public_profile_blocked(p.id,p.owner_id)
+  )
+$function$;
+
+create or replace function public.get_public_achievement_holder_stats()
+returns table (
+  slug text,
+  holder_count bigint,
+  eligible_accounts bigint,
+  holder_percentage numeric
+)
+language sql
+stable
+security definer
+set search_path=''
+as $function$
+  with population as (
+    select count(*)::bigint as eligible_accounts
+    from auth.users u
+    where u.email_confirmed_at is not null
+  ),
+  holders as (
+    select a.achievement_slug as slug,
+      count(distinct a.owner_id)::bigint as holder_count
+    from snoozer.achievement_awards a
+    join snoozer.achievement_catalog c
+      on c.slug=a.achievement_slug
+     and c.enabled
+    where a.revoked_at is null
+      and a.is_public
+    group by a.achievement_slug
+  )
+  select c.slug,
+    coalesce(h.holder_count,0)::bigint,
+    p.eligible_accounts,
+    case when p.eligible_accounts>0
+      then round(coalesce(h.holder_count,0)::numeric*100/p.eligible_accounts,1)
+      else 0::numeric
+    end
+  from snoozer.achievement_catalog c
+  cross join population p
+  left join holders h on h.slug=c.slug
+  where c.enabled
+  order by c.sort_order,c.slug
+$function$;
+
 revoke all on function public.discord_bot_creator_request_limited(text,text,text)
   from public,anon,authenticated,service_role;
 grant execute on function public.discord_bot_creator_request_limited(text,text,text)
