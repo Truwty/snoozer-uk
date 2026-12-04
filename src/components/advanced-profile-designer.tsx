@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { ProfileContent } from "@/lib/profile";
 import { exportAppearance, importAppearance } from "@/lib/appearance-transfer";
-import type { EffectTier } from "@/lib/profile-effects";
+import { defaultEffects, effectPresets, effectPresetsMap, effectsAllowed, type EffectTier, type ProfileEffects } from "@/lib/profile-effects";
 import { canonicalProfileLinkDesignKey, profileDesignerFeaturesAllowed, resetLockedProfileDesignerOptions } from "@/lib/profile-designer";
 import {
   deleteMyProfileTheme, getMyProfileThemeLimit, listMyProfileThemes, saveMyProfileTheme,
@@ -13,13 +13,14 @@ import {
 
 type Appearance = ProfileContent["appearance"];
 type LinkItem = ProfileContent["links"][number];
-type DesignerPanel = "avatar" | "background" | "links" | "motion" | "themes";
+type DesignerPanel = "avatar" | "background" | "links" | "motion" | "library" | "themes";
 
 const designerPanels: { id: DesignerPanel; label: string; description: string }[] = [
   { id: "avatar", label: "Avatar frame", description: "Frame style, colour, glow and motion." },
   { id: "background", label: "Background", description: "Adjust the existing image or video background." },
   { id: "links", label: "Link styling", description: "Style each destination without changing its URL." },
   { id: "motion", label: "Entrance motion", description: "Choose how profile elements arrive." },
+  { id: "library", label: "Design library", description: "Explore frames, motion and complete visual presets." },
   { id: "themes", label: "Saved themes", description: "Save, reuse and transfer portable appearance settings." },
 ];
 
@@ -28,6 +29,7 @@ const frameTier: Record<string, EffectTier> = {
   none: "free", minimal: "free", double: "plus", glass: "plus",
   neon: "pro", gradient: "pro", pulse: "pro",
   orbit: "studio", chrome: "studio", holographic: "studio", royal: "studio", cyber: "studio", eclipse: "studio",
+  laurel: "plus", "prism-ring": "plus", signal: "pro", starlight: "pro", shard: "studio", halo: "studio",
 };
 const linkTier: Record<string, EffectTier> = {
   solid: "free", outline: "plus", minimal: "plus", glass: "pro", gradient: "pro", neon: "studio",
@@ -35,8 +37,10 @@ const linkTier: Record<string, EffectTier> = {
 const animationTier: Record<string, EffectTier> = {
   none: "free", fade: "free", rise: "plus", "slide-left": "plus", "slide-right": "plus", zoom: "plus",
   blur: "pro", flip: "pro", bounce: "pro", glitch: "studio",
+  float: "plus", wipe: "plus", pop: "pro", unfold: "pro", snap: "studio",
 };
-const animationNames = ["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch"] as const;
+const animationNames = ["none","fade","rise","slide-left","slide-right","zoom","blur","flip","bounce","glitch","float","wipe","pop","unfold","snap"] as const;
+type LibraryPreset = Exclude<ProfileEffects["preset"], "none">;
 const elementNames = ["avatar","username","bio","socials","links","sections","blocks","widgets"] as const;
 const labels: Record<(typeof elementNames)[number], string> = {
   avatar: "Avatar", username: "Username", bio: "Profile intro", socials: "Social icons",
@@ -67,6 +71,9 @@ export function AdvancedProfileDesigner({
   const [appearanceCode, setAppearanceCode] = useState("");
   const [editingThemeId, setEditingThemeId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [libraryFrame, setLibraryFrame] = useState<NonNullable<Appearance["avatarFrame"]>["style"]>("laurel");
+  const [libraryAnimation, setLibraryAnimation] = useState<(typeof animationNames)[number]>("float");
+  const [libraryPreset, setLibraryPreset] = useState<LibraryPreset>("field-notes");
 
   useEffect(() => {
     let active = true;
@@ -107,6 +114,27 @@ export function AdvancedProfileDesigner({
   }
   function setElement(name: (typeof elementNames)[number], value: (typeof animationNames)[number]) {
     setEntrance({ enabled: true, elements: { ...elements, [name]: value } });
+  }
+  function applyLibraryAnimation() {
+    if (!allows(animationTier[libraryAnimation] ?? "studio", tier)) {
+      setNotice("That animation requires a higher Snoozer plan.");
+      return;
+    }
+    setEntrance({ enabled: true, elements: {
+      avatar: libraryAnimation, username: libraryAnimation, bio: libraryAnimation, socials: libraryAnimation,
+      links: libraryAnimation, sections: libraryAnimation, blocks: libraryAnimation, widgets: libraryAnimation,
+    } });
+    setNotice("The selected animation was applied to all eight profile element groups. Save or publish your draft to keep it.");
+  }
+  function applyLibraryPreset() {
+    const current = appearance.effects ?? defaultEffects;
+    const next: ProfileEffects = { ...current, ...effectPresetsMap[libraryPreset], preset: libraryPreset, enabled: true };
+    if (!effectsAllowed(next, tier)) {
+      setNotice("This visual preset exceeds the effects available on your current plan.");
+      return;
+    }
+    onChange({ ...appearance, effects: next });
+    setNotice("Visual preset applied. You can refine its individual effects in the existing Effects editor.");
   }
   function setSelectedLink(patch: Partial<NonNullable<Appearance["linkDesign"]>[number]>) {
     if (!activeSelectedUrl) return;
@@ -240,7 +268,7 @@ export function AdvancedProfileDesigner({
       <div className="profile-designer-grid">
         <label>Frame style
           <select value={frame.style} onChange={(event) => setFrame({ style: event.target.value as NonNullable<Appearance["avatarFrame"]>["style"] })}>
-            {(["none","minimal","double","glass","neon","gradient","pulse","orbit","chrome","holographic","royal","cyber","eclipse"] as const).map((value) => {
+            {(["none","minimal","double","glass","neon","gradient","pulse","orbit","chrome","holographic","royal","cyber","eclipse","laurel","prism-ring","signal","starlight","shard","halo"] as const).map((value) => {
               const required = frameTier[value];
               return <option key={value} value={value} disabled={!allows(required, tier)}>{value.replaceAll("-"," ").replace(/^./, (letter) => letter.toUpperCase())}{required === "free" ? "" : " · " + required.toUpperCase()}</option>;
             })}
@@ -408,6 +436,68 @@ export function AdvancedProfileDesigner({
       </div>
       <p className="muted">Snoozer disables decorative motion for visitors who request reduced motion. Profile content remains visible.</p>
     </fieldset>
+    </section>
+
+    <section id="profile-designer-panel-library" role="tabpanel" aria-labelledby="profile-designer-tab-library"
+      hidden={activePanel !== "library"} className="profile-designer-tab-panel">
+      <fieldset className="profile-designer-panel stack">
+        <legend>Expanded avatar frame collection</legend>
+        <p className="muted">Choose a frame to preview it on your Studio canvas. The frame changes the avatar treatment only; it never changes your uploaded image.</p>
+        <div className="profile-designer-library-frame-grid">
+          {(["laurel","prism-ring","signal","starlight","shard","halo"] as const).map((value) => (
+            <button key={value} type="button" className="profile-designer-library-frame"
+              aria-pressed={frame.style === value} disabled={!allows(frameTier[value], tier)}
+              onClick={() => { setLibraryFrame(value); setFrame({ style: value }); }}>
+              <span className="profile-designer-library-frame-preview" data-frame={value} aria-hidden="true"><span/></span>
+              <strong>{value.replaceAll("-"," ").replace(/^./,(letter)=>letter.toUpperCase())}</strong>
+              <small>{frameTier[value].toUpperCase()}</small>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="profile-designer-panel stack">
+        <legend>New entrance animations</legend>
+        <p className="muted">Apply one of the new arrivals to all eight profile element groups, then fine-tune individual elements in the Motion tab.</p>
+        <div className="profile-designer-grid">
+          <label>Animation
+            <select value={libraryAnimation} onChange={(event) => setLibraryAnimation(event.target.value as (typeof animationNames)[number])}>
+              {(["float","wipe","pop","unfold","snap"] as const).map((value) => (
+                <option key={value} value={value} disabled={!allows(animationTier[value], tier)}>
+                  {value[0].toUpperCase()+value.slice(1)} · {animationTier[value].toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="profile-designer-library-action">
+            <button type="button" className="button primary" disabled={!allows(animationTier[libraryAnimation], tier)} onClick={applyLibraryAnimation}>Apply to all profile elements</button>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset className="profile-designer-panel stack">
+        <legend>Complete visual presets</legend>
+        <p className="muted">Presets combine approved background, border, particle, link and text effects. They remain editable after application.</p>
+        <div className="profile-designer-grid">
+          <label>Visual preset
+            <select value={libraryPreset} onChange={(event) => setLibraryPreset(event.target.value as LibraryPreset)}>
+              {effectPresets.filter((value): value is LibraryPreset => value !== "none").map((value) => (
+                <option key={value} value={value} disabled={!allows(effectTierForOption("preset", value), tier)}>
+                  {value.replaceAll("-"," ").replace(/^./,(letter)=>letter.toUpperCase())} · {effectTierForOption("preset", value).toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="profile-designer-library-action">
+            <button type="button" className="button primary" disabled={!allows(effectTierForOption("preset", libraryPreset), tier)} onClick={applyLibraryPreset}>Apply visual preset</button>
+          </div>
+        </div>
+        <p className="muted">Free profiles keep their existing free gradient options. Plus, Pro and Studio presets respect the same server-side effect limits as the Effects editor.</p>
+      </fieldset>
+      <fieldset className="profile-designer-panel stack">
+        <legend>More ready-made profile designs</legend>
+        <p className="muted">The first-party design gallery now includes six additional compositions across the four existing colour palettes.</p>
+        <p><strong>144 designs · 36 compositions · 4 palettes</strong></p>
+        <Link className="button small" href="/templates">Browse the full template gallery</Link>
+      </fieldset>
     </section>
 
     <section id="profile-designer-panel-themes" role="tabpanel" aria-labelledby="profile-designer-tab-themes"
