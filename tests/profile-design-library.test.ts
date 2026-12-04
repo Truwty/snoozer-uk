@@ -35,6 +35,13 @@ describe("expanded profile design library", () => {
     }
   });
 
+  it("does not allocate the generic floating-node layer for CSS-driven backgrounds", async () => {
+    const renderer = await readFile(new URL("../src/components/profile-effects.tsx", import.meta.url), "utf8");
+    for (const background of ["topographic", "film-grain", "silk-flow", "light-leak"]) {
+      expect(renderer).toContain('effects.background !== "' + background + '"');
+    }
+  });
+
   it("keeps the new motion and visual effects disabled for reduced-motion visitors", async () => {
     const css = await readFile(new URL("../src/app/styles.css", import.meta.url), "utf8");
     expect(css).toContain('@media (prefers-reduced-motion:reduce), print');
