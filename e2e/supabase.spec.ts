@@ -229,11 +229,12 @@ test("profile analytics records automatically, counts link clicks and exports on
     await linkSearch.fill("Work");
     await expect(page.locator(".analytics-v2-table tbody tr")).toHaveCount(1);
     await expect(page.locator(".analytics-v2-table tbody")).toContainText("Work");
-    await page.getByLabel("Sort by", { exact: true }).first().selectOption("label");
+    await page.locator("#analytics-v2-link-sort").selectOption("label");
 
     await page.getByRole("tab", { name: "Campaigns", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Campaign intelligence", exact: true })).toBeVisible();
     await expect(page.getByRole("searchbox", { name: "Search campaigns" })).toBeVisible();
+    await page.locator("#analytics-v2-campaign-sort").selectOption("label");
     await expect(page.locator(".analytics-v2-table tbody")).toContainText("No campaign");
 
     await page.getByRole("tab", { name: "Traffic", exact: true }).click();
