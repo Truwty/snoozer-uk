@@ -82,6 +82,21 @@ describe("profile designer entitlement rules", () => {
     expect(profileDesignerFeaturesAllowed(reset, "free")).toBe(true);
   });
 
+  it("gates the expanded avatar frames and entrance animations at their assigned tiers", () => {
+    expect(profileDesignerFeaturesAllowed({ ...base, avatarFrame: { style: "laurel" } }, "free")).toBe(false);
+    expect(profileDesignerFeaturesAllowed({ ...base, avatarFrame: { style: "laurel" } }, "plus")).toBe(true);
+    expect(profileDesignerFeaturesAllowed({ ...base, avatarFrame: { style: "signal" } }, "plus")).toBe(false);
+    expect(profileDesignerFeaturesAllowed({ ...base, avatarFrame: { style: "signal" } }, "pro")).toBe(true);
+    expect(profileDesignerFeaturesAllowed({ ...base, avatarFrame: { style: "halo" } }, "pro")).toBe(false);
+    expect(profileDesignerFeaturesAllowed({ ...base, avatarFrame: { style: "halo" } }, "studio")).toBe(true);
+    expect(profileDesignerFeaturesAllowed({ ...base, entranceAnimations: { enabled: true, elements: { avatar: "float" } } }, "free")).toBe(false);
+    expect(profileDesignerFeaturesAllowed({ ...base, entranceAnimations: { enabled: true, elements: { avatar: "float" } } }, "plus")).toBe(true);
+    expect(profileDesignerFeaturesAllowed({ ...base, entranceAnimations: { enabled: true, elements: { avatar: "pop" } } }, "plus")).toBe(false);
+    expect(profileDesignerFeaturesAllowed({ ...base, entranceAnimations: { enabled: true, elements: { avatar: "pop" } } }, "pro")).toBe(true);
+    expect(profileDesignerFeaturesAllowed({ ...base, entranceAnimations: { enabled: true, elements: { avatar: "snap" } } }, "pro")).toBe(false);
+    expect(profileDesignerFeaturesAllowed({ ...base, entranceAnimations: { enabled: true, elements: { avatar: "snap" } } }, "studio")).toBe(true);
+  });
+
   it("uses the published theme slot allowances", () => {
     expect(profileDesignerThemeLimit("free")).toBe(1);
     expect(profileDesignerThemeLimit("plus")).toBe(5);
