@@ -3598,6 +3598,9 @@ body:has(> .public-page[data-background-image="true"]) {
 .profile-widgets-v3[data-layout-preset="editorial"] > .profile-widget-slot:first-child { grid-column:1 / -1; }
 .profile-widgets-v3[data-layout-spacing="compact"] { gap:7px; } .profile-widgets-v3[data-layout-spacing="balanced"] { gap:14px; } .profile-widgets-v3[data-layout-spacing="spacious"] { gap:22px; }
 .profile-widgets-v3 > .profile-widget-slot { min-width:0; } .profile-widgets-v3 > .profile-widget-slot[data-widget-width="full"] { grid-column:1 / -1; }
+.profile-widgets-v3 > .profile-widget-slot[data-widget-width="half"], .profile-widgets-v3 > .profile-widget-slot[data-widget-width="third"] { grid-column:span 1; }
+.profile-widgets-v3[data-layout-preset="grid"] > .profile-widget-slot[data-widget-width="half"] { grid-column:span 2; }
+.profile-widgets-editor .studio-widget-order-card { display:none; }
 .profile-widgets-v3 > .profile-widget-slot[data-widget-align="center"] { text-align:center; } .profile-widgets-v3 > .profile-widget-slot[data-widget-align="right"] { text-align:right; }
 .profile-widgets-v3 .profile-widget { min-width:0; height:100%; }
 .profile-events-list, .profile-progress-list, .profile-team-list { display:grid; gap:10px; min-width:0; }
