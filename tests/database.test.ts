@@ -2874,6 +2874,27 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       expect(await result("select snoozer.valid_profile_effects($1::jsonb) as value", [JSON.stringify({ ...effect, text })])).toBe(true);
     }
     expect(await result("select snoozer.valid_profile_effects($1::jsonb) as value", [JSON.stringify({ ...effect, script: "alert(1)" })])).toBe(false);
+
+    const topographic = { ...effect, background: "topographic" };
+    const fallingLeaves = { ...effect, particles: "falling-leaves" };
+    const newPreset = { ...effect, background: "topographic", particles: "falling-leaves", preset: "field-notes" };
+    const nightOrbit = {
+      ...effect, background: "light-leak", border: "beacon", particles: "ribbons",
+      links: "magnetic", text: "shimmer", interaction: "orbit", preset: "night-orbit",
+    };
+    expect(await result("select snoozer.valid_profile_effects($1::jsonb) as value", [JSON.stringify(topographic)])).toBe(true);
+    expect(await result("select snoozer.valid_profile_effects($1::jsonb) as value", [JSON.stringify(fallingLeaves)])).toBe(true);
+    expect(await result("select snoozer.valid_profile_effects($1::jsonb) as value", [JSON.stringify(newPreset)])).toBe(true);
+    expect(await result("select snoozer.valid_profile_effects($1::jsonb) as value", [JSON.stringify(nightOrbit)])).toBe(true);
+    expect(await result("select snoozer.effect_required_tier('background','topographic') as value")).toBe(1);
+    expect(await result("select snoozer.effect_required_tier('background','light-leak') as value")).toBe(3);
+    expect(await result("select snoozer.effect_required_tier('border','etched') as value")).toBe(2);
+    expect(await result("select snoozer.effect_required_tier('particles','falling-leaves') as value")).toBe(1);
+    expect(await result("select snoozer.effect_required_tier('preset','night-orbit') as value")).toBe(3);
+    expect(await result("select snoozer.effects_permitted($1::jsonb,'plus') as value", [JSON.stringify(newPreset)])).toBe(true);
+    expect(await result("select snoozer.effects_permitted($1::jsonb,'free') as value", [JSON.stringify(newPreset)])).toBe(false);
+    expect(await result("select snoozer.effects_permitted($1::jsonb,'studio') as value", [JSON.stringify(nightOrbit)])).toBe(true);
+    expect(await result("select snoozer.effects_permitted($1::jsonb,'pro') as value", [JSON.stringify(nightOrbit)])).toBe(false);
     await act("authenticated", alice);
     await claim("effect-sql-check");
     const id = (await draft() as { profile_id: string }).profile_id;
@@ -2908,6 +2929,30 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     ])).toBe(true);
     expect(await result("select snoozer.valid_profile_appearance_v2($1::jsonb) as value", [
       appearance({ avatarFrame: { style: "not-a-frame" } }),
+    ])).toBe(false);
+    expect(await result("select snoozer.valid_profile_appearance_v2($1::jsonb) as value", [
+      appearance({ avatarFrame: { style: "halo" }, entranceAnimations: { enabled: true, elements: { avatar: "snap" } } }),
+    ])).toBe(true);
+    expect(await result("select snoozer.valid_profile_appearance_v2($1::jsonb) as value", [
+      appearance({ entranceAnimations: { enabled: true, elements: { avatar: "unsupported-arrival" } } }),
+    ])).toBe(false);
+    expect(await result("select snoozer.valid_profile_appearance($1::jsonb) as value", [
+      appearance({ templateStyle: "monolith" }),
+    ])).toBe(true);
+    expect(await result("select snoozer.valid_profile_appearance($1::jsonb) as value", [
+      appearance({ templateStyle: "unsupported-template" }),
+    ])).toBe(false);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'plus') as value", [
+      appearance({ avatarFrame: { style: "laurel" } }),
+    ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'free') as value", [
+      appearance({ avatarFrame: { style: "laurel" } }),
+    ])).toBe(false);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'pro') as value", [
+      appearance({ entranceAnimations: { enabled: true, elements: { avatar: "pop" } } }),
+    ])).toBe(true);
+    expect(await result("select snoozer.profile_designer_permitted($1::jsonb,'plus') as value", [
+      appearance({ entranceAnimations: { enabled: true, elements: { avatar: "pop" } } }),
     ])).toBe(false);
 
     // Missing optional controls mean their defaults, not out-of-range values.
