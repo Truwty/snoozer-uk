@@ -3392,6 +3392,23 @@ body:has(> .public-page[data-background-image="true"]) {
 }
 
 
+/* Base avatar-frame wrapper for the expanded frame library. */
+.profile-avatar-frame[data-frame="laurel"],
+.profile-avatar-frame[data-frame="prism-ring"],
+.profile-avatar-frame[data-frame="signal"],
+.profile-avatar-frame[data-frame="starlight"],
+.profile-avatar-frame[data-frame="shard"],
+.profile-avatar-frame[data-frame="halo"] {
+  display:inline-grid;
+  place-items:center;
+  width:max-content;
+  height:max-content;
+  border-radius:50%;
+  padding:3px;
+  box-sizing:border-box;
+  line-height:0;
+  background-color:var(--page);
+}
 /* Expanded profile design library — bounded, decorative-only treatments. */
 .profile-avatar-frame[data-frame="laurel"],
 .profile-designer-library-frame-preview[data-frame="laurel"] {
