@@ -1444,7 +1444,8 @@ export class DiscordCommunityPanels{
           if(!["important","critical"].includes(item.priority))return;
           if(!SF.test(this.botUserId??""))throw new Error("Discord bot user ID is unavailable for a channel permission check.");
           const currentChannel=await this.api.request("/channels/"+channelId);
-          const overwrites=Array.isArray(currentChannel?.permission_overwrites)?[...currentChannel.permission_overwrites]:[];
+          if(!Array.isArray(currentChannel?.permission_overwrites))throw new Error("Discord did not return the channel permission overwrites; no permissions were changed.");
+          const overwrites=[...currentChannel.permission_overwrites];
           const existingIndex=overwrites.findIndex(overwrite=>overwrite?.id===this.botUserId&&Number(overwrite?.type)===1);
           const existing=existingIndex>=0?overwrites[existingIndex]:{id:this.botUserId,type:1,allow:"0",deny:"0"};
           const required=P.manageMessages|(wantsEveryonePing?P.mentionEveryone:0n);
