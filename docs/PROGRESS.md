@@ -1,20 +1,20 @@
 # Snoozer.uk — release and engineering status
 
-**Last reviewed:** 3 December 2026  
+**Last reviewed:** 4 December 2026  
 **Default branch:** main  
-**Reviewed main commit:** 450f85a7f85021765c7db6acd27261311eae5264
+**Reviewed main commit:** a9c1da634f472c5f96b962763f9c010835686ea2
 
 ## Live platform state
 
-| System | Verified state on 3 December 2026 |
+| System | Verified state on 4 December 2026 |
 | --- | --- |
 | Main website | Render service `snoozer-uk-production`; ID `srv-dbts6jon74is73en2rjg`; Frankfurt; Node; Free plan; follows `main`; commit auto-deploy enabled |
 | Primary website URL | https://snoozer.uk |
 | Render-generated URL | https://snoozer-uk-staging.onrender.com (the generated slug remains `snoozer-uk-staging`; it was not renamed) |
-| Latest main deployment | Render deploy `dep-dc8ku5dg1s2s73aab18g`; status `live`; merge commit `450f85a7f85021765c7db6acd27261311eae5264`; completed 3 December 2026 at 11:16:44 UTC |
+| Latest main deployment | Render deploy `dep-dc965sgm7kps73ficrvg`; status `live`; merge commit `a9c1da634f472c5f96b962763f9c010835686ea2`; completed 4 December 2026 at 06:53:44 UTC |
 | Status page | Separate Render service `snoozer-status`; ID `srv-dc4o01ajnfac73aclejg`; Frankfurt; Free plan; repository `Truwty/snoozer-status`; https://snoozer-status.onrender.com |
 | Supabase | Production project ref `edgptbiwswcdmmxzwhxv`; region eu-west-1; ACTIVE_HEALTHY; PostgreSQL 17.12.0.000 |
-| Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering` |
+| Latest production migrations | `20261203100353_profile_cosmetic_equipment`; `20261203104806_owner_cosmetic_sales_reporting`; `20261203110656_cosmetic_product_families`; `20261203110702_cosmetic_shop_family_filtering`; `20261204094458_profile_media_moderation_discord_rate_limits`; `20261204094542_achievement_progress_primary_key_and_fk_indexes` |
 | Publications scheduler | `snoozer-publications-v1`; every minute |
 | Analytics cleanup | `snoozer-analytics-cleanup-v1`; every five minutes |
 | Owner automation scheduler | `snoozer-owner-automation-tick`; active every minute; no rules configured at release |
@@ -135,7 +135,9 @@ A clean CI run or source review is not a penetration test and does not guarantee
 
 **Remediation branch:** `security/full-codebase-remediation-2026-12-04`  
 **Pull request:** [#217 — Security & Codebase Remediation](https://github.com/Truwty/snoozer-uk/pull/217)  
-**Baseline commit:** `a9c1da634f472c5f96b962763f9c010835686ea2`
+**Baseline commit:** `a9c1da634f472c5f96b962763f9c010835686ea2`  
+**Validated PR head:** `eff49a83ca4cdadcc8af6b80bc6f1fe6c925d600`  
+**Full CI:** [run #47309932549](https://github.com/Truwty/snoozer-uk/actions/runs/47309932549) — all jobs successful.
 
 ### Verified work in the branch
 
@@ -149,14 +151,14 @@ A clean CI run or source review is not a penetration test and does not guarantee
 - Tightened the post-merge CI fast path to verify the exact workflow, event, commit and successful aggregate job.
 - Refreshed this progress record's companion documents: `docs/security-audit.md` and `docs/threat-model.md`.
 
-### Production changes still pending
+### Production database changes complete; code release pending
 
-Both production migrations were applied and verified. PR #217 remains the release gate; no merge or Render deploy has occurred as of this record. The two pending migrations are:
+Both production migrations below were applied and verified in the connected production project before the code release. PR #217 remains the release gate; no merge or Render deploy of the remediation branch has occurred as of this record. The applied migrations are:
 
 1. `20261204094458_profile_media_moderation_discord_rate_limits`
 2. `20261204094542_achievement_progress_primary_key_and_fk_indexes`
 
-Do not mark this programme released until both migrations are applied and verified, PR #217 is merged, and Render reports the exact main merge commit live with post-deploy smoke checks complete.
+Do not mark this programme released until PR #217 is merged, Render reports the exact main merge commit live, and post-deploy smoke checks are complete.
 
 ### Operator configuration still required
 
