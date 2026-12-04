@@ -23,10 +23,29 @@
 
   .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) {
     grid-template-columns: minmax(14rem, 17rem) minmax(21rem, 25rem) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: none;
+    grid-auto-flow: row;
     align-items: start;
     gap: 14px;
     width: 100%;
     max-width: none;
+  }
+
+  /* Override the legacy <=92rem two-row tablet placement on desktop widths. */
+  .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) > .editor-sidebar {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) > .editor-column {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) > .preview {
+    grid-column: 3;
+    grid-row: 1;
   }
 
   .studio-workspace.studio-builder-v2 .editor-grid:not(.panel-only) > .editor-sidebar {
