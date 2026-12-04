@@ -130,12 +130,19 @@ test("DiscordStore routes ticket and Creator submissions through persistent cool
   assert.deepEqual(calls[2].body, { p_guild_id: guildId });
 });
 
-test("ticket reliability migration matches the existing ticket event and job constraints", async () => {
-  const sql = await readFile(new URL("../supabase/migrations/20261128101500_discord_bot_reliability_and_cooldowns.sql", import.meta.url), "utf8");
-  const actionStart = sql.indexOf("create or replace function public.discord_bot_ticket_action");
-  const enqueueStart = sql.indexOf("create or replace function public.discord_bot_enqueue_job", actionStart);
-  assert.ok(actionStart >= 0 && enqueueStart > actionStart);
-  const actionSql = sql.slice(actionStart, enqueueStart);
+test("ticket reliability controls match the production migration sequence", async () => {
+  const [eventTypes, jobBase, jobAllowlist, nextDue, securityFix] = await Promise.all([
+    readFile(new URL("../supabase/migrations/20261128071831_discord_ticket_event_types.sql", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/20261128064051_discord_community_system.sql", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/20261128122128_discord_ticket_delete_job_allowlist.sql", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/20261128122657_discord_bot_next_job_due.sql", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/20261204082000_profile_media_moderation_discord_rate_limits.sql", import.meta.url), "utf8"),
+  ]);
+
+  const actionStart = eventTypes.indexOf("create or replace function public.discord_bot_ticket_action");
+  const actionEnd = eventTypes.indexOf("$function$;", actionStart);
+  assert.ok(actionStart >= 0 && actionEnd > actionStart);
+  const actionSql = eventTypes.slice(actionStart, actionEnd);
   assert.match(actionSql, /when 'claim' then 'claimed'/);
   assert.match(actionSql, /when 'assign' then 'assigned'/);
   assert.match(actionSql, /when 'close' then 'closed'/);
@@ -143,14 +150,26 @@ test("ticket reliability migration matches the existing ticket event and job con
   assert.match(actionSql, /when 'escalate' then 'escalated'/);
   assert.doesNotMatch(actionSql, /revoke all on function|grant execute on function/);
 
-  const enqueueSql = sql.slice(enqueueStart);
-  assert.match(enqueueSql, /'tempban_unban','ticket_delete'/);
-  assert.match(sql, /revoke all on function public\.discord_bot_enqueue_job/);
-  assert.match(sql, /grant execute on function public\.discord_bot_enqueue_job/);
-  assert.ok(sql.includes("revoke all on function public.discord_bot_next_job_due(text)"));
-  assert.ok(sql.includes("grant execute on function public.discord_bot_next_job_due(text)"));
-  assert.equal(sql.split("as $$").length - 1, 6);
-  assert.equal(sql.split("\n$$;").length - 1, 6);
+  const enqueueStart = jobBase.indexOf("create or replace function public.discord_bot_enqueue_job");
+  const enqueueEnd = jobBase.indexOf("create or replace function public.discord_bot_config_get", enqueueStart);
+  assert.ok(enqueueStart >= 0 && enqueueEnd > enqueueStart);
+  assert.match(jobAllowlist, /'tempban_unban',[\s\S]*'ticket_delete'/);
+  assert.match(jobAllowlist, /revoke all on function public\\.discord_bot_enqueue_job/);
+  assert.match(jobAllowlist, /grant execute on function public\\.discord_bot_enqueue_job/);
+  assert.match(nextDue, /revoke all on function public\\.discord_bot_next_job_due/);
+  assert.match(nextDue, /grant execute on function public\\.discord_bot_next_job_due/);
+
+  const cooldownStart = securityFix.indexOf("create or replace function public.discord_bot_open_ticket");
+  const cooldownEnd = securityFix.indexOf("$$;", cooldownStart);
+  assert.ok(cooldownStart >= 0 && cooldownEnd > cooldownStart);
+  const cooldownSql = securityFix.slice(cooldownStart, cooldownEnd);
+  assert.match(cooldownSql, /pg_advisory_xact_lock/);
+  assert.match(cooldownSql, /latest_ticket\.created_at>now\(\)-interval '60 seconds'/);
+  assert.ok(cooldownSql.indexOf("latest_ticket.created_at>now()-interval '60 seconds'")
+    < cooldownSql.indexOf("insert into snoozer.discord_bot_tickets"));
+
+  assert.match(securityFix, /create or replace function public\.discord_bot_creator_request_limited/);
+  assert.match(securityFix, /latest_request\.created_at>now\(\)-interval '7 days'/);
 });
 
 test("DiscordStore reads poll results through the service-only RPC", async () => {
