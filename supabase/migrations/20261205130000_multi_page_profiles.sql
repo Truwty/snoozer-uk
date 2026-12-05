@@ -7,6 +7,15 @@ alter table snoozer.plan_versions
   add column pages_per_profile integer not null default 1
   check (pages_per_profile between 1 and 50);
 
+-- Keep the Free plan's existing version number stable; it has no paid
+-- grants to migrate. Upgrade its single public entitlement row in place.
+update snoozer.plan_versions
+set pages_per_profile=3
+where plan='free'
+  and version=(select max(latest.version) from snoozer.plan_versions latest where latest.plan='free');
+
+-- Paid tiers receive a new immutable entitlement version; active grants are
+-- advanced without changing prices, billing state or Stripe references.
 insert into snoozer.plan_versions (
   plan, version, profiles, links, media_bytes, domains, aliases, analytics_days,
   team_seats, premium_layouts, advanced_effects, scheduled_publishing,
@@ -21,7 +30,8 @@ select
   source.priority_support, source.api_access, source.custom_badges,
   case source.plan when 'free' then 3 when 'plus' then 10 when 'pro' then 25 else 50 end
 from snoozer.plan_versions source
-where source.version = (select max(latest.version) from snoozer.plan_versions latest where latest.plan = source.plan);
+where source.plan <> 'free'
+  and source.version = (select max(latest.version) from snoozer.plan_versions latest where latest.plan = source.plan);
 
 -- Existing paid grants keep their exact plan and billing status, but move to
 -- the copied entitlement version so every active plan receives the new page
