@@ -96,7 +96,7 @@ export default async function PublicProfileSubpage({ params }: Props) {
           discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh}
           reportBaseUrl={siteUrl().origin} galleryBase={"/media/gallery/" + profile.username}
           avatarSrc={avatarPath(profile.username, profile.avatar)}/>
-        <ProfileAnalyticsConsent key={profile.username + ":" + page.slug} username={profile.username}/>
+        <ProfileAnalyticsConsent key={profile.username + ":" + page.slug} username={profile.username} pageId={page.id}/>
         <Link className="public-report-link" href={new URL("/report/" + profile.username, siteUrl()).href}>Report profile</Link>
       </section>
     </main>
