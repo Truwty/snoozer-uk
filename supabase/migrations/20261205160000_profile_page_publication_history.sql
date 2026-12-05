@@ -87,8 +87,6 @@ as $function$
 declare
   actor uuid := snoozer.verified_user();
   saved integer;
-  expected_blocks integer;
-  layout_blocks integer;
   current_root_links integer;
   current_page_links integer;
   current_profile_links integer;
@@ -129,15 +127,10 @@ begin
     raise exception 'Invalid link icon or audio artwork' using errcode='22023';
   end if;
 
-  select count(*) into expected_blocks
-  from jsonb_array_elements(p_blocks) block_item
-  where coalesce(block_item->>'hidden','false') <> 'true';
-  select count(*) into layout_blocks
-  from jsonb_array_elements(p_page_layout->'items') layout_item
-  where layout_item->>'type' = 'block';
-
-  if layout_blocks <> expected_blocks
-    or exists (
+  -- Preserve the layout's explicit block order, but allow blocks that are
+  -- intentionally not placed in the visible canvas (for example newly added
+  -- drafts or blocks hidden by an older saved layout).
+  if exists (
       select 1 from jsonb_array_elements(p_page_layout->'items') layout_item
       where layout_item->>'type' = 'block'
         and not exists (
@@ -1228,7 +1221,7 @@ grant execute on function public.get_published_profile_page(text,text),
   public.get_public_guestbook_entries(text,integer),
   public.get_public_poll_results(text,uuid,text),
   public.get_public_profile_reactions(text,text)
-  to anon,authenticated;
+  to anon,authenticated,service_role;
 grant execute on function public.list_indexable_profile_page_sitemap() to anon,authenticated;
 grant execute on function public.submit_profile_guestbook_page_entry(text,uuid,text,text,text),
   public.submit_public_poll_page_vote(text,uuid,uuid,uuid,text),
@@ -1236,7 +1229,7 @@ grant execute on function public.submit_profile_guestbook_page_entry(text,uuid,t
   public.submit_profile_guestbook_entry(text,text,text,text),
   public.submit_public_poll_vote(text,uuid,uuid,text),
   public.set_public_profile_reaction(text,text,text)
-  to anon,authenticated;
+  to anon,authenticated,service_role;
 grant execute on function public.submit_guestbook_entry_report(text,uuid,text,text),
   public.restore_publication(uuid,integer,integer),
   public.schedule_publication(uuid,integer,timestamptz)
