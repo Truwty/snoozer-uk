@@ -92,6 +92,8 @@ declare
   current_profile_links integer;
   next_profile_links integer;
   allowed_links integer;
+  page_limit integer;
+  total_pages integer;
 begin
   if not snoozer.valid_profile_blocks(p_blocks) then
     raise exception 'Invalid profile blocks' using errcode='22023';
@@ -149,8 +151,14 @@ begin
   -- The existing Links quota is profile-wide: count the homepage and every
   -- page draft together. The root row is already locked by the update above,
   -- serialising homepage and subpage saves for this profile.
-  select (effective.plan).links into allowed_links
+  select (effective.plan).links,(effective.plan).pages_per_profile
+    into allowed_links,page_limit
   from snoozer.effective_plan(actor) effective;
+  select count(*)::integer+1 into total_pages
+  from snoozer.profile_pages where profile_id=p_profile;
+  if p_publish and total_pages > coalesce(page_limit,1) then
+    raise exception 'Profile page allowance reached' using errcode='P1012';
+  end if;
   select count(*)::integer into current_root_links
   from snoozer.links where profile_id=p_profile;
   select coalesce(sum(jsonb_array_length(page_row.content->'links')),0)::integer
@@ -1022,9 +1030,38 @@ returns void
 language plpgsql security definer
 set search_path = ''
 as $function$
-declare actor uuid := snoozer.verified_user();
+declare
+  actor uuid := snoozer.verified_user();
+  page_limit integer;
+  link_limit integer;
+  total_pages integer;
+  total_links integer;
 begin
   perform snoozer.restore_profile_sections_for_id(p_profile,p_revision,p_expected);
+
+  select (effective.plan).pages_per_profile,(effective.plan).links
+    into page_limit,link_limit
+  from snoozer.effective_plan(actor) effective;
+
+  select count(*)::integer+1 into total_pages
+  from snoozer.published_profile_pages
+  where profile_id=p_profile and profile_revision=p_revision;
+  if total_pages > coalesce(page_limit,1) then
+    raise exception 'Publication exceeds the current page allowance' using errcode='P1012';
+  end if;
+
+  select
+    (select count(*)::integer from snoozer.published_links
+      where profile_id=p_profile and revision=p_revision)
+    + coalesce((
+      select sum(jsonb_array_length(page.content->'links'))::integer
+      from snoozer.published_profile_pages page
+      where page.profile_id=p_profile and page.profile_revision=p_revision
+    ),0)
+  into total_links;
+  if total_links > coalesce(link_limit,20) then
+    raise exception 'Publication exceeds the current Links allowance' using errcode='P1004';
+  end if;
   update snoozer.gallery_items set position=null
   where profile_id=p_profile and position is not null;
   with visible_items as (
@@ -1182,6 +1219,91 @@ begin
         where profile_id=target and day=utc_day; end if;
     end if;
   end if;
+end
+$function$;
+
+create or replace function snoozer.activate_publication_schedule(p_profile uuid)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  current snoozer.profiles;
+  job snoozer.publication_schedules;
+  snapshot snoozer.published_profiles;
+  plan snoozer.plan_versions;
+  problem text;
+  selected_owner uuid;
+  page_count integer;
+  combined_link_count integer;
+begin
+  select owner_id into selected_owner from snoozer.profiles where id=p_profile;
+  if not found then return 'missing'; end if;
+  if not pg_try_advisory_xact_lock(hashtextextended('profile-publication:' || selected_owner::text,0)) then return 'busy'; end if;
+  select * into current from snoozer.profiles
+    where id=p_profile and owner_id=selected_owner for update skip locked;
+  if not found then return 'busy'; end if;
+  select * into job from snoozer.publication_schedules where profile_id=p_profile for update;
+  if not found or job.state<>'pending' then return 'missing'; end if;
+  if job.run_at>now() then return 'not_due'; end if;
+  if current.published_revision is distinct from job.expected_live_revision then
+    update snoozer.publication_schedules
+    set state='cancelled',reason='superseded',completed_at=now()
+    where profile_id=p_profile;
+    return 'cancelled';
+  end if;
+
+  select * into snapshot from snoozer.published_profiles
+  where profile_id=p_profile and revision=job.revision;
+  select (e.plan).* into plan from snoozer.effective_plan(current.owner_id) e;
+
+  select count(*)::integer into page_count
+  from snoozer.published_profile_pages
+  where profile_id=p_profile and profile_revision=job.revision;
+  select
+    (select count(*)::integer from snoozer.published_links
+      where profile_id=p_profile and revision=job.revision)
+    + coalesce((
+      select sum(jsonb_array_length(page.content->'links'))::integer
+      from snoozer.published_profile_pages page
+      where page.profile_id=p_profile and page.profile_revision=job.revision
+    ),0)
+  into combined_link_count;
+
+  if snapshot.profile_id is null or snapshot.owner_id is distinct from current.owner_id then
+    problem := 'snapshot_unavailable';
+  elsif not exists(select 1 from auth.users where id=current.owner_id and email_confirmed_at is not null) then
+    problem := 'owner_unavailable';
+  elsif not coalesce(plan.scheduled_publishing,false)
+    or ((snapshot.seo_title<>'' or snapshot.seo_description<>'') and not coalesce(plan.advanced_seo,false)) then
+    problem := 'plan_changed';
+  elsif (select count(*) from snoozer.profiles where owner_id=current.owner_id and published_revision is not null)
+      +(case when current.published_revision is null then 1 else 0 end)>plan.profiles
+    or (select count(*) from snoozer.published_links where profile_id=p_profile and revision=job.revision)>plan.links
+    or page_count+1>plan.pages_per_profile
+    or combined_link_count>plan.links then
+    problem := 'quota';
+  end if;
+
+  if problem is not null then
+    update snoozer.publication_schedules
+    set state='blocked',reason=problem,completed_at=now()
+    where profile_id=p_profile;
+    return 'blocked';
+  end if;
+
+  -- The account lock was acquired before the profile lock.
+  update snoozer.published_profiles
+  set activated_at=coalesce(activated_at,now())
+  where profile_id=p_profile and revision=job.revision;
+  update snoozer.profiles
+  set published_revision=job.revision,updated_at=now()
+  where id=p_profile;
+  update snoozer.publication_schedules
+  set state='published',reason=null,completed_at=now()
+  where profile_id=p_profile;
+  return 'published';
 end
 $function$;
 
