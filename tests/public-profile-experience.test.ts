@@ -147,7 +147,7 @@ describe("Snoozer V2 published profile experience", () => {
       read("src/components/profile-card.tsx"),
     ]);
     expect(desktop).toContain("grid-template-columns: repeat(12, minmax(0, 1fr));");
-    expect(desktop).toContain("display: contents;");
+    expect(desktop).toContain(".profile-card--bio-experience .profile-layout {\n    display: grid;");
     expect(desktop).toContain("grid-column: 5 / span 4;");
     expect(desktop).toContain("@media (min-width: 960px) and (max-width: 1279px)");
     expect(refresh).toContain(".profile-decoration {\n  background: none;");
