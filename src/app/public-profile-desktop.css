@@ -6,8 +6,10 @@
 @media (min-width: 960px) {
   .public-page-refresh {
     display: block;
+    align-content: start;
+    justify-items: stretch;
     min-height: 100svh;
-    padding: clamp(24px, 3vw, 48px) clamp(24px, 4vw, 72px) 56px;
+    padding: clamp(16px, 2vw, 28px) clamp(20px, 3vw, 48px) 32px;
     background: transparent !important;
     background-image: none !important;
   }
@@ -16,7 +18,7 @@
     display: block;
     width: 100%;
     max-width: none;
-    min-height: calc(100svh - 96px);
+    min-height: 0;
     margin: 0 auto;
   }
 
@@ -31,7 +33,7 @@
     box-sizing: border-box;
     width: 100%;
     max-width: none;
-    min-height: calc(100svh - 112px);
+    min-height: 0;
     border: 1px solid rgba(255, 255, 255, .12);
     border-radius: 22px;
     background: transparent !important;
@@ -49,9 +51,9 @@
     gap: clamp(18px, 2vw, 28px);
     width: 100%;
     max-width: 1680px;
-    min-height: inherit;
+    min-height: 0;
     margin: 0 auto;
-    padding: clamp(24px, 3vw, 46px);
+    padding: clamp(20px, 2.4vw, 32px);
   }
 
   /* Avatar, name, presence, badges and bio share one horizontal identity row. */
