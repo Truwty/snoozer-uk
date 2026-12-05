@@ -41,6 +41,7 @@ export const profilePageSummary = z.strictObject({
   sort_order: z.number().int().min(1).max(49),
   show_in_nav: z.boolean(),
   indexable: z.boolean(),
+  is_published: z.boolean(),
   seo_title: z.string().max(70),
   seo_description: z.string().max(160),
   revision: z.number().int().nonnegative(),
