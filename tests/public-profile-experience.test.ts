@@ -167,4 +167,37 @@ describe("Snoozer V2 published profile experience", () => {
   });
 
 
+
+  it("places the complete public profile inside a fixed desktop viewport without page scrolling", async () => {
+    const [desktop, renderer] = await Promise.all([
+      read("src/app/public-profile-desktop.css"),
+      read("src/components/profile-card.tsx"),
+    ]);
+    expect(desktop).toContain("body:has(.public-page-refresh)");
+    expect(desktop).toContain("body:has(.public-page-refresh) .seasonal-world-banner");
+    expect(desktop).toContain("profile-layout-block > .profile-social-links,");
+    expect(desktop).toContain("block-size: 100svh;");
+    expect(desktop).toContain("overflow: hidden;");
+    expect(desktop).toContain("grid-template-columns: repeat(4, minmax(0, 1fr));");
+    expect(desktop).toContain('data-layout-mode="sketch"');
+    expect(desktop).toContain('data-layout-position="0"');
+    expect(desktop).toContain('data-layout-position="1"');
+    expect(desktop).toContain('data-layout-position="2"');
+    expect(desktop).toContain('data-layout-position="3"');
+    expect(desktop).toContain('data-layout-position="4"');
+    expect(desktop).toContain('data-layout-position="5"');
+    expect(desktop).toContain('data-layout-mode="dense"');
+    expect(desktop).toContain('.profile-layout > .profile-social-links');
+    expect(desktop).toContain('grid-column: 1 / -1;');
+    expect(desktop).toContain('.profile-layout.profile-sections .profile-layout-block[data-layout-type="links"] {\n    grid-column: 1 / -1 !important;');
+    expect(renderer).toContain("const profileCanvasHasLinks = visibleLayoutIndices.some((index) => layout.items[index]?.type === \"links\");");
+    expect(renderer).toContain("(profileCanvasHasLinks ? 3 : 0)");
+    expect(renderer).toContain('visibleLayoutIndices.length <= 6 && !profileCanvasHasLinks ? "sketch" : "dense"');
+    expect(desktop).toContain(".public-related-stage {\n    display: none !important;");
+    expect(renderer).toContain("const profileCanvasRows = Math.max(3, Math.ceil((visibleLayoutIndices.length + 2 + (profileCanvasHasLinks ? 3 : 0)) / 4));");
+    expect(renderer).toContain('data-layout-mode={profileCanvasMode}');
+    expect(renderer).toContain('data-layout-item-count={visibleLayoutIndices.length}');
+    expect(renderer).toContain('"--profile-layout-rows": String(profileCanvasRows)');
+  });
+
 });

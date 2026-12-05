@@ -450,6 +450,12 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const visibleLayoutIndices = layout.items
     .map((item, index) => item.type === "widgets" ? -1 : index)
     .filter((index) => index >= 0);
+  // The viewport canvas reserves two of its twelve grid cells for the
+  // central identity panel. Any additional rows are calculated up front so
+  // every published item remains inside the same fixed-height canvas.
+  const profileCanvasHasLinks = visibleLayoutIndices.some((index) => layout.items[index]?.type === "links");
+  const profileCanvasRows = Math.max(3, Math.ceil((visibleLayoutIndices.length + 2 + (profileCanvasHasLinks ? 3 : 0)) / 4));
+  const profileCanvasMode = visibleLayoutIndices.length <= 6 && !profileCanvasHasLinks ? "sketch" : "dense";
   const frame: NonNullable<PublishedProfile["appearance"]["avatarFrame"]> = profile.appearance.avatarFrame ?? { style: "none" };
   const backgroundAdjustments: NonNullable<PublishedProfile["appearance"]["backgroundAdjustments"]> = profile.appearance.backgroundAdjustments ?? {};
   const entranceAnimations = profile.appearance.entranceAnimations;
@@ -786,7 +792,10 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     </label>}
     <div className="profile-decoration" aria-hidden="true" />
     <div className="profile-inner">
-      <div className="profile-layout profile-sections" role="group" aria-label="Profile content">
+      <div className="profile-layout profile-sections" role="group" aria-label="Profile content"
+        data-layout-mode={profileCanvasMode}
+        data-layout-item-count={visibleLayoutIndices.length}
+        style={{ "--profile-layout-rows": String(profileCanvasRows) } as CSSProperties}>
         <header className="profile-identity">{identity}{musicPlayer}</header>
         {entryExperience && !entered ? renderLinks() : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>
           renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length))}

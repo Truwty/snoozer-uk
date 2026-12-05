@@ -1132,6 +1132,33 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await expect(bioCard).toHaveCSS("text-align", "center");
     const pageViewportWidth = await publicPage.evaluate(() => window.innerWidth);
     const profileCardWidth = await bioCard.evaluate((element) => element.getBoundingClientRect().width);
+    if (pageViewportWidth >= 960) {
+      const viewportLayout = await publicPage.locator(".public-page-refresh").evaluate((main) => {
+        const layout = main.querySelector<HTMLElement>(".profile-layout");
+        const viewportHeight = window.innerHeight;
+        const rects = Array.from(main.querySelectorAll<HTMLElement>(".profile-identity, .profile-layout-block"))
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            return { top: rect.top, bottom: rect.bottom, height: rect.height };
+          });
+        return {
+          documentHeight: document.documentElement.scrollHeight,
+          viewportHeight,
+          pageTop: main.getBoundingClientRect().top,
+          seasonalBanner: document.querySelector<HTMLElement>(".seasonal-world-banner") ? getComputedStyle(document.querySelector<HTMLElement>(".seasonal-world-banner")!).display : "none",
+          columns: layout ? getComputedStyle(layout).gridTemplateColumns.split(" ").length : 0,
+          rows: layout ? getComputedStyle(layout).gridTemplateRows.split(" ").length : 0,
+          mode: layout?.dataset.layoutMode ?? "",
+          rects,
+        };
+      });
+      expect(viewportLayout.pageTop).toBe(0);
+      expect(viewportLayout.seasonalBanner).toBe("none");
+      expect(viewportLayout.documentHeight).toBeLessThanOrEqual(viewportLayout.viewportHeight);
+      expect(viewportLayout.columns).toBe(4);
+      expect(viewportLayout.rows).toBeGreaterThanOrEqual(3);
+      expect(viewportLayout.rects.every((rect) => rect.top >= 0 && rect.bottom <= viewportLayout.viewportHeight + 1 && rect.height > 0)).toBe(true);
+    }
     if (pageViewportWidth >= 768) {
       expect(profileCardWidth).toBeGreaterThan(576);
       expect(await publicPage.locator(".profile-layout").evaluate((element) => getComputedStyle(element).display)).toBe("grid");
