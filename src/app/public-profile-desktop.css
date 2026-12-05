@@ -443,7 +443,7 @@
     padding:
       max(56px, calc(env(safe-area-inset-top) + 46px))
       max(20px, calc(env(safe-area-inset-right) + 12px))
-      max(30px, calc(env(safe-area-inset-bottom) + 14px))
+      max(54px, calc(env(safe-area-inset-bottom) + 18px))
       max(20px, calc(env(safe-area-inset-left) + 12px));
   }
 
@@ -475,7 +475,6 @@
     inline-size: 100%;
     block-size: 100%;
     min-inline-size: 0;
-    min-block-size: 0;
     min-block-size: 0;
     max-inline-size: none;
     max-block-size: 100%;
