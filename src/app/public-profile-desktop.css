@@ -1,24 +1,24 @@
 /*
- * Full-page creator canvas — desktop layout.
- * Mobile keeps the established centred, single-column profile presentation.
+ * Floating profile canvas — desktop and tablet composition.
+ * The selected profile background remains visible between every independent
+ * content surface. Mobile retains a single-column reading order.
  */
 
 @media (min-width: 960px) {
   .public-page-refresh {
     display: block;
     min-height: 100svh;
-    padding: clamp(22px, 3vw, 44px) clamp(22px, 4vw, 72px) 52px;
-    background:
-      radial-gradient(ellipse at 14% 10%, rgba(37, 112, 103, .16), transparent 35%),
-      radial-gradient(ellipse at 88% 84%, rgba(38, 68, 78, .18), transparent 38%),
-      linear-gradient(145deg, #080e12 0%, #090d12 55%, #0b1215 100%);
+    padding: clamp(28px, 3vw, 52px) clamp(28px, 4vw, 76px) 72px;
+    background: transparent;
   }
 
   .public-profile-stage {
+    position: relative;
+    isolation: isolate;
     display: block;
     width: 100%;
     max-width: none;
-    min-height: calc(100svh - 96px);
+    min-height: calc(100svh - 100px);
     margin: 0 auto;
   }
 
@@ -27,62 +27,81 @@
     display: block;
     width: 100%;
     max-width: none;
+    min-width: 0;
   }
 
   .public-page-refresh .profile-card--bio-experience {
+    position: relative;
     width: 100%;
     max-width: none;
-    min-height: calc(100svh - 112px);
-    border: 1px solid rgba(196, 237, 228, .15);
-    border-radius: 24px;
-    background:
-      linear-gradient(135deg, rgba(17, 30, 34, .88), rgba(8, 15, 20, .82) 58%, rgba(11, 25, 27, .88));
-    box-shadow:
-      0 30px 100px rgba(0, 0, 0, .44),
-      0 1px 0 rgba(255, 255, 255, .055) inset,
-      0 0 80px rgba(56, 177, 157, .045);
-    -webkit-backdrop-filter: blur(28px) saturate(145%);
-    backdrop-filter: blur(28px) saturate(145%);
+    min-height: calc(100svh - 120px);
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    isolation: isolate;
+  }
+
+  .public-page-refresh .profile-card--bio-experience::before,
+  .public-page-refresh .profile-card--bio-experience::after {
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-inner {
     display: grid;
-    grid-template-columns: minmax(260px, clamp(270px, 24vw, 360px)) minmax(0, 1fr);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-flow: row;
+    align-content: start;
     align-items: start;
-    justify-items: stretch;
-    gap: clamp(24px, 3.2vw, 58px);
-    width: 100%;
-    max-width: none;
+    gap: clamp(40px, 4vw, 66px) clamp(24px, 2.5vw, 42px);
+    width: min(100%, 1680px);
+    max-width: 1680px;
     min-height: inherit;
-    padding: clamp(28px, 3.5vw, 58px);
+    margin: 0 auto;
+    padding: clamp(18px, 2vw, 30px) clamp(8px, 1vw, 18px) clamp(36px, 4vw, 68px);
+  }
+
+  /* Flatten only the visual wrapper: its semantic group and each draggable
+     .profile-layout-block remain in the DOM and retain their existing handlers. */
+  .public-page-refresh .profile-card--bio-experience .profile-layout {
+    display: contents;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-identity {
-    position: sticky;
-    top: 28px;
-    align-self: start;
+    position: relative;
+    top: auto;
+    z-index: 2;
+    align-self: center;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    gap: 13px;
+    justify-content: center;
+    gap: 14px;
+    grid-column: 5 / span 4;
+    grid-row: 2;
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    text-align: center;
-    padding: clamp(20px, 2vw, 30px);
-    border: 1px solid rgba(191, 235, 225, .13);
-    border-radius: 18px;
+    padding: clamp(24px, 2.5vw, 38px);
+    border: 1px solid rgba(255, 255, 255, .17);
+    border-radius: 22px;
     background:
-      radial-gradient(ellipse at 50% 0%, rgba(86, 198, 177, .13), transparent 66%),
-      linear-gradient(155deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .015));
-    box-shadow: 0 16px 44px rgba(0, 0, 0, .18), inset 0 1px rgba(255, 255, 255, .07);
+      linear-gradient(150deg, rgba(15, 20, 30, .78), rgba(8, 12, 20, .62));
+    box-shadow:
+      0 20px 58px rgba(0, 0, 0, .28),
+      0 1px 0 rgba(255, 255, 255, .08) inset;
+    -webkit-backdrop-filter: blur(18px) saturate(125%);
+    backdrop-filter: blur(18px) saturate(125%);
+    text-align: center;
   }
 
-  .public-page-refresh .profile-card--bio-experience .profile-identity .avatar {
-    width: clamp(96px, 9vw, 132px);
-    height: clamp(96px, 9vw, 132px);
-    border-width: 2px;
+  /* When a profile has no standalone widgets, keep its identity at the top. */
+  .public-page-refresh .profile-card--bio-experience .profile-inner:not(:has(.profile-layout-block[data-layout-type="widget"])) .profile-identity {
+    grid-row: 1;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-identity > * {
@@ -90,10 +109,16 @@
     max-width: 100%;
   }
 
+  .public-page-refresh .profile-card--bio-experience .profile-identity .avatar {
+    width: clamp(100px, 8vw, 138px);
+    height: clamp(100px, 8vw, 138px);
+    border-width: 2px;
+  }
+
   .public-page-refresh .profile-card--bio-experience .profile-name-heading {
     width: 100%;
     max-width: 100%;
-    font-size: clamp(1.7rem, 2.6vw, 2.6rem);
+    font-size: clamp(1.8rem, 2.5vw, 2.8rem);
     letter-spacing: -.055em;
     line-height: 1.04;
     overflow-wrap: anywhere;
@@ -102,38 +127,36 @@
 
   .public-page-refresh .profile-card--bio-experience .profile-bio {
     width: 100%;
-    max-width: 34ch;
+    max-width: 38ch;
     font-size: .94rem;
     line-height: 1.72;
     overflow-wrap: anywhere;
     text-wrap: pretty;
   }
 
-  /* Full-page canvases must not rotate or clip when a visitor moves the pointer. */
-  .public-page-refresh .profile-card--bio-experience[data-effect-interaction="tilt"]:hover {
-    transform: none !important;
-  }
-
-  .public-page-refresh .profile-card--bio-experience .profile-layout {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    align-content: start;
-    align-items: start;
-    gap: clamp(12px, 1.35vw, 20px);
+  .public-page-refresh .profile-card--bio-experience .profile-audio-player {
     width: 100%;
-    min-width: 0;
-    max-width: none;
+    max-width: 480px;
+    margin-top: 6px;
   }
 
+  /* Individual layout items now share one grid with the identity panel. */
   .public-page-refresh .profile-card--bio-experience .profile-layout-block {
+    position: relative;
+    align-self: stretch;
     grid-column: 1 / -1;
     width: 100%;
     min-width: 0;
-    max-width: none;
+    max-width: 100%;
   }
 
-  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="half"] {
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="section"] {
     grid-column: span 6;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="links"] {
+    grid-column: span 4;
+    align-self: center;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-layout-block:has(> .profile-content-block[data-width="half"]) {
@@ -144,8 +167,18 @@
     grid-column: span 4;
   }
 
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="full"] {
+    grid-column: 1 / -1;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="half"] {
+    grid-column: span 6;
+    max-width: min(100%, 760px);
+  }
+
   .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="third"] {
     grid-column: span 4;
+    max-width: min(100%, 520px);
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-align="center"] {
@@ -166,29 +199,37 @@
 
   .public-page-refresh .profile-card--bio-experience .profile-widget {
     min-height: 100%;
-    padding: clamp(16px, 1.6vw, 24px);
-    border-radius: 15px;
+    padding: clamp(19px, 1.6vw, 28px);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 18px;
     background:
-      linear-gradient(145deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .018)),
-      rgba(8, 17, 21, .34);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .14), inset 0 1px rgba(255, 255, 255, .055);
+      linear-gradient(145deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .025)),
+      rgba(8, 13, 22, .57);
+    box-shadow:
+      0 16px 42px rgba(0, 0, 0, .19),
+      inset 0 1px rgba(255, 255, 255, .065);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    backdrop-filter: blur(14px) saturate(120%);
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-widget h2 {
     margin-bottom: 14px;
-    font-size: clamp(.94rem, 1.1vw, 1.12rem);
+    font-size: clamp(.94rem, 1.05vw, 1.12rem);
     letter-spacing: -.025em;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-content-block {
-    padding: clamp(17px, 1.8vw, 26px);
-    border-radius: 15px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .015));
-    box-shadow: inset 0 1px rgba(255, 255, 255, .055);
+    padding: clamp(19px, 1.8vw, 28px);
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 18px;
+    background: rgba(8, 13, 22, .58);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, .17), inset 0 1px rgba(255, 255, 255, .05);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    backdrop-filter: blur(14px) saturate(120%);
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-social-links {
-    gap: 9px;
+    gap: 10px;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-social-link {
@@ -210,29 +251,103 @@
     z-index: 5;
   }
 
-  .public-page-refresh .profile-card--bio-experience[data-profile-username="trusnooze"] .profile-identity {
-    border-color: rgba(89, 213, 194, .26);
-    background:
-      radial-gradient(ellipse at 50% 0%, rgba(89, 213, 194, .2), transparent 68%),
-      linear-gradient(155deg, rgba(20, 48, 49, .76), rgba(10, 20, 25, .9));
-    box-shadow: 0 22px 58px rgba(0, 0, 0, .24), 0 0 42px rgba(89, 213, 194, .075), inset 0 1px rgba(255, 255, 255, .08);
+  .public-page-refresh .profile-card--bio-experience[data-effect-interaction="tilt"]:hover {
+    transform: none !important;
   }
 
-  .public-page-refresh .profile-card--bio-experience[data-profile-username="trusnooze"] .profile-content-block[data-variant="accent"],
-  .public-page-refresh .profile-card--bio-experience[data-profile-username="trusnooze"] .profile-content-block[data-variant="surface"] {
-    border-color: rgba(89, 213, 194, .16);
+  .public-page-refresh .profile-card--bio-experience[data-widget-spacing="compact"] .profile-inner {
+    gap: clamp(24px, 2.4vw, 38px) clamp(18px, 1.8vw, 28px);
+  }
+
+  .public-page-refresh .profile-card--bio-experience[data-widget-spacing="spacious"] .profile-inner {
+    gap: clamp(50px, 4.6vw, 76px) clamp(30px, 3vw, 50px);
+  }
+
+  .public-page-refresh .profile-card--bio-experience[data-widget-preset="compact"] .profile-inner {
+    gap: clamp(22px, 2.2vw, 34px) clamp(18px, 1.8vw, 26px);
   }
 }
 
-@media (min-width: 960px) and (max-width: 1180px) {
+/* Large tablets keep the same floating composition with a narrower six-column grid. */
+@media (min-width: 768px) and (max-width: 959px) {
+  .public-page-refresh {
+    padding: 34px clamp(24px, 3vw, 42px) 56px;
+    background: transparent;
+  }
+
+  .public-profile-stage {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 1080px;
+  }
+
+  .public-page-refresh .profile-entry-shell,
+  .public-page-refresh .profile-entry-shell > .profile-card--bio-experience {
+    width: 100%;
+    max-width: none;
+  }
+
+  .public-page-refresh .profile-card--bio-experience {
+    width: 100%;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   .public-page-refresh .profile-card--bio-experience .profile-inner {
-    grid-template-columns: minmax(230px, 270px) minmax(0, 1fr);
-    gap: 22px;
-    padding: 24px;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 34px 22px;
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 16px 0 48px;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-layout {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: contents;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity {
+    grid-column: 2 / span 4;
+    grid-row: 2;
+    position: relative;
+    top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 24px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 20px;
+    background: rgba(9, 14, 22, .72);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, .22);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    text-align: center;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-inner:not(:has(.profile-layout-block[data-layout-type="widget"])) .profile-identity {
+    grid-row: 1;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="section"] {
+    grid-column: span 3;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="full"] {
+    grid-column: 1 / -1;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="half"] {
@@ -240,6 +355,14 @@
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="third"] {
+    grid-column: span 2;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block:has(> .profile-content-block[data-width="half"]) {
+    grid-column: span 3;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block:has(> .profile-content-block[data-width="third"]) {
     grid-column: span 2;
   }
 }
