@@ -377,6 +377,31 @@ end
 $function$;
 
 
+
+create or replace function public.get_my_profile_page(p_profile uuid, p_page uuid)
+returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $function$
+declare
+  actor uuid := snoozer.verified_user();
+  result jsonb;
+begin
+  select jsonb_build_object(
+    'id', id, 'slug', slug, 'title', title, 'nav_label', nav_label,
+    'sort_order', sort_order, 'show_in_nav', show_in_nav, 'indexable', indexable,
+    'seo_title', seo_title, 'seo_description', seo_description,
+    'revision', revision, 'published_revision', published_revision,
+    'published_at', published_at, 'content', content
+  )
+  into result
+  from snoozer.profile_pages
+  where id=p_page and profile_id=p_profile and owner_id=actor;
+  if result is null then raise exception 'Page not found' using errcode='42501'; end if;
+  return result;
+end
+$function$;
+
 create or replace function public.save_profile_page_content(
   p_profile uuid, p_page uuid, p_expected integer, p_content jsonb
 )
