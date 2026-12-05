@@ -4308,6 +4308,22 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       usage: { draftLinks: 20 },
     });
 
+    await expect(db.query(
+      `select public.save_profile(
+        $1,
+        (select revision from snoozer.profiles where id=$1),
+        'Alice Pages','Bio','lagoon',false,
+        '[{"label":"Homepage extra","url":"https://example.org/home-extra"}]'::jsonb,
+        false,false,'[]'::jsonb,
+        (select appearance from snoozer.profiles where id=$1),
+        '{"title":"","description":""}'::jsonb,
+        (select widgets from snoozer.profiles where id=$1),
+        (select page_layout from snoozer.profiles where id=$1),
+        (select blocks from snoozer.profiles where id=$1)
+      )`,
+      [profileId],
+    )).rejects.toMatchObject({ code: "P1004" });
+
     await act("authenticated", bob);
     await expect(db.query(
       "select public.get_my_profile_page($1,$2)",
