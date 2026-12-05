@@ -4429,10 +4429,24 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
     const guestHash = "a".repeat(64);
     await act("service_role");
-    await result(
+    const guestEntryId = await result<string>(
       "select public.submit_profile_guestbook_page_entry($1,$2,'Visitor','Page-only message',$3) as value",
       ["alice-pages", pageId, guestHash],
     );
+    expect(guestEntryId).toMatch(/^[0-9a-f-]{36}$/i);
+    const pendingPageEntries = await result<unknown[]>(
+      "select public.get_public_guestbook_page_entries($1,$2,10) as value",
+      ["alice-pages", pageId],
+    );
+    expect(pendingPageEntries).toEqual([]);
+
+    // Page guestbook messages retain the existing owner moderation workflow.
+    await act("authenticated", alice);
+    expect(await result<boolean>(
+      "select public.moderate_guestbook_entry($1,$2,'approved') as value",
+      [profileId, guestEntryId],
+    )).toBe(true);
+    await act("service_role");
     const scopedEntries = await result<unknown[]>(
       "select public.get_public_guestbook_page_entries($1,$2,10) as value",
       ["alice-pages", pageId],
