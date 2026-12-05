@@ -832,3 +832,92 @@
     max-height:min(280px,45svh);
   }
 }
+
+
+/* Floating layout foundation: independent cards over the creator's background. */
+.public-page-refresh[data-background-image="true"],
+.public-page-refresh[data-background-video="true"] {
+  background: transparent;
+}
+
+.public-profile-stage {
+  position: relative;
+  isolation: isolate;
+}
+
+.public-page-refresh .profile-card--bio-experience {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-identity {
+  padding: clamp(20px, 4vw, 30px);
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 20px;
+  background: rgba(9, 14, 22, .72);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .23), inset 0 1px rgba(255, 255, 255, .065);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
+  backdrop-filter: blur(16px) saturate(125%);
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-audio-player {
+  width: 100%;
+  max-width: 420px;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: clamp(18px, 3vw, 26px);
+  min-width: 0;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-widget,
+.public-page-refresh .profile-card--bio-experience .profile-content-block {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-widget {
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 17px;
+  background: rgba(8, 13, 22, .60);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .17), inset 0 1px rgba(255, 255, 255, .05);
+  -webkit-backdrop-filter: blur(13px) saturate(120%);
+  backdrop-filter: blur(13px) saturate(120%);
+}
+
+.profile-page-background--image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--profile-background-image);
+  background-repeat: no-repeat;
+  background-size: var(--designer-bg-size, cover);
+  background-position: var(--designer-bg-position-x, 50%) var(--designer-bg-position-y, 50%);
+  filter:
+    brightness(var(--designer-bg-brightness, 1))
+    contrast(var(--designer-bg-contrast, 1))
+    saturate(var(--designer-bg-saturation, 1))
+    blur(var(--designer-bg-blur, 0px));
+  transform: scale(1.02);
+}
+
+.profile-page-background--image::after {
+  background: var(--designer-bg-overlay-color, #000);
+  opacity: var(--designer-bg-overlay-opacity, 0);
+}
+
+.public-page-refresh .profile-card--bio-experience {
+  overflow: visible;
+  border-color: transparent;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-decoration {
+  background: none;
+}

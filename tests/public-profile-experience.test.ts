@@ -138,4 +138,33 @@ describe("Snoozer V2 published profile experience", () => {
     expect(consent).toContain("saveCountryAnalyticsConsent");
     expect(consent).toContain("hasPrivacySignal");
   });
+
+  it("uses a spaced floating desktop canvas and keeps user backgrounds visible between cards", async () => {
+    const [desktop, refresh, page, renderer] = await Promise.all([
+      read("src/app/public-profile-desktop.css"),
+      read("src/app/public-profile-refresh.css"),
+      read("src/app/[username]/page.tsx"),
+      read("src/components/profile-card.tsx"),
+    ]);
+    expect(desktop).toContain("grid-template-columns: repeat(12, minmax(0, 1fr));");
+    expect(desktop).toContain(".profile-card--bio-experience .profile-layout {\n    display: grid;");
+    expect(desktop).toContain("grid-column: 5 / span 4;");
+    expect(desktop).toContain("@media (min-width: 960px) and (max-width: 1279px)");
+    expect(refresh).toContain(".profile-decoration {\n  background: none;");
+
+    expect(desktop).toContain("grid-row: 2;");
+    expect(desktop).toContain("gap: clamp(40px, 4vw, 66px) clamp(24px, 2.5vw, 42px);");
+    expect(desktop).toContain("background: transparent;");
+    expect(desktop).toContain('data-widget-width="third"');
+    expect(desktop).not.toContain('data-profile-username="trusnooze"');
+    expect(refresh).toContain(".profile-page-background--image::before");
+    expect(refresh).toContain('.public-page-refresh[data-background-video="true"]');
+    expect(page).toContain('data-background-video={profileBackgroundVideoId(profile) ? "true" : undefined}');
+    expect(renderer).toContain('data-widget-preset={profile.widgets.layout.preset}');
+    expect(renderer).toContain('data-widget-spacing={profile.widgets.layout.spacing}');
+    expect(renderer).toContain('className="profile-identity">{identity}{musicPlayer}</header>');
+    expect(renderer).toContain('className="profile-page-background profile-page-background--image"');
+  });
+
+
 });

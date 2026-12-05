@@ -28,6 +28,12 @@ All content is plain text. External destinations must use HTTP or HTTPS. Profile
 
 The Canvas provides five presets: Stacked, Split, Grid, Editorial and Compact. All twelve widgets can be reordered by drag-and-drop or accessible Up/Down controls. Each widget has Full, Half or Third width and Left, Centre or Right alignment. Spacing is Compact, Balanced or Spacious. Multi-column layouts collapse on narrow screens.
 
+## Published profile layout
+
+On desktop, the published profile uses a spacious, twelve-column floating composition. The identity panel sits near the centre when standalone widgets are present; widget cards use their saved Full, Half or Third widths and saved page order. The composition keeps open space between its surfaces so the creator's selected page background remains visible. On tablet the grid narrows, and on mobile the profile returns to a single-column reading order.
+
+The profile identity contains the avatar, username, Discord presence, unlocked badges, bio and the existing profile music player. Music remains driven by the same saved audio links and playback controls. The public canvas is a presentation change: it does not create a second layout store or change draft, publish, revision or entitlement rules.
+
 ## Saving and publishing
 
 Widget edits use the normal Studio draft save path, revision checking, autosave, undo/redo and publication snapshots. Editing a draft does not change the public page until it is published. When an existing v1 or v2 configuration is read, the shared schema presents it as v3 with the four new widgets disabled by default, without changing FAQ entries, testimonial content, Guestbook settings, poll identifiers, poll options or historical votes. The database migration does not rewrite historical draft or publication JSON; stored revisions remain unchanged until their owner next saves and publishes an update.

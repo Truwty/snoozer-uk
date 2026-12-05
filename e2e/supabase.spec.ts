@@ -1132,17 +1132,17 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     await expect(bioCard).toHaveCSS("text-align", "center");
     const pageViewportWidth = await publicPage.evaluate(() => window.innerWidth);
     const profileCardWidth = await bioCard.evaluate((element) => element.getBoundingClientRect().width);
-    if (pageViewportWidth >= 960) {
+    if (pageViewportWidth >= 768) {
       expect(profileCardWidth).toBeGreaterThan(576);
-      expect(await publicPage.locator(".profile-inner").evaluate((element) => getComputedStyle(element).display)).toBe("grid");
-      expect(await publicPage.locator(".profile-inner").evaluate((element) =>
+      expect(await publicPage.locator(".profile-layout").evaluate((element) => getComputedStyle(element).display)).toBe("grid");
+      expect(await publicPage.locator(".profile-layout").evaluate((element) =>
         getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBeGreaterThanOrEqual(2);
     } else {
       expect(profileCardWidth).toBeLessThanOrEqual(576);
-      expect(await publicPage.locator(".profile-inner").evaluate((element) =>
+      expect(await publicPage.locator(".profile-layout").evaluate((element) =>
         getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(1);
     }
-    expect(await bioCard.evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius))).toBeGreaterThan(16);
+    expect(await bioCard.evaluate((element) => getComputedStyle(element).borderTopLeftRadius)).toBe("0px");
     expect(await publicPage.locator(".profile-links a").first()
       .evaluate((element) => parseFloat(getComputedStyle(element).borderRadius))).toBeGreaterThan(0);
     // Custom sections and blocks remain editable in Studio, but are deliberately
@@ -1161,16 +1161,16 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
       const measure = (card: Element) => ({
         width: card.getBoundingClientRect().width,
         fontSize: getComputedStyle(card.querySelector(".profile-identity .profile-name-heading")!).fontSize,
-        gap: getComputedStyle(card.querySelector(".profile-inner")!).gap,
+        gap: getComputedStyle(card.querySelector(".profile-layout")!).gap,
         radius: getComputedStyle(card).borderRadius,
         align: getComputedStyle(card).textAlign,
-        columns: getComputedStyle(card.querySelector(".profile-inner")!).gridTemplateColumns.split(" ").length,
+        columns: getComputedStyle(card.querySelector(".profile-layout")!).gridTemplateColumns.split(" ").length,
       });
       const live = await publicPage.locator(".profile-card").evaluate(measure);
       expect(live.width).toBeLessThanOrEqual(width);
       expect(live.align).toBe("center");
       expect(live.columns).toBe(1);
-      expect(live.radius).not.toBe("0px");
+      expect(live.radius).toBe("0px");
     }
     await page.getByLabel("Preview width").selectOption("wide");
     await expect(publicPage.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
