@@ -66,6 +66,15 @@ describe("Snoozer V2 published profile experience", () => {
     expect(desktop).toContain("transform: none !important;");
   });
 
+  it("anchors desktop profiles to the top and removes artificial viewport-height gaps", async () => {
+    const desktop = await read("src/app/public-profile-desktop.css");
+    expect(desktop).toContain("align-content: start;");
+    expect(desktop).toContain("min-height: 0;");
+    expect(desktop).not.toContain("min-height: calc(100svh - 96px)");
+    expect(desktop).not.toContain("min-height: calc(100svh - 112px)");
+    expect(desktop).not.toContain("min-height: inherit;");
+  });
+
   it("provides descriptive alt text for public profile and music artwork images", async () => {
     const renderer = await read("src/components/profile-card.tsx");
     const discovery = await read("src/components/discovery-profile-card.tsx");
