@@ -4302,6 +4302,18 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [profileId],
     );
 
+    // A second homepage publication must retain the same unchanged page
+    // content revision under a new root revision.
+    const samePageNewRootRevision = await result<number>(
+      "select public.publish_profile_pages($1) as value",
+      [profileId],
+    );
+    expect(samePageNewRootRevision).toBeGreaterThan(firstRootRevision);
+    const unchangedPageAfterRepublish = await result<{ id: string; revision: number }>(
+      "select public.get_published_profile_page('alice-pages','portfolio') as value",
+    );
+    expect(unchangedPageAfterRepublish).toMatchObject({ id: pageId, revision: 2 });
+
     const guestHash = "a".repeat(64);
     await act("anon");
     await result(
