@@ -16,7 +16,7 @@ describe("Multi-page Profiles 2.0 contracts", () => {
     expect(pageSlugFromTitle("  Hello   World!  ")).toBe("hello-world");
     expect(profilePageSlug.safeParse("portfolio").success).toBe(true);
     expect(profilePageSlug.safeParse("portfolio-2026").success).toBe(true);
-    expect(profilePageSlug.safeParse("Portfolio").success).toBe(false);
+    expect(profilePageSlug.safeParse("Portfolio")).toMatchObject({ success: true, data: "portfolio" });
     expect(profilePageSlug.safeParse("two--hyphens").success).toBe(false);
     expect(profilePageSlug.safeParse("../studio").success).toBe(false);
     expect(profilePageSlug.safeParse("a".repeat(49)).success).toBe(false);
