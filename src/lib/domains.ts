@@ -10,7 +10,7 @@ export const domainChallenge = z.string().regex(/^snoozer-domain=[0-9a-f-]{36}$/
 export function domainRoute(path: string, method: string, username: string) {
   if (method === "POST") return ["/api/v1/analytics/view", "/api/v1/widgets/public", "/api/v1/widgets/guestbook", "/api/v1/widgets/poll", "/api/v1/widgets/reactions"].includes(path);
   if (!["GET", "HEAD"].includes(method)) return false;
-  const pageSlug = path.match(/^\\/([a-z0-9]+(?:-[a-z0-9]+)*)\\/?$/)?.[1];
+  const pageSlug = path.match(/^\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/)?.[1];
   const blockedPagePaths = new Set(["api","studio","owner","sign-in","sign-up","help","forgot-password","reset-password","media","auth","account","status","terms","privacy","legal","report","gift","leaderboard","discover","templates","pricing","maintenance","profile-not-found","events","collections","paste"]);
   return path === "/" || Boolean(pageSlug && !blockedPagePaths.has(pageSlug)) || path === "/.well-known/snoozer-domain" || path === "/icon.svg"
     || new RegExp("^/media/(?:avatar|gallery)/" + username + "/[0-9a-f-]{36}$").test(path)
