@@ -193,7 +193,7 @@ describe("Snoozer V2 published profile experience", () => {
     expect(renderer).toContain("(profileCanvasHasLinks ? 3 : 0)");
     expect(renderer).toContain('visibleLayoutIndices.length <= 6 && !profileCanvasHasLinks ? "sketch" : "dense"');
     expect(desktop).toContain(".public-related-stage {\n    display: none !important;");
-    expect(renderer).toContain("const profileCanvasRows = Math.max(3, Math.ceil((visibleLayoutIndices.length + 2) / 4));");
+    expect(renderer).toContain("const profileCanvasRows = Math.max(3, Math.ceil((visibleLayoutIndices.length + 2 + (profileCanvasHasLinks ? 3 : 0)) / 4));");
     expect(renderer).toContain('data-layout-mode={profileCanvasMode}');
     expect(renderer).toContain('data-layout-item-count={visibleLayoutIndices.length}');
     expect(renderer).toContain('"--profile-layout-rows": String(profileCanvasRows)');
