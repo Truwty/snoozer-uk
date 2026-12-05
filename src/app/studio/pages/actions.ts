@@ -213,6 +213,7 @@ export async function publishProfilePage(form: FormData): Promise<never> {
   if (error?.code === "40001") back(profile.data, "conflict");
   if (error) back(profile.data, "publish-error");
   revalidatePath("/studio/pages");
-  revalidatePath("/" + formString(form, "username"));
+  const pageOwner = formString(form, "username");
+  if (/^[a-z][a-z0-9-]{1,28}[a-z0-9]$/.test(pageOwner)) revalidatePath("/" + pageOwner);
   back(profile.data, "published");
 }
