@@ -943,3 +943,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Do not tint creator-selected video backgrounds with the old heavy dark wash. */
+.profile-page-background::after {
+  background: rgba(5, 8, 12, .1);
+}
