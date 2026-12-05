@@ -67,7 +67,7 @@ begin
         return false;
       elsif item->>'kind' = 'countdown' and (target is null or target !~ '^\\d{4}-\\d{2}-\\d{2}T') then
         return false;
-      elsif item->>'kind' not in ('project','countdown') then
+      elsif coalesce(item->>'kind','text') not in ('project','countdown') then
         return false;
       end if;
     end if;
