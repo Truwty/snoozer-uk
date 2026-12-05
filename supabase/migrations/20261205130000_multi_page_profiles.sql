@@ -279,10 +279,6 @@ begin
       'events','collections','paste'
     ]::text[])
     or safe_title = '' or char_length(safe_title) > 70
-    or safe_nav = '' or char_length(safe_nav) > 32
-    or p_sort_order not between 1 and 49
-    or char_length(coalesce(p_seo_title,'')) > 70
-    or char_length(coalesce(p_seo_description,'')) > 160
   then
     raise exception 'Invalid page details' using errcode='22023';
   end if;
@@ -330,7 +326,9 @@ declare
   safe_nav text := btrim(coalesce(p_nav_label,''));
   saved_revision integer;
 begin
-  if safe_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or char_length(safe_slug) not between 1 and 48
+  if safe_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+    or char_length(safe_slug) not between 1 and 48
+    or exists (select 1 from snoozer.reserved_names where name=safe_slug)
     or safe_slug = any(array[
       'api','studio','owner','sign-in','sign-up','help','forgot-password','reset-password',
       'media','auth','account','status','terms','privacy','legal','report','gift',
