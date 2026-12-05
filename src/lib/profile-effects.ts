@@ -164,8 +164,8 @@ export function tiltEffectAngles(x: number, y: number, intensity: number) {
   const normalizedX = Math.max(0, Math.min(1, x));
   const normalizedY = Math.max(0, Math.min(1, y));
   return {
-    rotateX: Number(((0.5 - normalizedY) * 44 * power).toFixed(2)),
-    rotateY: Number(((normalizedX - 0.5) * 56 * power).toFixed(2)),
+    rotateX: Number(((0.5 - normalizedY) * 16 * power).toFixed(2)),
+    rotateY: Number(((normalizedX - 0.5) * 20 * power).toFixed(2)),
   };
 }
 
