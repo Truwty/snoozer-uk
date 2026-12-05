@@ -122,6 +122,9 @@ describe("Multi-page Profiles 2.0 contracts", () => {
     const entitlementMigration = await read("supabase/migrations/20261205170000_public_profile_effect_status.sql");
     expect(entitlementMigration).toContain("public_profile_effect_status");
     expect(sitemap).toContain("page_row.published_revision is not null");
+    const historyMigration = await read("supabase/migrations/20261205160000_profile_page_publication_history.sql");
+    expect(historyMigration).toContain("snoozer.ready_profile_domain(p.id) is null");
+    expect(historyMigration).toContain("root.activated_at is not null");
     expect(pageRoute).toContain("readPublishedProfilePage(canonicalName, slug)");
     expect(pageRoute).toContain("notFound()");
   });
