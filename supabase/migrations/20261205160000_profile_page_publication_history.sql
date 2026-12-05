@@ -11,10 +11,13 @@ alter table snoozer.published_profile_pages
 
 alter table snoozer.published_profile_pages
   drop constraint if exists published_profile_pages_page_id_fkey,
-  drop constraint if exists published_profile_pages_profile_id_slug_revision_key;
+  drop constraint if exists published_profile_pages_profile_id_slug_revision_key,
+  drop constraint if exists published_profile_pages_pkey;
 alter table snoozer.published_profile_pages
-  add constraint published_profile_pages_page_root_revision_key
-  unique (page_id, profile_revision);
+  add constraint published_profile_pages_pkey
+  primary key (page_id, profile_revision);
+create index published_profile_pages_root_idx
+  on snoozer.published_profile_pages(profile_id, profile_revision, sort_order);
 
 alter table snoozer.guestbook_entries drop constraint if exists guestbook_entries_page_id_fkey;
 alter table snoozer.poll_votes drop constraint if exists poll_votes_page_id_fkey;
