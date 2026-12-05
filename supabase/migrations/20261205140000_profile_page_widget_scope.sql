@@ -442,14 +442,15 @@ revoke all on function public.get_published_profile_page_by_id(text,uuid),
   public.get_public_profile_page_reactions(text,uuid,text),
   public.set_public_profile_page_reaction(text,uuid,text,text)
   from public,anon,authenticated,service_role;
-grant execute on function public.get_published_profile_page_by_id(text,uuid),
-  public.get_public_guestbook_page_entries(text,uuid,integer),
+grant execute on function public.get_published_profile_page_by_id(text,uuid)
+  to anon,authenticated;
+grant execute on function public.get_public_guestbook_page_entries(text,uuid,integer),
   public.submit_profile_guestbook_page_entry(text,uuid,text,text,text),
   public.get_public_poll_page_results(text,uuid,uuid,text),
   public.submit_public_poll_page_vote(text,uuid,uuid,uuid,text),
   public.get_public_profile_page_reactions(text,uuid,text),
   public.set_public_profile_page_reaction(text,uuid,text,text)
-  to anon,authenticated;
+  to service_role;
 
 notify pgrst,'reload schema';
 commit;
