@@ -76,3 +76,8 @@ export const publicProfilePageNavigation = z.array(z.strictObject({
   sort_order: z.number().int().min(1).max(49),
 })).max(49);
 export type PublicProfilePageNavigation = z.infer<typeof publicProfilePageNavigation>;
+
+export const studioProfilePage = profilePageSummary.extend({
+  content: profilePageContent,
+});
+export type StudioProfilePage = z.infer<typeof studioProfilePage>;
