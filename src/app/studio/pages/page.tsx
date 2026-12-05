@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { accountPlan } from "@/lib/entitlements";
-import { profilePagesInventory } from "@/lib/profile-pages";
+import { profilePagesInventory, profilePageTemplates } from "@/lib/profile-pages";
 import { readStudioDraft, studioHref, type StudioProfileQuery } from "@/lib/profiles-server";
 import { requireAccount } from "@/lib/profiles-server";
 import {
@@ -85,6 +85,11 @@ export default async function PagesManagerPage({ searchParams }: { searchParams:
         ? <p className="muted">You have used all pages in your current allowance.</p>
         : <form action={createProfilePage} className="stack">
           <input type="hidden" name="profile" value={draft.profile_id}/>
+          <label htmlFor="new-page-template">Starting layout</label>
+          <select id="new-page-template" name="template" defaultValue="blank">
+            {profilePageTemplates.map((template) => <option key={template.id} value={template.id}>{template.label}</option>)}
+          </select>
+          <p className="muted">Templates add editable starter blocks, hidden until you review them.</p>
           <label htmlFor="new-page-title">Page title</label>
           <input id="new-page-title" name="title" required maxLength={70} placeholder="About me"/>
           <label htmlFor="new-page-slug">Page address</label>
@@ -151,6 +156,7 @@ export default async function PagesManagerPage({ searchParams }: { searchParams:
               <textarea id={"seo-description-" + page.id} name="seo_description" maxLength={160} rows={2} defaultValue={page.seo_description} placeholder="Use page introduction when blank"/>
             </div>
             <div className="actions">
+              <Link className="button small" href={"/studio/pages/" + page.id + "?profile=" + encodeURIComponent(draft.profile_id)}>Edit content</Link>
               <button className="button small" type="submit">Save page settings</button>
               {live && <Link className="button small" href={"/" + draft.username + "/" + page.slug} target="_blank" rel="noreferrer">View live page ↗</Link>}
             </div>
