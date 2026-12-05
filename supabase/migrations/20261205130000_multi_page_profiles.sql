@@ -403,60 +403,21 @@ begin
   end if;
 
   -- Page-specific custom icons and audio covers may reference only media
-  -- already owned by this profile. Do not let an authenticated caller attach
-  -- another creator's storage IDs through a direct RPC call.
+  -- already owned by this profile. This is enforced in SQL, not just Studio.
   if exists (
-    select 1 from jsonb_array_elements(p_content->'links') item
+    select 1
+    from jsonb_array_elements(p_content->'links') item
     where
       (item->>'iconImage' is not null and (
-        item->>'iconImage' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
-  update snoozer.profile_pages
-  set content=p_content, revision=revision+1, updated_at=now()
-  where id=p_page and profile_id=p_profile and owner_id=actor and revision=p_expected
-  returning revision into saved;
-  if not found then
-    if exists(select 1 from snoozer.profile_pages where id=p_page and profile_id=p_profile and owner_id=actor) then
-      raise exception 'Page revision conflict' using errcode='40001';
-    end if;
-    raise exception 'Page not found' using errcode='42501';
-  end if;
-  return saved;
-end
-$function$;
+        item->>'iconImage' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
         or not exists (
           select 1 from snoozer.gallery_items g
           where g.profile_id=p_profile and g.id::text=item->>'iconImage' and g.blocked_at is null
         )
       ))
       or (item->>'audioCoverImage' is not null and (
-        item->>'audioCoverImage' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
-  update snoozer.profile_pages
-  set content=p_content, revision=revision+1, updated_at=now()
-  where id=p_page and profile_id=p_profile and owner_id=actor and revision=p_expected
-  returning revision into saved;
-  if not found then
-    if exists(select 1 from snoozer.profile_pages where id=p_page and profile_id=p_profile and owner_id=actor) then
-      raise exception 'Page revision conflict' using errcode='40001';
-    end if;
-    raise exception 'Page not found' using errcode='42501';
-  end if;
-  return saved;
-end
-$function$;
-        or coalesce(item->>'url','') !~* '\\.(mp3|m4a|ogg|wav|aac|flac)([?#].*)?
-  update snoozer.profile_pages
-  set content=p_content, revision=revision+1, updated_at=now()
-  where id=p_page and profile_id=p_profile and owner_id=actor and revision=p_expected
-  returning revision into saved;
-  if not found then
-    if exists(select 1 from snoozer.profile_pages where id=p_page and profile_id=p_profile and owner_id=actor) then
-      raise exception 'Page revision conflict' using errcode='40001';
-    end if;
-    raise exception 'Page not found' using errcode='42501';
-  end if;
-  return saved;
-end
-$function$;
+        item->>'audioCoverImage' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        or coalesce(item->>'url','') !~* '[.](mp3|m4a|ogg|wav|aac|flac)([?#].*)?$'
         or not exists (
           select 1 from snoozer.gallery_items g
           where g.profile_id=p_profile and g.id::text=item->>'audioCoverImage' and g.blocked_at is null
@@ -465,6 +426,7 @@ $function$;
   ) then
     raise exception 'Invalid page link artwork' using errcode='22023';
   end if;
+
   update snoozer.profile_pages
   set content=p_content, revision=revision+1, updated_at=now()
   where id=p_page and profile_id=p_profile and owner_id=actor and revision=p_expected
