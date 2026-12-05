@@ -8,7 +8,7 @@ import { ProfileAnalyticsConsent } from "@/components/profile-analytics-consent"
 import { ProfileCard } from "@/components/profile-card";
 import { RelatedCreators } from "@/components/related-creators";
 import { discordPresencePublic } from "@/lib/discord-presence";
-import { profileBackgroundImage, profileBackgroundVideoId } from "@/lib/profile";
+import { profileBackgroundImage } from "@/lib/profile";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
 import { readPublished, readPublicAchievements } from "@/lib/profiles-server";
 import { readPublicProfileCosmetics } from "@/lib/profile-cosmetics";
@@ -64,7 +64,7 @@ export default async function Page({ params }: Props) {
     "--designer-bg-overlay-opacity": String((adjustment.overlayOpacity ?? 0) / 100),
   } as CSSProperties;
   return <>
-  <main className="public-page public-page-refresh" data-background-image={background ? "true" : undefined} data-background-video={profileBackgroundVideoId(profile) ? "true" : undefined} style={pageStyle}>
+  <main className="public-page public-page-refresh" data-background-image={background ? "true" : undefined} style={pageStyle}>
     <section className="public-profile-stage" aria-label={profile.display_name + " public profile"}>
       <ProfileCard entryExperience profile={profile} achievements={achievements} cosmetics={cosmetics} discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh} reportBaseUrl={siteUrl().origin} galleryBase={"/media/gallery/" + profile.username} avatarSrc={avatarPath(profile.username, profile.avatar)} />
       <ProfileAnalyticsConsent key={profile.username} username={profile.username} />
