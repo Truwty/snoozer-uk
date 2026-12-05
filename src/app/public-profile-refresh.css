@@ -861,6 +861,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 16px;
+  width: 100%;
   min-width: 0;
 }
 .public-page-refresh .profile-card--bio-experience .profile-identity-details {
@@ -893,6 +894,7 @@
   align-content: center;
   justify-items: stretch;
   gap: 10px;
+  width: 100%;
   min-width: 0;
 }
 .public-page-refresh .profile-card--bio-experience .profile-identity-linkbar .profile-social-links {
