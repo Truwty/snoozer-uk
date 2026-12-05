@@ -50,9 +50,10 @@ describe("Multi-page Profiles 2.0 contracts", () => {
       read("src/app/studio/pages/page.tsx"),
     ]);
     expect(migration).toContain("pages_per_profile");
+    expect(migration).toContain("update snoozer.plan_versions");
     expect(migration).toContain("when 'free' then 3");
     expect(migration).toContain("when 'plus' then 10");
-    expect(migration).toContain("when 'pro' then 25 else 50");
+    expect(migration).toContain("when 'pro' then 25");
     expect(entitlements).toContain("pages: quota.default(1)");
     expect(manager).toContain("const totalPages = pages.length + 1");
     expect(manager).toContain("plan.data.quotas.pages");
