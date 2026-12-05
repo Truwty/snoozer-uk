@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { accountPlan } from "@/lib/entitlements";
-import { profilePagesInventory, profilePageTemplates } from "@/lib/profile-pages";
+import { profilePagesInventory, profilePageTemplates, profilePagesAnalytics } from "@/lib/profile-pages";
 import { readStudioDraft, studioHref, type StudioProfileQuery } from "@/lib/profiles-server";
 import { requireAccount } from "@/lib/profiles-server";
 import {
@@ -36,14 +36,17 @@ export default async function PagesManagerPage({ searchParams }: { searchParams:
   if (!draft) redirect("/studio");
   const selected = params.profile === undefined ? undefined : draft.profile_id;
   const { client } = await requireAccount("/studio/pages");
-  const [pagesResponse, planResponse] = await Promise.all([
+  const [pagesResponse, planResponse, analyticsResponse] = await Promise.all([
     client.rpc("list_my_profile_pages", { p_profile: draft.profile_id }),
     client.rpc("get_my_plan"),
+    client.rpc("get_my_profile_pages_analytics", { p_profile: draft.profile_id }),
   ]);
   if (pagesResponse.error) throw new Error("Couldn’t load your profile pages.");
   const pages = profilePagesInventory.parse(pagesResponse.data);
   const plan = accountPlan.safeParse(planResponse.data);
   if (planResponse.error || !plan.success) throw new Error("Couldn’t verify your page allowance.");
+  const pageAnalytics = analyticsResponse.error ? [] : profilePagesAnalytics.parse(analyticsResponse.data);
+  const analyticsByPage = new Map(pageAnalytics.map((item) => [item.pageId, item]));
   const pageLimit = plan.data.quotas.pages;
   const totalPages = pages.length + 1;
 
@@ -120,6 +123,10 @@ export default async function PagesManagerPage({ searchParams }: { searchParams:
             <div>
               <h3>{page.title}</h3>
               <p className="muted">/{draft.username}/{page.slug} · Draft revision {page.revision}</p>
+              <p className="muted" aria-label="Page analytics">
+                {analyticsByPage.get(page.id)?.views ?? 0} views · {analyticsByPage.get(page.id)?.clicks ?? 0} link clicks
+                {analyticsByPage.get(page.id)?.retentionDays ? " · " + analyticsByPage.get(page.id)?.retentionDays + " day retention" : ""}
+              </p>
             </div>
             <span className="badge">{live ? "Live" : "Draft"}</span>
           </div>
