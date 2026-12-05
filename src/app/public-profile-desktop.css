@@ -52,6 +52,13 @@
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-inner {
+    width: 100%;
+    min-height: inherit;
+    padding: clamp(18px, 2vw, 30px) clamp(8px, 1vw, 18px) clamp(36px, 4vw, 68px);
+  }
+
+  /* Keep the labelled profile group as the actual grid container. */
+  .public-page-refresh .profile-card--bio-experience .profile-layout {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     grid-auto-flow: row;
@@ -62,13 +69,6 @@
     max-width: 1680px;
     min-height: inherit;
     margin: 0 auto;
-    padding: clamp(18px, 2vw, 30px) clamp(8px, 1vw, 18px) clamp(36px, 4vw, 68px);
-  }
-
-  /* Flatten only the visual wrapper: its semantic group and each draggable
-     .profile-layout-block remain in the DOM and retain their existing handlers. */
-  .public-page-refresh .profile-card--bio-experience .profile-layout {
-    display: contents;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-identity {
@@ -100,7 +100,7 @@
   }
 
   /* When a profile has no standalone widgets, keep its identity at the top. */
-  .public-page-refresh .profile-card--bio-experience .profile-inner:not(:has(.profile-layout-block[data-layout-type="widget"])) .profile-identity {
+  .public-page-refresh .profile-card--bio-experience .profile-layout:not(:has(.profile-layout-block[data-layout-type="widget"])) .profile-identity {
     grid-row: 1;
   }
 
@@ -271,7 +271,7 @@
 /* Large tablets keep the same floating composition with a narrower six-column grid. */
 /* Medium-width desktop uses six columns so the identity card stays comfortably wide. */
 @media (min-width: 960px) and (max-width: 1279px) {
-  .public-page-refresh .profile-card--bio-experience .profile-inner {
+  .public-page-refresh .profile-card--bio-experience .profile-layout {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: clamp(32px, 3vw, 48px) clamp(20px, 2vw, 30px);
   }
@@ -343,17 +343,18 @@
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-inner {
+    width: 100%;
+    min-height: inherit;
+    padding: 16px 0 48px;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 34px 22px;
     width: 100%;
     max-width: 1080px;
     margin: 0 auto;
-    padding: 16px 0 48px;
-  }
-
-  .public-page-refresh .profile-card--bio-experience .profile-layout {
-    display: contents;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-identity {
@@ -375,7 +376,7 @@
     text-align: center;
   }
 
-  .public-page-refresh .profile-card--bio-experience .profile-inner:not(:has(.profile-layout-block[data-layout-type="widget"])) .profile-identity {
+  .public-page-refresh .profile-card--bio-experience .profile-layout:not(:has(.profile-layout-block[data-layout-type="widget"])) .profile-identity {
     grid-row: 1;
   }
 
