@@ -66,6 +66,53 @@ AS $function$
     AND v.revision = p_revision
 $function$;
 
+-- Resolve ordinary current usernames directly. The previous SQL expression
+-- also evaluated the alias/plan/quota path for exact username hits, even though
+-- profile names and aliases share a unique reserved namespace.
+CREATE OR REPLACE FUNCTION public.resolve_public_address(p_name text)
+RETURNS text
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  resolved_username text;
+  alias_username text;
+BEGIN
+  SELECT p.username
+  INTO resolved_username
+  FROM snoozer.profiles p
+  WHERE p.username = p_name
+    AND p.published_revision IS NOT NULL
+    AND NOT snoozer.public_profile_blocked(p.id, p.owner_id)
+  LIMIT 1;
+
+  IF FOUND THEN
+    RETURN resolved_username;
+  END IF;
+
+  alias_username := public.resolve_profile_alias(p_name);
+  IF alias_username IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT p.username
+  INTO resolved_username
+  FROM snoozer.profiles p
+  WHERE p.username = alias_username
+    AND p.published_revision IS NOT NULL
+    AND NOT snoozer.public_profile_blocked(p.id, p.owner_id)
+  LIMIT 1;
+
+  RETURN resolved_username;
+END
+$function$;
+REVOKE ALL ON FUNCTION public.resolve_public_address(text)
+  FROM public, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.resolve_public_address(text)
+  TO anon, authenticated;
+
 -- Avoid repeated alias, profile and domain lookups for a single public read.
 -- Profiles without a live custom-domain binding do not need domain eligibility
 -- and plan checks at all.
