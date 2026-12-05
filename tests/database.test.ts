@@ -4273,7 +4273,6 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [profileId, pageId, JSON.stringify(pageContent)],
     )).toBe(1);
 
-    await act("bob" as never).catch(() => undefined);
     await act("authenticated", bob);
     await expect(db.query(
       "select public.get_my_profile_page($1,$2)",
@@ -4295,7 +4294,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     );
 
     const guestHash = "a".repeat(64);
-    await act("service_role");
+    await act("anon");
     await result(
       "select public.submit_profile_guestbook_page_entry($1,$2,'Visitor','Page-only message',$3) as value",
       ["alice-pages", pageId, guestHash],
