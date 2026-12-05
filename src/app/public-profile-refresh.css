@@ -1005,3 +1005,79 @@
   letter-spacing: .14em;
   text-transform: uppercase;
 }
+
+
+/* Streaming fallback while the published profile and public projections load. */
+.profile-loading-page {
+  align-content: center;
+}
+.profile-loading-stage {
+  width: min(100%, 74rem);
+}
+.profile-loading-card {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 42px);
+  width: 100%;
+  min-height: min(62svh, 40rem);
+  padding: clamp(20px, 3vw, 42px);
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 20px;
+  background: linear-gradient(145deg,rgba(17,24,34,.88),rgba(8,12,20,.92));
+}
+.profile-loading-identity,
+.profile-loading-content {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 14px;
+  background: rgba(255,255,255,.025);
+}
+.profile-loading-avatar,
+.profile-loading-line {
+  display: block;
+  background: linear-gradient(90deg,rgba(255,255,255,.045),rgba(255,255,255,.105),rgba(255,255,255,.045));
+  background-size: 200% 100%;
+  animation: profile-loading-shimmer 1.5s ease-in-out infinite;
+}
+.profile-loading-avatar {
+  width: 6rem;
+  height: 6rem;
+  border-radius: 50%;
+}
+.profile-loading-line {
+  height: 12px;
+  border-radius: 999px;
+}
+.profile-loading-name { width: 72%; height: 24px; }
+.profile-loading-handle { width: 42%; height: 9px; }
+.profile-loading-bio { width: 96%; }
+.profile-loading-bio-short { width: 65%; }
+.profile-loading-block { width: 100%; height: 92px; border-radius: 12px; }
+.profile-loading-block-short { width: 68%; height: 72px; border-radius: 12px; }
+.profile-loading-label {
+  padding-block: 12px 0;
+  color: rgba(255,255,255,.58);
+  font-size: .8rem;
+  text-align: center;
+}
+@keyframes profile-loading-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (max-width: 959px) {
+  .profile-loading-card {
+    grid-template-columns: minmax(0,1fr);
+    min-height: auto;
+  }
+  .profile-loading-identity { min-height: 14rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-loading-avatar,
+  .profile-loading-line {
+    animation: none;
+  }
+}
