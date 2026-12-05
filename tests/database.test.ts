@@ -4300,6 +4300,14 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [profileId, pageId, JSON.stringify(overLinkLimit)],
     )).rejects.toMatchObject({ code: "P1004" });
 
+    const planUsage = await result<{ quotas: { links: number; pages: number }; usage: { draftLinks: number } }>(
+      "select public.get_my_plan() as value",
+    );
+    expect(planUsage).toMatchObject({
+      quotas: { links: 20, pages: 3 },
+      usage: { draftLinks: 20 },
+    });
+
     await act("authenticated", bob);
     await expect(db.query(
       "select public.get_my_profile_page($1,$2)",
@@ -4314,7 +4322,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const publishedFirst = await result<{ id: string; title: string; revision: number }>(
       "select public.get_published_profile_page('alice-pages','portfolio') as value",
     );
-    expect(publishedFirst).toMatchObject({ id: pageId, title: "Portfolio", revision: 2 });
+    expect(publishedFirst).toMatchObject({ id: pageId, title: "Portfolio", revision: 3 });
     const firstRootRevision = await result<number>(
       "select published_revision as value from snoozer.profiles where id=$1",
       [profileId],
@@ -4330,7 +4338,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const unchangedPageAfterRepublish = await result<{ id: string; revision: number }>(
       "select public.get_published_profile_page('alice-pages','portfolio') as value",
     );
-    expect(unchangedPageAfterRepublish).toMatchObject({ id: pageId, revision: 2 });
+    expect(unchangedPageAfterRepublish).toMatchObject({ id: pageId, revision: 3 });
 
     const guestHash = "a".repeat(64);
     await act("anon");
@@ -4378,13 +4386,13 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
     await act("authenticated", alice);
     expect(await result<number>(
-      "select public.update_profile_page($1,$2,2,'portfolio','Portfolio Updated','Work',1,true,true,'','') as value",
+      "select public.update_profile_page($1,$2,3,'portfolio','Portfolio Updated','Work',1,true,true,'','') as value",
       [profileId, pageId],
-    )).toBe(3);
+    )).toBe(4);
     const stillLive = await result<{ title: string; revision: number }>(
       "select public.get_published_profile_page('alice-pages','portfolio') as value",
     );
-    expect(stillLive).toMatchObject({ title: "Portfolio", revision: 2 });
+    expect(stillLive).toMatchObject({ title: "Portfolio", revision: 3 });
 
     const secondRootRevision = await result<number>(
       "select public.publish_profile_pages($1) as value",
@@ -4393,10 +4401,10 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const nowLive = await result<{ title: string; revision: number }>(
       "select public.get_published_profile_page('alice-pages','portfolio') as value",
     );
-    expect(nowLive).toMatchObject({ title: "Portfolio Updated", revision: 3 });
+    expect(nowLive).toMatchObject({ title: "Portfolio Updated", revision: 4 });
 
     await result(
-      "select public.unpublish_profile_page($1,$2,3)",
+      "select public.unpublish_profile_page($1,$2,4)",
       [profileId, pageId],
     );
     expect(await result(
@@ -4415,7 +4423,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const restored = await result<{ title: string; revision: number }>(
       "select public.get_published_profile_page('alice-pages','portfolio') as value",
     );
-    expect(restored).toMatchObject({ title: "Portfolio Updated", revision: 3 });
+    expect(restored).toMatchObject({ title: "Portfolio Updated", revision: 4 });
     expect(firstRootRevision).toBeLessThan(secondRootRevision);
   });
 
