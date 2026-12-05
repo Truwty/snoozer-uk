@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ProfileAnalyticsConsent } from "@/components/profile-analytics-consent";
 import { ProfileCard } from "@/components/profile-card";
 import { ProfilePageNavigation } from "@/components/profile-page-navigation";
+import { domainHostHeader, domainUserHeader } from "@/lib/domain-context";
 import { RelatedCreators } from "@/components/related-creators";
 import { discordPresencePublic } from "@/lib/discord-presence";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
@@ -60,6 +62,14 @@ export default async function PublicProfileSubpage({ params }: Props) {
       description: page.seo_description || "",
     },
   });
+  const requestHeaders = await headers();
+  const requestDomainHost = requestHeaders.get(domainHostHeader)?.toLowerCase();
+  const requestDomainUser = requestHeaders.get(domainUserHeader);
+  const isCustomDomainRequest = Boolean(
+    profile.custom_domain
+    && requestDomainHost === profile.custom_domain.toLowerCase()
+    && requestDomainUser === profile.username
+  );
   const background = profileBackgroundImage(profile);
   const [presenceResult, achievements, cosmetics, pages] = await Promise.all([
     process.env.DISCORD_PRESENCE_ENABLED === "true"
@@ -97,7 +107,7 @@ export default async function PublicProfileSubpage({ params }: Props) {
   return <>
     <main className="public-page public-page-refresh" data-background-image={background ? "true" : undefined} style={pageStyle}>
       <section className="public-profile-stage" aria-label={page.title + " — " + profile.display_name}>
-        <ProfilePageNavigation username={profile.username} pages={pages} current={page.slug} customDomain={Boolean(profile.custom_domain)}/>
+        <ProfilePageNavigation username={profile.username} pages={pages} current={page.slug} customDomain={isCustomDomainRequest}/>
         <header className="profile-subpage-heading"><p className="profile-subpage-eyebrow">{page.nav_label}</p><h1>{page.title}</h1></header>
         <ProfileCard entryExperience pageId={page.id} profile={pageProfile} achievements={achievements} cosmetics={cosmetics}
           discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh}
