@@ -128,7 +128,7 @@ export default async function PagesManagerPage({ searchParams }: { searchParams:
                 {analyticsByPage.get(page.id)?.retentionDays ? " · " + analyticsByPage.get(page.id)?.retentionDays + " day retention" : ""}
               </p>
             </div>
-            <span className="badge">{live ? "Live" : "Draft"}</span>
+            <span className="badge">{live ? "Live" : page.is_published ? "Draft" : "Unpublished"}</span>
           </div>
           <form action={saveProfilePage} className="stack">
             <input type="hidden" name="profile" value={draft.profile_id}/>
@@ -169,6 +169,12 @@ export default async function PagesManagerPage({ searchParams }: { searchParams:
             </div>
           </form>
           <div className="actions">
+            {!page.is_published && <form action={publishProfilePage}>
+              <input type="hidden" name="profile" value={draft.profile_id}/>
+              <input type="hidden" name="page" value={page.id}/>
+              <input type="hidden" name="revision" value={page.revision}/>
+              <button className="button small" type="submit">Publish page</button>
+            </form>}
             {live && <form action={unpublishProfilePage}>
               <input type="hidden" name="profile" value={draft.profile_id}/>
               <input type="hidden" name="page" value={page.id}/>
@@ -188,7 +194,7 @@ export default async function PagesManagerPage({ searchParams }: { searchParams:
         <input type="hidden" name="profile" value={draft.profile_id}/>
         <div className="actions" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <p className="muted">Publish all saved page drafts in one database transaction.</p>
-          <button className="button" type="submit">Publish all pages</button>
+          <button className="button" type="submit">Publish active pages</button>
         </div>
       </form>}
     </section>
