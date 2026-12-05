@@ -949,3 +949,59 @@
 .profile-page-background::after {
   background: rgba(5, 8, 12, .1);
 }
+
+
+.profile-page-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 74rem);
+  margin: 0 auto 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 14px;
+  background: rgba(8,12,18,.36);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.profile-page-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  text-decoration: none;
+  opacity: .78;
+  transition: background .16s ease, border-color .16s ease, opacity .16s ease;
+}
+.profile-page-navigation a:hover,
+.profile-page-navigation a[aria-current="page"] {
+  border-color: rgba(255,255,255,.18);
+  background: rgba(255,255,255,.09);
+  opacity: 1;
+}
+.profile-subpage-heading {
+  width: min(100%, 74rem);
+  margin: 0 auto 18px;
+  text-align: center;
+}
+.profile-subpage-heading h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.profile-subpage-eyebrow {
+  margin: 0 0 6px;
+  color: rgba(255,255,255,.62);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}

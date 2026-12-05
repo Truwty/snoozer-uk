@@ -34,7 +34,7 @@ function subscribeNever() {
   return () => {};
 }
 
-export function ProfileAnalyticsConsent({ username }: { username: string }) {
+export function ProfileAnalyticsConsent({ username, pageId }: { username: string; pageId?: string }) {
   const counted = useRef<string | null>(null);
   const countryAllowed = useSyncExternalStore(subscribeCountryPreference, countryPreference, () => false);
   const privacySignal = useSyncExternalStore(subscribeNever, hasPrivacySignal, () => false);
@@ -65,6 +65,7 @@ export function ProfileAnalyticsConsent({ username }: { username: string }) {
           ...attribution,
           ...(countryOptIn ? { countryConsent: true } : {}),
           username,
+          ...(pageId ? { pageId } : {}),
           id,
           ...payload,
         }),
@@ -72,8 +73,9 @@ export function ProfileAnalyticsConsent({ username }: { username: string }) {
       }).catch(() => undefined);
     }
 
-    if (counted.current !== username) {
-      counted.current = username;
+    const scope = username + ":" + (pageId ?? "home");
+    if (counted.current !== scope) {
+      counted.current = scope;
       send({ kind: "view" });
     }
 
@@ -94,7 +96,7 @@ export function ProfileAnalyticsConsent({ username }: { username: string }) {
       document.removeEventListener("click", clicked);
       document.removeEventListener("auxclick", clicked);
     };
-  }, [username]);
+  }, [username, pageId]);
 
   function changeCountryPreference(next: boolean) {
     try {

@@ -35,6 +35,10 @@ it("bounds host input, routable paths and public IPv4 targets", () => {
   for (const name of ["https://example.com", "example.com:443", "localhost", "127.0.0.1", "host.internal", "site.onrender.com", "x.supabase.co", "*.example.com", "A.example.com", "x".repeat(64)+".com"]) expect(domainName.safeParse(name).success).toBe(false);
   for (const address of ["0.0.0.0", "10.0.0.1", "127.0.0.1", "100.64.0.1", "169.254.1.1", "172.31.2.1", "192.168.1.1", "198.18.0.1", "224.0.0.1", "012.1.1.1", "999.1.1.1", "::1"]) expect(publicIPv4(address)).toBe(false);
   expect(domainRoute("/", "GET", "creator")).toBe(true);
+  expect(domainRoute("/about", "GET", "creator")).toBe(true);
+  expect(domainRoute("/portfolio", "GET", "creator")).toBe(true);
+  for (const path of ["/api","/auth","/health","/appeal","/account-restricted","/studio","/owner","/sign-in","/media","/sitemap.xml"])
+    expect(domainRoute(path, "GET", "creator")).toBe(false);
   expect(domainRoute("/api/v1/analytics/view", "POST", "creator")).toBe(true);
   expect(domainRoute("/api/v1/spotify/now-playing", "GET", "creator")).toBe(false);
   expect(domainRoute("/api/v1/discord/presence", "GET", "creator")).toBe(true);

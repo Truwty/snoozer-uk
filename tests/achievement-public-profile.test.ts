@@ -34,7 +34,7 @@ describe("public replacement achievements", () => {
       read("src/components/profile-card.tsx"),
       read("src/components/achievement-badges.tsx"),
     ]);
-    expect(route).toContain("readPublicAchievements(profile.username)");
+    expect(route).toContain("readPublicAchievements(canonicalName)");
     expect(route).toContain("achievements={achievements}");
     expect(renderer).toContain("AchievementBadgeList");
     expect(renderer).toContain("achievements?: PublicAchievement[]");
