@@ -10,6 +10,48 @@ import { activeAccountCookie, accountListCookie, readSavedAccounts, selectedAcco
 import { canonicalUsername, username } from "@/lib/profile";
 import { withAbortTimeout } from "@/lib/fetch-signal";
 
+let maintenanceSnapshot: { enabled: boolean; expiresAt: number } | null = null;
+let maintenanceLookup: Promise<boolean> | null = null;
+
+async function maintenanceEnabled() {
+  if (maintenanceSnapshot && Date.now() < maintenanceSnapshot.expiresAt) {
+    return maintenanceSnapshot.enabled;
+  }
+  if (maintenanceLookup) return maintenanceLookup;
+  const lookup = Promise.resolve(anonymousClient().rpc("platform_maintenance_enabled"))
+    .then(({ data, error }) => {
+      const enabled = !error && data === true;
+      maintenanceSnapshot = { enabled, expiresAt: Date.now() + (error ? 1_000 : 5_000) };
+      return enabled;
+    })
+    .catch(() => {
+      maintenanceSnapshot = { enabled: false, expiresAt: Date.now() + 1_000 };
+      return false;
+    })
+    .finally(() => { maintenanceLookup = null; });
+  maintenanceLookup = lookup;
+  return lookup;
+}
+
+const publicAddressCache = new Map<string, { data: unknown; expiresAt: number }>();
+
+async function resolvePublicAddress(name: string) {
+  const cached = publicAddressCache.get(name);
+  if (cached && Date.now() < cached.expiresAt) return { data: cached.data, error: null };
+  if (cached) publicAddressCache.delete(name);
+  const result = await anonymousClient().rpc("resolve_public_address", { p_name: canonicalUsername(name) });
+  // Only cache positive results. Newly claimed addresses and deleted profiles
+  // are not hidden behind a stale negative response.
+  if (!result.error && result.data !== null) {
+    if (publicAddressCache.size >= 500) {
+      const oldest = publicAddressCache.keys().next().value;
+      if (oldest) publicAddressCache.delete(oldest);
+    }
+    publicAddressCache.set(name, { data: result.data, expiresAt: Date.now() + 5_000 });
+  }
+  return result;
+}
+
 const topLevelPages = new Set(["sign-in", "sign-up", "help", "forgot-password", "reset-password", "studio", "templates", "store", "profile-not-found", "privacy", "terms", "leaderboard", "discover", "pricing", "legal", "owner", "appeal", "report", "gift", "account-restricted", "maintenance", "events", "collections"]);
 // Creator marketplace removed. Keep Snoozer-owned Premium subscriptions under /studio/plan
 // and /api/v1/billing intact. Historical test-purchase records are retained, but provider-side recovery
@@ -67,25 +109,32 @@ export async function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", csp);
   headers.delete(domainHostHeader); headers.delete(domainUserHeader);
   const host = (request.headers.get("host") ?? request.nextUrl.host).toLowerCase();
-  if (!isMaintenanceExempt(request.nextUrl.pathname, request.method) && supabaseUrl && supabaseKey) {
-    // A provider outage must never make the Owner recovery route inaccessible.
-    // A transient RPC failure fails open, while a confirmed maintenance flag
-    // rewrites public pages to a real 503 (never caches successful content).
-    const status = await anonymousClient().rpc("platform_maintenance_enabled");
-    if (!status.error && status.data === true) {
-      const unavailable = NextResponse.rewrite(new URL("/maintenance", request.url), {
-        status: 503, request: { headers },
-      });
-      unavailable.headers.set("Content-Security-Policy", csp);
-      unavailable.headers.set("X-Content-Type-Options", "nosniff");
-      unavailable.headers.set("Referrer-Policy", "no-referrer");
-      unavailable.headers.set("Cache-Control", "private, no-store");
-      unavailable.headers.set("Retry-After", "300");
-      return unavailable;
-    }
-  }
   const deploymentAlias = host !== siteUrl().host.toLowerCase() && host === process.env.RENDER_EXTERNAL_HOSTNAME?.toLowerCase();
   const custom = host !== siteUrl().host.toLowerCase() && !deploymentAlias;
+  const slug = request.nextUrl.pathname.match(/^\\/([a-zA-Z0-9-]+)\\/?$/)?.[1];
+  const checkPublicAddress = !custom && !deploymentAlias && Boolean(slug)
+    && !isTopLevelPage(slug!)
+    && username.safeParse(canonicalUsername(slug!)).success
+    && Boolean(supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method));
+
+  // Maintenance and username resolution are independent. Cache their short
+  // public projections and perform them together rather than serially.
+  const [maintenanceActive, addressResult] = await Promise.all([
+    !isMaintenanceExempt(request.nextUrl.pathname, request.method) && supabaseUrl && supabaseKey
+      ? maintenanceEnabled() : Promise.resolve(false),
+    checkPublicAddress ? resolvePublicAddress(slug!) : Promise.resolve(null),
+  ]);
+  if (maintenanceActive) {
+    const unavailable = NextResponse.rewrite(new URL("/maintenance", request.url), {
+      status: 503, request: { headers },
+    });
+    unavailable.headers.set("Content-Security-Policy", csp);
+    unavailable.headers.set("X-Content-Type-Options", "nosniff");
+    unavailable.headers.set("Referrer-Policy", "no-referrer");
+    unavailable.headers.set("Cache-Control", "private, no-store");
+    unavailable.headers.set("Retry-After", "300");
+    return unavailable;
+  }
   let domainTarget: string | undefined;
   let domainFailure: 404 | 503 | undefined;
   const marker = request.nextUrl.pathname === "/.well-known/snoozer-domain" && ["GET", "HEAD"].includes(request.method);
@@ -132,17 +181,14 @@ export async function proxy(request: NextRequest) {
     response.headers.set("X-Content-Type-Options", "nosniff");
     return response;
   }
-  const slug = request.nextUrl.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)?.[1];
   let missing = false;
   let destination: URL | undefined;
   let redirectStatus: 307 | 308 = 307;
-  if (!custom && !canonicalTarget && slug && !isTopLevelPage(slug) && username.safeParse(canonicalUsername(slug)).success
-    && supabaseUrl && supabaseKey && ["GET", "HEAD"].includes(request.method)) {
+  if (addressResult && slug && !canonicalTarget) {
     // Next's async dynamic notFound fallback can be blank without JavaScript.
-    const { data, error } = await anonymousClient().rpc("resolve_public_address", { p_name: canonicalUsername(slug) });
-    missing = !error && data === null;
-    const target = username.safeParse(data);
-    if (!error && target.success && target.data !== slug) {
+    missing = !addressResult.error && addressResult.data === null;
+    const target = username.safeParse(addressResult.data);
+    if (!addressResult.error && target.success && target.data !== slug) {
       destination = new URL(`/${target.data}`, siteUrl());
       destination.search = request.nextUrl.search;
       redirectStatus = target.data === canonicalUsername(slug) ? 308 : 307;
