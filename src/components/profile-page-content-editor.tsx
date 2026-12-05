@@ -6,6 +6,8 @@ import { TextSectionsEditor } from "@/components/text-sections-editor";
 import { ProfileBlocksEditor } from "@/components/profile-blocks-editor";
 import { makeProfileBlock, type ProfileBlock } from "@/lib/profile-blocks";
 import { defaultProfileWidgets } from "@/lib/profile-widgets";
+import { ProfileWidgetsEditor } from "@/components/profile-widgets-editor";
+import { ExpandedProfileWidgetsEditor } from "@/components/expanded-profile-widgets-editor";
 import { normalizeProfilePageLayout } from "@/lib/profile-layout";
 import type { ProfilePageContent, ProfilePageSummary } from "@/lib/profile-pages";
 import { saveProfilePageContent } from "@/app/studio/pages/actions";
@@ -34,6 +36,7 @@ export function ProfilePageContentEditor({ profileId, username, page, initialCon
   const [sections, setSections] = useState(initialContent.sections);
   const [blocks, setBlocks] = useState(initialContent.blocks);
   const [links, setLinks] = useState(initialContent.links);
+  const [widgets, setWidgets] = useState(initialContent.widgets ?? defaultProfileWidgets);
   const [newBlockType, setNewBlockType] = useState<ProfileBlock["type"]>("heading");
 
   const content = useMemo<ProfilePageContent>(() => {
@@ -42,13 +45,13 @@ export function ProfilePageContentEditor({ profileId, username, page, initialCon
       sections,
       blocks,
       links,
-      widgets: initialContent.widgets ?? defaultProfileWidgets,
+      widgets,
     };
     return {
       ...base,
       pageLayout: normalizeProfilePageLayout(initialContent.pageLayout, { ...base, gallery: [] }),
     };
-  }, [initialContent, sections, blocks, links]);
+  }, [initialContent, sections, blocks, links, widgets]);
 
   function addBlock() {
     if (blocks.length >= 32) return;
@@ -137,6 +140,15 @@ export function ProfilePageContentEditor({ profileId, username, page, initialCon
       <button type="button" className="button" disabled={links.length >= 20} onClick={addLink}>Add link</button>
     </section>
 
+
+    <section className="panel stack">
+      <div>
+        <h2>Interactive widgets</h2>
+        <p className="muted">These Guestbook, Poll and Reactions widgets are page-specific. Each additional page has its own entries, votes and reactions.</p>
+      </div>
+      <ProfileWidgetsEditor value={widgets} onChange={setWidgets}/>
+      <ExpandedProfileWidgetsEditor value={widgets} onChange={setWidgets}/>
+    </section>
     <form action={saveProfilePageContent} className="panel stack">
       <input type="hidden" name="profile" value={profileId}/>
       <input type="hidden" name="page" value={page.id}/>
