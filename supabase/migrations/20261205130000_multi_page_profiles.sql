@@ -65,7 +65,8 @@ begin
       target := item->>'target';
       if item->>'kind' = 'project' and (target is null or not snoozer.valid_project_url(target)) then
         return false;
-      elsif item->>'kind' = 'countdown' and (target is null or target !~ '^\\d{4}-\\d{2}-\\d{2}T') then
+      elsif item->>'kind' = 'countdown'
+        and (target is null or target !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T') then
         return false;
       elsif coalesce(item->>'kind','text') not in ('project','countdown') then
         return false;
@@ -82,7 +83,8 @@ begin
       or char_length(item->>'url') > 2048
       or not (
         snoozer.valid_project_url(item->>'url')
-        or (item->>'url') ~* '^/media/audio/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](mp3|m4a|ogg|wav|aac|flac)
+        or (item->>'url') ~* '^/media/audio/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](mp3|m4a|ogg|wav|aac|flac)$'
+      )
       or (item ? 'hidden' and jsonb_typeof(item->'hidden') is distinct from 'boolean')
       or (item ? 'mode' and item->>'mode' not in ('icon','text'))
     then
