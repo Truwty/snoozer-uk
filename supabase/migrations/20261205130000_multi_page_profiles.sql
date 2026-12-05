@@ -36,63 +36,6 @@ where grant_row.revoked_at is null
       and next_version.version = grant_row.plan_version + 1
   );
 
-create table snoozer.profile_pages (
-  id uuid primary key default gen_random_uuid(),
-  profile_id uuid not null references snoozer.profiles(id) on delete cascade,
-  owner_id uuid not null references auth.users(id) on delete cascade,
-  slug text not null check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) between 1 and 48),
-  title text not null check (char_length(btrim(title)) between 1 and 70),
-  nav_label text not null check (char_length(btrim(nav_label)) between 1 and 32),
-  sort_order integer not null default 1 check (sort_order between 1 and 49),
-  show_in_nav boolean not null default true,
-  indexable boolean not null default false,
-  seo_title text not null default '' check (char_length(seo_title) <= 70),
-  seo_description text not null default '' check (char_length(seo_description) <= 160),
-  content jsonb not null default '{"sections":[],"links":[],"blocks":[],"pageLayout":{"version":1,"items":[]}}'::jsonb,
-  revision integer not null default 0 check (revision >= 0),
-  published_revision integer,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  published_at timestamptz,
-  unique (profile_id, slug),
-  foreign key (profile_id, owner_id) references snoozer.profiles(id, owner_id) on delete cascade,
-  check (published_revision is null or published_revision <= revision),
-  check (snoozer.profile_page_content_valid(content))
-);
-
-create index profile_pages_profile_order_idx
-  on snoozer.profile_pages(profile_id, sort_order, created_at);
-create index profile_pages_owner_profile_idx
-  on snoozer.profile_pages(owner_id, profile_id);
-
-create table snoozer.published_profile_pages (
-  page_id uuid not null references snoozer.profile_pages(id) on delete cascade,
-  profile_id uuid not null references snoozer.profiles(id) on delete cascade,
-  revision integer not null check (revision >= 0),
-  slug text not null,
-  title text not null,
-  nav_label text not null,
-  sort_order integer not null,
-  show_in_nav boolean not null,
-  indexable boolean not null,
-  seo_title text not null,
-  seo_description text not null,
-  content jsonb not null,
-  published_at timestamptz not null default now(),
-  primary key (page_id, revision),
-  unique (profile_id, slug, revision),
-  check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) between 1 and 48),
-  check (snoozer.profile_page_content_valid(content))
-);
-
-create index published_profile_pages_profile_nav_idx
-  on snoozer.published_profile_pages(profile_id, sort_order)
-  where show_in_nav;
-
-alter table snoozer.profile_pages enable row level security;
-alter table snoozer.published_profile_pages enable row level security;
-revoke all on snoozer.profile_pages, snoozer.published_profile_pages from public, anon, authenticated, service_role;
-
 -- This validator deliberately reuses the existing strict allow-list validators
 -- for profile blocks, widgets, appearance and page layout. Text is always
 -- rendered as text by React; no HTML, CSS or JavaScript is accepted as a block.
@@ -169,12 +112,63 @@ end
 $function$;
 revoke execute on function snoozer.profile_page_content_valid(jsonb) from public, anon, authenticated, service_role;
 
-alter table snoozer.profile_pages
-  add constraint profile_pages_content_valid check (snoozer.profile_page_content_valid(content));
+create table snoozer.profile_pages (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references snoozer.profiles(id) on delete cascade,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  slug text not null check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) between 1 and 48),
+  title text not null check (char_length(btrim(title)) between 1 and 70),
+  nav_label text not null check (char_length(btrim(nav_label)) between 1 and 32),
+  sort_order integer not null default 1 check (sort_order between 1 and 49),
+  show_in_nav boolean not null default true,
+  indexable boolean not null default false,
+  seo_title text not null default '' check (char_length(seo_title) <= 70),
+  seo_description text not null default '' check (char_length(seo_description) <= 160),
+  content jsonb not null default '{"sections":[],"links":[],"blocks":[],"pageLayout":{"version":1,"items":[]}}'::jsonb,
+  revision integer not null default 0 check (revision >= 0),
+  published_revision integer,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  published_at timestamptz,
+  unique (profile_id, slug),
+  check (published_revision is null or published_revision <= revision),
+  check (snoozer.profile_page_content_valid(content))
+);
 
--- Drop the inline duplicate check added before the validator existed.
-alter table snoozer.profile_pages
-  drop constraint profile_pages_content_check;
+create index profile_pages_profile_order_idx
+  on snoozer.profile_pages(profile_id, sort_order, created_at);
+create index profile_pages_owner_profile_idx
+  on snoozer.profile_pages(owner_id, profile_id);
+
+create table snoozer.published_profile_pages (
+  page_id uuid not null references snoozer.profile_pages(id) on delete cascade,
+  profile_id uuid not null references snoozer.profiles(id) on delete cascade,
+  revision integer not null check (revision >= 0),
+  slug text not null,
+  title text not null,
+  nav_label text not null,
+  sort_order integer not null,
+  show_in_nav boolean not null,
+  indexable boolean not null,
+  seo_title text not null,
+  seo_description text not null,
+  content jsonb not null,
+  published_at timestamptz not null default now(),
+  primary key (page_id, revision),
+  unique (profile_id, slug, revision),
+  check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) between 1 and 48),
+  check (snoozer.profile_page_content_valid(content))
+);
+
+create index published_profile_pages_profile_nav_idx
+  on snoozer.published_profile_pages(profile_id, sort_order)
+  where show_in_nav;
+
+alter table snoozer.profile_pages enable row level security;
+alter table snoozer.published_profile_pages enable row level security;
+revoke all on snoozer.profile_pages, snoozer.published_profile_pages from public, anon, authenticated, service_role;
+
+
 
 -- Current plan payload now includes the new per-profile page allowance.
 create or replace function public.get_my_plan()
