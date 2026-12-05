@@ -156,8 +156,8 @@
   .public-page-refresh .profile-card--bio-experience .profile-identity-linkbar .profile-social-links {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 8px;
+    justify-content: center;
+    gap: 9px;
     min-width: 0;
   }
 
