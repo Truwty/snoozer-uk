@@ -154,7 +154,7 @@ describe("Snoozer V2 published profile experience", () => {
     expect(desktop).not.toContain("rgba(37, 112, 103");
     expect(refresh).toContain("background-image: var(--profile-background-image);");
     expect(refresh).toContain("--designer-bg-overlay-opacity, 0");
-    expect(refresh).not.toContain("background-image: none;");
+    expect(refresh).toContain('.public-page-refresh[data-background-image="true"]::before');
     expect(refresh).toContain("border: 1px solid rgba(255,255,255,.2);");
   });
 
