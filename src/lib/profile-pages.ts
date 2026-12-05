@@ -55,6 +55,7 @@ export const publishedProfilePage = profilePageSummary.extend({
 });
 
 export const publicProfilePage = z.strictObject({
+  id: z.uuid(),
   slug: profilePageSlug,
   title: z.string().min(1).max(70),
   nav_label: z.string().min(1).max(32),
