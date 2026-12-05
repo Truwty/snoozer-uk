@@ -89,6 +89,11 @@ declare
   saved integer;
   expected_blocks integer;
   layout_blocks integer;
+  current_root_links integer;
+  current_page_links integer;
+  current_profile_links integer;
+  next_profile_links integer;
+  allowed_links integer;
 begin
   if not snoozer.valid_profile_blocks(p_blocks) then
     raise exception 'Invalid profile blocks' using errcode='22023';
@@ -147,6 +152,25 @@ begin
   update snoozer.profiles set blocks=p_blocks
   where id=p_profile and owner_id=actor and revision=p_expected;
   if not found then raise exception 'Profile revision conflict' using errcode='40001'; end if;
+
+  -- The existing Links quota is profile-wide: count the homepage and every
+  -- page draft together. The root row is already locked by the update above,
+  -- serialising homepage and subpage saves for this profile.
+  select (effective.plan).links into allowed_links
+  from snoozer.effective_plan(actor) effective;
+  select count(*)::integer into current_root_links
+  from snoozer.links where profile_id=p_profile;
+  select coalesce(sum(jsonb_array_length(page_row.content->'links')),0)::integer
+  into current_page_links
+  from snoozer.profile_pages page_row where page_row.profile_id=p_profile;
+  current_profile_links := coalesce(current_root_links,0)+coalesce(current_page_links,0);
+  next_profile_links := greatest(0,current_profile_links-coalesce(current_root_links,0))
+    + jsonb_array_length(p_links);
+
+  if next_profile_links > coalesce(allowed_links,20)
+    and (p_publish or next_profile_links > current_profile_links) then
+    raise exception 'Profile Links allowance reached' using errcode='P1004';
+  end if;
 
   saved := public.save_profile_without_blocks(
     p_profile,p_expected,p_name,p_bio,p_theme,p_indexable,p_links,p_publish,
