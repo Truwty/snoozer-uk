@@ -122,7 +122,7 @@ describe("Multi-page Profiles 2.0 contracts", () => {
     const entitlementMigration = await read("supabase/migrations/20261205170000_public_profile_effect_status.sql");
     expect(entitlementMigration).toContain("public_profile_effect_status");
     expect(sitemap).toContain("page_row.published_revision is not null");
-    expect(pageRoute).toContain("readPublishedProfilePage(username, slug)");
+    expect(pageRoute).toContain("readPublishedProfilePage(canonicalName, slug)");
     expect(pageRoute).toContain("notFound()");
   });
 
