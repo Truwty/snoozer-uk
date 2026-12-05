@@ -564,6 +564,28 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
       : <p className="profile-bio" data-arrive={arrival("bio")} style={arrivalStyle(2)}>{profile.bio}</p>)}
   </>;
 
+  const profileAudioTracks = entryExperience ? profile.links.flatMap((item, index) => {
+    if (item.hidden || !safeProfileLink(item.url)) return [];
+    const src = directAudioSource(item.url);
+    if (!src) return [];
+    const info = audioMetadata(item.label, profile.display_name);
+    const artwork = item.audioCoverImage ? profile.gallery.find((image) => image.id === item.audioCoverImage) : undefined;
+    const trackCover = artwork && galleryBase
+      ? galleryBase + "/" + encodeURIComponent(artwork.id)
+      : undefined;
+    return [{ src, title: info.title, artist: info.artist, cover: trackCover, sourceIndex: index }];
+  }) : [];
+  const audioIndexes = new Set(profileAudioTracks.map((track) => track.sourceIndex));
+  const publicAudioTracks = profileAudioTracks.map(({ src, title, artist, cover }) => ({ src, title, artist, cover }));
+  const profileMusicCover = profile.gallery[0] && galleryBase
+    ? galleryBase + "/" + profile.gallery[0].id
+    : avatarSrc;
+  const musicPlayer = profileAudioTracks.length > 0
+    ? <ProfileAudioPlayer tracks={publicAudioTracks} cover={profileMusicCover}
+      volume={musicMuted ? 0 : musicVolume} audioRef={profileAudioRef} />
+    : null;
+  const hasNativeAudio = profileAudioTracks.length > 0;
+
   function renderSection(index: number) {
     const section = profile.sections[index];
     if (!section || section.hidden || !section.heading.trim()) return null;
@@ -586,17 +608,6 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     const valid = profile.links.map((item, index) => ({ ...item, index }))
       .filter(({ url, hidden }) => safeProfileLink(url) && !hidden);
 
-    const audioTracks = entryExperience ? valid.flatMap(({ label, url, audioCoverImage, index }) => {
-      const src = directAudioSource(url);
-      if (!src) return [];
-      const info = audioMetadata(label, profile.display_name);
-      const artwork = audioCoverImage ? profile.gallery.find((image) => image.id === audioCoverImage) : undefined;
-      const trackCover = artwork && galleryBase
-        ? galleryBase + "/" + encodeURIComponent(artwork.id)
-        : undefined;
-      return [{ src, title: info.title, artist: info.artist, cover: trackCover, sourceIndex: index }];
-    }) : [];
-    const audioIndexes = new Set(audioTracks.map((track) => track.sourceIndex));
     const social: SocialLink[] = valid.flatMap((item) => {
       if (item.mode === "text" || audioIndexes.has(item.index)) return [];
       const provider = socialProviderForUrl(item.url);
@@ -613,13 +624,6 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     });
     const iconIndexes = new Set(social.map((item) => item.index));
     const textLinks = valid.filter((item) => !audioIndexes.has(item.index) && (item.mode === "text" || !iconIndexes.has(item.index)));
-    const publicAudioTracks = audioTracks.map((track) => ({
-      src: track.src, title: track.title, artist: track.artist, cover: track.cover,
-    }));
-    const cover = profile.gallery[0] && galleryBase
-      ? galleryBase + "/" + profile.gallery[0].id
-      : avatarSrc;
-
     return <>
       {social.length > 0 && <nav className="profile-social-links" aria-label="Social profiles" data-arrive={arrival("socials")} style={arrivalStyle(3)}>
         {social.map(({ label, url, index, providerId, providerLabel, iconImage }) => {
@@ -653,8 +657,6 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
             data-analytics-position={preview ? undefined : index + 1}>{label} <span aria-hidden="true">↗</span></a>
         </li>)}
       </ul>}
-      {audioTracks.length > 0 && <ProfileAudioPlayer tracks={publicAudioTracks} cover={cover}
-        volume={musicMuted ? 0 : musicVolume} audioRef={profileAudioRef} />}
     </>;
   }
 
@@ -741,8 +743,6 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
       widgetAlign={item.type === "widget" ? profile.widgets.layout.alignments[item.kind] : undefined}>{child}</LayoutBlock>;
   }
 
-  const hasNativeAudio = entryExperience && profile.links.some((item) => !item.hidden && safeProfileLink(item.url) && Boolean(directAudioSource(item.url)));
-
   function enterProfile(event: MouseEvent<HTMLElement>) {
     // Keep the native disclosure controlled by React. Preventing the browser's
     // default toggle avoids racing the controlled open prop during hydration.
@@ -757,6 +757,8 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     data-entrance={profile.appearance.entrance} data-layout={profile.appearance.layout} data-density={profile.appearance.density} data-corners={profile.appearance.corners}
     data-template-style={profile.appearance.templateStyle ?? "classic"}
     data-profile-cosmetics={cosmeticSlugs.length ? cosmeticSlugs.join(" ") : undefined}
+    data-widget-preset={profile.widgets.layout.preset}
+    data-widget-spacing={profile.widgets.layout.spacing}
     data-background-image={backgroundImage ? "true" : undefined}
     data-background-video={backgroundVideoSrc ? "true" : undefined}
     data-custom-cursor={customCursor ? "true" : undefined}
@@ -773,7 +775,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     data-effect-text={effects.enabled ? effects.text : "none"}
     data-effect-interaction={effects.enabled ? effects.interaction : "none"}
     data-effect-speed={effects.speed}>
-    {backgroundImage && <div className="profile-background-image-layer" aria-hidden="true" />}
+    {preview && backgroundImage && <div className="profile-background-image-layer" aria-hidden="true" />}
     {preview && backgroundVideoSrc && <video className="profile-background-video profile-background-video--card" src={backgroundVideoSrc} muted autoPlay loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />}
     {preview && backgroundVideoSrc && <div className="profile-background-overlay" aria-hidden="true" />}
     <ProfileEffectsLayer effects={effects} />
@@ -784,7 +786,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     </label>}
     <div className="profile-decoration" aria-hidden="true" />
     <div className="profile-inner">
-      <header className="profile-identity">{identity}</header>
+      <header className="profile-identity">{identity}{musicPlayer}</header>
       <div className="profile-layout profile-sections" role="group" aria-label="Profile content">
         {entryExperience && !entered ? renderLinks() : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>
           renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length))}
@@ -793,6 +795,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     </section>;
 
   return <>
+    {!preview && backgroundImage && <div className="profile-page-background profile-page-background--image" aria-hidden="true" style={appearanceStyle} />}
     {!preview && backgroundVideoSrc && <div className="profile-page-background" aria-hidden="true" style={appearanceStyle}>
       <video className="profile-background-video profile-background-video--viewport" src={backgroundVideoSrc}
         muted autoPlay loop playsInline preload="auto" tabIndex={-1} />
