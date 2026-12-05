@@ -289,7 +289,7 @@ begin
     'id',page_row.id,'slug',page_row.slug,'title',page_row.title,'nav_label',page_row.nav_label,
     'sort_order',page_row.sort_order,'show_in_nav',page_row.show_in_nav,'indexable',page_row.indexable,
     'seo_title',page_row.seo_title,'seo_description',page_row.seo_description,
-    'revision',page_row.revision,
+    'revision',page_row.revision,'is_published',page_row.is_published,
     'published_revision',case when exists(
       select 1 from snoozer.profiles profile_row
       join snoozer.published_profile_pages snapshot
