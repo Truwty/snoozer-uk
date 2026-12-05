@@ -7,6 +7,8 @@ import { requireAccount, studioHref } from "@/lib/profiles-server";
 import { pageSlugFromTitle, profilePageSlug, profilePageContent } from "@/lib/profile-pages";
 import { defaultProfileWidgets } from "@/lib/profile-widgets";
 import { normalizeProfilePageLayout } from "@/lib/profile-layout";
+import { makeProfileBlock, type ProfileBlock } from "@/lib/profile-blocks";
+import { profilePageTemplates } from "@/lib/profile-pages";
 
 const profileIdSchema = z.uuid();
 const pageIdSchema = z.uuid();
@@ -27,8 +29,9 @@ export async function createProfilePage(form: FormData): Promise<never> {
   const profileId = profileIdSchema.safeParse(formString(form, "profile"));
   const title = formString(form, "title");
   const enteredSlug = formString(form, "slug");
+  const template = profilePageTemplates.find((item) => item.id === formString(form, "template"));
   const slug = profilePageSlug.safeParse(enteredSlug || pageSlugFromTitle(title));
-  if (!profileId.success || !title || title.length > 70 || !slug.success) {
+  if (!profileId.success || !title || title.length > 70 || !slug.success || !template) {
     back(profileId.success ? profileId.data : "", "invalid");
   }
 
@@ -41,6 +44,31 @@ export async function createProfilePage(form: FormData): Promise<never> {
   if (error?.code === "P1012") back(profileId.data, "limit");
   if (error?.code === "23505") back(profileId.data, "duplicate");
   if (error || !pageIdSchema.safeParse(data).success) back(profileId.data, "create-error");
+  const templateBlocks: Record<typeof profilePageTemplates[number]["id"], ProfileBlock["type"][]> = {
+    about: ["about"],
+    portfolio: ["project","project","stats"],
+    projects: ["project","project"],
+    contact: ["cta","about"],
+    "media-kit": ["about","stats","skills"],
+    faq: ["heading","about","about","about"],
+    services: ["skills","project","cta"],
+    blank: [],
+  };
+  if (templateBlocks[template.id].length > 0) {
+    const initialContent = {
+      sections: [],
+      links: [],
+      blocks: templateBlocks[template.id].map((type) => makeProfileBlock(type)),
+      pageLayout: { version: 1, items: [] },
+    };
+    const seeded = await client.rpc("save_profile_page_content", {
+      p_profile: profileId.data,
+      p_page: data,
+      p_expected: 0,
+      p_content: initialContent,
+    });
+    if (seeded.error) back(profileId.data, "template-seed-error");
+  }
   revalidatePath("/studio");
   revalidatePath("/studio/pages");
   back(profileId.data, "created");
