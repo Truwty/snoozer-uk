@@ -166,6 +166,6 @@ export function ProfileReactionsWidget({ username, pageId, heading, style, previ
       </button>)}
     </div>
     {notice && <p className="profile-widget-status" role="status" aria-live="polite">{notice}</p>}
-    <p className="profile-widget-footnote">One active reaction per browser for this profile. This is not a count of unique people.</p>
+    <p className="profile-widget-footnote">One active reaction per browser for this page. This is not a count of unique people.</p>
   </section>;
 }
