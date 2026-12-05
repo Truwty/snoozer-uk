@@ -269,13 +269,20 @@ begin
   for update;
   if not found then raise exception 'Profile not found' using errcode='42501'; end if;
 
-  if safe_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*
+  if safe_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+    or char_length(safe_slug) not between 1 and 48
+    or exists (select 1 from snoozer.reserved_names where name=safe_slug)
+    or safe_slug = any(array[
       'api','studio','owner','sign-in','sign-up','help','forgot-password','reset-password',
       'media','auth','account','status','terms','privacy','legal','report','gift',
       'leaderboard','discover','templates','pricing','maintenance','profile-not-found',
       'events','collections','paste'
     ]::text[])
     or safe_title = '' or char_length(safe_title) > 70
+    or safe_nav = '' or char_length(safe_nav) > 32
+    or p_sort_order not between 1 and 49
+    or char_length(coalesce(p_seo_title,'')) > 70
+    or char_length(coalesce(p_seo_description,'')) > 160
   then
     raise exception 'Invalid page details' using errcode='22023';
   end if;
@@ -559,229 +566,6 @@ $function$;
 
 revoke all on function public.list_indexable_profile_page_sitemap() from public, anon, authenticated, service_role;
 grant execute on function public.list_indexable_profile_page_sitemap() to anon, authenticated;
-
-revoke all on function public.list_published_profile_pages(text),
-  public.get_published_profile_page(text,text)
-  from public, anon, authenticated, service_role;
-grant execute on function public.list_published_profile_pages(text),
-  public.get_published_profile_page(text,text)
-  to anon, authenticated;
-
-notify pgrst, 'reload schema';
-commit;
- or char_length(safe_slug) not between 1 and 48
-    or exists(select 1 from snoozer.reserved_names where name=safe_slug)
-    or safe_slug = any(array[
-      'api','studio','owner','sign-in','sign-up','help','forgot-password','reset-password',
-      'media','auth','account','status','terms','privacy','legal','report','gift',
-      'leaderboard','discover','templates','pricing','maintenance','profile-not-found',
-      'events','collections','paste'
-    ]::text[])
-    or safe_title = '' or char_length(safe_title) > 70
-  then
-    raise exception 'Invalid page details' using errcode='22023';
-  end if;
-
-  select (plan_row.plan).pages_per_profile into page_limit
-  from snoozer.effective_plan(actor) plan_row;
-  select count(*) + 1 into current_count
-  from snoozer.profile_pages where profile_id = p_profile;
-  if current_count >= coalesce(page_limit,1) then
-    raise exception 'Page allowance reached' using errcode='P1012';
-  end if;
-
-  insert into snoozer.profile_pages(
-    profile_id, owner_id, slug, title, nav_label, sort_order, content
-  ) values (
-    p_profile, actor, safe_slug, safe_title, left(safe_title,32),
-    coalesce((select max(sort_order) + 1 from snoozer.profile_pages where profile_id=p_profile),1),
-    jsonb_build_object(
-      'sections','[]'::jsonb,
-      'links','[]'::jsonb,
-      'blocks','[]'::jsonb,
-      'pageLayout',jsonb_build_object('version',1,'items','[]'::jsonb)
-    )
-  )
-  returning id into new_id;
-  return new_id;
-exception when unique_violation then
-  raise exception 'That page address is already in use.' using errcode='23505';
-end
-$function$;
-
-create or replace function public.update_profile_page(
-  p_profile uuid, p_page uuid, p_expected integer, p_slug text, p_title text,
-  p_nav_label text, p_sort_order integer, p_show_in_nav boolean, p_indexable boolean,
-  p_seo_title text, p_seo_description text
-)
-returns integer
-language plpgsql security definer
-set search_path = ''
-as $function$
-declare
-  actor uuid := snoozer.verified_user();
-  safe_slug text := lower(btrim(coalesce(p_slug,'')));
-  safe_title text := btrim(coalesce(p_title,''));
-  safe_nav text := btrim(coalesce(p_nav_label,''));
-  saved_revision integer;
-begin
-  if safe_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or char_length(safe_slug) not between 1 and 48
-    or safe_slug = any(array[
-      'api','studio','owner','sign-in','sign-up','help','forgot-password','reset-password',
-      'media','auth','account','status','terms','privacy','legal','report','gift',
-      'leaderboard','discover','templates','pricing','maintenance','profile-not-found',
-      'events','collections','paste'
-    ]::text[])
-    or safe_title = '' or char_length(safe_title) > 70
-    or safe_nav = '' or char_length(safe_nav) > 32
-    or p_sort_order not between 1 and 49
-    or char_length(coalesce(p_seo_title,'')) > 70
-    or char_length(coalesce(p_seo_description,'')) > 160
-  then
-    raise exception 'Invalid page details' using errcode='22023';
-  end if;
-
-  update snoozer.profile_pages
-  set slug=safe_slug, title=safe_title, nav_label=safe_nav, sort_order=p_sort_order,
-      show_in_nav=p_show_in_nav, indexable=p_indexable,
-      seo_title=coalesce(p_seo_title,''), seo_description=coalesce(p_seo_description,''),
-      revision=revision+1, updated_at=now()
-  where id=p_page and profile_id=p_profile and owner_id=actor and revision=p_expected
-  returning revision into saved_revision;
-  if not found then
-    if exists(select 1 from snoozer.profile_pages where id=p_page and profile_id=p_profile and owner_id=actor) then
-      raise exception 'Page revision conflict' using errcode='40001';
-    end if;
-    raise exception 'Page not found' using errcode='42501';
-  end if;
-  return saved_revision;
-exception when unique_violation then
-  raise exception 'That page address is already in use.' using errcode='23505';
-end
-$function$;
-
-create or replace function public.delete_profile_page(p_profile uuid, p_page uuid, p_expected integer)
-returns void
-language plpgsql security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.verified_user();
-begin
-  delete from snoozer.profile_pages
-  where id=p_page and profile_id=p_profile and owner_id=actor and revision=p_expected;
-  if not found then
-    if exists(select 1 from snoozer.profile_pages where id=p_page and profile_id=p_profile and owner_id=actor) then
-      raise exception 'Page revision conflict' using errcode='40001';
-    end if;
-    raise exception 'Page not found' using errcode='42501';
-  end if;
-end
-$function$;
-
-create or replace function public.publish_profile_pages(p_profile uuid)
-returns integer
-language plpgsql security definer
-set search_path = ''
-as $function$
-declare
-  actor uuid := snoozer.verified_user();
-  published_count integer;
-begin
-  perform 1 from snoozer.profiles
-  where id=p_profile and owner_id=actor
-  for update;
-  if not found then raise exception 'Profile not found' using errcode='42501'; end if;
-
-  insert into snoozer.published_profile_pages(
-    page_id, profile_id, revision, slug, title, nav_label, sort_order,
-    show_in_nav, indexable, seo_title, seo_description, content, published_at
-  )
-  select id, profile_id, revision, slug, title, nav_label, sort_order,
-    show_in_nav, indexable, seo_title, seo_description, content, now()
-  from snoozer.profile_pages
-  where profile_id=p_profile and owner_id=actor
-  on conflict (page_id,revision) do nothing;
-  get diagnostics published_count = row_count;
-
-  update snoozer.profile_pages
-  set published_revision=revision,published_at=now()
-  where profile_id=p_profile and owner_id=actor;
-
-  return published_count;
-end
-$function$;
-
-create or replace function public.unpublish_profile_page(p_profile uuid, p_page uuid, p_expected integer)
-returns void
-language plpgsql security definer
-set search_path = ''
-as $function$
-declare actor uuid := snoozer.verified_user();
-begin
-  update snoozer.profile_pages set published_revision=null
-  where id=p_page and profile_id=p_profile and owner_id=actor and revision=p_expected;
-  if not found then raise exception 'Page revision conflict or page not found' using errcode='40001'; end if;
-end
-$function$;
-
-create or replace function public.list_published_profile_pages(p_name text)
-returns jsonb
-language sql stable security definer
-set search_path = ''
-as $function$
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'slug', v.slug, 'title', v.title, 'nav_label', v.nav_label, 'sort_order', v.sort_order
-  ) order by v.sort_order, v.published_at), '[]'::jsonb)
-  from snoozer.profiles p
-  join snoozer.profile_pages page_row on page_row.profile_id=p.id
-  join snoozer.published_profile_pages v
-    on v.page_id=page_row.id and v.revision=page_row.published_revision
-  where p.username=public.resolve_public_address(p_name)
-    and p.published_revision is not null
-    and not snoozer.public_profile_blocked(p.id,p.owner_id)
-    and page_row.published_revision is not null
-    and v.show_in_nav
-$function$;
-
-create or replace function public.get_published_profile_page(p_name text, p_slug text)
-returns jsonb
-language sql stable security definer
-set search_path = ''
-as $function$
-  select jsonb_build_object(
-    'slug', v.slug, 'title', v.title, 'nav_label', v.nav_label,
-    'sort_order', v.sort_order, 'show_in_nav', v.show_in_nav,
-    'indexable', v.indexable, 'seo_title', v.seo_title,
-    'seo_description', v.seo_description, 'revision', v.revision,
-    'content', v.content, 'published_at', v.published_at
-  )
-  from snoozer.profiles p
-  join snoozer.profile_pages page_row on page_row.profile_id=p.id
-  join snoozer.published_profile_pages v
-    on v.page_id=page_row.id and v.revision=page_row.published_revision
-  where p.username=public.resolve_public_address(p_name)
-    and p.published_revision is not null
-    and not snoozer.public_profile_blocked(p.id,p.owner_id)
-    and page_row.slug=p_slug
-    and page_row.published_revision is not null
-    and v.slug=p_slug
-  limit 1
-$function$;
-
-revoke all on function public.list_my_profile_pages(uuid),
-  public.create_profile_page(uuid,text,text),
-  public.update_profile_page(uuid,uuid,integer,text,text,text,integer,boolean,boolean,text,text),
-  public.delete_profile_page(uuid,uuid,integer),
-  public.publish_profile_pages(uuid),
-  public.unpublish_profile_page(uuid,uuid,integer)
-  from public, anon, authenticated, service_role;
-grant execute on function public.list_my_profile_pages(uuid),
-  public.create_profile_page(uuid,text,text),
-  public.update_profile_page(uuid,uuid,integer,text,text,text,integer,boolean,boolean,text,text),
-  public.delete_profile_page(uuid,uuid,integer),
-  public.publish_profile_pages(uuid),
-  public.unpublish_profile_page(uuid,uuid,integer)
-  to authenticated;
 
 revoke all on function public.list_published_profile_pages(text),
   public.get_published_profile_page(text,text)
