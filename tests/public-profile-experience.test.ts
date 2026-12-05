@@ -177,17 +177,17 @@ describe("Snoozer V2 published profile experience", () => {
     expect(renderer).not.toContain('preload="auto"');
   });
 
-  it("streams profile loading UI and caches public route lookups briefly", async () => {
-    const [loading, styles, proxy] = await Promise.all([
-      read("src/app/[username]/loading.tsx"),
+  it("keeps public profiles server-rendered without a streaming fallback and caches route lookups briefly", async () => {
+    const [home, subpage, styles, proxy] = await Promise.all([
+      read("src/app/[username]/page.tsx"),
+      read("src/app/[username]/[page]/page.tsx"),
       read("src/app/public-profile-refresh.css"),
       read("src/proxy.ts"),
     ]);
-    expect(loading).toContain('aria-busy="true"');
-    expect(loading).toContain('aria-label="Loading profile"');
-    expect(loading).toContain("Loading profile…");
-    expect(styles).toContain(".profile-loading-card");
-    expect(styles).toContain("@keyframes profile-loading-shimmer");
+    expect(home).toContain("Promise.all([");
+    expect(subpage).toContain("Promise.all([");
+    expect(home).not.toContain("profile-loading");
+    expect(styles).not.toContain(".profile-loading-card");
     expect(proxy).toContain("async function maintenanceEnabled()");
     expect(proxy).toContain("Date.now() + (error ? 1_000 : 5_000)");
     expect(proxy).toContain("publicAddressCache");
