@@ -4239,12 +4239,12 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select public.create_profile_page($1,'contact','Contact') as value",
       [profileId],
     );
-    const pageLimit = await result<number>(
-      "select (plan).pages_per_profile as value from snoozer.effective_plan($1)",
-      [alice],
+    const ownerPlan = await result<{ quotas: { pages: number } }>(
+      "select public.get_my_plan() as value",
     );
+    const pageLimit = ownerPlan.quotas.pages;
     let pageCount = await result<number>(
-      "select count(*)::integer as value from snoozer.profile_pages where profile_id=$1",
+      "select jsonb_array_length(public.list_my_profile_pages($1))::integer as value",
       [profileId],
     );
     while (pageCount < pageLimit - 1) {
@@ -4333,20 +4333,28 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       usage: { draftLinks: 20 },
     });
 
+    const rootDraft = await result<{
+      revision: number;
+      appearance: unknown;
+      widgets: unknown;
+      page_layout: unknown;
+      blocks: unknown;
+    }>("select public.get_draft() as value");
     await expect(db.query(
       `select public.save_profile(
-        $1,
-        (select revision from snoozer.profiles where id=$1),
-        'Alice Pages','Bio','lagoon',false,
+        $1,$2,'Alice Pages','Bio','lagoon',false,
         '[{"label":"Homepage extra","url":"https://example.org/home-extra"}]'::jsonb,
-        false,false,'[]'::jsonb,
-        (select appearance from snoozer.profiles where id=$1),
-        '{"title":"","description":""}'::jsonb,
-        (select widgets from snoozer.profiles where id=$1),
-        (select page_layout from snoozer.profiles where id=$1),
-        (select blocks from snoozer.profiles where id=$1)
+        false,false,'[]'::jsonb,$3::jsonb,
+        '{"title":"","description":""}'::jsonb,$4::jsonb,$5::jsonb,$6::jsonb
       )`,
-      [profileId],
+      [
+        profileId,
+        rootDraft.revision,
+        JSON.stringify(rootDraft.appearance),
+        JSON.stringify(rootDraft.widgets),
+        JSON.stringify(rootDraft.page_layout),
+        JSON.stringify(rootDraft.blocks),
+      ],
     )).rejects.toMatchObject({ code: "P1004" });
 
     await act("authenticated", bob);
@@ -4364,10 +4372,10 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select public.get_published_profile_page('alice-pages','portfolio') as value",
     );
     expect(publishedFirst).toMatchObject({ id: pageId, title: "Portfolio", revision: 3 });
-    const firstRootRevision = await result<number>(
-      "select published_revision as value from snoozer.profiles where id=$1",
-      [profileId],
+    const firstDraft = await result<{ published_revision: number }>(
+      "select public.get_draft() as value",
     );
+    const firstRootRevision = firstDraft.published_revision;
 
     // A second homepage publication must retain the same unchanged page
     // content revision under a new root revision.
@@ -4455,10 +4463,10 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select public.get_published_profile_page('alice-pages','portfolio') as value",
     )).toBeNull();
 
-    const currentDraftRevision = await result<number>(
-      "select revision as value from snoozer.profiles where id=$1",
-      [profileId],
+    const currentDraft = await result<{ revision: number }>(
+      "select public.get_draft() as value",
     );
+    const currentDraftRevision = currentDraft.revision;
     await result(
       "select public.restore_publication($1,$2,$3)",
       [profileId, secondRootRevision, currentDraftRevision],
