@@ -521,6 +521,7 @@ as $function$
 $function$;
 
 revoke all on function public.list_my_profile_pages(uuid),
+  public.get_my_profile_page(uuid,uuid),
   public.create_profile_page(uuid,text,text),
   public.update_profile_page(uuid,uuid,integer,text,text,text,integer,boolean,boolean,text,text),
   public.delete_profile_page(uuid,uuid,integer),
@@ -529,6 +530,7 @@ revoke all on function public.list_my_profile_pages(uuid),
   public.unpublish_profile_page(uuid,uuid,integer)
   from public, anon, authenticated, service_role;
 grant execute on function public.list_my_profile_pages(uuid),
+  public.get_my_profile_page(uuid,uuid),
   public.create_profile_page(uuid,text,text),
   public.update_profile_page(uuid,uuid,integer,text,text,text,integer,boolean,boolean,text,text),
   public.delete_profile_page(uuid,uuid,integer),
