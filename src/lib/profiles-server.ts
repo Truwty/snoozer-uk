@@ -52,16 +52,18 @@ async function enforcePublicProfileTier(profile: z.infer<typeof publishedProfile
       || profile.appearance.linkDesign?.length || profile.appearance.entranceAnimations?.enabled,
   );
   if (!profile.appearance.effects?.enabled && !hasDesignerSettings) return profile;
-  const [effectsAllowedResult, tierResult] = await Promise.all([
-    anonymousClient().rpc("profile_effects_allowed"),
-    anonymousClient().rpc("published_effect_tier", { p_name: profile.username }),
-  ]);
-  const tier: EffectTier = !tierResult.error
-    && (tierResult.data === "plus" || tierResult.data === "pro" || tierResult.data === "studio")
-    ? tierResult.data : "free";
+  const { data, error } = await anonymousClient().rpc("public_profile_effect_status", {
+    p_name: profile.username,
+  });
+  const status = z.object({
+    effectsAllowed: z.boolean(),
+    tier: z.enum(["free", "plus", "pro", "studio"]),
+  }).safeParse(error ? null : data);
+  const tier: EffectTier = status.success ? status.data.tier : "free";
+  const effectsAllowed = status.success && status.data.effectsAllowed;
   const appearance = resetLockedProfileDesignerOptions({
     ...profile.appearance,
-    effects: effectsAllowedResult.error || effectsAllowedResult.data !== true
+    effects: !effectsAllowed
       ? { ...(profile.appearance.effects ?? resolveEffects(undefined, tier)), enabled: false }
       : resolveEffects(profile.appearance.effects, tier),
   }, tier);
