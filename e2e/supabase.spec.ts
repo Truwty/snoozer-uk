@@ -1145,7 +1145,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
           documentHeight: document.documentElement.scrollHeight,
           viewportHeight,
           pageTop: main.getBoundingClientRect().top,
-          bannerDisplay: getComputedStyle(document.querySelector(".seasonal-world-banner") ?? document.createElement("div")).display,
+          seasonalBanner: document.querySelector<HTMLElement>(".seasonal-world-banner") ? getComputedStyle(document.querySelector<HTMLElement>(".seasonal-world-banner")!).display : "none",
           columns: layout ? getComputedStyle(layout).gridTemplateColumns.split(" ").length : 0,
           rows: layout ? getComputedStyle(layout).gridTemplateRows.split(" ").length : 0,
           mode: layout?.dataset.layoutMode ?? "",
@@ -1153,7 +1153,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
         };
       });
       expect(viewportLayout.pageTop).toBe(0);
-      expect(viewportLayout.bannerDisplay).toBe("none");
+      expect(viewportLayout.seasonalBanner).toBe("none");
       expect(viewportLayout.documentHeight).toBeLessThanOrEqual(viewportLayout.viewportHeight);
       expect(viewportLayout.columns).toBe(4);
       expect(viewportLayout.rows).toBeGreaterThanOrEqual(3);
