@@ -4235,11 +4235,11 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [profileId],
     );
     expect(pageId).toMatch(/^[0-9a-f-]{36}$/i);
-    await result(
+    const contactPageId = await result<string>(
       "select public.create_profile_page($1,'contact','Contact') as value",
       [profileId],
     );
-    const ownerPlan = await result<{ quotas: { pages: number } }>(
+    const ownerPlan = await result<{ quotas: { pages: number; links: number } }>(
       "select public.get_my_plan() as value",
     );
     const pageLimit = ownerPlan.quotas.pages;
@@ -4307,26 +4307,41 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [profileId, pageId, JSON.stringify(unsafePageContent)],
     )).rejects.toMatchObject({ code: "22023" });
 
-    const freePlanLinks = Array.from({ length: 20 }, (_, index) => ({
-      label: "Page link " + (index + 1),
-      url: "https://example.org/project-" + (index + 1),
+    const linkLimit = ownerPlan.quotas.links;
+    const firstPageLinkCount = Math.floor(linkLimit / 2);
+    const secondPageLinkCount = linkLimit - firstPageLinkCount;
+    const pageLinks = (count: number, prefix: string) => Array.from({ length: count }, (_, index) => ({
+      label: prefix + " link " + (index + 1),
+      url: "https://example.org/" + prefix.toLowerCase().replaceAll(" ", "-") + "-" + (index + 1),
     }));
-    const atLinkLimit = { ...pageContent, links: freePlanLinks };
+    const firstPageLinks = pageLinks(firstPageLinkCount, "Portfolio");
+    const secondPageLinks = pageLinks(secondPageLinkCount, "Contact");
+    const atLinkLimit = { ...pageContent, links: firstPageLinks };
     expect(await result<number>(
       "select public.save_profile_page_content($1,$2,1,$3::jsonb) as value",
       [profileId, pageId, JSON.stringify(atLinkLimit)],
     )).toBe(2);
+    const contactPageContent = {
+      sections: [],
+      links: secondPageLinks,
+      blocks: [],
+      pageLayout: { version: 1, items: [] },
+    };
+    expect(await result<number>(
+      "select public.save_profile_page_content($1,$2,0,$3::jsonb) as value",
+      [profileId, contactPageId, JSON.stringify(contactPageContent)],
+    )).toBe(1);
 
     const linkUsageAtLimit = await result<{ quotas: { links: number }; usage: { draftLinks: number } }>(
       "select public.get_my_plan() as value",
     );
     expect(linkUsageAtLimit).toMatchObject({
-      quotas: { links: 20 },
-      usage: { draftLinks: 20 },
+      quotas: { links: linkLimit },
+      usage: { draftLinks: linkLimit },
     });
     const overLinkLimit = {
       ...atLinkLimit,
-      links: [...freePlanLinks, { label: "Extra link", url: "https://example.org/extra" }],
+      links: [...firstPageLinks, { label: "Extra link", url: "https://example.org/extra" }],
     };
     await expect(db.query(
       "select public.save_profile_page_content($1,$2,2,$3::jsonb)",
@@ -4337,8 +4352,8 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select public.get_my_plan() as value",
     );
     expect(planUsage).toMatchObject({
-      quotas: { links: 20, pages: 3 },
-      usage: { draftLinks: 20 },
+      quotas: { links: linkLimit, pages: pageLimit },
+      usage: { draftLinks: linkLimit },
     });
 
     const rootDraft = await result<{
