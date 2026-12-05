@@ -543,7 +543,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   const nameTextEffect = effects.enabled ? effects.text : "none";
   const nameContent = <><ProfileNameText value={profile.display_name} effect={nameTextEffect}/>{discordBadge}</>;
 
-  const identity = <>
+  const identity = <div className="profile-identity-main">
     <span className="profile-avatar-frame" data-frame={frame.style} data-frame-motion={frame.motion ?? "none"}
       data-arrive={arrival("avatar")} style={arrivalStyle()}>
       {avatarSrc
@@ -552,17 +552,19 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
         ? <img className="avatar" alt={"Profile picture of " + profile.display_name + " (@" + profile.username + ")"} width={88} height={88} src={avatarSrc} decoding="async" fetchPriority="high" />
         : <div className="avatar avatar-fallback" aria-hidden="true">{Array.from(profile.display_name)[0]?.toUpperCase()}</div>}
     </span>
-    {!entryExperience && <p className="profile-handle">@{profile.username}</p>}
-    {preview
-      ? <h2 className="profile-name-heading" data-arrive={arrival("username")} style={arrivalStyle(1)}>{nameContent}</h2>
-      : <h1 className="profile-name-heading" data-arrive={arrival("username")} style={arrivalStyle(1)}>{nameContent}</h1>}
-    {entryExperience && <p className="profile-handle">@{profile.username}</p>}
-    {!preview && achievements.length > 0 && <AchievementBadgeList achievements={achievements} />}
-    {profile.appearance.showLocation && profile.appearance.location && <p className="profile-location"><span aria-hidden="true">⌖</span>{profile.appearance.location}</p>}
-    {profile.bio && (entryExperience
-      ? <div data-arrive={arrival("bio")} style={arrivalStyle(2)}><TypewriterBio value={profile.bio} active={entered} /></div>
-      : <p className="profile-bio" data-arrive={arrival("bio")} style={arrivalStyle(2)}>{profile.bio}</p>)}
-  </>;
+    <div className="profile-identity-details">
+      {!entryExperience && <p className="profile-handle">@{profile.username}</p>}
+      {preview
+        ? <h2 className="profile-name-heading" data-arrive={arrival("username")} style={arrivalStyle(1)}>{nameContent}</h2>
+        : <h1 className="profile-name-heading" data-arrive={arrival("username")} style={arrivalStyle(1)}>{nameContent}</h1>}
+      {entryExperience && <p className="profile-handle">@{profile.username}</p>}
+      {!preview && achievements.length > 0 && <AchievementBadgeList achievements={achievements} />}
+      {profile.appearance.showLocation && profile.appearance.location && <p className="profile-location"><span aria-hidden="true">⌖</span>{profile.appearance.location}</p>}
+      {profile.bio && (entryExperience
+        ? <div data-arrive={arrival("bio")} style={arrivalStyle(2)}><TypewriterBio value={profile.bio} active={entered} /></div>
+        : <p className="profile-bio" data-arrive={arrival("bio")} style={arrivalStyle(2)}>{profile.bio}</p>)}
+    </div>
+  </div>
 
   function renderSection(index: number) {
     const section = profile.sections[index];
@@ -784,10 +786,16 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     </label>}
     <div className="profile-decoration" aria-hidden="true" />
     <div className="profile-inner">
-      <header className="profile-identity">{identity}</header>
+      <header className="profile-identity">
+        {identity}
+        {entryExperience && visibleLayoutIndices.some((index) => layout.items[index]?.type === "links")
+          && <div className="profile-identity-linkbar">{renderLinks()}</div>}
+      </header>
       <div className="profile-layout profile-sections" role="group" aria-label="Profile content">
-        {entryExperience && !entered ? renderLinks() : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>
-          renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length))}
+        {entryExperience && !entered ? null : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>
+          entryExperience && layout.items[layoutIndex]?.type === "links"
+            ? null
+            : renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length))}
       </div>
     </div>
     </section>;

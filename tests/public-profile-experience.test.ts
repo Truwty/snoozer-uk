@@ -138,4 +138,24 @@ describe("Snoozer V2 published profile experience", () => {
     expect(consent).toContain("saveCountryAnalyticsConsent");
     expect(consent).toContain("hasPrivacySignal");
   });
+  it("places profile links beside a horizontal identity row and keeps custom backgrounds visible", async () => {
+    const [renderer, desktop, refresh] = await Promise.all([
+      read("src/components/profile-card.tsx"),
+      read("src/app/public-profile-desktop.css"),
+      read("src/app/public-profile-refresh.css"),
+    ]);
+    expect(renderer).toContain('className="profile-identity-main"');
+    expect(renderer).toContain('className="profile-identity-details"');
+    expect(renderer).toContain('className="profile-identity-linkbar">{renderLinks()}</div>');
+    expect(renderer).toContain('entryExperience && layout.items[layoutIndex]?.type === "links"');
+    expect(desktop).toContain("grid-template-columns: minmax(0, 1.25fr) minmax(280px, .9fr);");
+    expect(desktop).toContain(".profile-identity-linkbar .profile-social-links");
+    expect(desktop).not.toContain('data-profile-username="trusnooze"');
+    expect(desktop).not.toContain("rgba(37, 112, 103");
+    expect(refresh).toContain("background-image: var(--profile-background-image);");
+    expect(refresh).toContain("--designer-bg-overlay-opacity, 0");
+    expect(refresh).toContain('.public-page-refresh[data-background-image="true"]::before');
+    expect(refresh).toContain("border: 1px solid rgba(255,255,255,.2);");
+  });
+
 });

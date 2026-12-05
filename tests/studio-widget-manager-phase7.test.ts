@@ -58,7 +58,9 @@ describe("Studio 2.0 Phase 7 Widget Manager", () => {
     expect(profileCard).toContain("hideGuestbook={entryExperience && !entered}");
     expect(publicWidgets).toContain("<GuestbookWidget");
     expect(profileCard).toContain("else if (item.type === \"widget\") child = renderWidgets(item.kind)");
-    expect(profileCard).toContain("entryExperience && !entered ? renderLinks() : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>");
+    expect(profileCard).toContain("entryExperience && !entered ? null : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>");
+    expect(profileCard).toContain('entryExperience && layout.items[layoutIndex]?.type === "links"');
+    expect(profileCard).toContain('className="profile-identity-linkbar">{renderLinks()}</div>');
     expect(profileCard).toContain("renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length)");
   });
 

@@ -1136,6 +1136,9 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
       expect(profileCardWidth).toBeGreaterThan(576);
       expect(await publicPage.locator(".profile-inner").evaluate((element) => getComputedStyle(element).display)).toBe("grid");
       expect(await publicPage.locator(".profile-inner").evaluate((element) =>
+        getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(1);
+      expect(await publicPage.locator(".profile-identity").evaluate((element) => getComputedStyle(element).display)).toBe("grid");
+      expect(await publicPage.locator(".profile-identity").evaluate((element) =>
         getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBeGreaterThanOrEqual(2);
     } else {
       expect(profileCardWidth).toBeLessThanOrEqual(576);

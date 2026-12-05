@@ -12,6 +12,7 @@
   --profile-stage-width: 36rem;
   --profile-stage-gutter: max(16px, env(safe-area-inset-left));
   position: relative;
+  isolation: isolate;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -24,16 +25,41 @@
     max(16px, env(safe-area-inset-right))
     max(48px, env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left));
-  background-color: #090c10;
-  background-image:
-    radial-gradient(ellipse at 50% 5%, rgba(49,87,82,.24), transparent 43%),
-    radial-gradient(ellipse at 12% 78%, rgba(37,48,62,.24), transparent 42%),
-    linear-gradient(160deg,#0c1014 0%,#080a0e 72%,#090c10 100%);
+  background: transparent;
 }
 
+/* Keep the creator's own image visible across the page, including behind the
+   gaps between profile surfaces. The creator's saved adjustments still apply. */
 .public-page-refresh[data-background-image="true"] {
-  background-color: #05080c;
-  background-image: none;
+  background: transparent;
+}
+
+.public-page-refresh[data-background-image="true"]::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background-image: var(--profile-background-image);
+  background-position: var(--designer-bg-position-x, 50%) var(--designer-bg-position-y, 50%);
+  background-size: var(--designer-bg-size, cover);
+  background-repeat: no-repeat;
+  filter:
+    brightness(var(--designer-bg-brightness, 1))
+    contrast(var(--designer-bg-contrast, 1))
+    saturate(var(--designer-bg-saturation, 1))
+    blur(var(--designer-bg-blur, 0px));
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+.public-page-refresh[data-background-image="true"]::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--designer-bg-overlay-color, #000);
+  opacity: var(--designer-bg-overlay-opacity, 0);
+  pointer-events: none;
 }
 
 .public-profile-stage {
@@ -68,16 +94,13 @@
 .public-page-refresh .profile-card--bio-experience {
   width: min(36rem, 100%);
   max-width: 100%;
-  border: 1px solid rgba(255,255,255,.19);
+  border: 1px solid rgba(255,255,255,.12);
   border-radius: 18px;
-  background:
-    linear-gradient(145deg,rgba(21,27,34,.42),rgba(8,12,18,.32));
-  box-shadow:
-    0 28px 84px rgba(0,0,0,.42),
-    0 8px 26px rgba(0,0,0,.2),
-    inset 0 1px 0 rgba(255,255,255,.12);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
-  backdrop-filter: blur(22px) saturate(135%);
+  background: transparent;
+  background-image: none;
+  box-shadow: 0 16px 48px rgba(0,0,0,.12);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .public-page-refresh .profile-card--bio-experience .profile-inner {
@@ -140,11 +163,9 @@
   justify-items: center;
   gap: 10px;
   padding: max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));
-  background:
-    radial-gradient(ellipse at 50% 48%,rgba(25,45,46,.12),transparent 48%),
-    rgba(3,6,10,.46);
-  -webkit-backdrop-filter: blur(22px) saturate(120%);
-  backdrop-filter: blur(22px) saturate(120%);
+  background: rgba(3,6,10,.32);
+  -webkit-backdrop-filter: blur(14px) saturate(108%);
+  backdrop-filter: blur(14px) saturate(108%);
   transition:
     opacity 220ms var(--sz-motion-ease),
     background-color 220ms var(--sz-motion-ease),
@@ -181,8 +202,8 @@
 
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   .public-page-refresh .profile-entry-overlay:hover > span {
-    border-color: rgba(216,251,134,.34);
-    background: rgba(24,32,28,.7);
+    border-color: rgba(255,255,255,.42);
+    background: rgba(255,255,255,.1);
   }
 }
 
@@ -407,9 +428,9 @@
 .public-page-refresh .profile-audio-toggle {
   width: 40px;
   height: 40px;
-  border: 1px solid rgba(216,251,134,.3);
-  background: rgba(216,251,134,.12);
-  color: #e5ffb3;
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.08);
+  color: rgba(255,255,255,.94);
 }
 
 .public-page-refresh .profile-volume-control {
@@ -831,4 +852,100 @@
     gap:6px;
     max-height:min(280px,45svh);
   }
+}
+
+
+/* Horizontal profile identity row; links sit beside the creator details. */
+.public-page-refresh .profile-card--bio-experience .profile-identity-main {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.public-page-refresh .profile-card--bio-experience .profile-identity-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+}
+.public-page-refresh .profile-card--bio-experience .profile-identity-details > * {
+  max-width: 100%;
+  min-width: 0;
+  margin-block: 0;
+}
+.public-page-refresh .profile-card--bio-experience .profile-identity-details .profile-bio {
+  text-align: left;
+}
+.public-page-refresh .profile-card--bio-experience .profile-identity-details .profile-location {
+  justify-content: flex-start;
+  margin: 0;
+}
+.public-page-refresh .profile-card--bio-experience .profile-identity-details .profile-achievement-strip,
+.public-page-refresh .profile-card--bio-experience .profile-identity-details .profile-achievement-list {
+  justify-content: flex-start;
+}
+.public-page-refresh .profile-card--bio-experience .profile-identity-linkbar {
+  display: grid;
+  align-content: center;
+  justify-items: stretch;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.public-page-refresh .profile-card--bio-experience .profile-identity-linkbar .profile-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.public-page-refresh .profile-card--bio-experience .profile-identity-linkbar .profile-text-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.public-page-refresh .profile-card--bio-experience .profile-identity-linkbar .profile-text-links > li {
+  min-width: 0;
+}
+.public-page-refresh .profile-card--bio-experience .profile-decoration {
+  background: none;
+}
+@media (max-width: 40rem) {
+  .public-page-refresh .profile-card--bio-experience .profile-identity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+    gap: 14px;
+    text-align: left;
+  }
+  .public-page-refresh .profile-card--bio-experience .profile-identity-main {
+    gap: 13px;
+  }
+  .public-page-refresh .profile-card--bio-experience .profile-identity .avatar {
+    width: 72px;
+    height: 72px;
+  }
+  .public-page-refresh .profile-card--bio-experience .profile-identity-details {
+    gap: 6px;
+  }
+  .public-page-refresh .profile-card--bio-experience .profile-name-heading {
+    font-size: clamp(1.45rem, 7vw, 2.1rem);
+  }
+  .public-page-refresh .profile-card--bio-experience .profile-identity-linkbar .profile-text-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* Do not tint creator-selected video backgrounds with the old heavy dark wash. */
+.profile-page-background::after {
+  background: rgba(5, 8, 12, .1);
 }
