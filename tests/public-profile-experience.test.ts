@@ -187,6 +187,11 @@ describe("Snoozer V2 published profile experience", () => {
     expect(desktop).toContain('data-layout-position="4"');
     expect(desktop).toContain('data-layout-position="5"');
     expect(desktop).toContain('data-layout-mode="dense"');
+    expect(desktop).toContain('.profile-layout > .profile-social-links');
+    expect(desktop).toContain('grid-column: 1 / -1;');
+    expect(renderer).toContain("const profileCanvasHasLinks = visibleLayoutIndices.some((index) => layout.items[index]?.type === \"links\");");
+    expect(renderer).toContain("(profileCanvasHasLinks ? 3 : 0)");
+    expect(renderer).toContain('visibleLayoutIndices.length <= 6 && !profileCanvasHasLinks ? "sketch" : "dense"');
     expect(desktop).toContain(".public-related-stage {\n    display: none !important;");
     expect(renderer).toContain("const profileCanvasRows = Math.max(3, Math.ceil((visibleLayoutIndices.length + 2) / 4));");
     expect(renderer).toContain('data-layout-mode={profileCanvasMode}');
