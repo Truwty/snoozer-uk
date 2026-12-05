@@ -5,7 +5,7 @@ import { profilePagesInventory, profilePageTemplates, profilePagesAnalytics } fr
 import { readStudioDraft, studioHref, type StudioProfileQuery } from "@/lib/profiles-server";
 import { requireAccount } from "@/lib/profiles-server";
 import {
-  createProfilePage, deleteProfilePage, publishProfilePages,
+  createProfilePage, deleteProfilePage, publishProfilePage, publishProfilePages,
   saveProfilePage, unpublishProfilePage,
 } from "./actions";
 
