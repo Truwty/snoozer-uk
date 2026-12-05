@@ -582,8 +582,31 @@
     padding: clamp(7px, .7vw, 12px);
   }
 
+  /* Social navigation is a full-width row, not one of the six widget
+     positions. This keeps every icon on the same row at desktop widths. */
+  .public-page-refresh .profile-card--bio-experience .profile-layout > .profile-social-links,
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="links"] {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout > .profile-social-links {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 9px;
+    min-inline-size: 0;
+    min-block-size: 0;
+    margin: 0;
+    padding: 3px 0;
+    overflow: hidden;
+  }
+
   /* Six-position reference layout: top-left, top-right, middle-left,
      bottom-left, bottom-centre and bottom-right. */
+
   .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="sketch"] .profile-layout-block {
     grid-row: auto;
     grid-column: auto;
