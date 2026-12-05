@@ -29,6 +29,10 @@ All content is plain text. External destinations must use HTTP or HTTPS. Profile
 The Canvas provides five presets: Stacked, Split, Grid, Editorial and Compact. All twelve widgets can be reordered by drag-and-drop or accessible Up/Down controls. Each widget has Full, Half or Third width and Left, Centre or Right alignment. Spacing is Compact, Balanced or Spacious. Multi-column layouts collapse on narrow screens.
 
 ## Published profile layout
+## Fixed-viewport desktop composition
+
+At desktop widths, the published profile is a fixed-height canvas rather than a vertically expanding page. Up to six visible content items occupy the six fixed positions around the identity/music panel shown in the creator's reference layout. When more than six items are published, the canvas switches to a denser four-column arrangement and calculates enough equal-height rows to keep all cards within the same viewport. The page itself does not gain a vertical scrollbar; long widget content can still scroll inside its own card so interactive controls remain reachable. Tablet and phone layouts retain their responsive page flow.
+
 
 On desktop, the published profile uses a spacious, twelve-column floating composition. The identity panel sits near the centre when standalone widgets are present; widget cards use their saved Full, Half or Third widths and saved page order. The composition keeps open space between its surfaces so the creator's selected page background remains visible. On tablet the grid narrows, and on mobile the profile returns to a single-column reading order.
 
