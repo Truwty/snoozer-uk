@@ -14,7 +14,8 @@ import { readPublicProfileCosmetics } from "@/lib/profile-cosmetics";
 import { storageAdmin } from "@/lib/supabase";
 import { defaultProfileWidgets } from "@/lib/profile-widgets";
 import { profilePageMetadata } from "@/lib/profile-metadata";
-import { profileBackgroundImage, publishedProfile } from "@/lib/profile";
+import { canonicalUsername, profileBackgroundImage, publishedProfile } from "@/lib/profile";
+import { resolveOptionalWithin } from "@/lib/optional-read";
 
 type Props = { params: Promise<{ username: string; page: string }> };
 
@@ -25,9 +26,10 @@ function avatarPath(username: string, avatar: string | null) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!supabaseUrl || !supabaseKey) return { robots: { index: false, follow: false } };
   const { username, page: slug } = await params;
+  const canonicalName = canonicalUsername(username);
   const [profile, page] = await Promise.all([
-    readPublished(username),
-    readPublishedProfilePage(username, slug),
+    readPublished(canonicalName),
+    readPublishedProfilePage(canonicalName, slug),
   ]);
   if (!profile || !page) return { robots: { index: false, follow: false } };
   return profilePageMetadata(profile, page, siteUrl());
@@ -60,11 +62,15 @@ export default async function PublicProfileSubpage({ params }: Props) {
   const background = profileBackgroundImage(profile);
   const [presenceResult, achievements, cosmetics, pages] = await Promise.all([
     process.env.DISCORD_PRESENCE_ENABLED === "true"
-      ? storageAdmin().rpc("discord_presence_public", { p_username: profile.username })
+      ? resolveOptionalWithin(
+          storageAdmin().rpc("discord_presence_public", { p_username: profile.username })
+            .then(({ data, error }) => ({ data, error })),
+          { data: null, error: null },
+        )
       : Promise.resolve({ data: null, error: null }),
-    readPublicAchievements(profile.username),
-    readPublicProfileCosmetics(profile.username),
-    readPublishedProfilePages(profile.username),
+    resolveOptionalWithin(readPublicAchievements(canonicalName), []),
+    resolveOptionalWithin(readPublicProfileCosmetics(canonicalName), []),
+    resolveOptionalWithin(readPublishedProfilePages(canonicalName), []),
   ]);
   const presence = !presenceResult.error ? discordPresencePublic.safeParse(presenceResult.data) : null;
   const presenceNeedsRefresh = process.env.DISCORD_PRESENCE_ENABLED === "true"
