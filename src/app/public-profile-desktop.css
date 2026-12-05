@@ -178,7 +178,7 @@
 
   .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="third"] {
     grid-column: span 4;
-    max-width: min(100%, 520px);
+    max-width: min(100%, 440px);
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-align="center"] {
@@ -269,6 +269,49 @@
 }
 
 /* Large tablets keep the same floating composition with a narrower six-column grid. */
+/* Medium-width desktop uses six columns so the identity card stays comfortably wide. */
+@media (min-width: 960px) and (max-width: 1279px) {
+  .public-page-refresh .profile-card--bio-experience .profile-inner {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(32px, 3vw, 48px) clamp(20px, 2vw, 30px);
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity {
+    grid-column: 2 / span 4;
+    max-width: 660px;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="section"] {
+    grid-column: span 3;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="links"] {
+    grid-column: span 2;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="full"] {
+    grid-column: 1 / -1;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="half"] {
+    grid-column: span 3;
+    max-width: min(100%, 620px);
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="third"] {
+    grid-column: span 2;
+    max-width: min(100%, 420px);
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block:has(> .profile-content-block[data-width="half"]) {
+    grid-column: span 3;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block:has(> .profile-content-block[data-width="third"]) {
+    grid-column: span 2;
+  }
+}
+
 @media (min-width: 768px) and (max-width: 959px) {
   .public-page-refresh {
     padding: 34px clamp(24px, 3vw, 42px) 56px;
