@@ -3023,7 +3023,7 @@ body:has(> .public-page[data-background-image="true"]) {
  .profile-card[data-effect-links="3d-tilt"] .profile-links a:hover { transform:perspective(500px) rotateX(9deg) rotateY(-9deg) scale(1.035); }
 }
 
-/* Strong pointer-driven tilt: up to 22° on X and 28° on Y at full intensity. */
+/* Restrained pointer tilt: capped at 8° on X and 10° on Y at full intensity. */
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
  .profile-card[data-effect-interaction="tilt"] { transform-style:preserve-3d;transition:transform .38s cubic-bezier(.2,.75,.25,1);will-change:transform; }
  .profile-card[data-effect-interaction="tilt"]:hover { transform:perspective(900px) rotateX(var(--effect-tilt-x,0deg)) rotateY(var(--effect-tilt-y,0deg)) scale(var(--effect-tilt-scale,1.045)); }

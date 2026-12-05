@@ -61,9 +61,14 @@
     top: 28px;
     align-self: start;
     display: flex;
+    flex-direction: column;
     align-items: center;
+    justify-content: flex-start;
     gap: 13px;
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
+    text-align: center;
     padding: clamp(20px, 2vw, 30px);
     border: 1px solid rgba(191, 235, 225, .13);
     border-radius: 18px;
@@ -79,16 +84,33 @@
     border-width: 2px;
   }
 
+  .public-page-refresh .profile-card--bio-experience .profile-identity > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .public-page-refresh .profile-card--bio-experience .profile-name-heading {
-    font-size: clamp(2rem, 3vw, 3.25rem);
-    letter-spacing: -.065em;
-    line-height: .98;
+    width: 100%;
+    max-width: 100%;
+    font-size: clamp(1.7rem, 2.6vw, 2.6rem);
+    letter-spacing: -.055em;
+    line-height: 1.04;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-bio {
+    width: 100%;
     max-width: 34ch;
     font-size: .94rem;
     line-height: 1.72;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  /* Full-page canvases must not rotate or clip when a visitor moves the pointer. */
+  .public-page-refresh .profile-card--bio-experience[data-effect-interaction=\"tilt\"]:hover {
+    transform: none !important;
   }
 
   .public-page-refresh .profile-card--bio-experience .profile-layout {

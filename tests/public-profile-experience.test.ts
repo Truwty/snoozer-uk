@@ -51,9 +51,19 @@ describe("Snoozer V2 published profile experience", () => {
     expect(layout).toContain('<ViewTransition default="none" enter="snoozer-page-enter" exit="snoozer-page-exit">');
     expect(layout).not.toContain("sessionClient");
     expect(layout).not.toContain('export const dynamic = "force-dynamic"');
+    expect(layout).toContain("getCachedActiveSeasonalThemeConfig");
+    expect(layout).not.toContain('anonymousClient().rpc("get_active_seasonal_theme")');
     expect(css).toContain("::view-transition-new(.snoozer-page-enter)");
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).toContain("snoozer-tab-enter");
+  });
+
+  it("keeps the desktop creator identity readable and prevents full-page tilt clipping", async () => {
+    const desktop = await read("src/app/public-profile-desktop.css");
+    expect(desktop).toContain("flex-direction: column;");
+    expect(desktop).toContain("text-wrap: balance;");
+    expect(desktop).toContain('.profile-card--bio-experience[data-effect-interaction="tilt"]:hover');
+    expect(desktop).toContain("transform: none !important;");
   });
 
   it("provides descriptive alt text for public profile and music artwork images", async () => {

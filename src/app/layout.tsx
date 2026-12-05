@@ -6,7 +6,7 @@ import { accountLocale } from "@/lib/account-locale";
 import { cookies, headers } from "next/headers";
 import { isSeasonalSiteHost } from "@/lib/seasonal/host";
 import { getActiveSeasonalEvent, getLondonDateKey, getSeasonalEventsForYear, SEASONAL_EVENT_IDS } from "@/lib/seasonal-calendar";
-import { anonymousClient } from "@/lib/supabase";
+import { getCachedActiveSeasonalThemeConfig } from "@/lib/seasonal/theme-cache";
 import { SeasonalThemeHeartbeat } from "@/components/seasonal-theme-heartbeat";
 import { SeasonalWorldBanner } from "@/components/seasonal-world-banner";
 import "./styles.css";
@@ -59,10 +59,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
   let seasonalEvent = seasonalHost ? getActiveSeasonalEvent(now) : null;
   if (seasonalHost) {
     try {
-      const { data, error } = await anonymousClient().rpc("get_active_seasonal_theme");
-      if (!error && data === null) {
+      const data = await getCachedActiveSeasonalThemeConfig();
+      if (data === null) {
         seasonalEvent = null;
-      } else if (!error && data && typeof data === "object" && !Array.isArray(data)) {
+      } else if (data && typeof data === "object" && !Array.isArray(data)) {
         const resolution = data as { mode?: unknown; eventId?: unknown; eventYear?: unknown };
         if (resolution.mode === "standard") {
           seasonalEvent = null;
@@ -74,10 +74,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
             ? resolution.eventYear : Number(londonDateKey.slice(0, 4));
           seasonalEvent = getSeasonalEventsForYear(year).find((item) => item.id === resolution.eventId) ?? null;
         }
-      } else if (error) {
-        console.warn("Seasonal theme configuration could not be resolved; using the canonical annual calendar.");
       }
     } catch {
+      console.warn("Seasonal theme configuration could not be resolved; using the canonical annual calendar.");
       // Database outages never prevent public pages rendering; use the annual London calendar.
     }
   }

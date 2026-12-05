@@ -24,7 +24,17 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       create role service_role;
       create schema auth;
       create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb default '{}');
-      create table auth.sessions(id uuid primary key, user_id uuid not null references auth.users(id), created_at timestamptz default now(), not_after timestamptz);
+      create table auth.sessions(
+        id uuid primary key,
+        user_id uuid not null references auth.users(id),
+        created_at timestamptz default now(),
+        updated_at timestamptz default now(),
+        refreshed_at timestamp without time zone,
+        user_agent text,
+        tag text,
+        aal text,
+        not_after timestamptz
+      );
       create table auth.identities(id uuid primary key, user_id uuid not null references auth.users(id), provider text not null, provider_id text not null, identity_data jsonb not null default '{}', created_at timestamptz default now());
       create function auth.uid() returns uuid language sql stable
         as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -4179,5 +4189,38 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
   });
 
 
+
+
+  it("returns device-session timestamps as timezone-aware values", async () => {
+    const sessionId = "00000000-0000-4000-8000-000000000091";
+    await db.query(
+      `insert into auth.sessions(id,user_id,created_at,updated_at,refreshed_at,user_agent,tag,aal,not_after)
+       values($1,$2,'2026-12-04T09:00:00Z','2026-12-04T11:00:00Z','2026-12-04 10:00:00','Test browser','desktop','aal1','2027-01-04T00:00:00Z')`,
+      [sessionId, alice],
+    );
+    await act("authenticated", alice);
+    await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({ session_id: sessionId, aal: "aal1" })]);
+    const session = await db.query<{
+      refreshed_type: string;
+      last_active_type: string;
+      refreshed_is_utc: boolean;
+      last_active_is_utc: boolean;
+      is_current: boolean;
+    }>(
+      `select pg_typeof(refreshed_at)::text as refreshed_type,
+        pg_typeof(last_active_at)::text as last_active_type,
+        refreshed_at='2026-12-04T10:00:00Z'::timestamptz as refreshed_is_utc,
+        last_active_at='2026-12-04T10:00:00Z'::timestamptz as last_active_is_utc,
+        is_current
+       from public.list_my_device_sessions()`,
+    );
+    expect(session.rows).toEqual([{
+      refreshed_type: "timestamp with time zone",
+      last_active_type: "timestamp with time zone",
+      refreshed_is_utc: true,
+      last_active_is_utc: true,
+      is_current: true,
+    }]);
+  });
 
 });
