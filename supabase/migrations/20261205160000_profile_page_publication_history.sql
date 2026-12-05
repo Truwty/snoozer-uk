@@ -273,6 +273,40 @@ begin
 end
 $function$;
 
+create or replace function public.get_my_profile_page(p_profile uuid,p_page uuid)
+returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $function$
+declare actor uuid := snoozer.verified_user(); result jsonb;
+begin
+  select jsonb_build_object(
+    'id',page_row.id,'slug',page_row.slug,'title',page_row.title,
+    'nav_label',page_row.nav_label,'sort_order',page_row.sort_order,
+    'show_in_nav',page_row.show_in_nav,'indexable',page_row.indexable,
+    'is_published',page_row.is_published,
+    'seo_title',page_row.seo_title,'seo_description',page_row.seo_description,
+    'revision',page_row.revision,
+    'published_revision',(
+      select snapshot.revision
+      from snoozer.profiles profile_row
+      join snoozer.published_profile_pages snapshot
+        on snapshot.profile_id=profile_row.id
+       and snapshot.profile_revision=profile_row.published_revision
+      where profile_row.id=p_profile and snapshot.page_id=page_row.id
+        and snapshot.is_published
+      limit 1
+    ),
+    'published_at',page_row.published_at,
+    'content',page_row.content
+  ) into result
+  from snoozer.profile_pages page_row
+  where page_row.id=p_page and page_row.profile_id=p_profile and page_row.owner_id=actor;
+  if result is null then raise exception 'Page not found' using errcode='42501'; end if;
+  return result;
+end
+$function$;
+
 create or replace function public.list_my_profile_pages(p_profile uuid)
 returns jsonb
 language plpgsql stable security definer
@@ -290,12 +324,17 @@ begin
     'sort_order',page_row.sort_order,'show_in_nav',page_row.show_in_nav,'indexable',page_row.indexable,
     'seo_title',page_row.seo_title,'seo_description',page_row.seo_description,
     'revision',page_row.revision,'is_published',page_row.is_published,
-    'published_revision',case when exists(
-      select 1 from snoozer.profiles profile_row
+    'is_published',page_row.is_published,
+    'published_revision',(
+      select snapshot.revision
+      from snoozer.profiles profile_row
       join snoozer.published_profile_pages snapshot
-        on snapshot.profile_id=profile_row.id and snapshot.profile_revision=profile_row.published_revision
-      where profile_row.id=p_profile and snapshot.page_id=page_row.id and snapshot.is_published
-    ) then page_row.revision else null end,
+        on snapshot.profile_id=profile_row.id
+       and snapshot.profile_revision=profile_row.published_revision
+      where profile_row.id=p_profile and snapshot.page_id=page_row.id
+        and snapshot.is_published
+      limit 1
+    ),
     'published_at',page_row.published_at
   ) order by page_row.sort_order,page_row.created_at),'[]'::jsonb)
   into result
