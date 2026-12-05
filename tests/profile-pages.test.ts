@@ -85,6 +85,7 @@ describe("Multi-page Profiles 2.0 contracts", () => {
     expect(domains).toContain('const blockedPagePaths = new Set(');
     expect(domains).toContain('"studio"');
     expect(domains).toContain('"api"');
+    expect(domains).toContain('"health"');
     expect(domains).toContain('"store"');
     expect(domains).toContain('"appeal"');
     expect(domains).toContain('"account-restricted"');
