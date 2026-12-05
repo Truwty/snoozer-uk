@@ -1343,7 +1343,7 @@ grant execute on function public.get_published_profile_page(text,text),
   public.get_public_guestbook_entries(text,integer),
   public.get_public_poll_results(text,uuid,text),
   public.get_public_profile_reactions(text,text)
-  to anon,authenticated,service_role;
+  to service_role;
 grant execute on function public.list_indexable_profile_page_sitemap() to anon,authenticated;
 grant execute on function public.submit_profile_guestbook_page_entry(text,uuid,text,text,text),
   public.submit_public_poll_page_vote(text,uuid,uuid,uuid,text),
@@ -1351,7 +1351,7 @@ grant execute on function public.submit_profile_guestbook_page_entry(text,uuid,t
   public.submit_profile_guestbook_entry(text,text,text,text),
   public.submit_public_poll_vote(text,uuid,uuid,text),
   public.set_public_profile_reaction(text,text,text)
-  to anon,authenticated,service_role;
+  to service_role;
 grant execute on function public.submit_guestbook_entry_report(text,uuid,text,text),
   public.restore_publication(uuid,integer,integer),
   public.schedule_publication(uuid,integer,timestamptz)
