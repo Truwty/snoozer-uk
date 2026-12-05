@@ -3,7 +3,6 @@ import { receiveAnalytics } from "@/lib/analytics";
 import { analyticsDevice } from "@/lib/analytics-context";
 import { siteUrl } from "@/lib/env";
 import { sessionClient, storageAdmin } from "@/lib/supabase";
-import type { AnalyticsEvent } from "@/lib/analytics";
 
 export async function POST(request: Request) {
   const domain = publicDomainContext(request, siteUrl().origin);
