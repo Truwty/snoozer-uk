@@ -4282,6 +4282,24 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [profileId, pageId, JSON.stringify(unsafePageContent)],
     )).rejects.toMatchObject({ code: "22023" });
 
+    const freePlanLinks = Array.from({ length: 20 }, (_, index) => ({
+      label: "Page link " + (index + 1),
+      url: "https://example.org/project-" + (index + 1),
+    }));
+    const atLinkLimit = { ...pageContent, links: freePlanLinks };
+    expect(await result<number>(
+      "select public.save_profile_page_content($1,$2,1,$3::jsonb) as value",
+      [profileId, pageId, JSON.stringify(atLinkLimit)],
+    )).toBe(2);
+    const overLinkLimit = {
+      ...atLinkLimit,
+      links: [...freePlanLinks, { label: "Extra link", url: "https://example.org/extra" }],
+    };
+    await expect(db.query(
+      "select public.save_profile_page_content($1,$2,2,$3::jsonb)",
+      [profileId, pageId, JSON.stringify(overLinkLimit)],
+    )).rejects.toMatchObject({ code: "P1004" });
+
     await act("authenticated", bob);
     await expect(db.query(
       "select public.get_my_profile_page($1,$2)",
@@ -4290,7 +4308,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
 
     await act("authenticated", alice);
     await result(
-      "select public.publish_profile_page($1,$2,1) as value",
+      "select public.publish_profile_page($1,$2,2) as value",
       [profileId, pageId],
     );
     const publishedFirst = await result<{ id: string; title: string; revision: number }>(
