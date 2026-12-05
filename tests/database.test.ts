@@ -4289,6 +4289,15 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       [profileId, pageId, JSON.stringify(pageContent)],
     )).toBe(1);
 
+    const incompleteProjectSection = {
+      ...pageContent,
+      sections: [{ kind: "project", heading: "Project", body: "A project without a URL." }],
+    };
+    await expect(db.query(
+      "select public.save_profile_page_content($1,$2,1,$3::jsonb)",
+      [profileId, pageId, JSON.stringify(incompleteProjectSection)],
+    )).rejects.toMatchObject({ code: "22023" });
+
     const unsafePageContent = {
       ...pageContent,
       links: [{ label: "Local service", url: "http://localhost:3000/admin" }],
