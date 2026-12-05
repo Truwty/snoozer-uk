@@ -49,6 +49,7 @@
     display: grid;
     grid-template-columns: minmax(260px, clamp(270px, 24vw, 360px)) minmax(0, 1fr);
     align-items: start;
+    justify-items: stretch;
     gap: clamp(24px, 3.2vw, 58px);
     width: 100%;
     max-width: none;
