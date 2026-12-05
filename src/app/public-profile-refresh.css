@@ -912,3 +912,12 @@
   background: var(--designer-bg-overlay-color, #000);
   opacity: var(--designer-bg-overlay-opacity, 0);
 }
+
+.public-page-refresh .profile-card--bio-experience {
+  overflow: visible;
+  border-color: transparent;
+}
+
+.public-page-refresh .profile-card--bio-experience .profile-decoration {
+  background: none;
+}
