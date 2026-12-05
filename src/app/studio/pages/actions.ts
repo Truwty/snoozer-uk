@@ -197,3 +197,22 @@ export async function saveProfilePageContent(form: FormData): Promise<never> {
   revalidatePath("/studio/pages");
   redirect(studioHref("/studio/pages/" + page.data, profile.data) + "&notice=content-saved");
 }
+
+export async function publishProfilePage(form: FormData): Promise<never> {
+  const profile = profileIdSchema.safeParse(formString(form, "profile"));
+  const page = pageIdSchema.safeParse(formString(form, "page"));
+  const revision = integerSchema.safeParse(Number(formString(form, "revision")));
+  if (!profile.success) back("", "invalid");
+  if (!page.success || !revision.success) back(profile.data, "invalid");
+  const { client } = await requireAccount("/studio/pages");
+  const { error } = await client.rpc("publish_profile_page", {
+    p_profile: profile.data,
+    p_page: page.data,
+    p_expected: revision.data,
+  });
+  if (error?.code === "40001") back(profile.data, "conflict");
+  if (error) back(profile.data, "publish-error");
+  revalidatePath("/studio/pages");
+  revalidatePath("/" + formString(form, "username"));
+  back(profile.data, "published");
+}
