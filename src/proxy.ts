@@ -111,7 +111,7 @@ export async function proxy(request: NextRequest) {
   const host = (request.headers.get("host") ?? request.nextUrl.host).toLowerCase();
   const deploymentAlias = host !== siteUrl().host.toLowerCase() && host === process.env.RENDER_EXTERNAL_HOSTNAME?.toLowerCase();
   const custom = host !== siteUrl().host.toLowerCase() && !deploymentAlias;
-  const slug = request.nextUrl.pathname.match(/^\\/([a-zA-Z0-9-]+)\\/?$/)?.[1];
+  const slug = request.nextUrl.pathname.match(/^\/([a-zA-Z0-9-]+)\/?$/)?.[1];
   const checkPublicAddress = !custom && !deploymentAlias && Boolean(slug)
     && !isTopLevelPage(slug!)
     && username.safeParse(canonicalUsername(slug!)).success
