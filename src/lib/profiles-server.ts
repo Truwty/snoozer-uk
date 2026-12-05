@@ -8,6 +8,7 @@ import { canonicalUsername, draftProfile, publishedProfile, username } from "./p
 import { resolveEffects, type EffectTier } from "./profile-effects";
 import { resetLockedProfileDesignerOptions } from "./profile-designer";
 import { publicAchievements, type PublicAchievement } from "./achievement-badges";
+import { profilePageSlug, publicProfilePage, publicProfilePageNavigation } from "./profile-pages";
 
 export async function requireAccount(nextPath = "/studio") {
   const client = await sessionClient();
@@ -104,4 +105,34 @@ export const readPublished = cache(async (name: string) => {
     return renewed.data === null ? null : enforcePublicProfileTier(publishedProfile.parse(renewed.data));
   }
   return enforcePublicProfileTier(profile);
+});
+
+
+export const readPublishedProfilePages = cache(async (name: string) => {
+  const canonical = canonicalUsername(name);
+  if (!username.safeParse(canonical).success) return [];
+  const { data, error } = await anonymousClient().rpc("list_published_profile_pages", { p_name: canonical });
+  if (error) {
+    console.error("Published profile page navigation is unavailable:", error.message);
+    return [];
+  }
+  const parsed = publicProfilePageNavigation.safeParse(data);
+  if (!parsed.success) {
+    console.error("Published profile page navigation returned an invalid payload.");
+    return [];
+  }
+  return parsed.data;
+});
+
+export const readPublishedProfilePage = cache(async (name: string, slug: string) => {
+  const canonical = canonicalUsername(name);
+  const safeSlug = profilePageSlug.safeParse(slug);
+  if (!username.safeParse(canonical).success || !safeSlug.success) return null;
+  const { data, error } = await anonymousClient().rpc("get_published_profile_page", {
+    p_name: canonical,
+    p_slug: safeSlug.data,
+  });
+  if (error) throw new Error("Couldn’t load this profile page.");
+  if (data === null) return null;
+  return publicProfilePage.parse(data);
 });
