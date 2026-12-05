@@ -45,7 +45,7 @@ describe("Multi-page Profiles 2.0 contracts", () => {
 
   it("keeps the page quota separate and uses the approved per-plan limits", async () => {
     const [migration, entitlements, manager] = await Promise.all([
-      read("supabase/migrations/20261205130000_multi_page_profiles.sql"),
+      read("supabase/migrations/20261205162215_multi_page_profiles.sql"),
       read("src/lib/entitlements.ts"),
       read("src/app/studio/pages/page.tsx"),
     ]);
@@ -60,7 +60,7 @@ describe("Multi-page Profiles 2.0 contracts", () => {
   });
 
   it("uses revision-checked private drafts and immutable published page snapshots", async () => {
-    const migration = await read("supabase/migrations/20261205130000_multi_page_profiles.sql");
+    const migration = await read("supabase/migrations/20261205162215_multi_page_profiles.sql");
     for (const marker of [
       "create table snoozer.profile_pages",
       "create table snoozer.published_profile_pages",
@@ -95,7 +95,7 @@ describe("Multi-page Profiles 2.0 contracts", () => {
 
   it("keeps guestbook, polls and reactions separate for each published page", async () => {
     const [migration, guestbook, poll, reactions, analytics] = await Promise.all([
-      read("supabase/migrations/20261205140000_profile_page_widget_scope.sql"),
+      read("supabase/migrations/20261205162221_profile_page_widget_scope.sql"),
       read("src/app/api/v1/widgets/guestbook/route.ts"),
       read("src/app/api/v1/widgets/poll/route.ts"),
       read("src/app/api/v1/widgets/reactions/route.ts"),
@@ -114,16 +114,16 @@ describe("Multi-page Profiles 2.0 contracts", () => {
   it("does not expose drafts to public readers and includes only indexable published pages in the sitemap", async () => {
     const [server, sitemap, pageRoute] = await Promise.all([
       read("src/lib/profiles-server.ts"),
-      read("supabase/migrations/20261205130000_multi_page_profiles.sql"),
+      read("supabase/migrations/20261205162215_multi_page_profiles.sql"),
       read("src/app/[username]/[page]/page.tsx"),
     ]);
     expect(server).toContain('rpc("get_published_profile_page"');
     expect(server).toContain('rpc("get_published_profile_page_by_id"');
     expect(sitemap).toContain("page_row.indexable");
-    const entitlementMigration = await read("supabase/migrations/20261205170000_public_profile_effect_status.sql");
+    const entitlementMigration = await read("supabase/migrations/20261205162230_public_profile_effect_status.sql");
     expect(entitlementMigration).toContain("public_profile_effect_status");
     expect(sitemap).toContain("page_row.published_revision is not null");
-    const historyMigration = await read("supabase/migrations/20261205160000_profile_page_publication_history.sql");
+    const historyMigration = await read("supabase/migrations/20261205162228_profile_page_publication_history.sql");
     expect(historyMigration).toContain("snoozer.ready_profile_domain(p.id) is null");
     expect(historyMigration).toContain("root.activated_at is not null");
     expect(pageRoute).toContain("readPublishedProfilePage(canonicalName, slug)");
@@ -132,7 +132,7 @@ describe("Multi-page Profiles 2.0 contracts", () => {
 
   it("keeps page analytics distinct while maintaining profile-wide view totals", async () => {
     const [migration, manager, consent] = await Promise.all([
-      read("supabase/migrations/20261205150000_profile_page_analytics.sql"),
+      read("supabase/migrations/20261205162226_profile_page_analytics.sql"),
       read("src/app/studio/pages/page.tsx"),
       read("src/components/profile-analytics-consent.tsx"),
     ]);
