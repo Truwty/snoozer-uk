@@ -110,7 +110,7 @@ export async function proxy(request: NextRequest) {
       else if (request.headers.has("next-action") || !domainRoute(request.nextUrl.pathname, request.method, name.data)) domainFailure = 404;
       else {
         headers.set(domainHostHeader, host); headers.set(domainUserHeader, name.data);
-        if (request.nextUrl.pathname === "/" || /^\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/?$/.test(request.nextUrl.pathname)) domainTarget = name.data;
+        if (request.nextUrl.pathname === "/" || /^\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(request.nextUrl.pathname)) domainTarget = name.data;
       }
     }
   }
