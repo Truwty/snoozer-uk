@@ -453,8 +453,9 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   // The viewport canvas reserves two of its twelve grid cells for the
   // central identity panel. Any additional rows are calculated up front so
   // every published item remains inside the same fixed-height canvas.
-  const profileCanvasRows = Math.max(3, Math.ceil((visibleLayoutIndices.length + 2) / 4));
-  const profileCanvasMode = visibleLayoutIndices.length <= 6 ? "sketch" : "dense";
+  const profileCanvasHasLinks = visibleLayoutIndices.some((index) => layout.items[index]?.type === "links");
+  const profileCanvasRows = Math.max(3, Math.ceil((visibleLayoutIndices.length + 2 + (profileCanvasHasLinks ? 3 : 0)) / 4));
+  const profileCanvasMode = visibleLayoutIndices.length <= 6 && !profileCanvasHasLinks ? "sketch" : "dense";
   const frame: NonNullable<PublishedProfile["appearance"]["avatarFrame"]> = profile.appearance.avatarFrame ?? { style: "none" };
   const backgroundAdjustments: NonNullable<PublishedProfile["appearance"]["backgroundAdjustments"]> = profile.appearance.backgroundAdjustments ?? {};
   const entranceAnimations = profile.appearance.entranceAnimations;
