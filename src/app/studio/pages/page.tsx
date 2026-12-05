@@ -173,6 +173,7 @@ export default async function PagesManagerPage({ searchParams }: { searchParams:
               <input type="hidden" name="profile" value={draft.profile_id}/>
               <input type="hidden" name="page" value={page.id}/>
               <input type="hidden" name="revision" value={page.revision}/>
+              <input type="hidden" name="username" value={draft.username}/>
               <button className="button small" type="submit">Publish page</button>
             </form>}
             {live && <form action={unpublishProfilePage}>
