@@ -12,6 +12,7 @@ const integerSchema = z.number().int().nonnegative();
 
 function back(profileId: string, notice: string): never {
   if (!profileId) redirect("/studio");
+  if (!profileId) redirect("/studio");
   const href = studioHref("/studio/pages", profileId);
   redirect(href + (href.includes("?") ? "&" : "?") + "notice=" + encodeURIComponent(notice));
 }
