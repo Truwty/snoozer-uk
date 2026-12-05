@@ -4420,6 +4420,9 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       ["alice-pages", pageId, "c".repeat(64)],
     );
     expect(reaction).toMatchObject({ selected: "heart", counts: { heart: 1 } });
+    // Direct private-table isolation assertions run as the fixture's privileged
+    // connection; the public widget RPCs above were exercised as service_role.
+    await db.exec("reset role");
     expect(await result<number>(
       "select count(*)::integer as value from snoozer.profile_widget_reactions where profile_id=$1 and page_id is null",
       [profileId],
