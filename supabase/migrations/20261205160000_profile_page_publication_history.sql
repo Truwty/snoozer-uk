@@ -456,7 +456,9 @@ as $function$
   join snoozer.published_profile_pages v
     on v.profile_id=root.profile_id and v.profile_revision=root.revision
   where p.published_revision is not null
+    and root.activated_at is not null
     and not snoozer.public_profile_blocked(p.id,p.owner_id)
+    and snoozer.ready_profile_domain(p.id) is null
     and v.is_published and v.indexable
   order by p.username,v.slug
 $function$;
