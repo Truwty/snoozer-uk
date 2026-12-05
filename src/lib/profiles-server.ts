@@ -136,3 +136,17 @@ export const readPublishedProfilePage = cache(async (name: string, slug: string)
   if (data === null) return null;
   return publicProfilePage.parse(data);
 });
+
+
+export const readPublishedProfilePageById = cache(async (name: string, pageId: string) => {
+  const canonical = canonicalUsername(name);
+  const safeId = z.uuid().safeParse(pageId);
+  if (!username.safeParse(canonical).success || !safeId.success) return null;
+  const { data, error } = await anonymousClient().rpc("get_published_profile_page_by_id", {
+    p_name: canonical,
+    p_page: safeId.data,
+  });
+  if (error) throw new Error("Couldn’t load this profile page.");
+  if (data === null) return null;
+  return publicProfilePage.parse(data);
+});
