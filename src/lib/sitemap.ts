@@ -2,8 +2,9 @@ import { discoveryCategories } from "./discovery";
 import type { MetadataRoute } from "next";
 
 export type SitemapProfile = { username: string; last_modified: string };
+export type SitemapProfilePage = { username: string; slug: string; last_modified: string };
 
-export function sitemapEntries(origin: URL, profiles: readonly SitemapProfile[]): MetadataRoute.Sitemap {
+export function sitemapEntries(origin: URL, profiles: readonly SitemapProfile[], pages: readonly SitemapProfilePage[] = []): MetadataRoute.Sitemap {
   return [
     { url: origin.href, changeFrequency: "weekly", priority: 1 },
     { url: new URL("/templates", origin).href, changeFrequency: "monthly", priority: 0.7 },
@@ -16,6 +17,12 @@ export function sitemapEntries(origin: URL, profiles: readonly SitemapProfile[])
       lastModified: new Date(profile.last_modified),
       changeFrequency: "weekly" as const,
       priority: 0.6,
+    })),
+    ...pages.map((page) => ({
+      url: new URL(`/${encodeURIComponent(page.username)}/${encodeURIComponent(page.slug)}`, origin).href,
+      lastModified: new Date(page.last_modified),
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
     })),
   ];
 }
