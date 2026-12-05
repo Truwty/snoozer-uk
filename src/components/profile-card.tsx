@@ -407,10 +407,11 @@ function LayoutBlock({
   </div>;
 }
 
-export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, previewLabel = "Page preview", discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, selectedLayoutKey, entryExperience = false, achievements = [], cosmetics = [] }: {
+export function ProfileCard({ profile, avatarSrc, galleryBase, pageId, preview = false, previewLabel = "Page preview", discordPresence = null, discordPresenceRetry = false, reportBaseUrl, onMoveLayoutItem, onSelectLayoutItem, selectedLayoutKey, entryExperience = false, achievements = [], cosmetics = [] }: {
   profile: PublishedProfile;
   avatarSrc?: string;
   galleryBase?: string;
+  pageId?: string;
   preview?: boolean;
   previewLabel?: string;
   discordPresence?: DiscordPresencePublic | null;
@@ -708,7 +709,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
   }
 
   function renderWidgets(onlyKind?: ProfileWidgetKind) {
-    return <InteractiveProfileWidgets widgets={profile.widgets} username={profile.username} preview={preview}
+    return <InteractiveProfileWidgets widgets={profile.widgets} username={profile.username} pageId={pageId} preview={preview}
       reportBaseUrl={reportBaseUrl} hideGuestbook={entryExperience && !entered} onlyKind={onlyKind} />;
   }
 
