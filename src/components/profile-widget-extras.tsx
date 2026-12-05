@@ -82,9 +82,9 @@ export function AvailabilityStatusWidget({ heading, status, message, nextAvailab
   </section>;
 }
 
-function readExistingReactionToken(username: string) {
+function readExistingReactionToken(username: string, pageId?: string) {
   try {
-    const token = window.localStorage.getItem("snoozer-profile-widget-visitor-v1:reactions:" + username);
+    const token = window.localStorage.getItem("snoozer-profile-widget-visitor-v1:reactions:" + username + (pageId ? ":" + pageId : ""));
     return token && tokenPattern.test(token) ? token : null;
   } catch { return null; }
 }
@@ -100,8 +100,8 @@ function isReactionPayload(value: unknown): value is ReactionPayload {
     && Number((record.counts as Record<string, unknown>)[choice.key]) >= 0);
 }
 
-export function ProfileReactionsWidget({ username, heading, style, preview = false }: {
-  username: string; heading: string; style: "compact" | "pills"; preview?: boolean;
+export function ProfileReactionsWidget({ username, pageId, heading, style, preview = false }: {
+  username: string; pageId?: string; heading: string; style: "compact" | "pills"; preview?: boolean;
 }) {
   const [selected, setSelected] = useState<ReactionKey | null>(null);
   const [counts, setCounts] = useState<Record<ReactionKey, number>>({ heart: 0, fire: 0, clap: 0, sparkles: 0, eyes: 0 });
@@ -111,9 +111,9 @@ export function ProfileReactionsWidget({ username, heading, style, preview = fal
 
   useEffect(() => {
     if (preview) return;
-    const stored = readExistingReactionToken(username);
+    const stored = readExistingReactionToken(username, pageId);
     visitorToken.current = stored;
-    const query = new URLSearchParams({ username });
+    const query = new URLSearchParams({ username, ...(pageId ? { pageId } : {}) });
     if (stored) query.set("visitorToken", stored);
     const controller = new AbortController();
     void fetch("/api/v1/widgets/reactions?" + query.toString(), { cache: "no-store", signal: controller.signal })
@@ -128,20 +128,20 @@ export function ProfileReactionsWidget({ username, heading, style, preview = fal
       })
       .catch(() => { if (!controller.signal.aborted) setNotice("Reactions are temporarily unavailable."); });
     return () => controller.abort();
-  }, [username, preview]);
+  }, [username, pageId, preview]);
 
   async function chooseReaction(key: ReactionKey) {
     if (preview || busy) return;
     setBusy(true);
     setNotice("");
     try {
-      const token = visitorToken.current ?? widgetVisitorToken("reactions:" + username);
+      const token = visitorToken.current ?? widgetVisitorToken("reactions:" + username + (pageId ? ":" + pageId : ""));
       visitorToken.current = token;
       const reaction = selected === key ? null : key;
       const response = await fetch("/api/v1/widgets/reactions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, visitorToken: token, reaction }),
+        body: JSON.stringify({ username, ...(pageId ? { pageId } : {}), visitorToken: token, reaction }),
       });
       const payload: unknown = await response.json();
       if (response.status === 429) throw new Error("You've reacted recently. Try again in a moment.");
