@@ -4391,6 +4391,21 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select public.publish_profile_page($1,$2,2) as value",
       [profileId, pageId],
     );
+    const publishedPageReadGrants = await result<{
+      anonymousRead: boolean;
+      authenticatedRead: boolean;
+      anonymousDraftRead: boolean;
+    }>(`select jsonb_build_object(
+      'anonymousRead', has_function_privilege('anon', 'public.get_published_profile_page(text,text)', 'EXECUTE'),
+      'authenticatedRead', has_function_privilege('authenticated', 'public.get_published_profile_page(text,text)', 'EXECUTE'),
+      'anonymousDraftRead', has_function_privilege('anon', 'public.get_my_profile_page(uuid,uuid)', 'EXECUTE')
+    ) as value`);
+    expect(publishedPageReadGrants).toEqual({
+      anonymousRead: true,
+      authenticatedRead: true,
+      anonymousDraftRead: false,
+    });
+
     const publishedFirst = await result<{ id: string; title: string; revision: number }>(
       "select public.get_published_profile_page('alice-pages','portfolio') as value",
     );
