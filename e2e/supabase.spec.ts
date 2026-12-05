@@ -1144,12 +1144,16 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
         return {
           documentHeight: document.documentElement.scrollHeight,
           viewportHeight,
+          pageTop: main.getBoundingClientRect().top,
+          bannerDisplay: getComputedStyle(document.querySelector(".seasonal-world-banner") ?? document.createElement("div")).display,
           columns: layout ? getComputedStyle(layout).gridTemplateColumns.split(" ").length : 0,
           rows: layout ? getComputedStyle(layout).gridTemplateRows.split(" ").length : 0,
           mode: layout?.dataset.layoutMode ?? "",
           rects,
         };
       });
+      expect(viewportLayout.pageTop).toBe(0);
+      expect(viewportLayout.bannerDisplay).toBe("none");
       expect(viewportLayout.documentHeight).toBeLessThanOrEqual(viewportLayout.viewportHeight);
       expect(viewportLayout.columns).toBe(4);
       expect(viewportLayout.rows).toBeGreaterThanOrEqual(3);
