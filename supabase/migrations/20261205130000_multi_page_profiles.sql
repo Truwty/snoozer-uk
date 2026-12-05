@@ -269,7 +269,7 @@ begin
       'api','studio','owner','sign-in','sign-up','help','forgot-password','reset-password',
       'media','auth','account','status','terms','privacy','legal','report','gift',
       'leaderboard','discover','templates','pricing','maintenance','profile-not-found',
-      'events','collections','paste','store','appeal','account-restricted'
+      'events','collections','paste','health','store','appeal','account-restricted'
     ]::text[])
     or safe_title = '' or char_length(safe_title) > 70
   then
@@ -325,7 +325,7 @@ begin
       'api','studio','owner','sign-in','sign-up','help','forgot-password','reset-password',
       'media','auth','account','status','terms','privacy','legal','report','gift',
       'leaderboard','discover','templates','pricing','maintenance','profile-not-found',
-      'events','collections','paste','store','appeal','account-restricted'
+      'events','collections','paste','health','store','appeal','account-restricted'
     ]::text[])
     or safe_title = '' or char_length(safe_title) > 70
     or safe_nav = '' or char_length(safe_nav) > 32
