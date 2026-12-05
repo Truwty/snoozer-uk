@@ -416,3 +416,365 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   Fixed-viewport floating canvas — no document-length profile page on desktop.
+   The six-card arrangement follows the supplied layout reference exactly:
+   two top cards, one middle-left card, three bottom cards, identity in centre.
+   Profiles with more than six visible items use the adaptive dense grid.
+   -------------------------------------------------------------------------- */
+@media (min-width: 960px) {
+  body:has(.public-page-refresh) {
+    block-size: 100svh;
+    max-block-size: 100svh;
+    overflow: hidden;
+    padding-block: 0 !important;
+  }
+
+  .public-page-refresh {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100svh;
+    min-block-size: 100svh;
+    max-block-size: 100svh;
+    overflow: hidden;
+    padding:
+      max(56px, calc(env(safe-area-inset-top) + 46px))
+      max(20px, calc(env(safe-area-inset-right) + 12px))
+      max(30px, calc(env(safe-area-inset-bottom) + 14px))
+      max(20px, calc(env(safe-area-inset-left) + 12px));
+  }
+
+  .public-profile-stage {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: none;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .public-page-refresh .profile-entry-shell,
+  .public-page-refresh .profile-entry-shell > .profile-card--bio-experience {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: none;
+    max-block-size: 100%;
+    overflow: hidden;
+  }
+
+  .public-page-refresh .profile-card--bio-experience {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    min-block-size: 0;
+    max-inline-size: none;
+    max-block-size: 100%;
+    overflow: hidden;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-inner {
+    box-sizing: border-box;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-block-size: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--profile-layout-rows, 3), minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    grid-auto-flow: row;
+    align-content: stretch;
+    align-items: stretch;
+    justify-items: stretch;
+    gap: clamp(10px, 1.2vw, 20px);
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: none;
+    max-block-size: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity {
+    grid-column: 2 / span 2;
+    grid-row: 2;
+    box-sizing: border-box;
+    position: relative;
+    inset: auto;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(5px, .8vh, 11px);
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: none;
+    max-block-size: 100%;
+    margin: 0;
+    padding: clamp(12px, 1.25vw, 22px);
+    overflow: hidden;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity .profile-avatar-frame {
+    flex: 0 0 auto;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity .avatar {
+    inline-size: clamp(58px, 6.4vw, 94px);
+    block-size: clamp(58px, 6.4vw, 94px);
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-name-heading {
+    font-size: clamp(1.2rem, 2vw, 2rem);
+    line-height: 1.02;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity .profile-handle {
+    font-size: clamp(.65rem, .75vw, .82rem);
+    line-height: 1.15;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-bio {
+    max-width: 34ch;
+    max-height: 2.8em;
+    margin: 0;
+    overflow: hidden;
+    font-size: clamp(.68rem, .78vw, .82rem);
+    line-height: 1.4;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity .profile-achievement-strip,
+  .public-page-refresh .profile-card--bio-experience .profile-identity .profile-achievement-list {
+    flex: 0 0 auto;
+    max-width: 100%;
+    gap: 4px;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-identity .profile-audio-player {
+    flex: 0 0 auto;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    margin-block-start: 2px;
+    padding: clamp(7px, .7vw, 12px);
+  }
+
+  /* Six-position reference layout: top-left, top-right, middle-left,
+     bottom-left, bottom-centre and bottom-right. */
+  .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="sketch"] .profile-layout-block {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="sketch"] .profile-layout-block[data-layout-position="0"] {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="sketch"] .profile-layout-block[data-layout-position="1"] {
+    grid-row: 1;
+    grid-column: 4;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="sketch"] .profile-layout-block[data-layout-position="2"] {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="sketch"] .profile-layout-block[data-layout-position="3"] {
+    grid-row: 3;
+    grid-column: 1;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="sketch"] .profile-layout-block[data-layout-position="4"] {
+    grid-row: 3;
+    grid-column: 2 / span 2;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="sketch"] .profile-layout-block[data-layout-position="5"] {
+    grid-row: 3;
+    grid-column: 4;
+  }
+
+  /* Beyond six cards, fill the remaining on-screen grid cells around the
+     fixed central identity panel. The row count is supplied by the renderer. */
+  .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="dense"] {
+    grid-auto-flow: row dense;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout[data-layout-mode="dense"] .profile-identity {
+    grid-row: 2;
+    grid-column: 2 / span 2;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    justify-self: stretch;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="full"],
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="half"],
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="widget"][data-widget-width="third"],
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="section"],
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block[data-layout-type="links"],
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block:has(> .profile-content-block[data-width="half"]),
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block:has(> .profile-content-block[data-width="third"]) {
+    grid-column: auto;
+    max-inline-size: 100%;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block > .profile-widgets,
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block > .profile-content-block,
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block > .profile-text-section,
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block > .profile-social-links,
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block > .profile-text-links {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-block > .profile-widgets {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-widget-slot,
+  .public-page-refresh .profile-card--bio-experience .profile-widget {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-widget {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(4px, .6vh, 8px);
+    padding: clamp(10px, 1vw, 17px);
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-widget h2 {
+    flex: 0 0 auto;
+    margin: 0 0 4px;
+    font-size: clamp(.74rem, .9vw, .98rem);
+    line-height: 1.15;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-widget :is(p,li,summary,small,figcaption) {
+    font-size: clamp(.64rem, .75vw, .8rem);
+    line-height: 1.35;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-content-block,
+  .public-page-refresh .profile-card--bio-experience .profile-text-section {
+    box-sizing: border-box;
+    display: block;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    padding: clamp(10px, 1vw, 16px);
+    border-radius: 14px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout-controls {
+    display: none;
+  }
+
+  .public-page-refresh .profile-card--bio-experience[data-effect-interaction="tilt"]:hover {
+    transform: none !important;
+  }
+
+  /* These controls sit outside the canvas flow so they never create a
+     second page below the profile. */
+  .public-profile-stage .analytics-preference {
+    position: fixed;
+    z-index: 20;
+    inset-inline-start: max(16px, env(safe-area-inset-left));
+    inset-block-end: max(8px, env(safe-area-inset-bottom));
+    inline-size: min(24rem, calc(100vw - 32px));
+    max-block-size: min(30svh, 12rem);
+    margin: 0;
+    overflow: auto;
+    padding: 7px 10px;
+    background: rgba(8, 12, 18, .76);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .public-profile-stage .analytics-preference[open] {
+    max-block-size: min(50svh, 22rem);
+  }
+
+  .public-profile-stage .public-report-link {
+    position: fixed;
+    z-index: 20;
+    inset-inline-end: max(16px, env(safe-area-inset-right));
+    inset-block-end: max(8px, env(safe-area-inset-bottom));
+    min-height: 24px;
+    margin: 0;
+    padding: 4px 6px;
+    background: rgba(8, 12, 18, .55);
+  }
+
+  /* Related creators remain available on smaller screens; on desktop the
+     viewport profile is the complete first-screen composition. */
+  .public-related-stage {
+    display: none !important;
+  }
+}
