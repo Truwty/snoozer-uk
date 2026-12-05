@@ -4316,6 +4316,14 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select public.save_profile_page_content($1,$2,1,$3::jsonb) as value",
       [profileId, pageId, JSON.stringify(atLinkLimit)],
     )).toBe(2);
+
+    const linkUsageAtLimit = await result<{ quotas: { links: number }; usage: { draftLinks: number } }>(
+      "select public.get_my_plan() as value",
+    );
+    expect(linkUsageAtLimit).toMatchObject({
+      quotas: { links: 20 },
+      usage: { draftLinks: 20 },
+    });
     const overLinkLimit = {
       ...atLinkLimit,
       links: [...freePlanLinks, { label: "Extra link", url: "https://example.org/extra" }],
