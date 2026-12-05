@@ -7,44 +7,16 @@ alter table snoozer.plan_versions
   add column pages_per_profile integer not null default 1
   check (pages_per_profile between 1 and 50);
 
--- Keep the Free plan's existing version number stable; it has no paid
--- grants to migrate. Upgrade its single public entitlement row in place.
+-- This is a new entitlement dimension only. Existing plan version numbers,
+-- profile/link/media quotas, active grant references, subscriptions and prices
+-- are intentionally not rewritten.
 update snoozer.plan_versions
-set pages_per_profile=3
-where plan='free'
-  and version=(select max(latest.version) from snoozer.plan_versions latest where latest.plan='free');
-
--- Paid tiers receive a new immutable entitlement version; active grants are
--- advanced without changing prices, billing state or Stripe references.
-insert into snoozer.plan_versions (
-  plan, version, profiles, links, media_bytes, domains, aliases, analytics_days,
-  team_seats, premium_layouts, advanced_effects, scheduled_publishing,
-  ab_testing, remove_branding, advanced_seo, priority_support, api_access,
-  custom_badges, pages_per_profile
-)
-select
-  source.plan, source.version + 1, source.profiles, source.links, source.media_bytes,
-  source.domains, source.aliases, source.analytics_days, source.team_seats,
-  source.premium_layouts, source.advanced_effects, source.scheduled_publishing,
-  source.ab_testing, source.remove_branding, source.advanced_seo,
-  source.priority_support, source.api_access, source.custom_badges,
-  case source.plan when 'free' then 3 when 'plus' then 10 when 'pro' then 25 else 50 end
-from snoozer.plan_versions source
-where source.plan <> 'free'
-  and source.version = (select max(latest.version) from snoozer.plan_versions latest where latest.plan = source.plan);
-
--- Existing paid grants keep their exact plan and billing status, but move to
--- the copied entitlement version so every active plan receives the new page
--- allowance. No Stripe subscription, price or payment row is modified.
-update snoozer.entitlement_grants grant_row
-set plan_version = grant_row.plan_version + 1
-where grant_row.revoked_at is null
-  and grant_row.expires_at > now()
-  and exists (
-    select 1 from snoozer.plan_versions next_version
-    where next_version.plan = grant_row.plan
-      and next_version.version = grant_row.plan_version + 1
-  );
+set pages_per_profile = case plan
+  when 'free' then 3
+  when 'plus' then 10
+  when 'pro' then 25
+  else 50
+end;
 
 -- This validator deliberately reuses the existing strict allow-list validators
 -- for profile blocks, widgets, appearance and page layout. Text is always
