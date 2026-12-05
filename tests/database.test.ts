@@ -4337,7 +4337,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       revision: number;
       appearance: unknown;
       widgets: unknown;
-      page_layout: unknown;
+      pageLayout: unknown;
       blocks: unknown;
     }>("select public.get_draft() as value");
     await expect(db.query(
@@ -4352,7 +4352,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
         rootDraft.revision,
         JSON.stringify(rootDraft.appearance),
         JSON.stringify(rootDraft.widgets),
-        JSON.stringify(rootDraft.page_layout),
+        JSON.stringify(rootDraft.pageLayout),
         JSON.stringify(rootDraft.blocks),
       ],
     )).rejects.toMatchObject({ code: "P1004" });
