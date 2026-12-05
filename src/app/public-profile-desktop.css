@@ -837,3 +837,26 @@
     overscroll-behavior: auto;
   }
 }
+
+
+/* Final override after legacy width resets: social navigation owns a full
+   row in the fixed desktop canvas, so seven or more icons never wrap into a
+   second page-height row. */
+@media (min-width: 960px) {
+  .public-page-refresh .profile-card--bio-experience .profile-layout.profile-sections .profile-layout-block[data-layout-type="links"] {
+    grid-column: 1 / -1 !important;
+    justify-self: stretch;
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  .public-page-refresh .profile-card--bio-experience .profile-layout.profile-sections > .profile-social-links {
+    grid-column: 1 / -1 !important;
+    justify-self: stretch;
+    inline-size: 100%;
+    max-inline-size: none;
+    flex-wrap: nowrap;
+    justify-content: center;
+    overflow: hidden;
+  }
+}
