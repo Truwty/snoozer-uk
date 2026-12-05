@@ -92,7 +92,7 @@ export default async function PublicProfileSubpage({ params }: Props) {
       <section className="public-profile-stage" aria-label={page.title + " — " + profile.display_name}>
         <ProfilePageNavigation username={profile.username} pages={pages} current={page.slug} customDomain={Boolean(profile.custom_domain)}/>
         <header className="profile-subpage-heading"><p className="profile-subpage-eyebrow">{page.nav_label}</p><h1>{page.title}</h1></header>
-        <ProfileCard entryExperience profile={pageProfile} achievements={achievements} cosmetics={cosmetics}
+        <ProfileCard entryExperience pageId={page.id} profile={pageProfile} achievements={achievements} cosmetics={cosmetics}
           discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh}
           reportBaseUrl={siteUrl().origin} galleryBase={"/media/gallery/" + profile.username}
           avatarSrc={avatarPath(profile.username, profile.avatar)}/>
