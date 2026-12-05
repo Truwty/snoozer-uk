@@ -185,12 +185,13 @@ returns jsonb
 language sql stable security definer
 set search_path = ''
 as $function$
-  select case when poll_config->>'enabled'='true'
-    and poll_config->>'id'=p_poll::text
+  select case when v.content->'widgets'->'poll'->>'enabled'='true'
+    and v.content->'widgets'->'poll'->>'id'=p_poll::text
     and (
-      poll_config->>'showResultsBeforeVote'='true'
-      or poll_config->>'open'='false'
-      or (poll_config->>'closesAt' is not null and (poll_config->>'closesAt')::timestamptz<=now())
+      v.content->'widgets'->'poll'->>'showResultsBeforeVote'='true'
+      or v.content->'widgets'->'poll'->>'open'='false'
+      or (v.content->'widgets'->'poll'->>'closesAt' is not null
+        and (v.content->'widgets'->'poll'->>'closesAt')::timestamptz<=now())
       or exists(select 1 from snoozer.poll_votes mine
         where mine.profile_id=p.id and mine.page_id=p_page
           and mine.poll_id=p_poll and mine.visitor_hash=p_visitor_hash)
@@ -201,8 +202,6 @@ as $function$
   join snoozer.profile_pages page_row on page_row.profile_id=p.id
   join snoozer.published_profile_pages v
     on v.page_id=page_row.id and v.revision=page_row.published_revision
-  cross join lateral (select v.content->'widgets'->'poll' as poll_config) config
-  cross join lateral (select config.poll_config) pc
   left join lateral (
     select count(*)::integer as total,
       coalesce(jsonb_object_agg(counts.option_id::text,counts.votes),'{}'::jsonb) as counts
@@ -217,6 +216,7 @@ as $function$
     and p.published_revision is not null
     and not snoozer.public_profile_blocked(p.id,p.owner_id)
     and page_row.id=p_page and page_row.published_revision is not null
+    and v.content->'widgets'->'poll'->>'id'=p_poll::text
   limit 1
 $function$;
 
