@@ -82,3 +82,10 @@ export const studioProfilePage = profilePageSummary.extend({
   content: profilePageContent,
 });
 export type StudioProfilePage = z.infer<typeof studioProfilePage>;
+
+export const profilePagesAnalytics = z.array(z.strictObject({
+  pageId: z.uuid(),
+  views: z.number().int().nonnegative(),
+  clicks: z.number().int().nonnegative(),
+  retentionDays: z.number().int().min(0).max(3650),
+}));
