@@ -25,6 +25,7 @@ describe("Studio 2.0 navigation", () => {
     expect(allItems.map((item) => item.href)).toEqual([
       "/studio",
       "/studio/builder",
+      "/studio/pages",
       "/studio/customize",
       "/studio/cosmetics",
       "/studio/links",
