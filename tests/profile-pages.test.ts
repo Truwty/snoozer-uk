@@ -85,6 +85,9 @@ describe("Multi-page Profiles 2.0 contracts", () => {
     expect(domains).toContain('const blockedPagePaths = new Set(');
     expect(domains).toContain('"studio"');
     expect(domains).toContain('"api"');
+    expect(domains).toContain('"store"');
+    expect(domains).toContain('"appeal"');
+    expect(domains).toContain('"account-restricted"');
     expect(proxy).toContain('domainTarget = name.data');
     expect(proxy).toContain('request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname');
   });
@@ -116,6 +119,8 @@ describe("Multi-page Profiles 2.0 contracts", () => {
     expect(server).toContain('rpc("get_published_profile_page"');
     expect(server).toContain('rpc("get_published_profile_page_by_id"');
     expect(sitemap).toContain("page_row.indexable");
+    const entitlementMigration = await read("supabase/migrations/20261205170000_public_profile_effect_status.sql");
+    expect(entitlementMigration).toContain("public_profile_effect_status");
     expect(sitemap).toContain("page_row.published_revision is not null");
     expect(pageRoute).toContain("readPublishedProfilePage(username, slug)");
     expect(pageRoute).toContain("notFound()");
