@@ -271,7 +271,6 @@ begin
 
   if safe_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
     or char_length(safe_slug) not between 1 and 48
-    or exists (select 1 from snoozer.reserved_names where name=safe_slug)
     or safe_slug = any(array[
       'api','studio','owner','sign-in','sign-up','help','forgot-password','reset-password',
       'media','auth','account','status','terms','privacy','legal','report','gift',
@@ -328,7 +327,6 @@ declare
 begin
   if safe_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
     or char_length(safe_slug) not between 1 and 48
-    or exists (select 1 from snoozer.reserved_names where name=safe_slug)
     or safe_slug = any(array[
       'api','studio','owner','sign-in','sign-up','help','forgot-password','reset-password',
       'media','auth','account','status','terms','privacy','legal','report','gift',
