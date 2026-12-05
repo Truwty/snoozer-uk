@@ -1125,18 +1125,25 @@ begin
   end if;
 
   content := snoozer.profile_draft(p_profile);
+
+  -- Preserve the long-standing 12-argument save path: it accepts the legacy
+  -- section/page-layout representation used by existing scheduled drafts.
+  -- The immutable page set is captured immediately afterwards, under the same
+  -- transaction and root revision, so scheduled activation remains atomic.
   saved := public.save_profile(
-    p_profile,p_expected,current.display_name,current.bio,current.theme,current.indexable,
-    content->'links',true,false,
+    p_profile,p_expected,current.display_name,current.bio,current.theme,
+    current.indexable,content->'links',true,false,
     (select coalesce(jsonb_agg(jsonb_build_object('hidden',false,'locked',false)||value),'[]'::jsonb)
       from jsonb_array_elements(content->'sections')),
-    current.appearance,jsonb_build_object('title',current.seo_title,'description',current.seo_description),
-    current.widgets,current.page_layout,current.blocks
+    current.appearance,
+    jsonb_build_object('title',current.seo_title,'description',current.seo_description)
   );
+  perform snoozer.snapshot_profile_pages(p_profile,actor,saved);
 
   update snoozer.published_profiles set activated_at=null
   where profile_id=p_profile and revision=saved;
   update snoozer.profiles set published_revision=current.published_revision where id=p_profile;
+
   insert into snoozer.publication_schedules(profile_id,revision,expected_live_revision,run_at,state)
   values(p_profile,saved,current.published_revision,p_run_at,'pending')
   on conflict(profile_id) do update set revision=excluded.revision,
