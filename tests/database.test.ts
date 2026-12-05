@@ -4223,4 +4223,224 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     }]);
   });
 
+
+  it("publishes page snapshots with the root revision, isolates widget data and restores history", async () => {
+    await act("authenticated", alice);
+    await claim("alice-pages");
+    const profileId = (await draft() as { profile_id: string }).profile_id;
+    expect(await save(0, "Alice Pages", [], true)).toBe(1);
+
+    const pageId = await result<string>(
+      "select public.create_profile_page($1,'portfolio','Portfolio') as value",
+      [profileId],
+    );
+    expect(pageId).toMatch(/^[0-9a-f-]{36}$/i);
+    await result(
+      "select public.create_profile_page($1,'contact','Contact') as value",
+      [profileId],
+    );
+    await expect(db.query(
+      "select public.create_profile_page($1,'faq','FAQ')",
+      [profileId],
+    )).rejects.toMatchObject({ code: "P1012" });
+
+    const widgets = structuredClone(defaultProfileWidgets);
+    widgets.guestbook.enabled = true;
+    widgets.poll = {
+      ...widgets.poll,
+      enabled: true,
+      id: randomUUID(),
+      question: "Which project should launch next?",
+      options: [
+        { id: randomUUID(), label: "Project A" },
+        { id: randomUUID(), label: "Project B" },
+      ],
+      open: true,
+      closesAt: null,
+      showResultsBeforeVote: false,
+    };
+    widgets.reactions.enabled = true;
+
+    const pageContent = {
+      sections: [],
+      links: [],
+      widgets,
+      blocks: [],
+      pageLayout: { version: 1, items: [] },
+    };
+    expect(await result<number>(
+      "select public.save_profile_page_content($1,$2,0,$3::jsonb) as value",
+      [profileId, pageId, JSON.stringify(pageContent)],
+    )).toBe(1);
+
+    const unsafePageContent = {
+      ...pageContent,
+      links: [{ label: "Local service", url: "http://localhost:3000/admin" }],
+    };
+    await expect(db.query(
+      "select public.save_profile_page_content($1,$2,1,$3::jsonb)",
+      [profileId, pageId, JSON.stringify(unsafePageContent)],
+    )).rejects.toMatchObject({ code: "22023" });
+
+    const freePlanLinks = Array.from({ length: 20 }, (_, index) => ({
+      label: "Page link " + (index + 1),
+      url: "https://example.org/project-" + (index + 1),
+    }));
+    const atLinkLimit = { ...pageContent, links: freePlanLinks };
+    expect(await result<number>(
+      "select public.save_profile_page_content($1,$2,1,$3::jsonb) as value",
+      [profileId, pageId, JSON.stringify(atLinkLimit)],
+    )).toBe(2);
+    const overLinkLimit = {
+      ...atLinkLimit,
+      links: [...freePlanLinks, { label: "Extra link", url: "https://example.org/extra" }],
+    };
+    await expect(db.query(
+      "select public.save_profile_page_content($1,$2,2,$3::jsonb)",
+      [profileId, pageId, JSON.stringify(overLinkLimit)],
+    )).rejects.toMatchObject({ code: "P1004" });
+
+    const planUsage = await result<{ quotas: { links: number; pages: number }; usage: { draftLinks: number } }>(
+      "select public.get_my_plan() as value",
+    );
+    expect(planUsage).toMatchObject({
+      quotas: { links: 20, pages: 3 },
+      usage: { draftLinks: 20 },
+    });
+
+    await expect(db.query(
+      `select public.save_profile(
+        $1,
+        (select revision from snoozer.profiles where id=$1),
+        'Alice Pages','Bio','lagoon',false,
+        '[{"label":"Homepage extra","url":"https://example.org/home-extra"}]'::jsonb,
+        false,false,'[]'::jsonb,
+        (select appearance from snoozer.profiles where id=$1),
+        '{"title":"","description":""}'::jsonb,
+        (select widgets from snoozer.profiles where id=$1),
+        (select page_layout from snoozer.profiles where id=$1),
+        (select blocks from snoozer.profiles where id=$1)
+      )`,
+      [profileId],
+    )).rejects.toMatchObject({ code: "P1004" });
+
+    await act("authenticated", bob);
+    await expect(db.query(
+      "select public.get_my_profile_page($1,$2)",
+      [profileId, pageId],
+    )).rejects.toMatchObject({ code: "42501" });
+
+    await act("authenticated", alice);
+    await result(
+      "select public.publish_profile_page($1,$2,2) as value",
+      [profileId, pageId],
+    );
+    const publishedFirst = await result<{ id: string; title: string; revision: number }>(
+      "select public.get_published_profile_page('alice-pages','portfolio') as value",
+    );
+    expect(publishedFirst).toMatchObject({ id: pageId, title: "Portfolio", revision: 3 });
+    const firstRootRevision = await result<number>(
+      "select published_revision as value from snoozer.profiles where id=$1",
+      [profileId],
+    );
+
+    // A second homepage publication must retain the same unchanged page
+    // content revision under a new root revision.
+    const samePageNewRootRevision = await result<number>(
+      "select public.publish_profile_pages($1) as value",
+      [profileId],
+    );
+    expect(samePageNewRootRevision).toBeGreaterThan(firstRootRevision);
+    const unchangedPageAfterRepublish = await result<{ id: string; revision: number }>(
+      "select public.get_published_profile_page('alice-pages','portfolio') as value",
+    );
+    expect(unchangedPageAfterRepublish).toMatchObject({ id: pageId, revision: 3 });
+
+    const guestHash = "a".repeat(64);
+    await act("anon");
+    await result(
+      "select public.submit_profile_guestbook_page_entry($1,$2,'Visitor','Page-only message',$3) as value",
+      ["alice-pages", pageId, guestHash],
+    );
+    const scopedEntries = await result<unknown[]>(
+      "select public.get_public_guestbook_page_entries($1,$2,10) as value",
+      ["alice-pages", pageId],
+    );
+    const homeEntries = await result<unknown[]>(
+      "select public.get_public_guestbook_entries($1,10) as value",
+      ["alice-pages"],
+    );
+    expect(scopedEntries).toHaveLength(1);
+    expect(homeEntries).toEqual([]);
+
+    const pollHash = "b".repeat(64);
+    const pollVote = await result<{ accepted: boolean; total: number }>(
+      "select public.submit_public_poll_page_vote($1,$2,$3,$4,$5) as value",
+      ["alice-pages", pageId, widgets.poll.id, widgets.poll.options[0].id, pollHash],
+    );
+    expect(pollVote).toMatchObject({ accepted: true, total: 1 });
+    const homePoll = await result(
+      "select public.get_public_poll_results($1,$2,$3) as value",
+      ["alice-pages", widgets.poll.id, pollHash],
+    );
+    expect(homePoll).toBeNull();
+
+    const firstReactionRead = await result<{ selected: string | null; counts: { heart: number } }>(
+      "select public.get_public_profile_page_reactions($1,$2,null) as value",
+      ["alice-pages", pageId],
+    );
+    expect(firstReactionRead).toMatchObject({ selected: null, counts: { heart: 0 } });
+    const reaction = await result<{ selected: string; counts: { heart: number } }>(
+      "select public.set_public_profile_page_reaction($1,$2,$3,'heart') as value",
+      ["alice-pages", pageId, "c".repeat(64)],
+    );
+    expect(reaction).toMatchObject({ selected: "heart", counts: { heart: 1 } });
+    expect(await result<number>(
+      "select count(*)::integer as value from snoozer.profile_widget_reactions where profile_id=$1 and page_id is null",
+      [profileId],
+    )).toBe(0);
+
+    await act("authenticated", alice);
+    expect(await result<number>(
+      "select public.update_profile_page($1,$2,3,'portfolio','Portfolio Updated','Work',1,true,true,'','') as value",
+      [profileId, pageId],
+    )).toBe(4);
+    const stillLive = await result<{ title: string; revision: number }>(
+      "select public.get_published_profile_page('alice-pages','portfolio') as value",
+    );
+    expect(stillLive).toMatchObject({ title: "Portfolio", revision: 3 });
+
+    const secondRootRevision = await result<number>(
+      "select public.publish_profile_pages($1) as value",
+      [profileId],
+    );
+    const nowLive = await result<{ title: string; revision: number }>(
+      "select public.get_published_profile_page('alice-pages','portfolio') as value",
+    );
+    expect(nowLive).toMatchObject({ title: "Portfolio Updated", revision: 4 });
+
+    await result(
+      "select public.unpublish_profile_page($1,$2,4)",
+      [profileId, pageId],
+    );
+    expect(await result(
+      "select public.get_published_profile_page('alice-pages','portfolio') as value",
+    )).toBeNull();
+
+    const currentDraftRevision = await result<number>(
+      "select revision as value from snoozer.profiles where id=$1",
+      [profileId],
+    );
+    await result(
+      "select public.restore_publication($1,$2,$3)",
+      [profileId, secondRootRevision, currentDraftRevision],
+    );
+    await result("select public.publish_profile_pages($1)", [profileId]);
+    const restored = await result<{ title: string; revision: number }>(
+      "select public.get_published_profile_page('alice-pages','portfolio') as value",
+    );
+    expect(restored).toMatchObject({ title: "Portfolio Updated", revision: 4 });
+    expect(firstRootRevision).toBeLessThan(secondRootRevision);
+  });
+
 });

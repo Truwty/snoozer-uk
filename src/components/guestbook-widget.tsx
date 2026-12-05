@@ -8,8 +8,8 @@ const entrySchema = z.array(z.strictObject({
   id: z.uuid(), displayName: z.string(), message: z.string(), createdAt: z.iso.datetime({ offset: true }),
 }));
 
-export function GuestbookWidget({ username, heading, description, maxEntries, submissionsOpen, reportBaseUrl, presentation = "list" }: {
-  username: string; heading: string; description: string; maxEntries: number; submissionsOpen: boolean;
+export function GuestbookWidget({ username, pageId, heading, description, maxEntries, submissionsOpen, reportBaseUrl, presentation = "list" }: {
+  username: string; pageId?: string; heading: string; description: string; maxEntries: number; submissionsOpen: boolean;
   reportBaseUrl?: string; presentation?: "list" | "compact";
 }) {
   const [entries, setEntries] = useState<z.infer<typeof entrySchema>>([]);
@@ -23,7 +23,8 @@ export function GuestbookWidget({ username, heading, description, maxEntries, su
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await fetch("/api/v1/widgets/guestbook?username=" + encodeURIComponent(username), {
+        const query = new URLSearchParams({ username, ...(pageId ? { pageId } : {}) });
+        const response = await fetch("/api/v1/widgets/guestbook?" + query.toString(), {
           cache: "no-store", signal: controller.signal,
         });
         if (!response.ok) throw new Error("Guestbook unavailable.");
@@ -38,7 +39,7 @@ export function GuestbookWidget({ username, heading, description, maxEntries, su
     }
     void load();
     return () => controller.abort();
-  }, [username]);
+  }, [username, pageId]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,7 +50,7 @@ export function GuestbookWidget({ username, heading, description, maxEntries, su
       const website = String(new FormData(event.currentTarget).get("website") ?? "");
       const response = await fetch("/api/v1/widgets/guestbook", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, displayName: name, message, visitorToken: widgetVisitorToken("guestbook:" + username), website }),
+        body: JSON.stringify({ username, ...(pageId ? { pageId } : {}), displayName: name, message, visitorToken: widgetVisitorToken("guestbook:" + username + (pageId ? ":" + pageId : "")), website }),
       });
       if (response.status === 429) throw new Error("You have reached the Guestbook submission limit. Try again later.");
       if (response.status === 404) throw new Error("This Guestbook is no longer accepting messages.");
@@ -64,8 +65,8 @@ export function GuestbookWidget({ username, heading, description, maxEntries, su
     }
   }
 
-  return <section className="profile-widget profile-guestbook" data-presentation={presentation} aria-labelledby={"guestbook-" + username}>
-    <h2 id={"guestbook-" + username}>{heading}</h2>
+  return <section className="profile-widget profile-guestbook" data-presentation={presentation} aria-labelledby={"guestbook-" + username + (pageId ?? "")}>
+    <h2 id={"guestbook-" + username + (pageId ?? "")}>{heading}</h2>
     {description && <p className="profile-widget-description">{description}</p>}
     {loading ? <p className="muted" role="status">Loading messages…</p> : entries.length === 0
       ? <p className="muted">No approved messages yet.</p>

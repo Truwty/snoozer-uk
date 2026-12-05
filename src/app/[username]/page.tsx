@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import type { CSSProperties } from "react";
 import { profileMetadata } from "@/lib/profile-metadata";
 import Link from "next/link";
@@ -8,9 +9,12 @@ import { ProfileAnalyticsConsent } from "@/components/profile-analytics-consent"
 import { ProfileCard } from "@/components/profile-card";
 import { RelatedCreators } from "@/components/related-creators";
 import { discordPresencePublic } from "@/lib/discord-presence";
-import { profileBackgroundImage } from "@/lib/profile";
+import { canonicalUsername, profileBackgroundImage } from "@/lib/profile";
+import { resolveOptionalWithin } from "@/lib/optional-read";
+import { ProfilePageNavigation } from "@/components/profile-page-navigation";
+import { domainHostHeader, domainUserHeader } from "@/lib/domain-context";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
-import { readPublished, readPublicAchievements } from "@/lib/profiles-server";
+import { readPublished, readPublicAchievements, readPublishedProfilePages } from "@/lib/profiles-server";
 import { readPublicProfileCosmetics } from "@/lib/profile-cosmetics";
 import { storageAdmin } from "@/lib/supabase";
 import { notFound } from "next/navigation";
@@ -31,18 +35,35 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   if (!supabaseUrl || !supabaseKey) notFound();
   const name = (await params).username;
-  const profile = await readPublished(name);
+  const canonicalName = canonicalUsername(name);
+  // Load the required public profile and independent projections together.
+  // Optional projections fail soft after 1.5 seconds; they never hold the
+  // creator's core profile hostage if a secondary service is slow.
+  const [profile, achievements, cosmetics, pages, presenceResult] = await Promise.all([
+    readPublished(name),
+    resolveOptionalWithin(readPublicAchievements(canonicalName), []),
+    resolveOptionalWithin(readPublicProfileCosmetics(canonicalName), []),
+    resolveOptionalWithin(readPublishedProfilePages(canonicalName), []),
+    process.env.DISCORD_PRESENCE_ENABLED === "true"
+      ? resolveOptionalWithin(
+          storageAdmin().rpc("discord_presence_public", { p_username: canonicalName })
+            .then(({ data, error }) => ({ data, error })),
+          { data: null, error: null },
+        )
+      : Promise.resolve({ data: null, error: null }),
+  ]);
   if (!profile) notFound();
   if (name !== profile.username) permanentRedirect(`/${profile.username}`);
   // A selected gallery photo backgrounds the whole published page, not only the card.
+  const requestHeaders = await headers();
+  const requestDomainHost = requestHeaders.get(domainHostHeader)?.toLowerCase();
+  const requestDomainUser = requestHeaders.get(domainUserHeader);
+  const isCustomDomainRequest = Boolean(
+    profile.custom_domain
+    && requestDomainHost === profile.custom_domain.toLowerCase()
+    && requestDomainUser === profile.username
+  );
   const background = profileBackgroundImage(profile);
-  const [presenceResult, achievements, cosmetics] = await Promise.all([
-    process.env.DISCORD_PRESENCE_ENABLED === "true"
-      ? storageAdmin().rpc("discord_presence_public", { p_username: profile.username })
-      : Promise.resolve({ data: null, error: null }),
-    readPublicAchievements(profile.username),
-    readPublicProfileCosmetics(profile.username),
-  ]);
   const presence = !presenceResult.error ? discordPresencePublic.safeParse(presenceResult.data) : null;
   const presenceNeedsRefresh = process.env.DISCORD_PRESENCE_ENABLED === "true"
     && (Boolean(presenceResult.error) || (presenceResult.data !== null && !presence?.success));
@@ -66,6 +87,7 @@ export default async function Page({ params }: Props) {
   return <>
   <main className="public-page public-page-refresh" data-background-image={background ? "true" : undefined} style={pageStyle}>
     <section className="public-profile-stage" aria-label={profile.display_name + " public profile"}>
+      <ProfilePageNavigation username={profile.username} pages={pages} customDomain={isCustomDomainRequest}/>
       <ProfileCard entryExperience profile={profile} achievements={achievements} cosmetics={cosmetics} discordPresence={presence?.success ? presence.data : null} discordPresenceRetry={presenceNeedsRefresh} reportBaseUrl={siteUrl().origin} galleryBase={"/media/gallery/" + profile.username} avatarSrc={avatarPath(profile.username, profile.avatar)} />
       <ProfileAnalyticsConsent key={profile.username} username={profile.username} />
       <Link className="public-report-link" href={new URL("/report/" + profile.username, siteUrl()).href}>Report profile</Link>

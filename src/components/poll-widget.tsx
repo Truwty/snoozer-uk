@@ -8,8 +8,8 @@ const resultSchema = z.strictObject({
   pollId: z.uuid(), total: z.number().int().nonnegative(), counts: z.record(z.string(), z.number().int().nonnegative()),
 });
 
-export function PollWidget({ username, pollId, question, options, open, closesAt, showResultsBeforeVote, presentation = "list" }: {
-  username: string; pollId: string; question: string; options: { id: string; label: string }[];
+export function PollWidget({ username, pageId, pollId, question, options, open, closesAt, showResultsBeforeVote, presentation = "list" }: {
+  username: string; pageId?: string; pollId: string; question: string; options: { id: string; label: string }[];
   open: boolean; closesAt: string | null; showResultsBeforeVote: boolean; presentation?: "list" | "grid";
 }) {
   const [selected, setSelected] = useState("");
@@ -32,7 +32,7 @@ export function PollWidget({ username, pollId, question, options, open, closesAt
     const controller = new AbortController();
     async function loadResults() {
       try {
-        const query = new URLSearchParams({ username, pollId });
+        const query = new URLSearchParams({ username, pollId, ...(pageId ? { pageId } : {}) });
         const response = await fetch("/api/v1/widgets/poll?" + query.toString(), { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Poll results unavailable.");
         const parsed = resultSchema.safeParse(await response.json());
@@ -44,17 +44,17 @@ export function PollWidget({ username, pollId, question, options, open, closesAt
     }
     if (showResultsBeforeVote || isClosed) void loadResults();
     return () => controller.abort();
-  }, [username, pollId, showResultsBeforeVote, isClosed]);
+  }, [username, pageId, pollId, showResultsBeforeVote, isClosed]);
 
   async function revealPreviousVote() {
     let hasVoted = false;
-    try { hasVoted = window.localStorage.getItem("snoozer-poll-vote:" + pollId) === "yes"; } catch { /* Storage is optional. */ }
+    try { hasVoted = window.localStorage.getItem("snoozer-poll-vote:" + pollId + (pageId ? ":" + pageId : "")) === "yes"; } catch { /* Storage is optional. */ }
     if (!hasVoted) {
       setNotice("Vote in this browser first to view the results.");
       return;
     }
     try {
-      const query = new URLSearchParams({ username, pollId, visitorToken: widgetVisitorToken("poll:" + pollId) });
+      const query = new URLSearchParams({ username, pollId, ...(pageId ? { pageId } : {}), visitorToken: widgetVisitorToken("poll:" + pollId + (pageId ? ":" + pageId : "")) });
       const response = await fetch("/api/v1/widgets/poll?" + query.toString(), { cache: "no-store" });
       if (!response.ok) throw new Error("Poll results are unavailable for this browser.");
       const parsed = resultSchema.safeParse(await response.json());
@@ -74,13 +74,13 @@ export function PollWidget({ username, pollId, question, options, open, closesAt
     try {
       const response = await fetch("/api/v1/widgets/poll", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, pollId, optionId, visitorToken: widgetVisitorToken("poll:" + pollId) }),
+        body: JSON.stringify({ username, ...(pageId ? { pageId } : {}), pollId, optionId, visitorToken: widgetVisitorToken("poll:" + pollId + (pageId ? ":" + pageId : "")) }),
       });
       const payload = await response.json();
       if (response.status === 409 && payload.results) {
         setVoted(true);
         setNotice("A vote has already been recorded from this browser for this poll.");
-        try { window.localStorage.setItem("snoozer-poll-vote:" + pollId, "yes"); } catch { /* Optional. */ }
+        try { window.localStorage.setItem("snoozer-poll-vote:" + pollId + (pageId ? ":" + pageId : ""), "yes"); } catch { /* Optional. */ }
         const parsed = resultSchema.safeParse(payload.results);
         if (parsed.success) setResults(parsed.data);
         return;
@@ -90,15 +90,15 @@ export function PollWidget({ username, pollId, question, options, open, closesAt
       if (!parsed.success || parsed.data.pollId !== pollId) throw new Error("Poll response invalid.");
       setResults(parsed.data);
       setVoted(true);
-      try { window.localStorage.setItem("snoozer-poll-vote:" + pollId, "yes"); } catch { /* Optional. */ }
+      try { window.localStorage.setItem("snoozer-poll-vote:" + pollId + (pageId ? ":" + pageId : ""), "yes"); } catch { /* Optional. */ }
       setNotice("Your vote has been recorded.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Your vote could not be recorded.");
     } finally { setBusy(false); }
   }
 
-  return <section className="profile-widget profile-poll" data-presentation={presentation} aria-labelledby={"poll-" + pollId}>
-    <h2 id={"poll-" + pollId}>{question}</h2>
+  return <section className="profile-widget profile-poll" data-presentation={presentation} aria-labelledby={"poll-" + pollId + (pageId ?? "")}>
+    <h2 id={"poll-" + pollId + (pageId ?? "")}>{question}</h2>
     {isClosed && <p className="muted">Voting is closed.</p>}
     {!isClosed && !voted && !showResults && <div className="poll-options">
       {options.map((option) => <button type="button" className={"button small" + (selected === option.id ? " is-selected" : "")}

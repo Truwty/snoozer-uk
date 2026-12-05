@@ -8,6 +8,7 @@ import { canonicalUsername, draftProfile, publishedProfile, username } from "./p
 import { resolveEffects, type EffectTier } from "./profile-effects";
 import { resetLockedProfileDesignerOptions } from "./profile-designer";
 import { publicAchievements, type PublicAchievement } from "./achievement-badges";
+import { profilePageSlug, publicProfilePage, publicProfilePageNavigation } from "./profile-pages";
 
 export async function requireAccount(nextPath = "/studio") {
   const client = await sessionClient();
@@ -51,16 +52,18 @@ async function enforcePublicProfileTier(profile: z.infer<typeof publishedProfile
       || profile.appearance.linkDesign?.length || profile.appearance.entranceAnimations?.enabled,
   );
   if (!profile.appearance.effects?.enabled && !hasDesignerSettings) return profile;
-  const [effectsAllowedResult, tierResult] = await Promise.all([
-    anonymousClient().rpc("profile_effects_allowed"),
-    anonymousClient().rpc("published_effect_tier", { p_name: profile.username }),
-  ]);
-  const tier: EffectTier = !tierResult.error
-    && (tierResult.data === "plus" || tierResult.data === "pro" || tierResult.data === "studio")
-    ? tierResult.data : "free";
+  const { data, error } = await anonymousClient().rpc("public_profile_effect_status", {
+    p_name: profile.username,
+  });
+  const status = z.object({
+    effectsAllowed: z.boolean(),
+    tier: z.enum(["free", "plus", "pro", "studio"]),
+  }).safeParse(error ? null : data);
+  const tier: EffectTier = status.success ? status.data.tier : "free";
+  const effectsAllowed = status.success && status.data.effectsAllowed;
   const appearance = resetLockedProfileDesignerOptions({
     ...profile.appearance,
-    effects: effectsAllowedResult.error || effectsAllowedResult.data !== true
+    effects: !effectsAllowed
       ? { ...(profile.appearance.effects ?? resolveEffects(undefined, tier)), enabled: false }
       : resolveEffects(profile.appearance.effects, tier),
   }, tier);
@@ -104,4 +107,48 @@ export const readPublished = cache(async (name: string) => {
     return renewed.data === null ? null : enforcePublicProfileTier(publishedProfile.parse(renewed.data));
   }
   return enforcePublicProfileTier(profile);
+});
+
+
+export const readPublishedProfilePages = cache(async (name: string) => {
+  const canonical = canonicalUsername(name);
+  if (!username.safeParse(canonical).success) return [];
+  const { data, error } = await anonymousClient().rpc("list_published_profile_pages", { p_name: canonical });
+  if (error) {
+    console.error("Published profile page navigation is unavailable:", error.message);
+    return [];
+  }
+  const parsed = publicProfilePageNavigation.safeParse(data);
+  if (!parsed.success) {
+    console.error("Published profile page navigation returned an invalid payload.");
+    return [];
+  }
+  return parsed.data;
+});
+
+export const readPublishedProfilePage = cache(async (name: string, slug: string) => {
+  const canonical = canonicalUsername(name);
+  const safeSlug = profilePageSlug.safeParse(slug);
+  if (!username.safeParse(canonical).success || !safeSlug.success) return null;
+  const { data, error } = await anonymousClient().rpc("get_published_profile_page", {
+    p_name: canonical,
+    p_slug: safeSlug.data,
+  });
+  if (error) throw new Error("Couldn’t load this profile page.");
+  if (data === null) return null;
+  return publicProfilePage.parse(data);
+});
+
+
+export const readPublishedProfilePageById = cache(async (name: string, pageId: string) => {
+  const canonical = canonicalUsername(name);
+  const safeId = z.uuid().safeParse(pageId);
+  if (!username.safeParse(canonical).success || !safeId.success) return null;
+  const { data, error } = await anonymousClient().rpc("get_published_profile_page_by_id", {
+    p_name: canonical,
+    p_page: safeId.data,
+  });
+  if (error) throw new Error("Couldn’t load this profile page.");
+  if (data === null) return null;
+  return publicProfilePage.parse(data);
 });
