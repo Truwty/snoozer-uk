@@ -18,6 +18,11 @@ alter table snoozer.published_profile_pages
   primary key (page_id, profile_revision);
 create index published_profile_pages_root_idx
   on snoozer.published_profile_pages(profile_id, profile_revision, sort_order);
+alter table snoozer.published_profile_pages
+  add constraint published_profile_pages_root_fkey
+  foreign key (profile_id, profile_revision)
+  references snoozer.published_profiles(profile_id, revision)
+  on delete cascade;
 
 alter table snoozer.guestbook_entries drop constraint if exists guestbook_entries_page_id_fkey;
 alter table snoozer.poll_votes drop constraint if exists poll_votes_page_id_fkey;
