@@ -58,6 +58,7 @@ begin
       or (item ? 'hidden' and jsonb_typeof(item->'hidden') is distinct from 'boolean')
       or (item ? 'locked' and jsonb_typeof(item->'locked') is distinct from 'boolean')
       or (item ? 'kind' and item->>'kind' not in ('text','callout','quote','countdown','project'))
+      or (item->>'kind' in ('project','countdown') and not (item ? 'target'))
     then
       return false;
     end if;
