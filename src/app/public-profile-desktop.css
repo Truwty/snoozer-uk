@@ -494,7 +494,7 @@
     overflow: hidden;
   }
 
-  .public-page-refresh .profile-card--bio-experience .profile-layout {
+  .public-page-refresh .profile-card--bio-experience[data-layout="centred"] .profile-layout.profile-sections {
     box-sizing: border-box;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
