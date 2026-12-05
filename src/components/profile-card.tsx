@@ -792,7 +792,7 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
           && <div className="profile-identity-linkbar">{renderLinks()}</div>}
       </header>
       <div className="profile-layout profile-sections" role="group" aria-label="Profile content">
-        {visibleLayoutIndices.map((layoutIndex, visibleIndex) =>
+        {entryExperience && !entered ? null : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>
           entryExperience && layout.items[layoutIndex]?.type === "links"
             ? null
             : renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length))}
