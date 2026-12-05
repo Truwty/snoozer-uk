@@ -23,9 +23,9 @@ const attribution = {
 };
 
 export const analyticsEvent = z.discriminatedUnion("kind", [
-  z.object({ username, id: z.uuid(), kind: z.literal("view"), ...attribution }).strict(),
+  z.object({ username, id: z.uuid(), kind: z.literal("view"), pageId: z.uuid().optional(), ...attribution }).strict(),
   z.object({ username, id: z.uuid(), kind: z.literal("click"),
-    position: z.number().int().min(1).max(2000), url: z.string().max(2048).refine(safeLink), ...attribution }).strict(),
+    position: z.number().int().min(1).max(2000), url: z.string().max(2048).refine(safeLink), pageId: z.uuid().optional(), ...attribution }).strict(),
 ]);
 export type AnalyticsEvent = z.infer<typeof analyticsEvent>;
 export const dailyAnalytics = z.array(z.object({
