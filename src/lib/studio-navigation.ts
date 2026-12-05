@@ -41,6 +41,13 @@ export const studioNavigationGroups = [
         description: "Add, arrange and edit the content on your profile.",
       },
       {
+        label: "Pages",
+        href: "/studio/pages",
+        icon: "▤",
+        keywords: "multi-page pages manager about portfolio projects contact navigation slugs SEO publish",
+        description: "Create and manage the additional pages on your profile.",
+      },
+      {
         label: "Appearance",
         href: "/studio/customize",
         icon: "✧",
