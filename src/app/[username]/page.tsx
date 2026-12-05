@@ -8,7 +8,8 @@ import { ProfileAnalyticsConsent } from "@/components/profile-analytics-consent"
 import { ProfileCard } from "@/components/profile-card";
 import { RelatedCreators } from "@/components/related-creators";
 import { discordPresencePublic } from "@/lib/discord-presence";
-import { profileBackgroundImage } from "@/lib/profile";
+import { canonicalUsername, profileBackgroundImage } from "@/lib/profile";
+import { resolveOptionalWithin } from "@/lib/optional-read";
 import { ProfilePageNavigation } from "@/components/profile-page-navigation";
 import { siteUrl, supabaseKey, supabaseUrl } from "@/lib/env";
 import { readPublished, readPublicAchievements, readPublishedProfilePages } from "@/lib/profiles-server";
@@ -32,19 +33,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   if (!supabaseUrl || !supabaseKey) notFound();
   const name = (await params).username;
-  const profile = await readPublished(name);
+  const canonicalName = canonicalUsername(name);
+  // Load the required public profile and independent projections together.
+  // Optional projections fail soft after 1.5 seconds; they never hold the
+  // creator's core profile hostage if a secondary service is slow.
+  const [profile, achievements, cosmetics, pages, presenceResult] = await Promise.all([
+    readPublished(name),
+    resolveOptionalWithin(readPublicAchievements(canonicalName), []),
+    resolveOptionalWithin(readPublicProfileCosmetics(canonicalName), []),
+    resolveOptionalWithin(readPublishedProfilePages(canonicalName), []),
+    process.env.DISCORD_PRESENCE_ENABLED === "true"
+      ? resolveOptionalWithin(
+          storageAdmin().rpc("discord_presence_public", { p_username: canonicalName })
+            .then(({ data, error }) => ({ data, error })),
+          { data: null, error: null },
+        )
+      : Promise.resolve({ data: null, error: null }),
+  ]);
   if (!profile) notFound();
   if (name !== profile.username) permanentRedirect(`/${profile.username}`);
   // A selected gallery photo backgrounds the whole published page, not only the card.
   const background = profileBackgroundImage(profile);
-  const [presenceResult, achievements, cosmetics, pages] = await Promise.all([
-    process.env.DISCORD_PRESENCE_ENABLED === "true"
-      ? storageAdmin().rpc("discord_presence_public", { p_username: profile.username })
-      : Promise.resolve({ data: null, error: null }),
-    readPublicAchievements(profile.username),
-    readPublicProfileCosmetics(profile.username),
-    readPublishedProfilePages(profile.username),
-  ]);
   const presence = !presenceResult.error ? discordPresencePublic.safeParse(presenceResult.data) : null;
   const presenceNeedsRefresh = process.env.DISCORD_PRESENCE_ENABLED === "true"
     && (Boolean(presenceResult.error) || (presenceResult.data !== null && !presence?.success));
