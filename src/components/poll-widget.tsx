@@ -74,7 +74,7 @@ export function PollWidget({ username, pageId, pollId, question, options, open, 
     try {
       const response = await fetch("/api/v1/widgets/poll", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, ...(pageId ? { pageId } : {}), pollId, optionId, visitorToken: widgetVisitorToken("poll:" + pollId) }),
+        body: JSON.stringify({ username, ...(pageId ? { pageId } : {}), pollId, optionId, visitorToken: widgetVisitorToken("poll:" + pollId + (pageId ? ":" + pageId : "")) }),
       });
       const payload = await response.json();
       if (response.status === 409 && payload.results) {
