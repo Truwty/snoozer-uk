@@ -1174,7 +1174,7 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     }
     await page.getByLabel("Preview width").selectOption("wide");
     await expect(publicPage.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    const avatarPath = await publicPage.locator("img").getAttribute("src");
+    const avatarPath = await publicPage.locator("img.avatar").getAttribute("src");
     expect(avatarPath).toBeTruthy();
     expect((await visitor.request.get(avatarPath!)).headers()["content-type"]).toBe("image/webp");
 
