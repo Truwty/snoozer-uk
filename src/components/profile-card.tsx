@@ -786,8 +786,8 @@ export function ProfileCard({ profile, avatarSrc, galleryBase, preview = false, 
     </label>}
     <div className="profile-decoration" aria-hidden="true" />
     <div className="profile-inner">
-      <header className="profile-identity">{identity}{musicPlayer}</header>
       <div className="profile-layout profile-sections" role="group" aria-label="Profile content">
+        <header className="profile-identity">{identity}{musicPlayer}</header>
         {entryExperience && !entered ? renderLinks() : visibleLayoutIndices.map((layoutIndex, visibleIndex) =>
           renderItem(layout.items[layoutIndex], visibleIndex, visibleLayoutIndices.length))}
       </div>
