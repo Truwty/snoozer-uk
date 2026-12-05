@@ -433,8 +433,9 @@ begin
     raise exception 'Page revision conflict' using errcode='40001';
   end if;
 
-  select (effective.plan).links into allowed_links
-  from snoozer.effective_plan(actor) effective;
+  select plan_row.links into allowed_links
+  from snoozer.effective_plan(actor) effective
+  cross join lateral (select (effective.plan).*) plan_row;
 
   select
     (select count(*)::integer from snoozer.links where profile_id=p_profile)
