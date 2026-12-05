@@ -4322,6 +4322,11 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     );
     expect(homePoll).toBeNull();
 
+    const firstReactionRead = await result<{ selected: string | null; counts: { heart: number } }>(
+      "select public.get_public_profile_page_reactions($1,$2,null) as value",
+      ["alice-pages", pageId],
+    );
+    expect(firstReactionRead).toMatchObject({ selected: null, counts: { heart: 0 } });
     const reaction = await result<{ selected: string; counts: { heart: number } }>(
       "select public.set_public_profile_page_reaction($1,$2,$3,'heart') as value",
       ["alice-pages", pageId, "c".repeat(64)],
