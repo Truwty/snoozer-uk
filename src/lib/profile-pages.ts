@@ -53,3 +53,26 @@ export type ProfilePageSummary = z.infer<typeof profilePageSummary>;
 export const publishedProfilePage = profilePageSummary.extend({
   content: profilePageContent,
 });
+
+export const publicProfilePage = z.strictObject({
+  slug: profilePageSlug,
+  title: z.string().min(1).max(70),
+  nav_label: z.string().min(1).max(32),
+  sort_order: z.number().int().min(1).max(49),
+  show_in_nav: z.boolean(),
+  indexable: z.boolean(),
+  seo_title: z.string().max(70),
+  seo_description: z.string().max(160),
+  revision: z.number().int().nonnegative(),
+  content: profilePageContent,
+  published_at: z.iso.datetime({ offset: true }),
+});
+export type PublicProfilePage = z.infer<typeof publicProfilePage>;
+
+export const publicProfilePageNavigation = z.array(z.strictObject({
+  slug: profilePageSlug,
+  title: z.string().min(1).max(70),
+  nav_label: z.string().min(1).max(32),
+  sort_order: z.number().int().min(1).max(49),
+})).max(49);
+export type PublicProfilePageNavigation = z.infer<typeof publicProfilePageNavigation>;
