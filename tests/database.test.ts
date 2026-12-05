@@ -4239,8 +4239,24 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
       "select public.create_profile_page($1,'contact','Contact') as value",
       [profileId],
     );
+    const pageLimit = await result<number>(
+      "select (plan).pages_per_profile as value from snoozer.effective_plan($1)",
+      [alice],
+    );
+    let pageCount = await result<number>(
+      "select count(*)::integer as value from snoozer.profile_pages where profile_id=$1",
+      [profileId],
+    );
+    while (pageCount < pageLimit - 1) {
+      const slug = "quota-" + pageCount;
+      await result(
+        "select public.create_profile_page($1,$2,$3) as value",
+        [profileId, slug, "Quota " + pageCount],
+      );
+      pageCount += 1;
+    }
     await expect(db.query(
-      "select public.create_profile_page($1,'faq','FAQ')",
+      "select public.create_profile_page($1,'quota-overflow','Quota overflow')",
       [profileId],
     )).rejects.toMatchObject({ code: "P1012" });
 
