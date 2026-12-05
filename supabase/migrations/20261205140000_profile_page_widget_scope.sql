@@ -170,9 +170,15 @@ begin
   values(v_profile_id,p_page,btrim(p_display_name),btrim(p_message),p_visitor_hash)
   returning id into entry_id;
 
-  insert into snoozer.account_notifications(user_id,kind,title,body)
-  values(owner_id,'guestbook_message','New guestbook message',
-    'A visitor left a message on one of your profile pages. Review it in Studio.');
+  if not exists (
+    select 1 from snoozer.account_notifications
+    where user_id=owner_id and kind='guestbook_message'
+      and created_at>now()-interval '1 hour'
+  ) then
+    insert into snoozer.account_notifications(user_id,kind,title,body)
+    values(owner_id,'guestbook_message','New guestbook message',
+      'A visitor left a message on one of your profile pages. Review it in Studio.');
+  end if;
 
   return entry_id;
 end
@@ -365,6 +371,66 @@ begin
     set page_id=excluded.page_id,reaction_key=excluded.reaction_key,updated_at=now();
 
   return public.get_public_profile_page_reactions(p_username,p_page,p_visitor_hash);
+end
+$function$;
+
+
+create or replace function public.submit_guestbook_entry_report(
+  p_name text,p_entry uuid,p_category text,p_reason text
+)
+returns uuid
+language plpgsql security definer
+set search_path = ''
+as $function$
+declare
+  actor uuid := snoozer.verified_user();
+  target uuid;
+  report_id uuid;
+begin
+  if p_category not in ('spam','phishing','impersonation','harassment','malware','copyright','other')
+    or length(coalesce(p_reason,'')) not between 15 and 1000 then
+    raise exception 'Invalid report' using errcode='22023';
+  end if;
+
+  select p.id into target
+  from snoozer.profiles p
+  join snoozer.published_profiles root_page
+    on root_page.profile_id=p.id and root_page.revision=p.published_revision
+  join snoozer.guestbook_entries e
+    on e.profile_id=p.id and e.id=p_entry and e.status='approved'
+  where p.username=p_name and p.published_revision is not null
+    and (
+      (e.page_id is null and root_page.widgets->'guestbook'->>'enabled'='true')
+      or exists (
+        select 1
+        from snoozer.profile_pages page_row
+        join snoozer.published_profile_pages v
+          on v.page_id=page_row.id and v.revision=page_row.published_revision
+        where page_row.id=e.page_id
+          and page_row.profile_id=p.id
+          and page_row.published_revision is not null
+          and v.content->'widgets'->'guestbook'->>'enabled'='true'
+      )
+    );
+  if target is null then raise exception 'Guestbook entry not found' using errcode='22023'; end if;
+  if exists(select 1 from snoozer.profiles where id=target and owner_id=actor) then
+    raise exception 'Cannot report own Guestbook entry' using errcode='42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(actor::text,527));
+  if (select count(*) from snoozer.moderation_reports
+      where reporter_id=actor and created_at>now()-interval '24 hours')>=3
+    or exists(select 1 from snoozer.moderation_reports
+      where reporter_id=actor and guestbook_entry_id=p_entry
+        and created_at>now()-interval '24 hours') then
+    raise exception 'Reporting limit reached' using errcode='42901';
+  end if;
+
+  insert into snoozer.moderation_reports(
+    reporter_id,profile_id,category,reason,guestbook_entry_id
+  ) values(actor,target,p_category,p_reason,p_entry)
+  returning id into report_id;
+  return report_id;
 end
 $function$;
 
