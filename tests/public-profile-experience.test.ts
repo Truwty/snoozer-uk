@@ -174,6 +174,8 @@ describe("Snoozer V2 published profile experience", () => {
       read("src/components/profile-card.tsx"),
     ]);
     expect(desktop).toContain("body:has(.public-page-refresh)");
+    expect(desktop).toContain("body:has(.public-page-refresh) .seasonal-world-banner");
+    expect(desktop).toContain("profile-layout-block > .profile-social-links,");
     expect(desktop).toContain("block-size: 100svh;");
     expect(desktop).toContain("overflow: hidden;");
     expect(desktop).toContain("grid-template-columns: repeat(4, minmax(0, 1fr));");
