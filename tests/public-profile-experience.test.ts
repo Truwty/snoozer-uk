@@ -158,4 +158,41 @@ describe("Snoozer V2 published profile experience", () => {
     expect(refresh).toContain("border: 1px solid rgba(255,255,255,.2);");
   });
 
+
+  it("loads profile projections concurrently and bounds optional reads", async () => {
+    const [home, subpage, helper, renderer] = await Promise.all([
+      read("src/app/[username]/page.tsx"),
+      read("src/app/[username]/[page]/page.tsx"),
+      read("src/lib/optional-read.ts"),
+      read("src/components/profile-card.tsx"),
+    ]);
+    expect(home).toContain("const [profile, achievements, cosmetics, pages, presenceResult] = await Promise.all([");
+    expect(home).toContain("resolveOptionalWithin(readPublicAchievements(canonicalName), [])");
+    expect(home).toContain("resolveOptionalWithin(readPublicProfileCosmetics(canonicalName), [])");
+    expect(subpage).toContain("resolveOptionalWithin(readPublicAchievements(canonicalName), [])");
+    expect(subpage).toContain("resolveOptionalWithin(readPublishedProfilePages(canonicalName), [])");
+    expect(helper).toContain("timeoutMs = 1_500");
+    expect(helper).toContain("clearTimeout(timer)");
+    expect(renderer).toContain('preload="metadata"');
+    expect(renderer).not.toContain('preload="auto"');
+  });
+
+  it("streams profile loading UI and caches public route lookups briefly", async () => {
+    const [loading, styles, proxy] = await Promise.all([
+      read("src/app/[username]/loading.tsx"),
+      read("src/app/public-profile-refresh.css"),
+      read("src/proxy.ts"),
+    ]);
+    expect(loading).toContain('aria-busy="true"');
+    expect(loading).toContain('aria-label="Loading profile"');
+    expect(loading).toContain("Loading profile…");
+    expect(styles).toContain(".profile-loading-card");
+    expect(styles).toContain("@keyframes profile-loading-shimmer");
+    expect(proxy).toContain("async function maintenanceEnabled()");
+    expect(proxy).toContain("Date.now() + (error ? 1_000 : 5_000)");
+    expect(proxy).toContain("publicAddressCache");
+    expect(proxy).toContain("Date.now() + 5_000");
+    expect(proxy).toContain("Promise.all([");
+  });
+
 });
