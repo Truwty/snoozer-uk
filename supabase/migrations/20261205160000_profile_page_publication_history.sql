@@ -637,19 +637,25 @@ declare
   v_total integer;
   v_selected text;
 begin
-  if p_username is null or (p_visitor_hash is not null and p_visitor_hash !~ '^[0-9a-f]{64}
+  if p_username is null
+    or (p_visitor_hash is not null and p_visitor_hash !~ '^[0-9a-f]{64}$') then
     raise exception 'Invalid reaction lookup' using errcode='22023';
   end if;
+
   select p.id into v_profile
   from snoozer.profiles p
-  join snoozer.published_profiles root on root.profile_id=p.id and root.revision=p.published_revision
-  join snoozer.published_profile_pages v on v.profile_id=root.profile_id and v.profile_revision=root.revision
+  join snoozer.published_profiles root
+    on root.profile_id=p.id and root.revision=p.published_revision
+  join snoozer.published_profile_pages v
+    on v.profile_id=root.profile_id and v.profile_revision=root.revision
   where p.username=public.resolve_public_address(p_username)
     and p.published_revision is not null
     and not snoozer.public_profile_blocked(p.id,p.owner_id)
     and v.page_id=p_page and v.is_published
     and v.content->'widgets'->'reactions'->>'enabled'='true';
-  if v_profile is null then raise exception 'Reactions unavailable' using errcode='P2020'; end if;
+  if v_profile is null then
+    raise exception 'Reactions unavailable' using errcode='P2020';
+  end if;
 
   select jsonb_build_object(
     'heart',count(*) filter(where reaction_key='heart')::integer,
@@ -661,39 +667,17 @@ begin
   into v_counts,v_total
   from snoozer.profile_widget_reactions
   where profile_id=v_profile and page_id=p_page and reaction_key is not null;
+
   if p_visitor_hash is not null then
     select reaction_key into v_selected from snoozer.profile_widget_reactions
     where profile_id=v_profile and page_id=p_page and visitor_hash=p_visitor_hash;
   end if;
-  return jsonb_build_object('counts',coalesce(v_counts,'{}'::jsonb),'total',coalesce(v_total,0),'selected',v_selected);
-end
-$function$;) then
-    raise exception 'Invalid reaction lookup' using errcode='22023';
-  end if;
-  select p.id into v_profile
-  from snoozer.profiles p
-  join snoozer.published_profiles root on root.profile_id=p.id and root.revision=p.published_revision
-  join snoozer.published_profile_pages v on v.profile_id=root.profile_id and v.profile_revision=root.revision
-  where p.username=public.resolve_public_address(p_username)
-    and p.published_revision is not null
-    and not snoozer.public_profile_blocked(p.id,p.owner_id)
-    and v.page_id=p_page and v.is_published
-    and v.content->'widgets'->'reactions'->>'enabled'='true';
-  if v_profile is null then raise exception 'Reactions unavailable' using errcode='P2020'; end if;
 
-  select jsonb_build_object(
-    'heart',count(*) filter(where reaction_key='heart')::integer,
-    'fire',count(*) filter(where reaction_key='fire')::integer,
-    'clap',count(*) filter(where reaction_key='clap')::integer,
-    'sparkles',count(*) filter(where reaction_key='sparkles')::integer,
-    'eyes',count(*) filter(where reaction_key='eyes')::integer
-  ),count(*)::integer
-  into v_counts,v_total
-  from snoozer.profile_widget_reactions
-  where profile_id=v_profile and page_id=p_page and reaction_key is not null;
-  select reaction_key into v_selected from snoozer.profile_widget_reactions
-  where profile_id=v_profile and page_id=p_page and visitor_hash=p_visitor_hash;
-  return jsonb_build_object('counts',coalesce(v_counts,'{}'::jsonb),'total',coalesce(v_total,0),'selected',v_selected);
+  return jsonb_build_object(
+    'counts',coalesce(v_counts,'{}'::jsonb),
+    'total',coalesce(v_total,0),
+    'selected',v_selected
+  );
 end
 $function$;
 
