@@ -38,9 +38,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PublicProfileSubpage({ params }: Props) {
   if (!supabaseUrl || !supabaseKey) notFound();
   const { username, page: slug } = await params;
+  const canonicalName = canonicalUsername(username);
   const [profile, page] = await Promise.all([
-    readPublished(username),
-    readPublishedProfilePage(username, slug),
+    readPublished(canonicalName),
+    readPublishedProfilePage(canonicalName, slug),
   ]);
   if (!profile || !page) notFound();
   if (username !== profile.username) permanentRedirect("/" + profile.username + "/" + page.slug);
