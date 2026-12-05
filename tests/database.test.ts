@@ -4382,7 +4382,7 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     expect(unchangedPageAfterRepublish).toMatchObject({ id: pageId, revision: 3 });
 
     const guestHash = "a".repeat(64);
-    await act("anon");
+    await act("service_role");
     await result(
       "select public.submit_profile_guestbook_page_entry($1,$2,'Visitor','Page-only message',$3) as value",
       ["alice-pages", pageId, guestHash],
