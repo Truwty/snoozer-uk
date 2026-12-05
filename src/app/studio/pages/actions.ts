@@ -4,14 +4,15 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAccount, studioHref } from "@/lib/profiles-server";
-import { pageSlugFromTitle, profilePageSlug } from "@/lib/profile-pages";
+import { pageSlugFromTitle, profilePageSlug, profilePageContent } from "@/lib/profile-pages";
+import { defaultProfileWidgets } from "@/lib/profile-widgets";
+import { normalizeProfilePageLayout } from "@/lib/profile-layout";
 
 const profileIdSchema = z.uuid();
 const pageIdSchema = z.uuid();
 const integerSchema = z.number().int().nonnegative();
 
 function back(profileId: string, notice: string): never {
-  if (!profileId) redirect("/studio");
   if (!profileId) redirect("/studio");
   const href = studioHref("/studio/pages", profileId);
   redirect(href + (href.includes("?") ? "&" : "?") + "notice=" + encodeURIComponent(notice));
@@ -121,4 +122,50 @@ export async function unpublishProfilePage(form: FormData): Promise<never> {
   if (error) back(profile.data, "unpublish-error");
   revalidatePath("/studio/pages");
   back(profile.data, "unpublished");
+}
+
+export async function saveProfilePageContent(form: FormData): Promise<never> {
+  const profile = profileIdSchema.safeParse(formString(form, "profile"));
+  const page = pageIdSchema.safeParse(formString(form, "page"));
+  const revision = integerSchema.safeParse(Number(formString(form, "revision")));
+  if (!profile.success) back("", "invalid");
+  if (!page.success || !revision.success) back(profile.data, "invalid");
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(formString(form, "content"));
+  } catch {
+    redirect(studioHref("/studio/pages/" + page.data, profile.data) + "&notice=invalid");
+  }
+  const parsed = profilePageContent.safeParse(raw);
+  if (!parsed.success) {
+    redirect(studioHref("/studio/pages/" + page.data, profile.data) + "&notice=invalid-content");
+  }
+
+  const contentForLayout = {
+    ...parsed.data,
+    widgets: parsed.data.widgets ?? defaultProfileWidgets,
+    gallery: [],
+  };
+  const content = {
+    ...parsed.data,
+    pageLayout: normalizeProfilePageLayout(parsed.data.pageLayout, contentForLayout),
+  };
+  const validated = profilePageContent.safeParse(content);
+  if (!validated.success) {
+    redirect(studioHref("/studio/pages/" + page.data, profile.data) + "&notice=invalid-content");
+  }
+
+  const { client } = await requireAccount("/studio/pages/" + page.data);
+  const { error } = await client.rpc("save_profile_page_content", {
+    p_profile: profile.data,
+    p_page: page.data,
+    p_expected: revision.data,
+    p_content: validated.data,
+  });
+  if (error?.code === "40001") redirect(studioHref("/studio/pages/" + page.data, profile.data) + "&notice=conflict");
+  if (error) redirect(studioHref("/studio/pages/" + page.data, profile.data) + "&notice=content-error");
+  revalidatePath("/studio/pages/" + page.data);
+  revalidatePath("/studio/pages");
+  redirect(studioHref("/studio/pages/" + page.data, profile.data) + "&notice=content-saved");
 }
