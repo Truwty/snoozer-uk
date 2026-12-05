@@ -117,6 +117,7 @@ create table snoozer.profile_pages (
   updated_at timestamptz not null default now(),
   published_at timestamptz,
   unique (profile_id, slug),
+  foreign key (owner_id, profile_id) references snoozer.profiles(owner_id, id) on delete cascade,
   check (published_revision is null or published_revision <= revision),
   check (snoozer.profile_page_content_valid(content))
 );
