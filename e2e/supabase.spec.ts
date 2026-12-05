@@ -612,7 +612,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(page.getByText("Connections", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Last 7 days", exact: true })).toBeVisible();
 
-    const referenceLinks = ["Overview","Page Builder","Appearance","Profile Cosmetics","Links","Widgets","Templates","Analytics","Achievements","Cosmetic Shop","Discover","Referrals","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
+    const referenceLinks = ["Overview","Page Builder","Pages","Appearance","Profile Cosmetics","Links","Widgets","Templates","Analytics","Achievements","Cosmetic Shop","Discover","Referrals","Media Library","Publish History","Discord Presence","Spotify Embeds","Guestbook Moderation","Plan & Usage","Account Settings","Profile Settings"];
     await expect(page.locator(".studio-sidebar-nav a")).toHaveCount(referenceLinks.length);
     for (const label of referenceLinks) await expect(page.locator(".studio-sidebar-nav").getByRole("link", { name: label, exact: true })).toBeVisible();
     await expect(page.locator(".studio-sidebar-nav")).toContainText("Page Builder");
