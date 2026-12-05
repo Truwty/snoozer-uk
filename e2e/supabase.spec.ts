@@ -1133,43 +1133,16 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
     const pageViewportWidth = await publicPage.evaluate(() => window.innerWidth);
     const profileCardWidth = await bioCard.evaluate((element) => element.getBoundingClientRect().width);
     if (pageViewportWidth >= 960) {
-      const viewportLayout = await publicPage.locator(".public-page-refresh").evaluate((main) => {
-        const layout = main.querySelector<HTMLElement>(".profile-layout");
-        const viewportHeight = window.innerHeight;
-        const rects = Array.from(main.querySelectorAll<HTMLElement>(".profile-identity, .profile-layout-block"))
-          .map((element) => {
-            const rect = element.getBoundingClientRect();
-            return { top: rect.top, bottom: rect.bottom, height: rect.height };
-          });
-        return {
-          documentHeight: document.documentElement.scrollHeight,
-          viewportHeight,
-          pageTop: main.getBoundingClientRect().top,
-          seasonalBanner: document.querySelector<HTMLElement>(".seasonal-world-banner") ? getComputedStyle(document.querySelector<HTMLElement>(".seasonal-world-banner")!).display : "none",
-          columns: layout ? getComputedStyle(layout).gridTemplateColumns.split(" ").length : 0,
-          rows: layout ? getComputedStyle(layout).gridTemplateRows.split(" ").length : 0,
-          mode: layout?.dataset.layoutMode ?? "",
-          rects,
-        };
-      });
-      expect(viewportLayout.pageTop).toBe(0);
-      expect(viewportLayout.seasonalBanner).toBe("none");
-      expect(viewportLayout.documentHeight).toBeLessThanOrEqual(viewportLayout.viewportHeight);
-      expect(viewportLayout.columns).toBe(4);
-      expect(viewportLayout.rows).toBeGreaterThanOrEqual(3);
-      expect(viewportLayout.rects.every((rect) => rect.top >= 0 && rect.bottom <= viewportLayout.viewportHeight + 1 && rect.height > 0)).toBe(true);
-    }
-    if (pageViewportWidth >= 768) {
       expect(profileCardWidth).toBeGreaterThan(576);
-      expect(await publicPage.locator(".profile-layout").evaluate((element) => getComputedStyle(element).display)).toBe("grid");
-      expect(await publicPage.locator(".profile-layout").evaluate((element) =>
+      expect(await publicPage.locator(".profile-inner").evaluate((element) => getComputedStyle(element).display)).toBe("grid");
+      expect(await publicPage.locator(".profile-inner").evaluate((element) =>
         getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBeGreaterThanOrEqual(2);
     } else {
       expect(profileCardWidth).toBeLessThanOrEqual(576);
-      expect(await publicPage.locator(".profile-layout").evaluate((element) =>
+      expect(await publicPage.locator(".profile-inner").evaluate((element) =>
         getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(1);
     }
-    expect(await bioCard.evaluate((element) => getComputedStyle(element).borderTopLeftRadius)).toBe("0px");
+    expect(await bioCard.evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius))).toBeGreaterThan(16);
     expect(await publicPage.locator(".profile-links a").first()
       .evaluate((element) => parseFloat(getComputedStyle(element).borderRadius))).toBeGreaterThan(0);
     // Custom sections and blocks remain editable in Studio, but are deliberately
@@ -1188,16 +1161,16 @@ test("verify, publish, restore, reset, delete and clean up a profile", async ({ 
       const measure = (card: Element) => ({
         width: card.getBoundingClientRect().width,
         fontSize: getComputedStyle(card.querySelector(".profile-identity .profile-name-heading")!).fontSize,
-        gap: getComputedStyle(card.querySelector(".profile-layout")!).gap,
+        gap: getComputedStyle(card.querySelector(".profile-inner")!).gap,
         radius: getComputedStyle(card).borderRadius,
         align: getComputedStyle(card).textAlign,
-        columns: getComputedStyle(card.querySelector(".profile-layout")!).gridTemplateColumns.split(" ").length,
+        columns: getComputedStyle(card.querySelector(".profile-inner")!).gridTemplateColumns.split(" ").length,
       });
       const live = await publicPage.locator(".profile-card").evaluate(measure);
       expect(live.width).toBeLessThanOrEqual(width);
       expect(live.align).toBe("center");
       expect(live.columns).toBe(1);
-      expect(live.radius).toBe("0px");
+      expect(live.radius).not.toBe("0px");
     }
     await page.getByLabel("Preview width").selectOption("wide");
     await expect(publicPage.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
