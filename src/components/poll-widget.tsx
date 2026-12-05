@@ -80,7 +80,7 @@ export function PollWidget({ username, pageId, pollId, question, options, open, 
       if (response.status === 409 && payload.results) {
         setVoted(true);
         setNotice("A vote has already been recorded from this browser for this poll.");
-        try { window.localStorage.setItem("snoozer-poll-vote:" + pollId, "yes"); } catch { /* Optional. */ }
+        try { window.localStorage.setItem("snoozer-poll-vote:" + pollId + (pageId ? ":" + pageId : ""), "yes"); } catch { /* Optional. */ }
         const parsed = resultSchema.safeParse(payload.results);
         if (parsed.success) setResults(parsed.data);
         return;
@@ -90,7 +90,7 @@ export function PollWidget({ username, pageId, pollId, question, options, open, 
       if (!parsed.success || parsed.data.pollId !== pollId) throw new Error("Poll response invalid.");
       setResults(parsed.data);
       setVoted(true);
-      try { window.localStorage.setItem("snoozer-poll-vote:" + pollId, "yes"); } catch { /* Optional. */ }
+      try { window.localStorage.setItem("snoozer-poll-vote:" + pollId + (pageId ? ":" + pageId : ""), "yes"); } catch { /* Optional. */ }
       setNotice("Your vote has been recorded.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Your vote could not be recorded.");
