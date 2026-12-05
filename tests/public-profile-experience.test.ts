@@ -62,7 +62,7 @@ describe("Snoozer V2 published profile experience", () => {
     const desktop = await read("src/app/public-profile-desktop.css");
     expect(desktop).toContain("flex-direction: column;");
     expect(desktop).toContain("text-wrap: balance;");
-    expect(desktop).toContain('.profile-card--bio-experience[data-effect-interaction="tilt"]:hover');
+    expect(desktop).toContain('.public-page-refresh .profile-card--bio-experience[data-effect-interaction="tilt"]:hover');
     expect(desktop).toContain("transform: none !important;");
   });
 
