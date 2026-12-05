@@ -110,7 +110,7 @@
   }
 
   /* Full-page canvases must not rotate or clip when a visitor moves the pointer. */
-  .public-page-refresh .profile-card--bio-experience[data-effect-interaction=\"tilt\"]:hover {
+  .public-page-refresh .profile-card--bio-experience[data-effect-interaction="tilt"]:hover {
     transform: none !important;
   }
 
