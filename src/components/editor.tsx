@@ -63,7 +63,7 @@ const blockLibrary: { id: BuilderBlock; label: string; description: string; symb
 ];
 
 export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, imageHostActive = false, initialTemplateId = "", initialTab = "Profile", panelOnly = false, avatar, settings, schedule }: { effectTier: EffectTier; schedule?: { current: PublicationSchedule | null; automatic: boolean; enabled: boolean }; avatar: ReactNode; settings: ReactNode; draft: DraftProfile; linkLimit: number; imageHostOffer?: { price_id:string; currency:"eur"; unit_amount:499 } | null; imageHostActive?: boolean; initialTemplateId?: string; initialTab?: "Profile" | "Design" | "Links" | "Sections" | "Widgets" | "Settings"; panelOnly?: boolean }) {
-  const { saved, edits, edit, pending, conflict, message, commit, discardAndReload, refreshSaved, travel, canUndo, canRedo } = useDraftEditor(draft);
+  const { saved, edits, edit, pending, conflict, message, lastSavedAt, commit, discardAndReload, refreshSaved, travel, canUndo, canRedo } = useDraftEditor(draft);
   const tabs = ["Profile", "Design", "Links", "Sections", "Blocks", "Widgets", "Settings"] as const;
   const [tab, setTab] = useState<typeof tabs[number]>(initialTemplateId ? "Design" : initialTab);
   const [previewSize, setPreviewSize] = useState("wide");
@@ -493,7 +493,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
 
   return <div className="studio-workspace studio-builder-v2" onPointerMove={trackBlockPointerDrag} onPointerUp={finishBlockPointerDrag} onPointerCancel={cancelBlockPointerDrag}>
     <header className="editor-topbar">
-      <div><strong>@{saved.username}</strong><p className="muted" aria-live="polite">{pending ? "Saving…" : edits ? "Unsaved changes" : saved.published_revision === null ? "Offline · Draft only" : saved.revision === saved.published_revision ? "Live · Up to date" : "Live · Unpublished changes"}</p><p className="editor-publish-hint">Drafts save privately. Publish page to update the profile visitors see.</p></div>
+      <div><strong>@{saved.username}</strong><p className="muted" aria-live="polite">{pending ? "Saving changes…" : conflict ? "Save conflict — review your changes" : edits ? "Unsaved changes" : lastSavedAt ? "Saved at " + new Date(lastSavedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : saved.published_revision === null ? "Draft · not published" : saved.revision === saved.published_revision ? "Live · up to date" : "Live · unpublished changes"}</p><p className="editor-publish-hint">Changes save privately as drafts. Publishing always requires your approval.</p></div>
       <div className="actions">
         {saved.published_revision !== null && <><Link className="button small" href={`/${saved.username}`}>View live page ↗</Link><CopyLink path={`/${saved.username}`} /></>}
         <div className="actions" aria-label="Editing history" role="group">
@@ -622,6 +622,10 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       </fieldset>
       </section>
       <section role="tabpanel" aria-labelledby="editor-tab-Design" id="editor-panel-Design" data-editor-panel="Design" hidden={tab !== "Design"} className="editor-panel stack">
+        <div className="studio-theme-quick-start">
+          <div><p className="eyebrow">THEME LIBRARY</p><strong>Start with a complete design</strong><p className="muted">Browse all {studioTemplates.length} designs, preview them and apply one to this draft in a single step.</p></div>
+          <Link className="button small" href={"/studio/templates?profile=" + encodeURIComponent(saved.profile_id)}>Browse themes <span aria-hidden="true">↗</span></Link>
+        </div>
         <fieldset className="stack studio-reference-customization studio-profile-style-controls">
           <legend className="section-title">Profile Style</legend>
           <div className="studio-reference-customization-grid">
@@ -1093,11 +1097,12 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       data-drop-active={dropActive || undefined}>
       <div className="actions preview-controls">
         <p className="eyebrow">{template ? "TEMPLATE PREVIEW" : "LIVE PREVIEW"}</p>
-        <label>Preview width
+        <label>Preview size
           <select value={previewSize} onChange={(event) => setPreviewSize(event.target.value)}>
-            <option value="wide">Wide page</option>
-            <option value="phone">Phone (375 px)</option>
-            <option value="narrow">Narrow phone (320 px)</option>
+            <option value="wide">Desktop · wide</option>
+            <option value="tablet">Tablet · 768 px</option>
+            <option value="phone">Mobile · 375 px</option>
+            <option value="narrow">Small mobile · 320 px</option>
           </select>
         </label>
       </div>
