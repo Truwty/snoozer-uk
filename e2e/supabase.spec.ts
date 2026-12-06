@@ -767,7 +767,7 @@ test("reference dashboard pages, asset uploader, custom links and QR share match
     await expect(shareDialog.getByRole("link", { name: /Open My Page/ })).toBeVisible();
     await expect(shareDialog.getByRole("button", { name: "Copy URL", exact: true })).toBeVisible();
     await expect(shareDialog.getByRole("link", { name: "Help Centre", exact: true })).toHaveAttribute("href", "/help");
-    await expect(shareDialog.getByRole("link", { name: "Support Email", exact: true })).toHaveAttribute("href", "mailto:snoozersupport@snoozer.uk");
+    await expect(shareDialog.getByRole("link", { name: "Contact support", exact: true })).toHaveAttribute("href", "/help/contact");
     await shareDialog.getByRole("button", { name: "Snoozer QR Code" }).click();
     const qrDialog = page.getByRole("dialog", { name: "Snoozer QR Code", exact: true });
     await expect(qrDialog.locator("svg#snoozer-profile-qr-svg")).toBeVisible();

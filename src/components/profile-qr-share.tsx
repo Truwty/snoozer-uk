@@ -114,9 +114,9 @@ export function ProfileQrShare({profilePath}:{profilePath:string}){
           <Link className="studio-share-support-link" href="/help" onClick={()=>setOpen(false)}>
             <span aria-hidden="true">?</span> Help Centre
           </Link>
-          <a className="studio-share-support-link" href="mailto:snoozersupport@snoozer.uk">
-            <span aria-hidden="true">✉</span> Support Email
-          </a>
+          <Link className="studio-share-support-link" href="/help/contact" onClick={()=>setOpen(false)}>
+            <span aria-hidden="true">✉</span> Contact support
+          </Link>
         </div>
         {message&&<p className="message" role="status">{message}</p>}
       </section>

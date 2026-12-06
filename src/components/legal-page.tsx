@@ -20,7 +20,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
     </article>
     <footer className="legal-footer">
       <Link href="/">Back to Snoozer</Link>
-      <a href="mailto:snoozersupport@snoozer.uk">Contact support</a>
+      <Link href="/help/contact">Contact support</Link>
     </footer>
   </main>;
 }

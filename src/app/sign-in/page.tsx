@@ -11,6 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const adding = add === "1";
   return <AuthShell brandInside title={adding ? "Add another account" : "Log in to your account"} description={adding ? "Your other Snoozer accounts will stay signed in on this browser." : "Access your profile, links, and premium settings with the same account everywhere."}>
     {reset === "1" && <p role="status">Your password has been updated.</p>}
+    <p className="auth-outage-notice">Existing confirmed accounts can still sign in with their password. If a password-reset email does not arrive, it may be affected by the current Zoho mail outage; use a sign-in provider already linked to your account as a temporary alternative.</p>
     {discord === "failed" && <p role="alert">Discord sign-in could not be completed. Please try again.</p>}
     {discord === "unavailable" && <p role="alert">Discord sign-in is temporarily unavailable.</p>}
     {limit === "1" && <p role="alert">You can keep up to four accounts signed in on this browser.</p>}

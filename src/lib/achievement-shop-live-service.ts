@@ -439,7 +439,7 @@ export async function completeAchievementShopPurchase(
       "",
       "The cosmetic is permanent and bound to the Snoozer account used for this order. It cannot be transferred, resold or redeemed for cash.",
       "Terms and Conditions: " + new URL("/terms", siteUrl()).href,
-      "For purchase support, contact snoozersupport@snoozer.uk.",
+      "For purchase support, visit https://snoozer.uk/help/contact and open a private support ticket.",
     ].join("\n");
     const sent = await sendOwnerMail(recipient.data, "Snoozer cosmetic purchase confirmation", emailBody);
     if (!sent) throw new Error("The mandatory digital-content purchase confirmation email was not accepted by the mail provider.");

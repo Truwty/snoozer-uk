@@ -498,7 +498,7 @@ export const helpArticles: HelpArticle[] = [
         heading: "If you suspect your account was compromised",
         paragraphs: [
           "Reset your password as soon as possible and review any connected account or session settings available to you.",
-          "Contact Snoozer support from the email address associated with the account. Never send your password, recovery code or authentication token to support.",
+          "Open a private ticket through the Contact Support page. Never share your password, recovery code or authentication token with support.",
         ],
       },
     ],
@@ -538,7 +538,7 @@ export const helpArticles: HelpArticle[] = [
         heading: "Refunds and billing problems",
         paragraphs: [
           "Snoozer generally does not offer voluntary refunds for subscription charges. This does not remove any refund, remedy or cancellation right you have under applicable consumer law, including any applicable cooling-off rights or rights for services that are faulty or not provided as described.",
-          "For billing errors, cancellation problems or a refund request, email snoozersupport@snoozer.uk from the address associated with your account. Include the plan and approximate transaction date, but never send full card details.",
+          "For billing errors, cancellation problems or a refund request, open a private ticket through the Contact Support page. Include the plan and approximate transaction date, but never share full card details.",
         ],
       },
     ],
@@ -568,7 +568,7 @@ export const helpArticles: HelpArticle[] = [
       {
         heading: "Privacy requests",
         paragraphs: [
-          "For questions about personal data or a privacy request, email snoozersupport@snoozer.uk. Use the account associated with the request where possible so Snoozer can verify that you are entitled to discuss the data.",
+          "For questions about personal data or a privacy request, open a private ticket through the Contact Support page. Use the account associated with the request where possible so Snoozer can verify that you are entitled to discuss the data.",
           "Snoozer may need to verify your identity before acting on an account or data request. Never include passwords, one-time codes or recovery tokens in your message.",
         ],
       },
@@ -617,7 +617,7 @@ export const helpArticles: HelpArticle[] = [
       {
         heading: "Still stuck?",
         paragraphs: [
-          "Email snoozersupport@snoozer.uk and include the page you were using, what you expected to happen, what happened instead and the approximate time. Do not send passwords or authentication codes.",
+          "Open a private ticket through the Contact Support page and include the page you were using, what you expected to happen, what happened instead and the approximate time. Do not send passwords or authentication codes.",
         ],
       },
     ],

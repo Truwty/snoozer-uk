@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
 import { GoogleTagManagerPreferences } from "@/components/google-tag-manager-consent";
 
@@ -45,7 +46,7 @@ export default function Privacy() {
     </section>
     <section className="legal-section stack">
       <h2>Security and contact</h2>
-      <p>We use technical and organisational safeguards appropriate to the service, but no online service can guarantee absolute security. For privacy questions or requests, email <a href="mailto:snoozersupport@snoozer.uk">snoozersupport@snoozer.uk</a>.</p>
+      <p>We use technical and organisational safeguards appropriate to the service, but no online service can guarantee absolute security. For privacy questions or requests, use the <Link href="/help/contact">private support ticket route</Link>. Email support is temporarily unavailable.</p>
       <p>Snoozer may update this policy as the service changes. The current version will be published on this page.</p>
     </section>
   </LegalPage>;
