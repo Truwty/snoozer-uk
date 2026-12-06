@@ -20,7 +20,7 @@ describe("Snoozer Phase 8 support and account utility experience", () => {
       read("src/app/account/notifications/page.tsx"),
     ]);
     expect(data).toContain("<UtilityPageFrame>");
-    expect(data).toContain("if(!auth.user?.email_confirmed_at) redirect(\"/sign-in\")");
+    expect(data).toContain('if(!auth.user?.email_confirmed_at) redirect("/sign-in")');
     expect(data).toContain('client.rpc("my_privacy_requests")');
     expect(data).toContain("action={requestDataAction}");
     for (const endpoint of [
@@ -46,11 +46,11 @@ describe("Snoozer Phase 8 support and account utility experience", () => {
     expect(appeal).toContain("action={submitAppeal}");
     expect(actions).toContain("submit_moderation_appeal");
     expect(external).toContain("<UtilityPageFrame>");
-    expect(external).toContain("zohoMailReady()");
+    expect(external).toContain("transactionalMailReady()");
     expect(external).toContain("action={requestExternalAppeal}");
     expect(external).toContain("action={submitExternalAppeal}");
     expect(externalActions).toContain('randomBytes(32).toString("hex")');
-    expect(externalActions).toContain("p_hash:hash(token)");
+    expect(externalActions.replace(/\s+/g, "")).toContain("p_hash:hash(token)");
     expect(externalActions).toContain("within 15 minutes");
     expect(externalActions).toContain("service_cancel_external_appeal");
     expect(externalActions).toContain("service_submit_external_appeal");

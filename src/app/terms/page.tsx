@@ -74,7 +74,7 @@ export default function Terms() {
     </section>
     <section className="legal-section stack">
       <h2>Contact</h2>
-      <p>Snoozer is a trading name used by a UK sole trader. For questions about these terms or your subscription, use the <Link href="/help/contact">private support ticket route</Link>. Email support is temporarily unavailable. For the trader’s identifying information, see the <Link href="/legal#trader">Business identity and contact</Link> section of the legal information page.</p>
+      <p>Snoozer is a trading name used by a UK sole trader. For questions about these terms or your subscription, email <a href="mailto:support@snoozer.uk">support@snoozer.uk</a> or use the <Link href="/help/contact">private support ticket route</Link>. For the trader’s identifying information, see the <Link href="/legal#trader">Business identity and contact</Link> section of the legal information page.</p>
     </section>
   </LegalPage>;
 }

@@ -61,4 +61,4 @@ When a capability changes, update its focused guide, source/tests and this ledge
 
 ## Creator newsletters
 
-Newsletter System 1.0 adds profile-scoped signup forms, explicit double opt-in, subscriber records and suppression statuses, CSV export, creator opt-outs, campaign drafts and an allow-listed email editor. Zoho Mail is used for single-recipient confirmation messages only; bulk campaigns use a separate Zoho Campaigns integration. Campaign sending remains locked until provider credentials, sender configuration, webhook secret and the production database switch are deliberately enabled. No Stripe prices, Checkout configuration or billing entitlements are changed.
+Newsletter System 1.0 adds profile-scoped signup forms, explicit double opt-in, subscriber records and suppression statuses, CSV export, creator opt-outs, campaign drafts and an allow-listed email editor. Resend handles one-to-one transactional confirmations; bulk campaigns remain a separate Zoho Campaigns integration and sending remains locked until its provider, webhook and database controls are explicitly approved. No Stripe prices, Checkout configuration or billing entitlements are changed.

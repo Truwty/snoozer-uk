@@ -1,6 +1,6 @@
 # Newsletter System 1.0
 
-**Release behaviour:** audience capture and campaign drafting are first-party Snoozer features. Bulk sending is separately gated and remains disabled until a dedicated Zoho Campaigns account, sender configuration, webhook secret and explicit production approval are present.
+**Release behaviour:** audience capture and campaign drafting are first-party Snoozer features. One-to-one double-opt-in confirmation messages use the Resend transactional API. Bulk sending remains separately gated and disabled until a dedicated Zoho Campaigns account, sender configuration, webhook secret and explicit production approval are present.
 
 ## Product features
 
@@ -10,24 +10,26 @@
 - Studio provides audience branding, subscriber status and search, CSV export, manual opt-out, draft campaigns, templates, block editing, preview and autosave.
 - Campaign content accepts a bounded allow-list of heading, paragraph, quote, HTTPS image, HTTPS button, divider and spacer blocks. Raw HTML, CSS and JavaScript are not accepted.
 - Profile signup widgets share one audience rather than duplicating subscriber lists across subpages.
-- The self-service account archive includes first-party newsletter records. Zoho-side contact copies are separate provider records and need provider-side export/deletion handling.
+- The self-service account archive includes first-party newsletter records. Zoho Campaigns contact copies are separate provider records and need provider-side export/deletion handling.
 
 ## Email separation
 
-Zoho Mail is used for one-to-one transactional subscription-confirmation messages only. Creator marketing campaigns use the separate Zoho Campaigns API adapter. Snoozer's support mailbox is never used for creator bulk mail.
+Resend handles one-to-one transactional signup confirmation messages. Snoozer sends these from `no-reply@snoozer.uk` and sets `support@snoozer.uk` as Reply-To. The API key is server-only and restricted to sending for the verified Snoozer domain.
+
+Creator marketing campaigns use the separate Zoho Campaigns API adapter. Snoozer does not use its support or security inbox for creator bulk mail.
 
 Server-only Campaigns settings:
 
-- ZOHO_CAMPAIGNS_REGION
-- ZOHO_CAMPAIGNS_CLIENT_ID
-- ZOHO_CAMPAIGNS_CLIENT_SECRET
-- ZOHO_CAMPAIGNS_REFRESH_TOKEN
-- ZOHO_CAMPAIGNS_TOPIC_ID
-- ZOHO_CAMPAIGNS_SEND_ENABLED=true
-- NEWSLETTER_DISPATCH_TOKEN
-- NEWSLETTER_PROVIDER_WEBHOOK_SECRET
+- `ZOHO_CAMPAIGNS_REGION`
+- `ZOHO_CAMPAIGNS_CLIENT_ID`
+- `ZOHO_CAMPAIGNS_CLIENT_SECRET`
+- `ZOHO_CAMPAIGNS_REFRESH_TOKEN`
+- `ZOHO_CAMPAIGNS_TOPIC_ID`
+- `ZOHO_CAMPAIGNS_SEND_ENABLED=true`
+- `NEWSLETTER_DISPATCH_TOKEN`
+- `NEWSLETTER_PROVIDER_WEBHOOK_SECRET`
 
-The GitHub Actions scheduler additionally requires repository variable NEWSLETTER_DISPATCH_ENABLED=true and secret NEWSLETTER_DISPATCH_TOKEN. The database table snoozer.newsletter_provider_limits must separately be set to sending_enabled=true.
+The GitHub Actions scheduler additionally requires repository variable `NEWSLETTER_DISPATCH_ENABLED=true` and secret `NEWSLETTER_DISPATCH_TOKEN`. The database table `snoozer.newsletter_provider_limits` must separately be set to `sending_enabled=true`.
 
 No Campaigns credentials are assumed to exist in the current production environment. Its database switch is seeded false, its environment flag is false, and the scheduler variable is intentionally not enabled. Do not enable a send gate before a dedicated Campaigns account and sender identity are verified.
 
