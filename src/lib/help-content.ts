@@ -470,6 +470,45 @@ export const helpArticles: HelpArticle[] = [
     related: ["account-recovery", "privacy-and-safety"],
   },
   {
+    slug: "email-delivery",
+    title: "Snoozer email delivery and account messages",
+    category: "account-security",
+    summary: "See which Snoozer emails now use Resend and what to do when a verification or recovery message is missing.",
+    keywords: ["email", "resend", "transactional", "notifications", "verification", "password reset", "Zoho", "SMTP", "missing email", "spam", "junk"],
+    sections: [
+      {
+        heading: "What changed",
+        paragraphs: [
+          "Snoozer has moved its transactional and notification email transport from the previous Zoho-backed sender to Resend. Supported one-to-one service messages are sent from no-reply@snoozer.uk, using the verified snoozer.uk sending domain. Replies are directed to support@snoozer.uk.",
+          "This covers Snoozer application notifications and supported transactional messages. Account verification, password reset and email-change messages use the separate Supabase Auth SMTP configuration. A delivered application notification is not proof that an authentication email has been delivered.",
+          "Creator bulk newsletter campaigns are a separate feature and remain unavailable until their own provider and release controls are approved."
+        ]
+      },
+      {
+        heading: "Find a verification or recovery email",
+        bullets: [
+          "Check that the email address on the form is the one attached to your Snoozer account.",
+          "Check your inbox, spam and junk folders, and search for Snoozer.",
+          "When you request more than one link, use the newest message. Older links may have expired or been replaced.",
+          "Do not create a duplicate account because a confirmation email is delayed."
+        ]
+      },
+      {
+        heading: "Still not receiving an account email?",
+        paragraphs: [
+          "Signup verification and password recovery are handled by Supabase Auth using its separately configured SMTP sender. If the latest message does not arrive after checking spam and junk, open a private support ticket so the issue can be investigated.",
+          "Never send your password, one-time passcode or password-reset link to anyone, including Snoozer support."
+        ],
+        links: [
+          { label: "Open a private support ticket", href: "/help/contact" },
+          { label: "Create an account", href: "/sign-up" },
+          { label: "Reset your password", href: "/forgot-password" }
+        ]
+      }
+    ],
+    related: ["account-recovery", "privacy-and-safety"]
+  },
+  {
     slug: "account-recovery",
     title: "Sign in and recover your account",
     category: "account-security",
