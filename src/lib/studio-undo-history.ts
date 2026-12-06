@@ -1,25 +1,30 @@
 export type UndoHistory<T> = {
   past: T[];
   lastEditAt: number;
+  lastEditKey: string | null;
 };
 
 /**
- * Treat a short burst of keystrokes as one undo step. Discrete edits made
- * after the grouping window still create their own snapshots.
+ * Group only consecutive edits to the same text field. Discrete editor
+ * operations always retain their own undo snapshot.
  */
 export function appendUndoSnapshot<T>(
   past: readonly T[],
   previous: T,
   lastEditAt: number,
+  lastEditKey: string | null,
   now: number,
+  groupKey: string | null,
   groupingWindowMs = 700,
 ): UndoHistory<T> {
-  if (lastEditAt > 0 && now - lastEditAt <= groupingWindowMs) {
-    return { past: [...past], lastEditAt: now };
+  if (groupKey !== null && groupKey === lastEditKey
+    && lastEditAt > 0 && now - lastEditAt <= groupingWindowMs) {
+    return { past: [...past], lastEditAt: now, lastEditKey: groupKey };
   }
 
   return {
     past: [...past.slice(-29), previous],
-    lastEditAt: now,
+    lastEditAt: groupKey === null ? 0 : now,
+    lastEditKey: groupKey,
   };
 }
