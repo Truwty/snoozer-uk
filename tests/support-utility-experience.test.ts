@@ -30,7 +30,7 @@ describe("Snoozer Phase 8 support and account utility experience", () => {
       "/api/v1/account/billing-export",
     ]) expect(data).toContain('href="' + endpoint + '"');
     expect(notices).toContain("<UtilityPageFrame>");
-    expect(notices.replace(/\\s+/g, "")).toContain("if(!auth.user?.email_confirmed_at)redirect(\"/sign-in\")");
+    expect(notices.replace(/\s+/g, "")).toContain("if(!auth.user?.email_confirmed_at)redirect(\"/sign-in\")");
     expect(notices).toContain('client.rpc("my_account_notifications")');
     expect(notices).toContain("action={readNotification}");
   });
