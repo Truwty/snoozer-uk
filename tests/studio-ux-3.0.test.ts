@@ -59,6 +59,7 @@ describe("Studio UX 3.0 integration boundaries", () => {
     expect(hook).toContain("lastSavedAt");
     expect(hook).toContain("appendUndoSnapshot");
     expect(editor).toContain("Live · Up to date");
+    expect(editor).toContain("Offline · Draft only");
     expect(editor).toContain("Last saved at");
   });
   it("keeps autosave separate from publishing and keeps save-conflict recovery", () => {
