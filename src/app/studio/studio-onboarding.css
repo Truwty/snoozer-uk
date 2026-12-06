@@ -179,3 +179,10 @@
 @media (prefers-reduced-motion: reduce) {
   .studio-setup-progress-track span { transition: none; }
 }
+
+.editor-topbar .editor-save-time {
+  margin: .12rem 0 0;
+  color: var(--studio-dim);
+  font-size: .68rem;
+  font-variant-numeric: tabular-nums;
+}
