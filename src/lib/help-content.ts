@@ -623,6 +623,42 @@ export const helpArticles: HelpArticle[] = [
     ],
     related: ["account-recovery", "custom-domains"],
   },
+  {
+    slug: "creator-newsletters",
+    title: "Create a creator newsletter",
+    category: "profiles-studio",
+    summary: "Set up a profile signup form, manage confirmed subscribers and prepare campaign drafts in Studio.",
+    keywords: ["newsletter", "email", "subscribers", "signup", "campaign", "unsubscribe", "audience"],
+    sections: [
+      { heading: "Set up a newsletter", steps: [
+        "Open Studio → Newsletters and select the profile.",
+        "Set the audience name, signup heading, description, button and sender details.",
+        "Enable the signup form and save. It appears on the published profile and its published subpages."
+      ]},
+      { heading: "How subscribers join", paragraphs: [
+        "Visitors enter their email and actively agree to receive updates from that creator.",
+        "The address remains pending until the visitor presses Confirm subscription in the time-limited email. Opening the confirmation page alone does not subscribe anyone.",
+        "Only confirmed subscribers are eligible for campaigns. Each profile has one independent audience."
+      ]},
+      { heading: "Create a campaign", steps: [
+        "Choose Create newsletter in Studio → Newsletters.",
+        "Add a campaign name, email subject and preheader.",
+        "Add and reorder headings, paragraphs, quotes, HTTPS images, buttons, dividers and spacers.",
+        "Choose a template and review the live preview. Drafts autosave as you edit.",
+        "Scheduling controls are only available when the dedicated campaign delivery provider has been configured and enabled."
+      ]},
+      { heading: "Manage subscribers", paragraphs: [
+        "Filter confirmed, pending, unsubscribed, bounced and complaint-suppressed addresses. Export the audience from Studio.",
+        "Creators can manually unsubscribe a subscriber. Provider unsubscribe, bounce and complaint events also synchronise back to Snoozer.",
+        "Never use purchased, scraped or otherwise unauthorised mailing lists."
+      ]},
+      { heading: "Delivery availability", paragraphs: [
+        "Saving drafts and collecting confirmed subscribers are separate from campaign delivery. Sending requires a dedicated marketing-provider account, verified sender and explicit provider activation.",
+        "Snoozer does not use its support mailbox to send creator bulk campaigns. If the provider is not connected, campaign sending remains locked."
+      ]}
+    ],
+    related: ["studio-editor", "privacy-and-safety", "troubleshooting"],
+  },
 ];
 
 export const popularHelpArticleSlugs = [

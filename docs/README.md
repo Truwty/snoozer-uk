@@ -73,3 +73,5 @@ This index lists the maintained product, engineering, security and operating gui
 - Do not include live secrets, recovery tokens, customer records, private email contents or unnecessary personal data.
 - Do not rewrite applied migration files. Add a new migration for schema changes.
 - Retain financial, security and compliance evidence that still serves an operational or audit purpose; remove only obsolete implementation plans and duplicate explanations.
+
+- [Newsletter System 1.0](newsletter-system.md) — creator audiences, double opt-in signup, campaign drafts and delivery safeguards.

@@ -24,6 +24,11 @@ export default function Terms() {
       <p>You can report a listed profile using its Report profile link. Reports enter Snoozer&apos;s existing moderation process and must be genuine and made in good faith. We may exclude, restrict or remove a profile or collection to protect users, respond to reports, enforce these terms or comply with law. A collection never overrides an individual creator&apos;s Discover opt-out or an active moderation restriction.</p>
     </section>
     <section className="legal-section stack">
+      <h2>Creator newsletters</h2>
+      <p>Creators using Snoozer newsletter tools are responsible for the audience they build, the content they send and having an appropriate lawful basis to contact each recipient. Purchased, scraped, rented or otherwise unauthorised mailing lists are prohibited. Each recipient must actively request that creator’s newsletter and complete the email confirmation step. Creators must use accurate sender and subject information, provide a working unsubscribe route and stop sending to unsubscribed, bounced or complaint-suppressed addresses. Spam, deceptive messages and unlawful content are prohibited.</p>
+      <p>Creators are responsible for providing appropriate contact and privacy information for their newsletter audience. Snoozer processes audience and campaign information to provide the tools. Any connected third-party marketing provider has its own terms, limits and processing conditions. Bulk campaign sending remains unavailable unless Snoozer has explicitly enabled and configured the dedicated marketing provider. The Snoozer support mailbox is not a creator bulk-mail service.</p>
+    </section>
+    <section className="legal-section stack">
       <h2>Acceptable use</h2>
       <p>Do not use Snoozer to break the law, infringe another person’s rights, expose private information without permission, distribute harmful or misleading content, interfere with the service, bypass security controls, or upload content you are not allowed to share. Do not misuse links, analytics, referrals, purchases or support features.</p>
       <p>We may restrict or remove content or access where reasonably necessary to protect people, comply with law, investigate abuse or maintain the service. Where appropriate, we will provide an explanation or a way to contact support.</p>

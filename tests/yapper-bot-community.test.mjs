@@ -198,9 +198,10 @@ test("event hosts can publish dated events to the event channel and Supabase", a
   bot.resources = { events: uuid(51) };
   bot.hasRole = async (_user, rolesWanted) => rolesWanted.includes("event_host");
   const event = { author_id: uuid(52), channel_id: uuid(53) };
-  await bot.createEvent(event, "Creator Q&A | 2026-12-05T18:00:00Z | A live community question and answer session for Snoozer creators.");
+  const scheduledAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  await bot.createEvent(event, "Creator Q&A | " + scheduledAt + " | A live community question and answer session for Snoozer creators.");
   assert.equal(stored[0].kind, "event");
-  assert.equal(stored[0].metadata.scheduled_at, "2026-12-05T18:00:00.000Z");
+  assert.equal(stored[0].metadata.scheduled_at, scheduledAt);
   assert.equal(sent[0].channel, uuid(51));
   assert.match(sent[0].content, /Creator Q&A/);
   assert.equal(sent[1].channel, uuid(53));

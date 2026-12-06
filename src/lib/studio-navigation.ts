@@ -97,6 +97,13 @@ export const studioNavigationGroups = [
         description: "Understand recorded views, clicks and broad traffic trends.",
       },
       {
+        label: "Newsletters",
+        href: "/studio/newsletters",
+        icon: "✉",
+        keywords: "newsletter email subscribers audience campaigns signup growth mailing list",
+        description: "Manage subscribers and create email campaigns for your profile.",
+      },
+      {
         label: "Achievements",
         href: "/studio/badges",
         icon: "✧",

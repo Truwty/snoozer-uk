@@ -6,6 +6,9 @@ import { profileMetadata } from "@/lib/profile-metadata";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import { ProfileAnalyticsConsent } from "@/components/profile-analytics-consent";
+import { NewsletterSignup } from "@/components/newsletter-signup";
+import { readPublicNewsletterAudience } from "@/lib/newsletter-server";
+import "../profile-newsletter.css";
 import { ProfileCard } from "@/components/profile-card";
 import { RelatedCreators } from "@/components/related-creators";
 import { discordPresencePublic } from "@/lib/discord-presence";
@@ -39,7 +42,7 @@ export default async function Page({ params }: Props) {
   // Load the required public profile and independent projections together.
   // Optional projections fail soft after 1.5 seconds; they never hold the
   // creator's core profile hostage if a secondary service is slow.
-  const [profile, achievements, cosmetics, pages, presenceResult] = await Promise.all([
+  const [profile, achievements, cosmetics, pages, presenceResult, newsletter] = await Promise.all([
     readPublished(name),
     resolveOptionalWithin(readPublicAchievements(canonicalName), []),
     resolveOptionalWithin(readPublicProfileCosmetics(canonicalName), []),
@@ -51,6 +54,7 @@ export default async function Page({ params }: Props) {
           { data: null, error: null },
         )
       : Promise.resolve({ data: null, error: null }),
+    resolveOptionalWithin(readPublicNewsletterAudience(canonicalName), null),
   ]);
   if (!profile) notFound();
   if (name !== profile.username) permanentRedirect(`/${profile.username}`);
@@ -94,6 +98,7 @@ export default async function Page({ params }: Props) {
     </section>
   </main>
   <div className="public-related-stage">
+    <NewsletterSignup audience={newsletter} username={profile.username} displayName={profile.display_name} pagePath="/"/>
     <Suspense fallback={null}><RelatedCreators username={profile.username}/></Suspense>
   </div>
   </>;

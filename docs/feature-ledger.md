@@ -57,3 +57,8 @@ One state does not imply another. Environment secrets, Auth dashboard settings a
 ## Updating this ledger
 
 When a capability changes, update its focused guide, source/tests and this ledger. Record the exact commit and CI jobs in [PROGRESS.md](PROGRESS.md); say whether evidence is local, CI, hosted or operator-confirmed.
+
+
+## Creator newsletters
+
+Newsletter System 1.0 adds profile-scoped signup forms, explicit double opt-in, subscriber records and suppression statuses, CSV export, creator opt-outs, campaign drafts and an allow-listed email editor. Zoho Mail is used for single-recipient confirmation messages only; bulk campaigns use a separate Zoho Campaigns integration. Campaign sending remains locked until provider credentials, sender configuration, webhook secret and the production database switch are deliberately enabled. No Stripe prices, Checkout configuration or billing entitlements are changed.

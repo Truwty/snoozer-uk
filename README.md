@@ -9,7 +9,7 @@ Snoozer is a profile and publishing platform. Creators build a public profile, m
 ## What Snoozer includes
 
 - Public profile pages with draft editing, immutable publication snapshots, revision history, profile links, sections, typed content blocks, themes, media and custom domains.
-- Studio for profile design, templates, widgets, scheduled publishing, discovery settings and analytics.
+- Studio for profile design, templates, widgets, scheduled publishing, discovery settings, analytics and creator newsletters with double opt-in audiences and campaign drafts.
 - Account security including verified email, OAuth sign-in/linking, optional authenticator MFA, recovery codes and session management.
 - First-party aggregate profile views and link clicks, campaign/source reporting, optional country totals and public views leaderboards. Counts are events, not unique people.
 - An achievement programme with public achievement marks and an Owner-managed cosmetic catalogue. The storefront currently reports no cosmetics listed; code existing is not evidence that live checkout is available.

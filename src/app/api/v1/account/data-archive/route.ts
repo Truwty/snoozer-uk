@@ -22,6 +22,7 @@ const archive=z.object({
  privacy_requests:z.array(z.record(z.string(),z.unknown())),
  account_notifications:z.array(z.record(z.string(),z.unknown())),
  discord_presence:z.unknown(),
+ newsletter:z.record(z.string(),z.unknown()),
 });
 
 function unavailable(status:number){
@@ -37,15 +38,16 @@ export async function GET(){
 
   // The database RPC independently checks auth.uid() and verifies the active
   // Supabase Auth session, including for otherwise restricted users.
-  const [{data,error},{data:discordPresence,error:presenceError}]=await Promise.all([
+  const [{data,error},{data:discordPresence,error:presenceError},{data:newsletter,error:newsletterError}]=await Promise.all([
    client.rpc("my_extended_account_archive"),
    client.rpc("discord_presence_export"),
+   client.rpc("newsletter_get_my_account_archive"),
   ]);
   const combined=data&&typeof data==="object"&&!Array.isArray(data)
-   ? {...(data as Record<string,unknown>),discord_presence:discordPresence}
+   ? {...(data as Record<string,unknown>),discord_presence:discordPresence,newsletter}
    : data;
   const result=archive.safeParse(combined);
-  if(error||presenceError||!result.success)return unavailable(503);
+  if(error||presenceError||newsletterError||!result.success)return unavailable(503);
 
   const payload={
    generated_at:new Date().toISOString(),
@@ -56,6 +58,7 @@ export async function GET(){
    limitations:[
     "This is a first-party app record archive, not a complete statutory data export.",
     "Private Storage file bytes, historical analytics, billing processor records, and third-party processor data are not included.",
+    "Newsletter contacts held by a connected marketing provider are provider-side records and may require a separate provider export or deletion request.",
     "Request a reviewed complete export through /account/data for these remaining categories."
    ]
   };
