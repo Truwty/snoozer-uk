@@ -9,6 +9,7 @@ import { aliasInventory } from "@/lib/aliases";
 import { analyticsRangeStart, dailyAnalytics, overviewDeviceAnalytics } from "@/lib/analytics";
 import { accountPlan } from "@/lib/entitlements";
 import { discordPresenceSettings } from "@/lib/discord-presence";
+import { StudioSetupAssistant } from "@/components/studio-setup-assistant";
 
 export const metadata = { title: "Studio Overview", robots: { index: false, follow: false } };
 
@@ -74,7 +75,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
 
   const selected = params.profile === undefined ? undefined : draft.profile_id;
   const client = await sessionClient();
-  const [planResponse, aliasesResponse, viewsResponse, deviceResponse, userResponse, uidResponse, discordResponse] = await Promise.all([
+  const [planResponse, aliasesResponse, viewsResponse, deviceResponse, userResponse, uidResponse, discordResponse, onboardingResponse] = await Promise.all([
     client.rpc("get_my_plan"),
     client.rpc("list_my_aliases", { p_profile: draft.profile_id }),
     client.rpc("get_my_profile_view_days", { p_profile: draft.profile_id }),
@@ -82,6 +83,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     client.auth.getUser(),
     client.rpc("get_my_profile_uid", { p_profile: draft.profile_id }),
     client.rpc("discord_presence_get_my_settings", { p_profile: draft.profile_id }),
+    client.rpc("get_my_profile_onboarding", {
+      p_profile: draft.profile_id,
+      p_initialise: draft.published_revision === null && draft.revision <= 1,
+    }),
   ]);
 
   const plan = accountPlan.safeParse(planResponse.data);
@@ -106,6 +111,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     ? user.app_metadata.providers.filter((provider): provider is string => typeof provider === "string")
     : typeof user?.app_metadata?.provider === "string" ? [user.app_metadata.provider] : [];
   const discordConnected = discordPresenceSettings.safeParse(discordResponse.data);
+  const onboardingData = onboardingResponse.data as { current_step?: unknown; completed?: unknown; dismissed?: unknown } | null;
+  const onboardingProgress = !onboardingResponse.error && onboardingData
+    && Number.isInteger(onboardingData.current_step)
+    && typeof onboardingData.completed === "boolean"
+    && typeof onboardingData.dismissed === "boolean"
+    ? { current_step: onboardingData.current_step as number, completed: onboardingData.completed, dismissed: onboardingData.dismissed }
+    : null;
   const googleConnected = providers.includes("google")
     || Boolean(user?.identities?.some((identity) => identity.provider === "google"));
 
@@ -187,6 +199,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           <Link className="button primary" href={studioHref("/studio/builder", selected)}>Edit profile <span aria-hidden="true">→</span></Link>
         </div>
       </section>
+
+      {onboardingProgress && <StudioSetupAssistant profileId={draft.profile_id} progress={onboardingProgress} />}
 
       <section className="studio-overview-stats studio-overview-kpis" aria-label="Profile performance summary">
         <article className="studio-stat-card">
