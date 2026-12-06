@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Link from "next/link";
 import {z} from "zod";
 import {zohoMailReady} from "@/lib/owner/mail-readiness";
 import {requestExternalAppeal,submitExternalAppeal} from "./actions";
@@ -17,7 +18,7 @@ export default async function ExternalAppeal({searchParams}:{searchParams:Promis
   {params.status==="received"&&<p role="status">Your appeal has been submitted for review.</p>}
   {params.status==="expired"&&<p role="alert">This link has expired, was used already, or the case is ineligible. Request another.</p>}
   {params.status==="invalid"&&<p role="alert">Check your details and try again.</p>}
-  {(!configured||params.status==="unavailable")&&<p role="alert">Independent email appeals are not yet available. Email appeals are temporarily unavailable. For manual review, open a private ticket through <a href="/help/contact">Contact Support</a>.</p>}
+  {(!configured||params.status==="unavailable")&&<p role="alert">Independent email appeals are not yet available. Email appeals are temporarily unavailable. For manual review, open a private ticket through <Link href="/help/contact">Contact Support</Link>.</p>}
   {token.success?<section className="panel stack"><h2>Submit verified appeal</h2>
    <form action={submitExternalAppeal} className="stack">
     <input type="hidden" name="token" value={token.data}/>
