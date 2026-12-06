@@ -28,7 +28,7 @@ test("Help Centre search supports text search, no-results state and Ctrl K", asy
   await expect(search).toBeFocused();
   await search.fill("account switching");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page).toHaveURL(/\\/help\\?q=account\\+switching$/);
+  await expect(page).toHaveURL(/\/help\?q=account\+switching$/);
   await expect(page.getByRole("heading", { name: /Results for/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Stay signed in and switch accounts/ })).toBeVisible();
   await search.fill("no matching Snoozer article phrase");
