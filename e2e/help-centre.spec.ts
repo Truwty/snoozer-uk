@@ -53,7 +53,8 @@ test("Changelog and contact pages expose working support and security mailboxes"
   await page.goto("/help/changelog");
   await expect(page.getByRole("heading", { level: 1, name: /What’s new in Snoozer/ })).toBeVisible();
   await page.getByRole("link", { name: /Read the guide/ }).first().click();
-  await expect(page).toHaveURL("/help/creator-discovery");
+  await expect(page).toHaveURL("/help/email-delivery");
+  await expect(page.getByRole("heading", { level: 1, name: "Snoozer email delivery and account messages" })).toBeVisible();
   await page.goto("/help/contact");
   await expect(page.getByRole("heading", { level: 1, name: /Let’s get this sorted/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Open Snoozer Discord/ })).toHaveAttribute("href", "https://discord.gg/PVk9UskfjD");
