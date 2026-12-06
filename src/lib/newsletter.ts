@@ -19,7 +19,7 @@ export type NewsletterBlock = z.infer<typeof newsletterBlock>;
 
 export const publicNewsletterAudience = z.strictObject({
   enabled: z.literal(true),
-  profileUsername: z.string().min(2).max(30),
+  profileUsername: z.string().regex(/^[a-z][a-z0-9-]{1,28}[a-z0-9]$/),
   title: z.string().min(1).max(90),
   description: z.string().max(240),
   button: z.string().min(1).max(32),
