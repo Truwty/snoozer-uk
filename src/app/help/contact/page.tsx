@@ -4,13 +4,10 @@ import { HelpSearch } from "@/components/help/help-search";
 
 export const metadata = {
   title: "Contact support",
-  description: "Contact Snoozer support for account, profile, billing and privacy questions.",
+  description: "Contact Snoozer through the Help Centre and private support tickets.",
 };
 
-const supportEmail = "snoozersupport@snoozer.uk";
-
-const mailto = (subject: string) =>
-  `mailto:${supportEmail}?subject=${encodeURIComponent(subject)}`;
+const discordInvite = "https://discord.gg/PVk9UskfjD";
 
 export default function HelpContactPage() {
   return (
@@ -26,32 +23,30 @@ export default function HelpContactPage() {
       <header className="hc-simple-hero hc-contact-hero">
         <p className="hc-eyebrow">SNOOZER SUPPORT</p>
         <h1>Let’s get this <em>sorted.</em></h1>
-        <p>Tell us what you need help with. We’ll use the details you provide to understand the issue and get back to you.</p>
+        <p>Email support is temporarily unavailable while we restore the mail service. You can still reach the team using a private support ticket.</p>
       </header>
 
       <section className="hc-contact-grid" aria-label="Ways to contact Snoozer">
         <article className="hc-contact-card hc-contact-card-primary">
           <span className="hc-contact-icon" aria-hidden="true">✉</span>
-          <p className="hc-eyebrow">GENERAL SUPPORT</p>
-          <h2>Email the support team</h2>
-          <p>For account access, profile editing, technical issues, billing questions and general help.</p>
-          <a className="hc-button hc-button-primary" href={mailto("Snoozer support request")}>Email support <span aria-hidden="true">↗</span></a>
-          <span className="hc-contact-address">{supportEmail}</span>
+          <p className="hc-eyebrow">PRIVATE SUPPORT</p>
+          <h2>Open a support ticket</h2>
+          <p>Join the official Snoozer Discord server and use its private ticket system for account access, profile, technical, billing and general questions.</p>
+          <a className="hc-button hc-button-primary" href={discordInvite} target="_blank" rel="noopener noreferrer">Open Snoozer Discord <span aria-hidden="true">↗</span></a>
+          <span className="hc-contact-address">Please use a private ticket, not a public channel.</span>
         </article>
         <article className="hc-contact-card">
           <span className="hc-contact-icon" aria-hidden="true">⌁</span>
           <p className="hc-eyebrow">PRIVACY & DATA</p>
           <h2>Privacy questions</h2>
-          <p>Use the support address for personal-data questions, privacy requests or concerns about information on Snoozer.</p>
-          <a className="hc-text-link" href={mailto("Snoozer privacy request")}>Contact about privacy <span aria-hidden="true">↗</span></a>
+          <p>Open a private ticket and select the appropriate support category. We may ask you to verify account ownership before discussing personal data.</p>
           <Link href="/privacy" className="hc-secondary-link">Read the Privacy Policy <span aria-hidden="true">→</span></Link>
         </article>
         <article className="hc-contact-card">
           <span className="hc-contact-icon" aria-hidden="true">£</span>
           <p className="hc-eyebrow">PAYMENTS & PLANS</p>
           <h2>Billing support</h2>
-          <p>For a payment issue, renewal, cancellation or refund question, include the plan and approximate transaction date.</p>
-          <a className="hc-text-link" href={mailto("Snoozer billing question")}>Contact about billing <span aria-hidden="true">↗</span></a>
+          <p>For a payment issue, renewal, cancellation or refund question, include the plan and approximate transaction date in your private ticket.</p>
           <Link href="/help/premium-billing" className="hc-secondary-link">Read the billing guide <span aria-hidden="true">→</span></Link>
         </article>
       </section>
@@ -59,11 +54,11 @@ export default function HelpContactPage() {
       <section className="hc-contact-guidance">
         <div>
           <p className="hc-eyebrow">HELP US HELP YOU</p>
-          <h2>What to include in your message</h2>
+          <h2>What to include in your ticket</h2>
           <p>A little context makes it easier to understand what happened.</p>
         </div>
         <ul>
-          <li>The email address associated with your Snoozer account.</li>
+          <li>The email address associated with your Snoozer account, if relevant.</li>
           <li>The page or feature you were using, including a public profile URL where relevant.</li>
           <li>What you expected to happen and what happened instead.</li>
           <li>The approximate date and time, plus the exact error message if you saw one.</li>
@@ -74,7 +69,7 @@ export default function HelpContactPage() {
         <span aria-hidden="true">!</span>
         <div>
           <strong>Keep your account secure</strong>
-          <p>Never email your password, one-time sign-in code, recovery code, payment-card number or authentication token. Snoozer support will not need your password.</p>
+          <p>Never share your password, one-time sign-in code, recovery code, authentication token or full payment-card number in a ticket or public channel.</p>
         </div>
       </aside>
       <div className="hc-contact-back">
