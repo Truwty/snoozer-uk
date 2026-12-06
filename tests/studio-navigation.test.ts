@@ -32,6 +32,7 @@ describe("Studio 2.0 navigation", () => {
       "/studio/widgets",
       "/studio/templates",
       "/studio/analytics",
+      "/studio/newsletters",
       "/studio/badges",
       "/studio/shop",
       "/studio/discovery",

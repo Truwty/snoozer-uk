@@ -175,7 +175,9 @@ describe("Snoozer V2 published profile experience", () => {
       read("src/lib/optional-read.ts"),
       read("src/components/profile-card.tsx"),
     ]);
-    expect(home).toContain("const [profile, achievements, cosmetics, pages, presenceResult] = await Promise.all([");
+    expect(home).toContain("const [profile, achievements, cosmetics, pages, presenceResult, newsletter] = await Promise.all([");
+    expect(home).toContain("resolveOptionalWithin(readPublicNewsletterAudience(canonicalName), null)");
+    expect(subpage).toContain("resolveOptionalWithin(readPublicNewsletterAudience(canonicalName), null)");
     expect(home).toContain("resolveOptionalWithin(readPublicAchievements(canonicalName), [])");
     expect(home).toContain("resolveOptionalWithin(readPublicProfileCosmetics(canonicalName), [])");
     expect(subpage).toContain("resolveOptionalWithin(readPublicAchievements(canonicalName), [])");
