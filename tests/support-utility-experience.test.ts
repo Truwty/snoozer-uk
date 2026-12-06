@@ -20,7 +20,7 @@ describe("Snoozer Phase 8 support and account utility experience", () => {
       read("src/app/account/notifications/page.tsx"),
     ]);
     expect(data).toContain("<UtilityPageFrame>");
-    expect(data).toContain("if(!auth.user?.email_confirmed_at) redirect(\"/sign-in\")");
+    expect(data).toContain('if(!auth.user?.email_confirmed_at) redirect("/sign-in")');
     expect(data).toContain('client.rpc("my_privacy_requests")');
     expect(data).toContain("action={requestDataAction}");
     for (const endpoint of [
@@ -30,7 +30,7 @@ describe("Snoozer Phase 8 support and account utility experience", () => {
       "/api/v1/account/billing-export",
     ]) expect(data).toContain('href="' + endpoint + '"');
     expect(notices).toContain("<UtilityPageFrame>");
-    expect(notices.replace(/\s+/g, "")).toContain("if(!auth.user?.email_confirmed_at)redirect(\"/sign-in\")");
+    expect(notices.replace(/\\s+/g, "")).toContain("if(!auth.user?.email_confirmed_at)redirect(\"/sign-in\")");
     expect(notices).toContain('client.rpc("my_account_notifications")');
     expect(notices).toContain("action={readNotification}");
   });
@@ -46,7 +46,7 @@ describe("Snoozer Phase 8 support and account utility experience", () => {
     expect(appeal).toContain("action={submitAppeal}");
     expect(actions).toContain("submit_moderation_appeal");
     expect(external).toContain("<UtilityPageFrame>");
-    expect(external).toContain("zohoMailReady()");
+    expect(external).toContain("transactionalMailReady()");
     expect(external).toContain("action={requestExternalAppeal}");
     expect(external).toContain("action={submitExternalAppeal}");
     expect(externalActions).toContain('randomBytes(32).toString("hex")');
