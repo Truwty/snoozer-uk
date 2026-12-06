@@ -4574,7 +4574,10 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     )).toBe(false);
     expect(await result<boolean>(
       "select has_function_privilege('authenticated','snoozer.get_my_profile_onboarding(uuid,boolean)','EXECUTE') as value",
-    )).toBe(true);
+    )).toBe(false);
+    expect(await result<boolean>(
+      "select has_schema_privilege('authenticated','snoozer','USAGE') as value",
+    )).toBe(false);
     expect(await result<boolean>(
       "select has_function_privilege('anon','public.get_my_profile_onboarding(uuid,boolean)','EXECUTE') as value",
     )).toBe(false);
