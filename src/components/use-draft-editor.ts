@@ -16,10 +16,11 @@ type EditorState = {
   future: ProfileContent[];
   historyRevision: number;
   lastEditAt: number;
+  lastEditKey: string | null;
 };
 
 function emptyEditor(historyRevision: number): EditorState {
-  return { edits: null, past: [], future: [], historyRevision, lastEditAt: 0 };
+  return { edits: null, past: [], future: [], historyRevision, lastEditAt: 0, lastEditKey: null };
 }
 
 export function useDraftEditor(draft: DraftProfile) {
@@ -48,14 +49,14 @@ export function useDraftEditor(draft: DraftProfile) {
     editorRef.current = editor;
   }, [editor]);
 
-  function edit(update: (current: Edits) => Edits) {
+  function edit(update: (current: Edits) => Edits, historyGroupKey?: string) {
     setEditor((current) => {
       const latest = savedRef.current;
       const state = current.edits || current.historyRevision === latest.revision ? current : emptyEditor(latest.revision);
       const previous = state.edits ?? { revision: latest.revision, content: latest, removeAvatar: false };
       const next = update(previous);
       if (next.content === previous.content) return { ...state, edits: next };
-      const history = appendUndoSnapshot(state.past, previous.content, state.lastEditAt, Date.now());
+      const history = appendUndoSnapshot(state.past, previous.content, state.lastEditAt, state.lastEditKey, Date.now(), historyGroupKey ?? null);
       return { ...state, ...history, edits: next, future: [] };
     });
     setMessage(initialState);
@@ -69,13 +70,13 @@ export function useDraftEditor(draft: DraftProfile) {
         const content = current.past.at(-1);
         return content ? {
           ...current, edits: { ...previous, content }, past: current.past.slice(0, -1),
-          future: [...current.future, previous.content], lastEditAt: 0,
+          future: [...current.future, previous.content], lastEditAt: 0, lastEditKey: null,
         } : current;
       }
       const content = current.future.at(-1);
       return content ? {
         ...current, edits: { ...previous, content }, past: [...current.past, previous.content],
-        future: current.future.slice(0, -1), lastEditAt: 0,
+        future: current.future.slice(0, -1), lastEditAt: 0, lastEditKey: null,
       } : current;
     });
     setMessage(initialState);
@@ -197,6 +198,7 @@ export function useDraftEditor(draft: DraftProfile) {
           ? { ...current.edits, revision: result.revision, removeAvatar: snapshot.removeAvatar ? false : current.edits.removeAvatar }
           : null,
         lastEditAt: current.edits && current.edits !== submittedEdits ? current.lastEditAt : 0,
+        lastEditKey: current.edits && current.edits !== submittedEdits ? current.lastEditKey : null,
       }));
       failed.current = null;
       setMessage({ status: "success", message: intent === "publish" ? "Your page is live." : "Draft saved." });
