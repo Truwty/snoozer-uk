@@ -7,6 +7,7 @@ import { initialState, type ActionState } from "@/lib/actions";
 import { profileContent, type DraftProfile, type ProfileContent } from "@/lib/profile";
 import { normalizeProfilePageLayout } from "@/lib/profile-layout";
 import { rebaseProfileContent } from "@/lib/profile-save-rebase";
+import { appendUndoSnapshot } from "@/lib/studio-undo-history";
 
 type Edits = { revision: number; content: ProfileContent; removeAvatar: boolean };
 type EditorState = {
@@ -14,10 +15,11 @@ type EditorState = {
   past: ProfileContent[];
   future: ProfileContent[];
   historyRevision: number;
+  lastEditAt: number;
 };
 
 function emptyEditor(historyRevision: number): EditorState {
-  return { edits: null, past: [], future: [], historyRevision };
+  return { edits: null, past: [], future: [], historyRevision, lastEditAt: 0 };
 }
 
 export function useDraftEditor(draft: DraftProfile) {
@@ -27,6 +29,7 @@ export function useDraftEditor(draft: DraftProfile) {
   const editorRef = useRef(editor);
   const { edits } = editor;
   const [message, setMessage] = useState<ActionState>(initialState);
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const [conflicted, setConflicted] = useState(false);
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
@@ -52,7 +55,8 @@ export function useDraftEditor(draft: DraftProfile) {
       const previous = state.edits ?? { revision: latest.revision, content: latest, removeAvatar: false };
       const next = update(previous);
       if (next.content === previous.content) return { ...state, edits: next };
-      return { ...state, edits: next, past: [...state.past.slice(-29), previous.content], future: [] };
+      const history = appendUndoSnapshot(state.past, previous.content, state.lastEditAt, Date.now());
+      return { ...state, ...history, edits: next, future: [] };
     });
     setMessage(initialState);
   }
@@ -65,13 +69,13 @@ export function useDraftEditor(draft: DraftProfile) {
         const content = current.past.at(-1);
         return content ? {
           ...current, edits: { ...previous, content }, past: current.past.slice(0, -1),
-          future: [...current.future, previous.content],
+          future: [...current.future, previous.content], lastEditAt: 0,
         } : current;
       }
       const content = current.future.at(-1);
       return content ? {
         ...current, edits: { ...previous, content }, past: [...current.past, previous.content],
-        future: current.future.slice(0, -1),
+        future: current.future.slice(0, -1), lastEditAt: 0,
       } : current;
     });
     setMessage(initialState);
@@ -185,12 +189,14 @@ export function useDraftEditor(draft: DraftProfile) {
       };
       savedRef.current = nextSaved;
       setConfirmed(nextSaved);
+      setLastSavedAt(Date.now());
       // Edits made during either request start from this write, never from a stale revision.
       setEditor((current) => ({
         ...current, historyRevision: result.revision,
         edits: current.edits && current.edits !== submittedEdits
           ? { ...current.edits, revision: result.revision, removeAvatar: snapshot.removeAvatar ? false : current.edits.removeAvatar }
           : null,
+        lastEditAt: current.edits && current.edits !== submittedEdits ? current.lastEditAt : 0,
       }));
       failed.current = null;
       setMessage({ status: "success", message: intent === "publish" ? "Your page is live." : "Draft saved." });
@@ -247,6 +253,7 @@ export function useDraftEditor(draft: DraftProfile) {
     if (!latest) throw new Error("Profile unavailable after the upload.");
     savedRef.current = latest;
     setConfirmed(latest);
+    setLastSavedAt(Date.now());
     setEditor((current) => current.edits
       ? { ...current, edits: { ...current.edits, revision: latest.revision } }
       : emptyEditor(latest.revision));
@@ -256,7 +263,7 @@ export function useDraftEditor(draft: DraftProfile) {
   }, [saved.profile_id]);
 
   return {
-    saved, edits, edit, pending, conflict, message, commit, discardAndReload, refreshSaved, travel,
+    saved, edits, edit, pending, conflict, message, lastSavedAt, commit, discardAndReload, refreshSaved, travel,
     canUndo: historyCurrent && editor.past.length > 0,
     canRedo: historyCurrent && editor.future.length > 0,
   };
