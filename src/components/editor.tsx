@@ -1097,7 +1097,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       data-drop-active={dropActive || undefined}>
       <div className="actions preview-controls">
         <p className="eyebrow">{template ? "TEMPLATE PREVIEW" : "LIVE PREVIEW"}</p>
-        <label>Preview size
+        <label>Preview width
           <select value={previewSize} onChange={(event) => setPreviewSize(event.target.value)}>
             <option value="wide">Desktop · wide</option>
             <option value="tablet">Tablet · 768 px</option>
