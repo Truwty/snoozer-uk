@@ -50,7 +50,7 @@ describe("Snoozer Phase 8 support and account utility experience", () => {
     expect(external).toContain("action={requestExternalAppeal}");
     expect(external).toContain("action={submitExternalAppeal}");
     expect(externalActions).toContain('randomBytes(32).toString("hex")');
-    expect(externalActions).toContain("p_hash:hash(token)");
+    expect(externalActions.replace(/\s+/g, "")).toContain("p_hash:hash(token)");
     expect(externalActions).toContain("within 15 minutes");
     expect(externalActions).toContain("service_cancel_external_appeal");
     expect(externalActions).toContain("service_submit_external_appeal");
