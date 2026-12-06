@@ -122,9 +122,42 @@ begin
 end
 $function$;
 
+-- The application uses Supabase's exposed public schema. These narrow
+-- wrappers delegate to the internal owner-checked functions; the progress
+-- table itself remains inaccessible to browser roles.
+create or replace function public.get_my_profile_onboarding(
+  p_profile uuid,
+  p_initialise boolean default false
+)
+returns jsonb
+language sql
+set search_path = ''
+as $function$
+  select snoozer.get_my_profile_onboarding(p_profile, p_initialise)
+$function$;
+
+create or replace function public.update_my_profile_onboarding(
+  p_profile uuid,
+  p_current_step integer,
+  p_completed boolean default false,
+  p_dismissed boolean default false
+)
+returns jsonb
+language sql
+set search_path = ''
+as $function$
+  select snoozer.update_my_profile_onboarding(
+    p_profile, p_current_step, p_completed, p_dismissed
+  )
+$function$;
+
 revoke execute on function snoozer.get_my_profile_onboarding(uuid, boolean) from public, anon, service_role;
 revoke execute on function snoozer.update_my_profile_onboarding(uuid, integer, boolean, boolean) from public, anon, service_role;
 grant execute on function snoozer.get_my_profile_onboarding(uuid, boolean) to authenticated;
 grant execute on function snoozer.update_my_profile_onboarding(uuid, integer, boolean, boolean) to authenticated;
+revoke execute on function public.get_my_profile_onboarding(uuid, boolean) from public, anon, service_role;
+revoke execute on function public.update_my_profile_onboarding(uuid, integer, boolean, boolean) from public, anon, service_role;
+grant execute on function public.get_my_profile_onboarding(uuid, boolean) to authenticated;
+grant execute on function public.update_my_profile_onboarding(uuid, integer, boolean, boolean) to authenticated;
 
 commit;
