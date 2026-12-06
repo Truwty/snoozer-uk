@@ -17,8 +17,8 @@ describe("Studio UX 3.0 integration boundaries", () => {
     expect(migration).toContain("references snoozer.profiles(owner_id, id)");
     expect(migration).toContain("v_owner uuid := auth.uid()");
     expect(migration).toContain("p.owner_id = v_owner");
-    expect(migration).toContain("grant execute on function snoozer.get_my_profile_onboarding");
-    expect(migration).toContain("grant execute on function snoozer.update_my_profile_onboarding");
+    expect(migration).toContain("revoke execute on function snoozer.get_my_profile_onboarding");
+    expect(migration).toContain("revoke execute on function snoozer.update_my_profile_onboarding");
     expect(migration).toContain("create or replace function public.get_my_profile_onboarding");
     expect(migration).toContain("grant execute on function public.update_my_profile_onboarding");
     expect(migration).toContain("p_current_step not between 0 and 4");
