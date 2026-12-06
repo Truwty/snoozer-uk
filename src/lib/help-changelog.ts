@@ -8,6 +8,13 @@ export type HelpUpdate = {
 
 export const helpUpdates: HelpUpdate[] = [
   {
+    date: "6 December 2026",
+    label: "EMAIL DELIVERY",
+    title: "Transactional emails moved to Resend",
+    summary: "Snoozer's supported system and notification emails now use the verified snoozer.uk sending domain through Resend. Account verification and password-reset messages remain a separate Supabase Auth email route.",
+    href: "/help/email-delivery",
+  },
+  {
     date: "24 November 2026",
     label: "DISCOVER",
     title: "Creator discovery and curated collections",
