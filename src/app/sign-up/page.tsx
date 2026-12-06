@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: {
   const params = await searchParams;
   const referral = referralCode.safeParse(params.ref);
   return <AuthShell title="Create your account" description="Your Snoozer page starts here.">
-    <p className="auth-outage-notice">If an email verification or recovery message does not arrive, the affected Zoho-backed route may be unavailable. New users can sign up with Google, Discord or Yapper below. If you have already submitted an email-and-password signup, do not create a duplicate account while waiting; use a private support ticket for guidance. Email verification remains enabled.</p>
+    <p className="muted">Snoozer's transactional and notification emails now use Resend. Account verification is handled by the separate account-authentication email service; check your inbox and spam/junk folder for the latest link. Email verification remains enabled. If you have already submitted an email signup, do not create a duplicate account while waiting.</p>
     {params.google === "failed" && <p role="alert">Google sign-up could not be completed. Please try again.</p>}
     {params.google === "unavailable" && <p role="alert">Google sign-up is temporarily unavailable.</p>}
     {params.discord === "failed" && <p role="alert">Discord sign-up could not be completed. Please try again.</p>}
