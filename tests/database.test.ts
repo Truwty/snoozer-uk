@@ -4538,26 +4538,26 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     const profileId = (await draft() as { profile_id: string }).profile_id;
 
     const initial = await result<{ current_step: number; completed: boolean; dismissed: boolean }>(
-      "select snoozer.get_my_profile_onboarding($1,true) as value",
+      "select public.get_my_profile_onboarding($1,true) as value",
       [profileId],
     );
     expect(initial).toMatchObject({ current_step: 0, completed: false, dismissed: false });
 
     const saved = await result<{ current_step: number; completed: boolean; dismissed: boolean }>(
-      "select snoozer.update_my_profile_onboarding($1,2,false,true) as value",
+      "select public.update_my_profile_onboarding($1,2,false,true) as value",
       [profileId],
     );
     expect(saved).toMatchObject({ current_step: 2, completed: false, dismissed: true });
 
     const resumed = await result<{ current_step: number; completed: boolean; dismissed: boolean }>(
-      "select snoozer.get_my_profile_onboarding($1,false) as value",
+      "select public.get_my_profile_onboarding($1,false) as value",
       [profileId],
     );
     expect(resumed).toMatchObject({ current_step: 2, completed: false, dismissed: true });
 
     await act("authenticated", bob);
     await expect(result(
-      "select snoozer.get_my_profile_onboarding($1,false) as value",
+      "select public.get_my_profile_onboarding($1,false) as value",
       [profileId],
     )).rejects.toMatchObject({ code: "42501" });
     await expect(result(
@@ -4574,6 +4574,12 @@ describe("real SQL migrations on embedded PostgreSQL", () => {
     )).toBe(false);
     expect(await result<boolean>(
       "select has_function_privilege('authenticated','snoozer.get_my_profile_onboarding(uuid,boolean)','EXECUTE') as value",
+    )).toBe(true);
+    expect(await result<boolean>(
+      "select has_function_privilege('anon','public.get_my_profile_onboarding(uuid,boolean)','EXECUTE') as value",
+    )).toBe(false);
+    expect(await result<boolean>(
+      "select has_function_privilege('authenticated','public.get_my_profile_onboarding(uuid,boolean)','EXECUTE') as value",
     )).toBe(true);
     expect(await result<number>(
       "select count(*)::integer as value from snoozer.profile_onboarding_progress where owner_id=$1 and profile_id=$2",
