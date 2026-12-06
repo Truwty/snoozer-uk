@@ -4,7 +4,7 @@ import { HelpSearch } from "@/components/help/help-search";
 
 export const metadata = {
   title: "Contact support",
-  description: "Contact Snoozer through the Help Centre and private support tickets.",
+  description: "Contact Snoozer support, privacy and security through the verified service addresses.",
 };
 
 const discordInvite = "https://discord.gg/PVk9UskfjD";
@@ -23,15 +23,23 @@ export default function HelpContactPage() {
       <header className="hc-simple-hero hc-contact-hero">
         <p className="hc-eyebrow">SNOOZER SUPPORT</p>
         <h1>Let’s get this <em>sorted.</em></h1>
-        <p>Email support is temporarily unavailable while we restore the mail service. You can still reach the team using a private support ticket.</p>
+        <p>Contact the team by email or use a private support ticket in the official Snoozer Discord.</p>
       </header>
 
       <section className="hc-contact-grid" aria-label="Ways to contact Snoozer">
         <article className="hc-contact-card hc-contact-card-primary">
           <span className="hc-contact-icon" aria-hidden="true">✉</span>
+          <p className="hc-eyebrow">GENERAL SUPPORT</p>
+          <h2>Email the support team</h2>
+          <p>For account access, profile editing, technical issues, billing questions and general help.</p>
+          <a className="hc-button hc-button-primary" href="mailto:support@snoozer.uk">Email support <span aria-hidden="true">↗</span></a>
+          <span className="hc-contact-address">support@snoozer.uk</span>
+        </article>
+        <article className="hc-contact-card">
+          <span className="hc-contact-icon" aria-hidden="true">⌁</span>
           <p className="hc-eyebrow">PRIVATE SUPPORT</p>
           <h2>Open a support ticket</h2>
-          <p>Join the official Snoozer Discord server and use its private ticket system for account access, profile, technical, billing and general questions.</p>
+          <p>Use the private ticket system for account access, profile, technical, billing and general questions.</p>
           <a className="hc-button hc-button-primary" href={discordInvite} target="_blank" rel="noopener noreferrer">Open Snoozer Discord <span aria-hidden="true">↗</span></a>
           <span className="hc-contact-address">Please use a private ticket, not a public channel.</span>
         </article>
@@ -39,14 +47,22 @@ export default function HelpContactPage() {
           <span className="hc-contact-icon" aria-hidden="true">⌁</span>
           <p className="hc-eyebrow">PRIVACY & DATA</p>
           <h2>Privacy questions</h2>
-          <p>Open a private ticket and select the appropriate support category. We may ask you to verify account ownership before discussing personal data.</p>
+          <p>For data access, correction, deletion or other privacy requests. We may ask you to verify account ownership before discussing personal data.</p>
+          <a className="hc-secondary-link" href="mailto:support@snoozer.uk?subject=Privacy%20request">support@snoozer.uk · Privacy request <span aria-hidden="true">→</span></a>
           <Link href="/privacy" className="hc-secondary-link">Read the Privacy Policy <span aria-hidden="true">→</span></Link>
+        </article>
+        <article className="hc-contact-card">
+          <span className="hc-contact-icon" aria-hidden="true">!</span>
+          <p className="hc-eyebrow">SECURITY REPORTS</p>
+          <h2>Report a security issue</h2>
+          <p>Report suspected vulnerabilities or account-security incidents privately. Include affected URLs and safe reproduction steps; do not attach passwords, tokens or live exploit payloads.</p>
+          <a className="hc-secondary-link" href="mailto:security@snoozer.uk">security@snoozer.uk <span aria-hidden="true">→</span></a>
         </article>
         <article className="hc-contact-card">
           <span className="hc-contact-icon" aria-hidden="true">£</span>
           <p className="hc-eyebrow">PAYMENTS & PLANS</p>
           <h2>Billing support</h2>
-          <p>For a payment issue, renewal, cancellation or refund question, include the plan and approximate transaction date in your private ticket.</p>
+          <p>For a payment issue, renewal, cancellation or refund question, include the plan and approximate transaction date in your message.</p>
           <Link href="/help/premium-billing" className="hc-secondary-link">Read the billing guide <span aria-hidden="true">→</span></Link>
         </article>
       </section>
@@ -54,7 +70,7 @@ export default function HelpContactPage() {
       <section className="hc-contact-guidance">
         <div>
           <p className="hc-eyebrow">HELP US HELP YOU</p>
-          <h2>What to include in your ticket</h2>
+          <h2>What to include in your message</h2>
           <p>A little context makes it easier to understand what happened.</p>
         </div>
         <ul>
@@ -69,7 +85,7 @@ export default function HelpContactPage() {
         <span aria-hidden="true">!</span>
         <div>
           <strong>Keep your account secure</strong>
-          <p>Never share your password, one-time sign-in code, recovery code, authentication token or full payment-card number in a ticket or public channel.</p>
+          <p>Never share your password, one-time sign-in code, recovery code, authentication token or full payment-card number by email, ticket or public channel.</p>
         </div>
       </aside>
       <div className="hc-contact-back">
