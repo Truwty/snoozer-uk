@@ -49,15 +49,15 @@ test("category pages, article breadcrumbs, table of contents and related article
   await expect(page).toHaveURL("/help/category/profiles-studio");
 });
 
-test("Changelog and contact pages are connected to guides and real support details", async ({ page }) => {
+test("Changelog and contact pages are connected to guides and private support tickets", async ({ page }) => {
   await page.goto("/help/changelog");
   await expect(page.getByRole("heading", { level: 1, name: /What’s new in Snoozer/ })).toBeVisible();
   await page.getByRole("link", { name: /Read the guide/ }).first().click();
   await expect(page).toHaveURL("/help/creator-discovery");
   await page.goto("/help/contact");
   await expect(page.getByRole("heading", { level: 1, name: /Let’s get this sorted/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Email support/ })).toHaveAttribute("href", /mailto:snoozersupport@snoozer\.uk/);
-  await expect(page.getByText("Never email your password", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Open Snoozer Discord/ })).toHaveAttribute("href", "https://discord.gg/PVk9UskfjD");
+  await expect(page.getByText(/Never share your password/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Read the Privacy Policy" })).toHaveAttribute("href", "/privacy");
 });
 
