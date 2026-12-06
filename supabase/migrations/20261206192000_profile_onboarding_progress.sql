@@ -19,7 +19,6 @@ create table snoozer.profile_onboarding_progress (
 
 alter table snoozer.profile_onboarding_progress enable row level security;
 revoke all on table snoozer.profile_onboarding_progress from public, anon, authenticated, service_role;
-grant usage on schema snoozer to authenticated;
 
 create or replace function snoozer.get_my_profile_onboarding(
   p_profile uuid,
@@ -131,6 +130,7 @@ create or replace function public.get_my_profile_onboarding(
 )
 returns jsonb
 language sql
+security definer
 set search_path = ''
 as $function$
   select snoozer.get_my_profile_onboarding(p_profile, p_initialise)
@@ -144,6 +144,7 @@ create or replace function public.update_my_profile_onboarding(
 )
 returns jsonb
 language sql
+security definer
 set search_path = ''
 as $function$
   select snoozer.update_my_profile_onboarding(
@@ -153,8 +154,8 @@ $function$;
 
 revoke execute on function snoozer.get_my_profile_onboarding(uuid, boolean) from public, anon, service_role;
 revoke execute on function snoozer.update_my_profile_onboarding(uuid, integer, boolean, boolean) from public, anon, service_role;
-grant execute on function snoozer.get_my_profile_onboarding(uuid, boolean) to authenticated;
-grant execute on function snoozer.update_my_profile_onboarding(uuid, integer, boolean, boolean) to authenticated;
+revoke execute on function snoozer.get_my_profile_onboarding(uuid, boolean) from authenticated;
+revoke execute on function snoozer.update_my_profile_onboarding(uuid, integer, boolean, boolean) from authenticated;
 revoke execute on function public.get_my_profile_onboarding(uuid, boolean) from public, anon, service_role;
 revoke execute on function public.update_my_profile_onboarding(uuid, integer, boolean, boolean) from public, anon, service_role;
 grant execute on function public.get_my_profile_onboarding(uuid, boolean) to authenticated;
