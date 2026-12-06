@@ -14,7 +14,7 @@ describe("Snoozer Resend transactional transport", () => {
 
   it("sends through the verified Snoozer domain and sets support as Reply-To", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_key_for_unit_tests_only_123");
-    const send = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => new Response(
+    const send = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(
       JSON.stringify({ id: "email_test_123" }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     ));
@@ -34,11 +34,11 @@ describe("Snoozer Resend transactional transport", () => {
     });
   });
 
-  it("rejects invalid recipients and header injection before making a request", async () => {
+  it("rejects invalid recipients and CR/LF header injection before making a request", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_key_for_unit_tests_only_123");
     const send = vi.fn();
     expect(await sendSnoozerEmail("not-an-email", "Test", "Body", undefined, send as never)).toBe(false);
-    expect(await sendSnoozerEmail("person@example.com", "Bad\\r\\nBcc: victim@example.com", "Body", undefined, send as never)).toBe(false);
+    expect(await sendSnoozerEmail("person@example.com", "Bad\r\nBcc: victim@example.com", "Body", undefined, send as never)).toBe(false);
     expect(send).not.toHaveBeenCalled();
   });
 
