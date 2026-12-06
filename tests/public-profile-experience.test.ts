@@ -66,8 +66,14 @@ describe("Snoozer V2 published profile experience", () => {
     expect(desktop).toContain("transform: none !important;");
   });
 
-  it("anchors desktop profiles to the top and removes artificial viewport-height gaps", async () => {
-    const desktop = await read("src/app/public-profile-desktop.css");
+  it("anchors public profiles to the top across viewport sizes and removes artificial height gaps", async () => {
+    const [desktop, refresh] = await Promise.all([
+      read("src/app/public-profile-desktop.css"),
+      read("src/app/public-profile-refresh.css"),
+    ]);
+    expect(refresh).toContain(".public-page.public-page-refresh {");
+    expect(refresh).toContain("place-content: start center;");
+    expect(refresh).toContain(".public-profile-stage {\n  display: grid;\n  align-content: start;");
     expect(desktop).toContain("align-content: start;");
     expect(desktop).toContain("min-height: 0;");
     expect(desktop).not.toContain("min-height: calc(100svh - 96px)");
