@@ -1011,3 +1011,11 @@
   letter-spacing: .14em;
   text-transform: uppercase;
 }
+
+/* Public profiles are immersive canvases. The global seasonal world banner is
+   rendered before the route content by the root layout; hide it only when a
+   published profile is present so it cannot push the profile hundreds of
+   pixels down the page. The seasonal theme itself remains active. */
+body:has(main.public-page-refresh) > .seasonal-world-banner {
+  display: none;
+}
