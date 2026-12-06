@@ -58,7 +58,7 @@ test("first-time Studio setup resumes and keeps publishing explicit", async ({ p
 
     await page.goto("/studio/builder?profile=" + profileId);
     await expect(page.locator(".preview-card")).toBeVisible();
-    await page.getByLabel("Preview size").selectOption("tablet");
+    await page.getByLabel("Preview width").selectOption("tablet");
     await expect(page.locator(".preview-card")).toHaveClass(/preview-tablet/);
     await page.getByRole("tab", { name: "Design", exact: true }).click();
     await expect(page.getByRole("link", { name: /Browse themes/ })).toBeVisible();
