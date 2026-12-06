@@ -175,7 +175,8 @@ export default async function NewslettersPage({ searchParams }: { searchParams: 
         <p className="muted">
           Bulk campaigns require a dedicated Zoho Campaigns account, verified sender, server credentials,
           a webhook secret and explicit database approval. Snoozer never uses its support mailbox for
-          creator bulk campaigns. Transactional opt-in confirmations use the separate Zoho Mail channel.
+          creator bulk campaigns. Transactional opt-in confirmations use Resend from no-reply@snoozer.uk;
+          replies are directed to support@snoozer.uk.
         </p>
         {!runtime.success || !runtime.data.sendingEnabled
           ? <small className="newsletter-provider-help">The production database send switch is currently off. Campaigns cannot be queued or dispatched.</small>
