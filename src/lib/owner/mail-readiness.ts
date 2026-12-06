@@ -1,13 +1,20 @@
 import "server-only";
 import { resendEmailConfigured, sendSnoozerEmail } from "@/lib/email/resend";
+import { zohoSmtpConfigured } from "./zoho-transport";
+import { zohoMailApiConfigured } from "./zoho-mail-api";
+
+// Preserve this legacy readiness check for separately gated features (for
+// example the cosmetic shop and optional provider-ban appeals). Migrating the
+// transactional sender must not silently alter their existing release gates.
+export function zohoOutboundEnabled() {
+  return process.env.ZOHO_SMTP_OUTBOUND_ENABLED === "true";
+}
+export function zohoMailReady() {
+  return zohoMailApiConfigured() || (zohoSmtpConfigured() && zohoOutboundEnabled());
+}
 
 export function transactionalMailReady() {
   return resendEmailConfigured();
-}
-
-/** @deprecated Kept as a compatibility alias while older Owner privacy actions migrate. */
-export function zohoMailReady() {
-  return transactionalMailReady();
 }
 
 export function mailReadiness() {
