@@ -127,7 +127,7 @@ export async function executeSafePrivacyErasure(form:FormData){
    "Snoozer account deletion completed",
    "The Snoozer account deletion requested by this verified address has been processed. "+
    "Where legally required, minimal billing or abuse-prevention records may be retained under the published privacy policy. "+
-   "Please contact snoozersupport@snoozer.uk if you need an independent review.");
+   "For an independent review, use the private support ticket route at https://snoozer.uk/help/contact.");
  }catch{mail=false;}
  if(!mail)
   redirect("/owner/privacy?preflight="+id.data+"&admin=erased-notice-pending");
