@@ -20,6 +20,7 @@ import "./studio-refresh.css";
 import "./studio-shell-v2.css";
 import "./studio-dashboard-phase2.css";
 import "./studio-builder-phase3.css";
+import "./studio-onboarding.css";
 import "./studio-desktop-canvas.css";
 import "./studio-design-phase4.css";
 import "./studio-templates-phase5.css";
