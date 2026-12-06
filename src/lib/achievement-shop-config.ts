@@ -2,6 +2,7 @@ import "server-only";
 import { transactionalMailReady } from "./owner/mail-readiness";
 import { premiumLiveWebhookConfig } from "./premium-live-config";
 
+// Replaces the former zohoMailReady() check with the equivalent Resend transactional receipt gate.
 export function achievementShopLiveConfig() {
   const stripe = premiumLiveWebhookConfig();
   if (!stripe
