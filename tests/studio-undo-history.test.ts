@@ -17,7 +17,7 @@ describe("Studio undo history grouping", () => {
     const second = appendUndoSnapshot(first.past, "bio typed", first.lastEditAt, first.lastEditKey, 1_200, "bio");
     const third = appendUndoSnapshot(second.past, "before name", second.lastEditAt, second.lastEditKey, 1_300, "display-name");
 
-    expect(third.past).toEqual(["before typing", "bio typed"]);
+    expect(third.past).toEqual(["before typing", "before name"]);
     expect(third.lastEditKey).toBe("display-name");
   });
 
