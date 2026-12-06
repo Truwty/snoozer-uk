@@ -30,7 +30,7 @@ export async function requestExternalAppeal(form: FormData) {
       "Snoozer moderation appeal verification",
       "A verification link was requested to appeal a Snoozer moderation decision. "
         + "If you requested it, open this link within 15 minutes: " + link.href
-        + "\\n\\nIf you did not request this link, ignore it.",
+        + "\n\nIf you did not request this link, ignore it.",
       "external-appeal-" + hash(token),
     );
     if (!ok) await client.rpc("service_cancel_external_appeal", { p_hash: hash(token) });
