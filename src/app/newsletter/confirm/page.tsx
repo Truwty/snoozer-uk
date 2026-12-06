@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { NewsletterConfirm } from "@/components/newsletter-confirm";
-import "./newsletter.css";
+import "../newsletter.css";
 
 export const metadata = {
   title: "Confirm newsletter subscription · Snoozer",
