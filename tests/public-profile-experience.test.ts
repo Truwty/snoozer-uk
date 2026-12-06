@@ -66,6 +66,16 @@ describe("Snoozer V2 published profile experience", () => {
     expect(desktop).toContain("transform: none !important;");
   });
 
+  it("hides the global seasonal banner above immersive public profiles only", async () => {
+    const css = await read("src/app/public-profile-refresh.css");
+    expect(css).toContain("body:has(main.public-page-refresh) > .seasonal-world-banner");
+    expect(css).toContain("display: none;");
+    // Keep the seasonal world available on ordinary site pages; this is a
+    // profile-only presentation override, not a global seasonal shutdown.
+    const layout = await read("src/app/layout.tsx");
+    expect(layout).toContain("<SeasonalWorldBanner event={seasonalEvent} />");
+  });
+
   it("anchors public profiles to the top across viewport sizes and removes artificial height gaps", async () => {
     const [desktop, refresh] = await Promise.all([
       read("src/app/public-profile-desktop.css"),
