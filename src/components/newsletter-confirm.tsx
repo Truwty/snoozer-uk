@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 export function NewsletterConfirm({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
@@ -47,7 +48,7 @@ export function NewsletterConfirm({ token }: { token: string }) {
           </button>
         )}
         <p className="newsletter-confirm-status" role="status" aria-live="polite">{message}</p>
-        <a href="/">Return to Snoozer</a>
+        <Link href="/">Return to Snoozer</Link>
       </section>
     </main>
   );
