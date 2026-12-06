@@ -5,6 +5,11 @@ export function transactionalMailReady() {
   return resendEmailConfigured();
 }
 
+/** @deprecated Kept as a compatibility alias while older Owner privacy actions migrate. */
+export function zohoMailReady() {
+  return transactionalMailReady();
+}
+
 export function mailReadiness() {
   const apiConfigured = resendEmailConfigured();
   return {
