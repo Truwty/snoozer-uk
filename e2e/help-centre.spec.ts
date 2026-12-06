@@ -28,7 +28,7 @@ test("Help Centre search supports text search, no-results state and Ctrl K", asy
   await expect(search).toBeFocused();
   await search.fill("account switching");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page).toHaveURL(/\/help\?q=account\+switching$/);
+  await expect(page).toHaveURL(/\\/help\\?q=account\\+switching$/);
   await expect(page.getByRole("heading", { name: /Results for/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Stay signed in and switch accounts/ })).toBeVisible();
   await search.fill("no matching Snoozer article phrase");
@@ -49,7 +49,7 @@ test("category pages, article breadcrumbs, table of contents and related article
   await expect(page).toHaveURL("/help/category/profiles-studio");
 });
 
-test("Changelog and contact pages are connected to guides and private support tickets", async ({ page }) => {
+test("Changelog and contact pages expose working support and security mailboxes", async ({ page }) => {
   await page.goto("/help/changelog");
   await expect(page.getByRole("heading", { level: 1, name: /What’s new in Snoozer/ })).toBeVisible();
   await page.getByRole("link", { name: /Read the guide/ }).first().click();
@@ -57,6 +57,8 @@ test("Changelog and contact pages are connected to guides and private support ti
   await page.goto("/help/contact");
   await expect(page.getByRole("heading", { level: 1, name: /Let’s get this sorted/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Open Snoozer Discord/ })).toHaveAttribute("href", "https://discord.gg/PVk9UskfjD");
+  await expect(page.getByRole("link", { name: /Email support/ })).toHaveAttribute("href", "mailto:support@snoozer.uk");
+  await expect(page.getByRole("link", { name: /security@snoozer.uk/ })).toHaveAttribute("href", "mailto:security@snoozer.uk");
   await expect(page.getByText(/Never share your password/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Read the Privacy Policy" })).toHaveAttribute("href", "/privacy");
 });
