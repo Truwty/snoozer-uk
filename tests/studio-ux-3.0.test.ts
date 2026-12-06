@@ -47,19 +47,20 @@ describe("Studio UX 3.0 integration boundaries", () => {
     expect(editor).toContain('<option value="narrow">Small mobile · 320 px</option>');
   });
 
-  it("groups fast typing into one undo step while separating later edits", () => {
-    const first = appendUndoSnapshot([], "before", 0, 1_000);
-    const second = appendUndoSnapshot(first.past, "a", first.lastEditAt, 1_300);
-    const third = appendUndoSnapshot(second.past, "ab", second.lastEditAt, 1_600);
-    const fourth = appendUndoSnapshot(third.past, "abc", third.lastEditAt, 2_400);
+  it("groups only consecutive typing in the same field while preserving discrete edits", () => {
+    const first = appendUndoSnapshot([], "before", 0, null, 1_000, "display-name");
+    const second = appendUndoSnapshot(first.past, "a", first.lastEditAt, first.lastEditKey, 1_300, "display-name");
+    const third = appendUndoSnapshot(second.past, "ab", second.lastEditAt, second.lastEditKey, 1_600, "display-name");
+    const fourth = appendUndoSnapshot(third.past, "name typed", third.lastEditAt, third.lastEditKey, 1_700, null);
 
     expect(second.past).toEqual(["before"]);
     expect(third.past).toEqual(["before"]);
-    expect(fourth.past).toEqual(["before", "abc"]);
+    expect(fourth.past).toEqual(["before", "ab"]);
     expect(hook).toContain("lastSavedAt");
     expect(hook).toContain("appendUndoSnapshot");
+    expect(editor).toContain("Live · Up to date");
+    expect(editor).toContain("Last saved at");
   });
-
   it("keeps autosave separate from publishing and keeps save-conflict recovery", () => {
     expect(hook).toContain('commit("draft")');
     expect(hook).toContain("The draft changed again while saving");
