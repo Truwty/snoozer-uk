@@ -1,0 +1,60 @@
+name: Snoozer newsletter dispatch
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snoozer-newsletter-dispatch
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: vars.NEWSLETTER_DISPATCH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch a bounded batch of scheduled newsletters
+        shell: bash
+        env:
+          DISPATCH_TOKEN: \${{ secrets.NEWSLETTER_DISPATCH_TOKEN }}
+        run: |
+          if [ "\${#DISPATCH_TOKEN}" -lt 32 ]; then
+            echo "::error::NEWSLETTER_DISPATCH_TOKEN is missing or too short"
+            exit 1
+          fi
+          echo "::add-mask::$DISPATCH_TOKEN"
+          status="$(curl --silent --show-error --max-time 90 --max-redirs 0 \
+            --output newsletter-dispatch.json --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: Bearer $DISPATCH_TOKEN" \
+            --header "Content-Type: application/json" \
+            https://snoozer-uk-staging.onrender.com/api/internal/newsletters/dispatch)" || {
+            echo "::error::Newsletter dispatcher request failed"
+            exit 1
+          }
+          if [ "$status" = "503" ]; then
+            echo "Newsletter delivery remains disabled or the provider is unavailable."
+            exit 0
+          fi
+          if [ "$status" != "200" ]; then
+            echo "::error::Newsletter dispatcher returned HTTP $status"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, sys
+          with open("newsletter-dispatch.json", encoding="utf-8") as stream:
+              data = json.load(stream)
+          if not isinstance(data, dict) or data.get("ok") is not True:
+              sys.exit("Newsletter dispatcher did not report success")
+          for key in ("claimed", "submitted", "failed", "review"):
+              if type(data.get(key)) is not int or data[key] < 0:
+                  sys.exit("Newsletter dispatcher returned invalid counters")
+          print("claimed={claimed} submitted={submitted} failed={failed} review={review}".format(**data))
+          if data["failed"] or data["review"]:
+              sys.exit("At least one newsletter campaign needs manual review")
+          PY

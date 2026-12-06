@@ -5,6 +5,9 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ProfileAnalyticsConsent } from "@/components/profile-analytics-consent";
+import { NewsletterSignup } from "@/components/newsletter-signup";
+import { readPublicNewsletterAudience } from "@/lib/newsletter-server";
+import "../../profile-newsletter.css";
 import { ProfileCard } from "@/components/profile-card";
 import { ProfilePageNavigation } from "@/components/profile-page-navigation";
 import { domainHostHeader, domainUserHeader } from "@/lib/domain-context";
@@ -71,7 +74,7 @@ export default async function PublicProfileSubpage({ params }: Props) {
     && requestDomainUser === profile.username
   );
   const background = profileBackgroundImage(profile);
-  const [presenceResult, achievements, cosmetics, pages] = await Promise.all([
+  const [presenceResult, achievements, cosmetics, pages, newsletter] = await Promise.all([
     process.env.DISCORD_PRESENCE_ENABLED === "true"
       ? resolveOptionalWithin(
           storageAdmin().rpc("discord_presence_public", { p_username: profile.username })
@@ -82,6 +85,7 @@ export default async function PublicProfileSubpage({ params }: Props) {
     resolveOptionalWithin(readPublicAchievements(canonicalName), []),
     resolveOptionalWithin(readPublicProfileCosmetics(canonicalName), []),
     resolveOptionalWithin(readPublishedProfilePages(canonicalName), []),
+    resolveOptionalWithin(readPublicNewsletterAudience(canonicalName), null),
   ]);
   const presence = !presenceResult.error ? discordPresencePublic.safeParse(presenceResult.data) : null;
   const presenceNeedsRefresh = process.env.DISCORD_PRESENCE_ENABLED === "true"
@@ -118,6 +122,7 @@ export default async function PublicProfileSubpage({ params }: Props) {
       </section>
     </main>
     <div className="public-related-stage">
+      <NewsletterSignup audience={newsletter} username={profile.username} displayName={profile.display_name} pagePath={"/" + page.slug}/>
       <Suspense fallback={null}><RelatedCreators username={profile.username}/></Suspense>
     </div>
   </>;
