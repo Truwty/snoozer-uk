@@ -15,7 +15,6 @@ export async function SiteFooter({ locale: suppliedLocale }: { locale?: AccountL
         <div className="home-footer-brand">
           <Brand />
           <p>{copy.footer.description}</p>
-          <a className="home-footer-email" href="mailto:snoozersupport@snoozer.uk">snoozersupport@snoozer.uk</a>
           <FooterLanguagePicker />
         </div>
         <div className="home-footer-column">
@@ -40,8 +39,7 @@ export async function SiteFooter({ locale: suppliedLocale }: { locale?: AccountL
         <div className="home-footer-column">
           <h2>{copy.footer.contact}</h2>
           <nav aria-label="Contact links">
-            <Link href="/help">{copy.footer.support}</Link>
-            <a href="mailto:snoozersupport@snoozer.uk">{copy.footer.supportEmail}</a>
+            <Link href="/help/contact">Contact support</Link>
           </nav>
         </div>
         <div className="home-footer-column">
