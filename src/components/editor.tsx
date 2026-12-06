@@ -112,7 +112,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
   const selectedLayerLabel = selectedLayerItem ? getLayerLabel(selectedLayerItem) : null;
   const { list: linkList, dropIndex: linkDropIndex, handle: linkHandle } = usePointerReorder(content.links, move);
 
-  function set<K extends keyof ProfileContent>(field: K, value: ProfileContent[K]) {
+  function set<K extends keyof ProfileContent>(field: K, value: ProfileContent[K], undoGroupKey?: string) {
     edit((current) => {
       const nextContent = { ...current.content, [field]: value };
       const currentLayout = normalizeProfilePageLayout(current.content.pageLayout, {
@@ -129,7 +129,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
           pageLayout: normalizeProfilePageLayout(nextLayout, { ...nextContent, gallery: saved.gallery }),
         },
       };
-    });
+    }, undoGroupKey);
   }
 
   function layoutItemKey(item: ProfilePageLayoutItem): string {
@@ -493,7 +493,7 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
 
   return <div className="studio-workspace studio-builder-v2" onPointerMove={trackBlockPointerDrag} onPointerUp={finishBlockPointerDrag} onPointerCancel={cancelBlockPointerDrag}>
     <header className="editor-topbar">
-      <div><strong>@{saved.username}</strong><p className="muted" aria-live="polite">{pending ? "Saving changes…" : conflict ? "Save conflict — review your changes" : edits ? "Unsaved changes" : saved.published_revision === null ? lastSavedAt ? "Draft saved at " + new Date(lastSavedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "Draft · not published" : saved.revision === saved.published_revision ? lastSavedAt ? "Live · saved at " + new Date(lastSavedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "Live · up to date" : "Live · unpublished changes"}</p><p className="editor-publish-hint">Changes save privately as drafts. Publishing always requires your approval.</p></div>
+      <div><strong>@{saved.username}</strong><p className="muted" aria-live="polite">{pending ? "Saving changes…" : conflict ? "Save conflict — review your changes" : edits ? "Unsaved changes" : saved.published_revision === null ? "Draft · not published" : saved.revision === saved.published_revision ? "Live · Up to date" : "Live · unpublished changes"}</p>{lastSavedAt !== null && <p className="editor-save-time">Last saved at {new Date(lastSavedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</p>}<p className="editor-publish-hint">Changes save privately as drafts. Publishing always requires your approval.</p></div>
       <div className="actions">
         {saved.published_revision !== null && <><Link className="button small" href={`/${saved.username}`}>View live page ↗</Link><CopyLink path={`/${saved.username}`} /></>}
         <div className="actions" aria-label="Editing history" role="group">
@@ -616,9 +616,9 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
       <fieldset className="stack">
         <legend className="section-title">Profile details</legend>
         <label>Display name<input name="display_name" maxLength={60} required value={content.display_name}
-          onChange={(event) => set("display_name", event.target.value)} /></label>
+          onChange={(event) => set("display_name", event.target.value, "display-name")} /></label>
         <label>Bio<textarea name="bio" maxLength={280} rows={4} value={content.bio}
-          onChange={(event) => set("bio", event.target.value)} /></label>
+          onChange={(event) => set("bio", event.target.value, "bio")} /></label>
       </fieldset>
       </section>
       <section role="tabpanel" aria-labelledby="editor-tab-Design" id="editor-panel-Design" data-editor-panel="Design" hidden={tab !== "Design"} className="editor-panel stack">
@@ -960,9 +960,9 @@ export function Editor({ draft, effectTier, linkLimit, imageHostOffer = null, im
           {content.links.length > 1 && !linkFiltersActive && <span className="reorder-handle" aria-hidden="true" {...linkHandle}>Drag to move</span>}
           <label>Link {index + 1} label<input required maxLength={80} value={item.label}
             ref={(input) => { linkLabels.current[index] = input; }}
-            onChange={(event) => set("links", content.links.map((entry, i) => i === index ? { ...entry, label: event.target.value } : entry))} /></label>
+            onChange={(event) => set("links", content.links.map((entry, i) => i === index ? { ...entry, label: event.target.value } : entry), "link-label-" + index)} /></label>
           <label>Link {index + 1} URL<input required type="text" inputMode="url" autoComplete="url" maxLength={2048} placeholder="https:// or uploaded audio path"
-            value={item.url} onChange={(event) => set("links", content.links.map((entry, i) => i === index ? { ...entry, url: event.target.value } : entry))} /></label>
+            value={item.url} onChange={(event) => set("links", content.links.map((entry, i) => i === index ? { ...entry, url: event.target.value } : entry), "link-url-" + index)} /></label>
           <label>Display mode
             <select value={item.mode ?? "icon"} onChange={(event) => {
               const mode = event.target.value === "text" ? "text" : "icon";
