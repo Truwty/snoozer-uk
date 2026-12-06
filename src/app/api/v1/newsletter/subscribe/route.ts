@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   username: z.string().min(2).max(30).regex(/^[a-z0-9-]+$/i),
   email: z.email().max(254),
-  pagePath: z.string().max(64).regex(/^\\/[a-z0-9/-]*$/i),
+  pagePath: z.string().max(64).regex(/^\/[a-z0-9/-]*$/i),
   consent: z.literal(true),
   website: z.string().max(0).optional(),
 });
@@ -91,9 +91,9 @@ export async function POST(request: NextRequest) {
         input.data.email.trim().toLowerCase(),
         "Confirm your newsletter subscription",
         "You asked to receive newsletter updates from @" + input.data.username
-          + ". Press the confirmation button on this page to opt in. The link expires in two hours.\\n\\n"
+          + ". Press the confirmation button on this page to opt in. The link expires in two hours.\n\n"
           + confirmationUrl.toString()
-          + "\\n\\nIf you did not request this, ignore this email.",
+          + "\n\nIf you did not request this, ignore this email.",
         "newsletter-confirmation-" + tokenHash,
       );
       if (!sent) {
