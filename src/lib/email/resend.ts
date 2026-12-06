@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 const email = z.email().max(254);
-const subject = z.string().trim().min(1).max(120).refine((value) => !/[\\r\\n]/.test(value));
+const subject = z.string().trim().min(1).max(120).refine((value) => !/[\r\n]/.test(value));
 const MAX_BODY = 10_000;
 const FROM = "Snoozer <no-reply@snoozer.uk>";
 const REPLY_TO = "support@snoozer.uk";
@@ -15,7 +15,7 @@ export function resendEmailConfigured() {
 
 /**
  * Sends one transactional Snoozer message through the Resend HTTPS API.
- * All mail uses the dedicated no-reply sender; replies route to support.
+ * All mail uses no-reply as the sender; replies route to support.
  * The API key is server-only and must never be exposed to browser code.
  */
 export async function sendSnoozerEmail(
