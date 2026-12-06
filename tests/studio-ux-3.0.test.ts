@@ -55,7 +55,7 @@ describe("Studio UX 3.0 integration boundaries", () => {
 
     expect(second.past).toEqual(["before"]);
     expect(third.past).toEqual(["before"]);
-    expect(fourth.past).toEqual(["before", "ab"]);
+    expect(fourth.past).toEqual(["before", "name typed"]);
     expect(hook).toContain("lastSavedAt");
     expect(hook).toContain("appendUndoSnapshot");
     expect(editor).toContain("Live · Up to date");
